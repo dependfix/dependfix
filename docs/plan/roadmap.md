@@ -77,6 +77,7 @@
 | M66: 执行结果可信与失败归因 | peer-only 同 major 回退 + checkpoint `unknown` 重试 + PR 分支清理与 `push_failed` 细分 + 验证跳过交付可观测性 + 门户亚像素 + API 密钥管理入口 + pnpm store 治理与 API 安全审计临时批（插队；原「无补丁版本告警的稳定结论」已于 2026-11-24 再平衡移出 backlog）（用户 2026-11-23 选主题 A） | P2-P3 | 已归档（2026-11-23 规划 / 2026-11-25 归档；6 原子 + 2 临时批，见 [详情](archive/roadmap-phases-m66.md) + [归档](archive/todo-archive-phases-m66.md)） |
 | M67: 交付与发布链可信残余 | 无补丁版本告警稳定结论 + 平台基线红交付载体与仓库级配置 + 发布工作流无变更周空跑短路 + 破坏性提交机检 + 备份 `.tmp` 清扫年龄门槛（用户 2026-11-25 选主题 A） | P2-P3 | 已归档（2026-11-25 规划 / 2026-11-26 归档；5 原子，见 [M67 详情分片](archive/roadmap-phases-m67.md) + [M67 归档分片](archive/todo-archive-phases-m67.md)） |
 | M68: 运行面安全与镜像供应链 | 独立 installer 容器与 runtime 工具链移出 + 运行面漏洞检测最小周检 + 沙箱镜像双架构自包含冒烟与安全姿态 + 镜像构建去重与发布构建复用 + 发布安全输出采集时点（用户 2026-11-26 选主题 A） | P2-P3 | 已归档（2026-11-26 规划 / 2026-11-28 归档；M68.1 / M68.2 / M68.3 / M68.5 四原子 + M68.4 第一期 AC1 闭环 + 1 临时批（批次通知死链 / 孤儿运行可观测性），AC2 / AC3 与 PR #279 按用户裁决转 backlog，见 [M68 详情分片](archive/roadmap-phases-m68.md) + [M68 归档分片](archive/todo-archive-phases-m68.md)） |
+| M69: 执行链与并发正确性收口 | `pnpm_audit` 无 token 回退恢复 + Nuxt / 框架类默认验证链 `prepare` 前置 + 批次续跑并发原子性 + 契约抽取器嵌入列与 env 解构覆盖（2026-11-28 从 backlog 按 P2 / P3 优先级上收，用户指令立项） | P2-P3 | 进行中（2026-11-28 规划；4 原子，见 [todo.md](todo.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；主文档保留概述表与最近阶段）。
@@ -88,7 +89,13 @@
 
 ## 当前阶段
 
-无活跃阶段（M68 已于 2026-11-28 归档，下一阶段待规划）。
+M69 执行链与并发正确性收口（2026-11-28 规划，4 原子）：`pnpm_audit` 无 token 回退恢复（🛡️）+ Nuxt / 框架类默认验证链 `prepare` 前置（🛠️）+ 批次续跑并发原子性（🛠️）+ 契约抽取器嵌入列与 env 解构覆盖（🛠️）。
+
+立项理由：用户 2026-11-28 指令「从 backlog 按优先级规划并立项下一阶段」，候选池现有 P2 类里 Axiom（需外部账号）与 en-US 设计镜像（体量远超单阶段）不具备条件，故按既有 P 优先级取 `pnpm_audit`（P2 🛡️）与 Nuxt `prepare`（P2 🛠️），再以两条 P3 正确性条目（批次续跑并发 / 契约抽取器）补齐容量；M68 遗留的发布窗口取证与 dependabot 迁移按用户裁决不纳入。
+
+执行顺序、容量基线与逐原子验收标准见 [todo.md](todo.md)。上一阶段 M68 详情见 [roadmap 分片](archive/roadmap-phases-m68.md)。
+
+
 
 M68「运行面安全与镜像供应链」的 M68.1 / M68.2 / M68.3 / M68.5 四原子与 M68.4 第一期（AC1 构建去重）已归档，
 正文与逐原子验收证据见 [todo 归档分片](archive/todo-archive-phases-m68.md)，阶段概览见 [roadmap 分片](archive/roadmap-phases-m68.md)。
@@ -100,9 +107,9 @@ M68「运行面安全与镜像供应链」的 M68.1 / M68.2 / M68.3 / M68.5 四�
 
 ## 详细任务
 
-- 当前阶段任务：无活跃阶段（下一阶段按候选池重新评估后立项，见 [backlog.md](backlog.md)）
+- 当前阶段任务：M69 执行链与并发正确性收口（4 原子；详见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M68 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 下一阶段（未规划）：按候选池重新评估（17 条候选 + 2 条待上收，见 [backlog.md](backlog.md)）
+- 下一阶段（未规划）：按候选池重新评估（13 条候选 + 2 条待上收，见 [backlog.md](backlog.md)）
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

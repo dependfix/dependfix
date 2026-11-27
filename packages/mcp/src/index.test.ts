@@ -19,4 +19,12 @@ describe('createMcpServer（冒烟：9 tool 注册）', () => {
             'run_scan',
         ])
     })
+
+    it('pnpm_audit 描述声明不需要 GitHub token（防客户端口径漂移）', () => {
+        const server = createMcpServer()
+        const registered = (server as unknown as { _registeredTools: Record<string, { description?: string }> })._registeredTools
+        const description = registered.pnpm_audit.description ?? ''
+        expect(description).toContain('不需要 GitHub token')
+        expect(description).not.toContain('复用 GITHUB_TOKEN')
+    })
 })

@@ -1,5 +1,5 @@
 import { fetchPnpmAuditAlerts, type FetchPnpmAuditAlertsParams } from '@dependfix/engine'
-import { requireToken, toToolError } from './errors'
+import { toToolError } from './errors'
 
 /**
  * `pnpm_audit` 返回结构
@@ -38,18 +38,14 @@ export type PnpmAuditResult =
  * - 复用 `fetchPnpmAuditAlerts` 解析 + 归一化逻辑（与 CLI 同源）
  * - audit 自身失败（无 lockfile / pnpm 不可用 / JSON 解析失败）→ 硬失败，绝不静默空跑
  *
- * 凭据：pnpm-audit 不需要 GitHub token（本地命令）；但保留 `requireToken()`
- * 调用与其它 tool 一致（保持 pattern 统一，未来如需 pnpm registry token 可扩展）。
+ * 凭据：pnpm-audit 是本地命令，**不需要 GitHub token**——本 tool 刻意不调用
+ * `requireToken()`，以便在无 token / token 过期 / 被限流的场景下仍能作为回退数据源；
+ * 若将来需要 pnpm registry token，按入参显式扩展，不复用 `GITHUB_TOKEN`。
  *
  * @param input.workDir 本地仓库工作目录（包含 pnpm-lock.yaml）
  * @param input.repository 仓库标识（owner/repo 或 local 兜底；与 CLI --repo 同源语义）
  */
 export const pnpmAudit = async (input: FetchPnpmAuditAlertsParams): Promise<PnpmAuditResult> => {
-    const token = requireToken()
-    if (typeof token !== 'string') {
-        return token
-    }
-
     try {
         const normalizedAlerts = await fetchPnpmAuditAlerts(input)
         return {

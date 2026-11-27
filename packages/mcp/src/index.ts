@@ -151,7 +151,7 @@ export const createMcpServer = (): McpServer => {
     server.registerTool(
         'pnpm_audit',
         {
-            description: '本地 pnpm audit 回退数据源（复用 GITHUB_TOKEN 检查；audit 失败硬返回错误）',
+            description: '本地 pnpm audit 回退数据源（不需要 GitHub token；audit 失败硬返回错误）',
             inputSchema: pnpmAuditSchema,
         },
         async (input) => {

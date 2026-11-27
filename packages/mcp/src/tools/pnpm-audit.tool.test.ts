@@ -5,21 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
  *
  * pnpmAudit MCP tool 测试覆盖：
  * - 成功返回：ok=true + count + workDir + repository + alerts
- * - 失败返回：ok=false + error（toToolError 模板）
- * - 错误包装 helper 复用：requireToken + toToolError
+ * - 无 token 回退：未配置 GITHUB_TOKEN 时仍走本地 audit（不需要 GitHub token）
+ * - 失败返回：ok=false + error（toToolError 模板，audit 自身失败硬失败）
  */
 
-const { mockRequireToken, mockFetchPnpmAuditAlerts } = vi.hoisted(() => ({
-    mockRequireToken: vi.fn(),
+const { mockFetchPnpmAuditAlerts } = vi.hoisted(() => ({
     mockFetchPnpmAuditAlerts: vi.fn(),
-}))
-
-vi.mock('./errors', () => ({
-    requireToken: mockRequireToken,
-    toToolError: (error: unknown) => ({
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-    }),
 }))
 
 vi.mock('@dependfix/engine', () => ({
@@ -42,10 +33,11 @@ const sampleNormalizedAlert = {
 describe('pnpmAudit MCP tool', () => {
     beforeEach(() => {
         vi.clearAllMocks()
-        mockRequireToken.mockReturnValue('ghp_test_token')
+        vi.unstubAllEnvs()
     })
 
     afterEach(() => {
+        vi.unstubAllEnvs()
         vi.restoreAllMocks()
     })
 
@@ -92,19 +84,31 @@ describe('pnpmAudit MCP tool', () => {
         }
     })
 
-    it('returns ok=false when GITHUB_TOKEN is not set (requireToken error)', async () => {
-        mockRequireToken.mockReturnValue({
-            ok: false,
-            error: 'GITHUB_TOKEN not set（请配置环境变量）',
-        })
+    it('succeeds without GITHUB_TOKEN（本地回退不需要 GitHub 凭据，返回结构与有 token 时一致）', async () => {
+        vi.stubEnv('GITHUB_TOKEN', '')
+        mockFetchPnpmAuditAlerts.mockResolvedValue([sampleNormalizedAlert])
 
         const result = await pnpmAudit({ workDir: '/repo', repository: 'owner/repo' })
 
         expect(result).toEqual({
-            ok: false,
-            error: 'GITHUB_TOKEN not set（请配置环境变量）',
+            ok: true,
+            count: 1,
+            workDir: '/repo',
+            repository: 'owner/repo',
+            alerts: [
+                {
+                    id: 123456,
+                    severity: 'high',
+                    packageName: 'lodash',
+                    manifestPath: 'package.json',
+                    recommendedVersion: '4.17.21',
+                    fixable: true,
+                    htmlUrl: 'https://github.com/example/repo/security/dependabot/1',
+                    summary: 'Prototype Pollution in lodash',
+                },
+            ],
         })
-        expect(mockFetchPnpmAuditAlerts).not.toHaveBeenCalled()
+        expect(mockFetchPnpmAuditAlerts).toHaveBeenCalledTimes(1)
     })
 
     it('returns ok=false when pnpm audit fails (toToolError wraps Error)', async () => {

@@ -24,7 +24,7 @@
 
 - 全部键位由 AST / YAML 解析抽取，不用文本 grep（`argsDef` 是被 `satisfies ArgsDef` 包裹的对象字面量、env 键经 `readEnv` 前缀拼接，grep 会漏或误收注释里的示例名）。
 - 比对是**集合**语义（顺序无关）；差异分两类输出：`清单缺少键位（代码已有）` 与 `清单多出键位（代码已无）`。
-- fail-closed：文档小节标题改名 / 代码块为空 / 事实源抽取为空，一律失败（避免门禁静默失效）；出现抽取器未覆盖的写法（`@Embedded`、`@ManyToMany` 的 join table、env 解构、非常量 `readEnv` 实参）同样失败（`extractor-coverage`，避免静默少登记键位）。
+- fail-closed：文档小节标题改名 / 代码块为空 / 事实源抽取为空，一律失败（避免门禁静默失效）；出现抽取器未覆盖的写法（`@Embedded`、`@Column(() => 类型)` 嵌入列、`@ManyToMany` 的 join table、env 解构、非常量 `readEnv` 实参）同样失败（`extractor-coverage`，避免静默少登记键位或产出错误列名；问题信息带 `文件:行号` 便于定位；嵌入列判据只识别字面量 `() => 类型` / `function` 形态，`@Column(标识符)` 与别名导入不在识别面内）。
 - 同时校验 zh 与 en 的 quick-start CLI 参数表 == `argsDef` 键位（防止文档漏参数回流）。
 - 接入 `gates:docs`（Test / Release / 周回归同一集合）。
 - **更新流程**：改代码 → 跑 `pnpm run check:contract-freeze` → 按失败明细**人工判断**是「代码越界」还是「契约变更」，后者才改本页并走弃用策略。

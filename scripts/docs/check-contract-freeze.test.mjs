@@ -314,6 +314,31 @@ describe('checkContractFreeze', () => {
         expect(run.stderr).toContain('extractor-coverage')
     })
 
+    it('抽取器未覆盖：@Column(() => 类型) 嵌入列 fail-closed 且行号精确', () => {
+        const target = join(PATHS.entitiesDir, 'repository.ts')
+        const root = copyRealSources(editFile(target, (src) => src.concat(
+            '\nexport class Probe {\n    id!: string\n}\n\nexport class EmbeddedHolder {\n    @Column(() => Probe)\n    probe!: Probe\n}\n',
+        )))
+        const injected = readFileSync(join(root, target), 'utf8')
+        const expectedLine = injected.split('\n').findIndex((line) => line.includes('@Column(() => Probe)')) + 1
+
+        const result = checkContractFreeze(root)
+        const hit = result.unsupported.find((problem) => problem.includes('@Column(() => 类型)'))
+        expect(hit).toContain(`repository.ts:${expectedLine}: `)
+    })
+
+    it('抽取器未覆盖：env 解构与非常量 readEnv 实参均 fail-closed 且带行号', () => {
+        const root = copyRealSources(editFile(PATHS.engineConfig, (src) => `${src}\nconst { DEPENDFIX_PROBE } = process.env\nconst probeName = 'DEPENDFIX_DYNAMIC'\nreadEnv(process.env, probeName)\n`))
+        const result = checkContractFreeze(root)
+        const injected = readFileSync(join(root, PATHS.engineConfig), 'utf8')
+        const lineOfText = (needle) => injected.split('\n').findIndex((line) => line.includes(needle)) + 1
+
+        const destructuring = result.unsupported.find((problem) => problem.includes('env 解构不可抽取'))
+        const dynamicReadEnv = result.unsupported.find((problem) => problem.includes('readEnv 的第二参数不是字面量'))
+        expect(destructuring).toContain(`:${lineOfText('const { DEPENDFIX_PROBE } = process.env')}: `)
+        expect(dynamicReadEnv).toContain(`:${lineOfText('readEnv(process.env, probeName)')}: `)
+    })
+
     it('CLI 子进程：真实仓库 exit 0 且输出逐类 OK', { timeout: SPAWN_TEST_TIMEOUT }, () => {
         const run = spawnSync(process.execPath, [SCRIPT], { encoding: 'utf8' })
         expect(run.status).toBe(0)

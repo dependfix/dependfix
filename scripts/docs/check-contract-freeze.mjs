@@ -20,7 +20,7 @@
  * 同时校验 zh / en quick-start 的 CLI 参数表 == `argsDef` 键位（避免「文档漏参数」回流）。
  *
  * fail-closed 三类：清单小节缺失 / 事实源抽取为空 / 出现抽取器未覆盖的写法（`@Embedded`、
- * `@ManyToMany` 的 join table、env 解构、非常量 `readEnv` 实参）——后者的后果是静默少登记键位，
+ * `@Column(() => 类型)` 嵌入列、`@ManyToMany` 的 join table、env 解构、非常量 `readEnv` 实参）——后者的后果是静默少登记键位或产出错误列名，
  * 比对发现不了，所以必须显式失败并要求扩展抽取器。
  *
  * 用法：
@@ -310,6 +310,11 @@ export function extractEnvVars(repoRoot) {
     return [...keys].sort()
 }
 
+/** `node` 所在源码行号（1 基），用于让 fail-closed 问题可直接定位。 */
+function lineOf(node) {
+    return node.getSourceFile().getLineAndCharacterOfPosition(node.getStart()).line + 1
+}
+
 /** 会产生列 / join table / 关系列但抽取器未覆盖的装饰器与读取形态。 */
 const UNSUPPORTED_ENTITY_DECORATORS = ['Embedded', 'ManyToMany', 'JoinTable', 'RelationId', 'TreeParent', 'TreeChildren', 'VirtualColumn']
 
@@ -328,13 +333,13 @@ export function detectUnsupportedPatterns(repoRoot) {
             if (ts.isVariableDeclaration(node) && ts.isObjectBindingPattern(node.name) && node.initializer) {
                 const text = node.initializer.getText()
                 if (/(^|\.)env$/.test(text) || text.endsWith('process.env')) {
-                    problems.push(`${file}: env 解构不可抽取（改用 readEnv(env, 'NAME') 或属性读取）`)
+                    problems.push(`${file}:${lineOf(node)}: env 解构不可抽取（改用 readEnv(env, 'NAME') 或属性读取）`)
                 }
             }
             // `readEnv(env, name)`：实参不是字面量，无法还原键名
             if (ts.isCallExpression(node) && node.expression.getText() === 'readEnv'
                 && node.arguments.length > 1 && literalText(node.arguments[1]) === undefined) {
-                problems.push(`${file}: readEnv 的第二参数不是字面量，无法抽取键名`)
+                problems.push(`${file}:${lineOf(node)}: readEnv 的第二参数不是字面量，无法抽取键名`)
             }
         })
     }
@@ -350,12 +355,39 @@ export function detectUnsupportedPatterns(repoRoot) {
             for (const member of node.members) {
                 const unsupported = decoratorNames(member).filter((name) => UNSUPPORTED_ENTITY_DECORATORS.includes(name))
                 if (unsupported.length > 0) {
-                    problems.push(`${join(PATHS.entitiesDir, entry)}: 装饰器 @${unsupported.join(' / @')} 会产生列或 join table，抽取器尚未覆盖`)
+                    problems.push(`${join(PATHS.entitiesDir, entry)}:${lineOf(member)}: 装饰器 @${unsupported.join(' / @')} 会产生列或 join table，抽取器尚未覆盖`)
+                }
+                // `@Column(() => SomeType)` 是嵌入列：类型是另一个类，列名不是成员名，
+                // 抽取器按成员名登记会产出**错误列名**（比对发现不了），必须显式失败。
+                if (hasEmbeddedColumnDecorator(member)) {
+                    problems.push(`${join(PATHS.entitiesDir, entry)}:${lineOf(member)}: 装饰器 @Column(() => 类型) 是嵌入列，抽取器尚未覆盖（会产出错误列名）`)
                 }
             }
         })
     }
     return problems
+}
+
+/**
+ * 是否使用「函数返回类型的列装饰器」形态（`@Column(() => X)` 等嵌入列）。
+ *
+ * 只识别**字面量**箭头函数 / 函数表达式；`@Column(someIdentifier)` 与装饰器别名导入不覆盖
+ * （AST-only 无法可靠判定标识符是否为函数，扩判据会引入误报）——见 contract-freeze.md 判据说明。
+ */
+function hasEmbeddedColumnDecorator(member) {
+    const decorators = ts.canHaveDecorators(member) ? ts.getDecorators(member) ?? [] : []
+    return decorators.some((decorator) => {
+        const expression = decorator.expression
+        if (!ts.isCallExpression(expression) || !ts.isIdentifier(expression.expression)) {
+            return false
+        }
+        if (!COLUMN_DECORATORS.has(expression.expression.text)) {
+            return false
+        }
+        const [first] = expression.arguments
+        return first !== undefined
+            && (ts.isArrowFunction(first) || ts.isFunctionExpression(first))
+    })
 }
 
 /** 取类声明上的装饰器调用名。 */

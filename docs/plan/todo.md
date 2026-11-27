@@ -44,7 +44,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M69.1 `pnpm_audit` 无 token 回退恢复 | — | ✅ 已闭环 | 2（`14470058` / `1539b743`） | quick R1 Reject（1B / 2W）→ R2 Pass | 实际 2 commits / 9 files / +46 −37 |
-| M69.2 Nuxt / 框架类默认验证链 `prepare` 前置 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 4-6 files / 200-350 行 |
+| M69.2 Nuxt / 框架类默认验证链 `prepare` 前置 | — | ✅ 已闭环 | 2（`c153fa98` / `326bcc9b`） | standard R1 Pass（3W）→ R2 Pass（1W 迁文件） | 实际 2 commits / 7 files / +349 −8 |
 | M69.3 批次续跑并发原子性 | — | ⏳ 待办 | — | — | 计划 2 commits / 3-5 files / 120-220 行 |
 | M69.4 契约抽取器嵌入列与 env 解构覆盖 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 3-5 files / 150-280 行 |
 
@@ -91,6 +91,13 @@
 - **依赖**：`verification-runner.ts:177` 现状注释；`4a47ef8f` 默认链 typecheck 纳入；平台 `verifyCommands` 既有字段。
 - **交付物**：2-3 commits / 4-6 files / 200-350 行——① 探测与链构造 ② 平台模板 / 文档 ③ 测试。
 - **风险与缓解**：探测误判导致多余步骤 → 只认配置文件存在且 install 成功后再执行；prepare 拖长执行时长 → 记录步骤耗时，超预算按既有超时口径处理；与「自用验证链」口径分叉 → 同步 `check-verify-chain` 语义声明。
+
+#### M69.2 执行记录（2026-11-28 闭环）
+
+- **D2 决策**：只在引擎默认链做根级探测插入（不走「仓库创建时写 `verifyCommands` 模板」分支）——模板分支要动平台仓表单与既有数据迁移，且会与用户显式配置冲突；引擎探测对存量仓库立即生效、零数据迁移。
+- **交付**：`buildDefaultVerifyCommands(workDir)`（`verification-runner.ts`）在 install 之后、lint 之前插入 `pnpm exec nuxt prepare`；`runVerification` 与 `verifyProject` 的默认分支共用（基线与终验同链），自定义链仍整链替换。门控：根级 `nuxt.config.{ts,js,mjs,cjs}` + `nuxt` 主版本 ≥ 3；未声明 nuxt 不插；版本不可解析 / `package.json` 不可读按「需要」；配置文件探测异常按不存在。
+- **证据**：`vitest run packages/engine` → 132 files / 2069 passed / 1 skipped（新增 14 用例：12 纯函数 + 2 spawn 接线）；spawn 接线用例锁定「prepare 失败 → `failedCommand` 为该步且后续命令不 spawn」；`lint:check` 0 error（8 存量 warning）、`typecheck`、engine build、`gates:docs` 22 项、`check:verify-chain` OK。Review Gate：standard R1 Pass（3W）→ R2 Pass（新增 max-lines warning 已通过拆出接线用例文件消除）。
+- **残余**：① workspace 成员形态（本仓 `apps/platform`）根级探测不命中，仍需 `--commands` / `verifyCommands` 显式声明；② 版本门控取首个数字串，跨主版本范围（如 `>=2 <4`）会按低版本跳过；③ 真实 Nuxt 仓库端到端（OOM 是否消除）未取证。
 
 ### M69.3 批次续跑并发原子性（P3 🛠️）
 

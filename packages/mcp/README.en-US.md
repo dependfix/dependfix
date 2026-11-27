@@ -22,7 +22,7 @@ pnpm add @dependfix/mcp
 | `cleanup_branches` | Clean up merged/closed dependfix branches (non-interactive) | `repo`, `dry_run?` |
 | `history` | Query history run summary for specified repo (read-only) | `repo` |
 | `get_last_report` | Read most recent JSON report (read-only) | — |
-| `pnpm_audit` | Local pnpm audit fallback data source (reuses the `GITHUB_TOKEN` check; audit failures return a hard error) | `workDir`, `repository` |
+| `pnpm_audit` | Local pnpm audit fallback data source (**no GitHub token needed**; audit failures return a hard error) | `workDir`, `repository` |
 | `get_run_logs` | Read platform run logs (grouped / raw; remote backend only) | `run_id`, `view?`, `level?`, `q?`, `page?`, `page_size?` |
 
 Parameter semantics align with CLI (severity is threshold semantics: `high` keeps critical + high; `dry_run` defaults inferred from mode; AI params only pass through switch and model, apiKey read from env var).
@@ -49,7 +49,7 @@ Environment variables:
 
 | Variable | Description |
 |:---------|:------------|
-| `GITHUB_TOKEN` | GitHub access credential (required for fetching alerts / running scans / branch cleanup / `pnpm_audit`) |
+| `GITHUB_TOKEN` | GitHub access credential (required for fetching alerts / running scans / branch cleanup; not needed by `pnpm_audit`) |
 | `DEPENDFIX_MCP_REPORT_DIR` | JSON report output dir (default `./dependfix-reports`) |
 | `DEPENDFIX_AI_API_KEY` | AI assessment API Key (required when `run_scan` `ai_enabled` enabled; only via env var, never via tool params) |
 | `DEPENDFIX_MCP_BACKEND` | `local` / `remote` / `auto` (default `auto`: remote when platform URL and key are both set) |

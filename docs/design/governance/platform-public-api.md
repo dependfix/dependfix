@@ -248,7 +248,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 | `run_scan` | ❌ 期 3 | 需触发面 + 异步任务模型 |
 | `cleanup_branches` | ❌ 期 4 | 写操作 |
 | `fix_dependency` | ❌ 永不 | 依赖本地 `workDir` |
-| `pnpm_audit` | ❌ 永不 | 依赖本地文件与 `GITHUB_TOKEN` |
+| `pnpm_audit` | ❌ 永不 | 依赖本地 `workDir` 与 pnpm 环境（不需要 GitHub 凭据） |
 
 ### 7.3 错误映射
 

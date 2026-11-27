@@ -32,7 +32,7 @@
 | `cleanup_branches` | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
 | `history` | 查询仓库历史运行摘要（只读） | `repo` | 历史摘要 |
 | `get_last_report` | 读取最近一次 JSON 报告（只读） | — | `RunResult \| null` |
-| `pnpm_audit` | 本地 pnpm audit 回退数据源（只读；复用 `GITHUB_TOKEN` 检查） | `workDir`, `repository` | 告警列表 |
+| `pnpm_audit` | 本地 pnpm audit 回退数据源（只读；不需要 GitHub token，供无 token / 403 场景回退） | `workDir`, `repository` | 告警列表 |
 | `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 remote） | `run_id`, `repo?`, `view?`, `level?`, `q?`, `page?`, `page_size?` | 日志 digest |
 
 ### 2.1 Remote 后端（M63.5）
@@ -146,7 +146,7 @@ mcpServer.connect(transport)
 
 | 场景 | 行为 |
 |:-----|:-----|
-| Token 缺失 | 返回 `{ ok: false, error: "GITHUB_TOKEN not set" }` |
+| Token 缺失 | 返回 `{ ok: false, error: "GITHUB_TOKEN not set" }`（`pnpm_audit` 例外：本地 audit 不读 `GITHUB_TOKEN`，无 token 仍可用） |
 | API 限流 | 返回限流信息，建议稍后重试 |
 | 仓库无权访问 | 返回 403 错误详情 |
 

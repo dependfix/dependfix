@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M69 | 执行链与并发正确性收口 | [M69](archive/todo-archive-phases-m69.md) | 2026-11-28 |
 | M68 | 运行面安全与镜像供应链 | [M68](archive/todo-archive-phases-m68.md) | 2026-11-28 |
 | M67 | 交付与发布链可信残余 | [M67](archive/todo-archive-phases-m67.md) | 2026-11-26 |
 | M66 | 执行结果可信与失败归因 | [M66](archive/todo-archive-phases-m66.md) | 2026-11-25 |

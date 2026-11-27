@@ -8,8 +8,9 @@
 // - 原批次仍有 pending / running 子项 → 拒绝（批次仍在进行中，避免重复执行）
 // - 已有派生续跑批次仍在 running → 拒绝（批次级互斥，防连点）
 // - 候选 = 原批次下 `status='failed'` 且 `failureKind='transient'` 的子项（确定性失败不重试）
-import { In } from 'typeorm'
+import { In, type DataSource, type Repository as TypeOrmRepository } from 'typeorm'
 import { executeBatchRun } from './batch-executor'
+import { releaseBatchResumeLock, tryAcquireBatchResumeLock } from './batch-resume-lock'
 import { ensureDatabaseInitialized } from '#server/database'
 import { BatchRun } from '#server/entities/batch-run'
 import { ScanRun } from '#server/entities/scan-run'
@@ -74,6 +75,30 @@ export async function resumeBatchRun(params: {
         throw new BatchResumeError('not-found', '批量运行不存在')
     }
 
+    // 并发互斥：读后写检查必须串行化，否则两个并发请求会各自派生一个续跑批次。
+    // 拿不到锁按「已有进行中的续跑」拒绝（对外语义与 running 派生批次一致，不新增错误码）。
+    if (!tryAcquireBatchResumeLock(batch.id)) {
+        throw new BatchResumeError('already-resuming', '该批次续跑正在进行中')
+    }
+    try {
+        return await resumeBatchRunLocked(params, batch, ds, batchRepo, scanRepo)
+    } finally {
+        releaseBatchResumeLock(batch.id)
+    }
+}
+
+/**
+ * 持锁执行续跑主体（调用方必须已持有该批次的互斥锁）。
+ *
+ * 拆出独立函数只为让 `try/finally` 的锁释放面最小：任何抛出路径都归还锁。
+ */
+async function resumeBatchRunLocked(
+    params: { batchRunId: string, organizationId: string | null, triggeredByUserId?: string },
+    batch: BatchRun,
+    ds: DataSource,
+    batchRepo: TypeOrmRepository<BatchRun>,
+    scanRepo: TypeOrmRepository<ScanRun>,
+): Promise<BatchResumeResult> {
     const runs = await scanRepo.find({ where: { batchRunId: batch.id } })
     if (runs.some((run) => run.status === 'pending' || run.status === 'running')) {
         throw new BatchResumeError('in-progress', '批次仍在进行中，不能续跑')

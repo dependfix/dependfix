@@ -23,6 +23,7 @@ const clearAllTables = async (): Promise<void> => {
     await ds.getRepository(ScanRun).clear()
     await ds.getRepository(BatchRun).clear()
     await ds.getRepository(Repository).clear()
+    await ds.getRepository(AuditEvent).clear()
 }
 
 const ensureRepo = async (id: string): Promise<void> => {
@@ -151,5 +152,53 @@ describe('POST /api/batch-runs/[id]/resume', () => {
             batchRunId: 'resumed-batch',
             repositoryIds: ['repo-a', 'repo-c'],
         })
+    })
+
+    it('并发两次续跑同一批次：只有一次派发，另一次 409 且不重复执行', async () => {
+        const batch = await makeBatch()
+        await makeRun(batch.id, 'repo-a', { failureKind: 'transient' })
+        await makeRun(batch.id, 'repo-b', { failureKind: 'transient' })
+
+        let releaseExecutor: ((value: { batchRunId: string, repositoryCount: number }) => void) | undefined
+        executeBatchRunMock.mockImplementationOnce(() => new Promise((resolve) => {
+            releaseExecutor = resolve
+        }))
+
+        const first = call(batch.id)
+        // 第一请求拿到互斥锁并停在执行器内（此时锁被持有）；用 waitFor 而不是固定 tick，避免锁前新增 I/O 后偶发
+        await vi.waitFor(() => expect(executeBatchRunMock).toHaveBeenCalledTimes(1))
+
+        await expect(call(batch.id)).rejects.toMatchObject({
+            statusCode: 409,
+            data: { code: 'BATCH_RUN_RESUME_ALREADY_RESUMING' },
+        })
+
+        releaseExecutor?.({ batchRunId: 'resumed-batch', repositoryCount: 2 })
+        await expect(first).resolves.toMatchObject({ batchRunId: 'resumed-batch' })
+        expect(executeBatchRunMock).toHaveBeenCalledTimes(1)
+        // 只派生一次：审计事件也只落一条（调用次数之外的落库证据）
+        const concurrencyDs = await ensureDatabaseInitialized()
+        expect(await concurrencyDs.getRepository(AuditEvent).count({ where: { type: 'batch_run_resumed' } })).toBe(1)
+
+        // 锁在 finally 中释放：前一次完成后再次续跑不再被「进行中」拒绝（执行器 mock 不改库状态，故仍可派发）
+        await expect(call(batch.id)).resolves.toMatchObject({ batchRunId: 'resumed-batch' })
+        expect(executeBatchRunMock).toHaveBeenCalledTimes(2)
+    })
+
+    it('拒绝路径（in-progress）也归还锁：随后改回可续跑状态即可再次成功', async () => {
+        const batch = await makeBatch()
+        const running = await makeRun(batch.id, 'repo-a', { status: 'running', finishedAt: null })
+
+        await expect(call(batch.id)).rejects.toMatchObject({
+            statusCode: 409,
+            data: { code: 'BATCH_RUN_RESUME_IN_PROGRESS' },
+        })
+
+        // 该子项转成 transient 失败后重试：若拒绝路径漏释放锁，这里会恒 409 already-resuming
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(ScanRun).update({ id: running.id }, { status: 'failed', failureKind: 'transient' })
+
+        await expect(call(batch.id)).resolves.toMatchObject({ batchRunId: 'resumed-batch' })
+        expect(executeBatchRunMock).toHaveBeenCalledTimes(1)
     })
 })

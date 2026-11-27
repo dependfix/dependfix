@@ -118,6 +118,15 @@ PR 正文的 `### ✅ Verification` 区块来自 engine 的**本地验证链**�
 - **未识别的验证类命令**（如 `pnpm test:e2e`）不改变状态，只在正文披露；读者需据此判断是否还需人工核对。
 - **健康预检结论枚举**：除 `failure` / `timed_out` / `startup_failure` 外的非成功结论（如 `cancelled` / `action_required`）不标注为「默认分支失败」，避免把人为取消读成仓库问题。
 
+## 8.1 默认验证链的框架前置步骤（2026-11-28）
+
+- **口径**：目标仓库**根级**存在 `nuxt.config.{ts,js,mjs,cjs}` 且根 `package.json` 声明的 `nuxt` 主版本 ≥ 3 时，引擎默认链在 `pnpm install` 之后、`pnpm lint` 之前插入 `pnpm exec nuxt prepare`（`buildDefaultVerifyCommands(workDir)`，`packages/engine/src/runners/verification-runner.ts`）；其余仓库保持 `install → lint → build → typecheck → test`。
+- **动因**：`nuxt prepare` 生成 `.nuxt/tsconfig.json` 与类型别名；缺失时 ESLint 类型解析落空，在约 2GB 堆上限下 OOM（momei 2026-10 两次复现，GC 挣扎 4-5 分钟），表现为 lint 假红而非类型错误。
+- **门控与边界**：① 只认根目录配置文件——workspace 成员形态（本仓 Nuxt 应用在 `apps/platform`）不命中，仍须 `--commands` / `verifyCommands` / action `commands` 显式声明；② Nuxt 2（主版本 < 3）不插入（无 `prepare` 子命令），根 `package.json` 未声明 `nuxt` 不插入（layer / 示例仓），版本不可解析或 `package.json` 不可读按「需要」处理；③ 只做存在性判定，不解析配置文件内容，探测异常按不存在（fail-safe）。
+- **失败与采样语义**：`prepare` 是链中普通一步，修复后验证（`stopOnFailure` 默认 true）失败即按该步归因并短路后续命令，不进 `verificationSkippedByReason` 家族；基线采样为 `stopOnFailure:false` 且短路条件只识别安装命令，故 `prepare` 失败后基线仍继续采样其余命令。
+- **与 CI 对齐**：`pnpm exec …` 片段在 CI 命令分类中归 `ignore`，不改变 `aligned` 判定；该步骤属「本次更严格」类披露项。
+- **自定义链**：`--commands` / 平台 `verifyCommands` / action `commands` 仍为整链替换，需自行保留前置步骤；`check:verify-chain` 比对基线链语义项，不受该条件步骤影响。
+
 ## 9. 关联文档
 
 - [依赖修复记录设计 §12.14](../modules/dependency-fixer-records.md#_12-14-验证链与目标仓库-ci-口径对齐-m47-1-2026-10-23)（实现落点）

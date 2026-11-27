@@ -60,7 +60,7 @@ export const DECLARED_GAPS = {}
  */
 export const DECLARED_EXTRAS = {
     'pnpm --filter @dependfix/platform exec nuxt prepare': {
-        reason: '本仓库 eslint 依赖 `.nuxt/tsconfig.json`（nuxt prepare 生成物）；引擎默认链无 prepare 步骤会导致解析失败。依据：`docs/design/governance/github-action-workflow.md` 的 `commands` 输入说明、`docs/design/governance/experience-archive-§36-§40-toolchain.md`',
+        reason: '本仓库 eslint 依赖 `.nuxt/tsconfig.json`（nuxt prepare 生成物）。引擎默认链现会对「根级 `nuxt.config.*` 且 nuxt 主版本 ≥ 3」的仓库自动插入 prepare，但本仓 Nuxt 应用在 workspace 成员 `apps/platform`、根级探测不命中，故自用链仍须显式保留该步骤。依据：`docs/design/governance/github-action-workflow.md` 的 `commands` 输入说明、`docs/design/modules/dependency-fixer-records.md` §12.9「默认链的框架前置步骤」',
         before: 'lint',
     },
 }

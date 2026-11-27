@@ -21,7 +21,7 @@ import type { Octokit } from '@octokit/rest'
 import { buildCiAlignmentRecord, planCiMirrorCommands } from '../github/ci-alignment'
 import { logNetworkAudit, redactUrlForReport } from '../runners/network-audit'
 import {
-    DEFAULT_VERIFY_COMMANDS,
+    buildDefaultVerifyCommands,
     formatVerificationError,
     runVerification,
     type CommandResult,
@@ -78,7 +78,8 @@ function resolveVerifyCommands(
     const { config, customCommands, logger, workDir, allErrors } = ctx
 
     // 确定要执行的命令：用户自定义 > 默认命令链
-    let rawCommands = customCommands ?? DEFAULT_VERIFY_COMMANDS
+    // 自定义命令整链替换；未配置时按目标仓库形态构造默认链（含框架前置步骤）
+    let rawCommands = customCommands ?? buildDefaultVerifyCommands(workDir)
     // 基线采样用只读链：`pnpm lint` 的 `--fix` 会改工作区（pristine 前提被破坏，归因失真）
     if (!customCommands && options.readOnlyLint === true) {
         const scripts = readPackageScripts(workDir)

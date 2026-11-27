@@ -1,4 +1,6 @@
 import { spawn } from 'node:child_process'
+import { existsSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { parseDurationMs } from '@dependfix/core'
 import { buildAuditProxyEnv, getActiveEgressAudit, getEgressProxyUrl } from './egress-audit'
 import {
@@ -94,7 +96,9 @@ export interface VerificationParams {
     workDir: string
     /**
      * 要执行的命令序列。
-     * 默认: `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm typecheck` → `pnpm test`
+     * 默认: `buildDefaultVerifyCommands(workDir)`——基线链
+     * `pnpm install --frozen-lockfile` → `pnpm lint` → `pnpm build` → `pnpm typecheck` → `pnpm test`，
+     * 目标仓库根级存在 `nuxt.config.*` 且 `nuxt` 主版本 ≥ 3 时在 install 之后插入 `pnpm exec nuxt prepare`。
      */
     commands?: string[]
     /**
@@ -174,8 +178,12 @@ export interface VerificationResult {
  * （`sampleVerificationBaseline` 传 `stopOnFailure:false`），**安装命令失败除外**——
  * 其后命令不再采样并记 `install-baseline-failed` 未采样（见 `BASELINE_SKIP_REASONS`）；
  * 修复后验证仍首失败即停；
- * 需 `nuxt prepare` 之类前置步骤的仓库默认链不成立，走 `--commands` / 平台 `verifyCommands` /
- * action `commands` 逃生舱。
+ * 框架类仓库（如 Nuxt）需要的 `nuxt prepare` 之类前置步骤由
+ * `buildDefaultVerifyCommands(workDir)` 按仓库文件探测插入（见下），其它未知前置仍走
+ * `--commands` / 平台 `verifyCommands` / action `commands` 逃生舱。
+ *
+ * 本数组是**基线链**（语义项的唯一事实源）；实际执行链由 `buildDefaultVerifyCommands(workDir)`
+ * 在基线链基础上按目标仓库形态插入框架前置步骤后得出。
  */
 export const DEFAULT_VERIFY_COMMANDS = [
     'pnpm install --frozen-lockfile',
@@ -184,6 +192,113 @@ export const DEFAULT_VERIFY_COMMANDS = [
     'pnpm typecheck',
     'pnpm test',
 ]
+
+/** Nuxt 配置文件形态（任一存在即认定该仓库需要 prepare 前置）。 */
+export const NUXT_CONFIG_FILES = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs', 'nuxt.config.cjs'] as const
+
+/**
+ * Nuxt 前置命令：`nuxt prepare` 生成 `.nuxt/tsconfig.json` 与类型别名。
+ *
+ * 缺它时 ESLint 的类型解析落空，在约 2GB 堆上限下 OOM（momei 2026-10 两次复现，
+ * GC 挣扎 4-5 分钟），表现为「lint 假红」而非类型错误——故必须在 lint 之前执行。
+ */
+export const NUXT_PREPARE_COMMAND = 'pnpm exec nuxt prepare'
+
+/** 探测依赖（便于单测注入）。 */
+export interface FrameworkPrepareDeps {
+    existsSync?: (path: string) => boolean
+    /** 读取文本文件（默认 `fs.readFileSync(path, 'utf-8')`）；抛错按不可读处理。 */
+    readFile?: (path: string) => string
+}
+
+/**
+ * 解析根 `package.json` 的 `nuxt` 依赖声明：
+ * - `absent`：未声明 `nuxt`（layer / 示例仓等，不插 prepare）
+ * - `unknown`：声明了但版本不可解析 / package.json 不可读（按「需要」处理）
+ * - `version`：可解析主版本
+ */
+type NuxtDeclaration = { state: 'absent' } | { state: 'unknown' } | { state: 'version', major: number }
+
+function readNuxtDeclaration(workDir: string, readFile: (path: string) => string): NuxtDeclaration {
+    let raw: string
+    try {
+        raw = readFile(join(workDir, 'package.json'))
+    } catch {
+        return { state: 'unknown' }
+    }
+    let pkg: Record<string, Record<string, string> | undefined>
+    try {
+        pkg = JSON.parse(raw) as Record<string, Record<string, string> | undefined>
+    } catch {
+        return { state: 'unknown' }
+    }
+    const declared = pkg.dependencies?.nuxt ?? pkg.devDependencies?.nuxt ?? pkg.peerDependencies?.nuxt
+    if (!declared) {
+        return { state: 'absent' }
+    }
+    const match = /(\d+)/.exec(declared)
+    return match ? { state: 'version', major: Number.parseInt(match[1], 10) } : { state: 'unknown' }
+}
+
+/**
+ * 探测目标仓库需要的框架前置命令；无法判定时返回 `undefined`（默认链保持基线五步）。
+ *
+ * 判定口径：仓库**根级**存在 `nuxt.config.{ts,js,mjs,cjs}` 任一文件，且 `package.json`
+ * 声明的 `nuxt` 主版本 ≥ 3（Nuxt 2 无 `prepare` 子命令，插入会造出一条必失败步骤）。
+ * - 未声明 `nuxt`（`absent`）→ 不插入；
+ * - 版本不可解析 / `package.json` 不可读（`unknown`）→ 按「需要」处理（现代 Nuxt 仓库默认 v3+，
+ *   缺 `prepare` 的代价是 lint 假红 OOM）；
+ * - 配置文件存在性探测异常 → 按「不存在」处理（fail-safe：不执行多余步骤）。
+ * 只做存在性判定，不解析配置文件内容。
+ */
+export function detectFrameworkPrepareCommand(
+    workDir: string,
+    deps: FrameworkPrepareDeps = {},
+): string | undefined {
+    const exists = deps.existsSync ?? existsSync
+    const readFile = deps.readFile ?? ((path: string) => readFileSync(path, 'utf-8'))
+    const hasNuxtConfig = NUXT_CONFIG_FILES.some((file) => {
+        try {
+            return exists(join(workDir, file))
+        } catch {
+            return false
+        }
+    })
+    if (!hasNuxtConfig) {
+        return undefined
+    }
+    const declaration = readNuxtDeclaration(workDir, readFile)
+    if (declaration.state === 'absent') {
+        return undefined
+    }
+    if (declaration.state === 'version' && declaration.major < 3) {
+        return undefined
+    }
+    return NUXT_PREPARE_COMMAND
+}
+
+/**
+ * 按目标仓库形态构造默认验证链：`install` 之后插入框架前置步骤（当前仅 `nuxt prepare`）。
+ *
+ * 位置硬约束：prepare 必须在 install **之后**（依赖未装时 `nuxt` 二进制不可用）、
+ * lint **之前**（否则 `.nuxt/tsconfig.json` 尚不存在，ESLint 类型解析 OOM）。
+ * 插入点按安装命令定位（而非固定下标），基线链重排时不会静默漂移到错误位置。
+ * 无框架配置文件时返回基线链副本，语义与 `DEFAULT_VERIFY_COMMANDS` 完全一致。
+ */
+export function buildDefaultVerifyCommands(workDir: string, deps: FrameworkPrepareDeps = {}): string[] {
+    const prepare = detectFrameworkPrepareCommand(workDir, deps)
+    if (!prepare) {
+        return [...DEFAULT_VERIFY_COMMANDS]
+    }
+    const commands = [...DEFAULT_VERIFY_COMMANDS]
+    const installIndex = commands.findIndex((cmd) => cmd.startsWith('pnpm install'))
+    // 基线链不含安装命令时无法满足「install 之后」的位置约束，保持基线链（不插到首位）
+    if (installIndex < 0) {
+        return commands
+    }
+    commands.splice(installIndex + 1, 0, prepare)
+    return commands
+}
 
 /**
  * 单命令超时（10 分钟）：与纳入 test 前保持一致，不因命令数增加而调整。
@@ -292,7 +407,7 @@ export function formatVerificationError(cr: CommandResult): string {
  * ```
  */
 export async function runVerification(params: VerificationParams): Promise<VerificationResult> {
-    const commands = params.commands ?? DEFAULT_VERIFY_COMMANDS
+    const commands = params.commands ?? buildDefaultVerifyCommands(params.workDir)
     const stopOnFailure = params.stopOnFailure !== false
     const commandResults: CommandResult[] = []
     let firstFailure: { command: string, failure: string } | undefined

@@ -43,7 +43,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M69.1 `pnpm_audit` 无 token 回退恢复 | — | 🟡 执行中 | — | — | 计划 2 commits / 4-6 files / 120-220 行 |
+| M69.1 `pnpm_audit` 无 token 回退恢复 | — | ✅ 已闭环 | 2（`14470058` / `1539b743`） | quick R1 Reject（1B / 2W）→ R2 Pass | 实际 2 commits / 9 files / +46 −37 |
 | M69.2 Nuxt / 框架类默认验证链 `prepare` 前置 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 4-6 files / 200-350 行 |
 | M69.3 批次续跑并发原子性 | — | ⏳ 待办 | — | — | 计划 2 commits / 3-5 files / 120-220 行 |
 | M69.4 契约抽取器嵌入列与 env 解构覆盖 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 3-5 files / 150-280 行 |
@@ -66,6 +66,13 @@
 - **依赖**：`packages/mcp/src/tools/errors.ts:10` `requireToken`；`9207481d` 原始实现；backlog「`pnpm_audit` 的 token-free 回退意图与实现不一致」。
 - **交付物**：2 commits / 4-6 files / 120-220 行——① tool 与测试 ② 文档 / 描述同步。
 - **风险与缓解**：误把 audit 失败当空结果 → 保留 fail-closed 用例；其它 tool 的 token 模式被误改 → 只动 `pnpm-audit.tool.ts`，不改 `errors.ts` 语义。
+
+#### M69.1 执行记录（2026-11-28 闭环）
+
+- **D1 决策**：直接移除 `requireToken()` 调用（不引入可选 token 参数）——本地 pnpm audit 不读 GitHub 凭据，保留参数只会继续制造「需要 token」的错觉；将来若需要 registry token 按入参显式扩展，不复用 `GITHUB_TOKEN`。
+- **交付**：`pnpm-audit.tool.ts` 去掉 token 守卫并保留 `try/catch + toToolError` 硬失败；`index.ts` 的 tool description 与 `index.test.ts` 描述断言同步；无 token 用例升级为全字段 `toEqual`；中英 README、`mcp-server.md`（tool 表 + §4.4 例外）、`platform-public-api.md` 口径同步。
+- **证据**：`pnpm exec vitest run packages/mcp` → 10 files / 65 tests passed；`pnpm --filter @dependfix/mcp build` 通过；`lint:check` 0 error（8 存量 warning）；`typecheck` 通过；`gates:docs` 22 项。Review Gate：quick R1 Reject（RG-B01 客户端 description 未同步 / RG-W01 英文 README / RG-W02 断言不足）→ 修复后 R2 Pass。
+- **残余**：`index.test.ts` 依赖 MCP SDK 私有字段 `_registeredTools`（大版本升级时需调整）；真实无 token 的 MCP stdio 端到端调用未覆盖（机制上无全局 token 中间件，无 token 路径可达）。
 
 ### M69.2 Nuxt / 框架类仓库默认验证链 `prepare` 前置（P2 🛠️）
 

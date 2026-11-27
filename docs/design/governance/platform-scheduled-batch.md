@@ -351,7 +351,7 @@ export const resolveRepositoryIds = async (input: SelectorInput): Promise<string
 - **互斥**：原批次仍有 `pending` / `running` 子项 → 409（仍在进行中）；已有 `resumedFromBatchRunId=原批次 && status='running'` 的派生批次 → 409（批次级互斥，防连点）；无候选 → 409 并给出原因（UI 可读）。
 - **通用单条重试** 仍由 `POST /api/runs/{id}/retry` 承担，两者共享 `BatchRun` 终态 / `ScanRun` 分类口径，不改变批次终态语义。
 - **UI**：批次列表行内「继续执行未完成项」（非进行中且有失败子项时可见；`resumableCount=0` 时**禁用**并给原因）+ 二次确认 + 结果提示（中英 i18n）；列表/详情返回 `resumedFromBatchRunId` 与 `resumableCount`。
-- **并发边界（best-effort）**：互斥检查为读后写，无事务 / 唯一约束；async 模式由队列 jobId 去重兜底（第二批次落 `SCAN_PENDING_MERGED`），sync 模式由仓库锁串行但会重复执行一轮。生产默认单批次操作，重复点击由前端 loading 与服务端检查挡住；彻底原子化登记 backlog。
+- **并发边界（M69.3，2026-11-28）**：互斥检查原为读后写；现由**进程内 advisory lock**（`batch-resume-lock.ts`，粒度 = 来源批次 id）把「两层检查 → 派生批次 → 记录审计」整段串行化，第二个并发请求按「该批次续跑正在进行中」返回 409 / `BATCH_RUN_RESUME_ALREADY_RESUMING`（不新增错误码）。**边界**：只覆盖同一平台进程（当前部署为单实例 HTTP 进程；双进程形态下 worker 的 Nitro 仅监听容器内 unix socket，无外部调用方），多副本部署仍需 DB 级约束（部分唯一索引 / advisory lock），已登记 backlog 已知边界；锁在 `finally` 归还，异常路径不残留；锁位于 `invalid-params` / `nothing-to-resume` 校验之前，故并发窗口内第二个请求可能先拿到 `already-resuming` 而非真实原因（同为 409、无新增错误码，窗口极小）；async 模式的队列 jobId 去重兜底保持不变。
 - **审计**：`batch_run_resumed` 落库失败仅 warn、不阻断（批次与来源字段已同批写入，链路不丢）。
 
 ## 6. API 契约

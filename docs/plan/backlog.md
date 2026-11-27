@@ -409,6 +409,11 @@
 - **M68.1 原生模块端到端未取证**：变体只改安装期可执行文件面（`packages/engine` 的 fix / verify 链无代码改动，按等价论证判定）；恢复条件：以 gated docker 批次用 `PLATFORM_VARIANT=full` 跑一次 report-only 运行后回填。
 - **CodeQL alert #31（已闭环，记录保留）**：`scripts/release/verify-cross-registry-digests.test.mjs` 的 host 子串判定已在阶段收尾修正（`437432c8` / `e26e8fa9`）；2026-11-28 推送 master 后 CodeQL 复跑，远端 code-scanning open 告警归零（实测 `state=open` 返回空集）。
 
+### 批次续跑互斥为进程内锁（2026-11-28 登记，持续观察）
+
+- **现状**：`POST /api/batch-runs/{id}/resume` 的并发互斥由进程内 advisory lock（`apps/platform/server/services/batch/batch-resume-lock.ts`）保证，同进程并发请求串行化；跨进程 / 多副本部署不覆盖（各自持锁，仍可能各自派生一个续跑批次）。
+- **恢复条件**：引入多副本部署（多 HTTP 实例共享同一数据库）时，改为 DB 级约束（部分唯一索引 on `resumedFromBatchRunId` where `status='running'`，或数据库 advisory lock），并补跨实例并发用例；MySQL 不支持部分索引时需等价实现（唯一键 + 清理协议）。
+
 ## 文档位置速查
 
 | 内容类型 | 位置 |

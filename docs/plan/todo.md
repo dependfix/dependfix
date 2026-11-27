@@ -45,7 +45,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M69.1 `pnpm_audit` 无 token 回退恢复 | — | ✅ 已闭环 | 2（`14470058` / `1539b743`） | quick R1 Reject（1B / 2W）→ R2 Pass | 实际 2 commits / 9 files / +46 −37 |
 | M69.2 Nuxt / 框架类默认验证链 `prepare` 前置 | — | ✅ 已闭环 | 2（`c153fa98` / `326bcc9b`） | standard R1 Pass（3W）→ R2 Pass（1W 迁文件） | 实际 2 commits / 7 files / +349 −8 |
-| M69.3 批次续跑并发原子性 | — | ⏳ 待办 | — | — | 计划 2 commits / 3-5 files / 120-220 行 |
+| M69.3 批次续跑并发原子性 | — | ✅ 已闭环 | 2（`fe6cb157` / `5c1e2b61`） | standard R1 Pass（1W / 5S，W 已补测） | 实际 2 commits / 6 files / +142 −2 |
 | M69.4 契约抽取器嵌入列与 env 解构覆盖 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 3-5 files / 150-280 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身 commit 区间与数量，`审计` 列填 Review Gate 轮次结论。
@@ -101,7 +101,7 @@
 
 ### M69.3 批次续跑并发原子性（P3 🛠️）
 
-- **目标**：`POST /api/batch-runs/[id]/resume` 的「无进行中子项 / 无 running 派生批次」判定从读后写改为并发安全（事务条件插入 / 部分唯一索引 / advisory lock 之一），两个并发请求不再同时通过。
+- **目标**：`POST /api/batch-runs/[id]/resume` 的「无进行中子项 / 无 running 派生批次」判定从读后写改为同进程并发安全（进程内 advisory lock；多副本需 DB 级约束，已登记边界），两个并发请求不再同时通过。
 - **优先级**：P3（sync 路径会重复执行一轮；async 由队列 jobId 去重兜底）。
 - **范围**：
   - `apps/platform/server/services/batch/batch-resume.ts`：判定与写入收进单事务 / 条件插入；
@@ -115,6 +115,13 @@
 - **依赖**：`batch-resume.ts` 现状；backlog「批次续跑并发原子性（2026-11-21 M64.4 登记）」。
 - **交付物**：2 commits / 3-5 files / 120-220 行——① 事务 / 约束实现 ② 并发测试与文档。
 - **风险与缓解**：SQLite 写锁与事务嵌套 → 用单事务条件写并补内存库用例；迁移在既有库的兼容 → 迁移幂等 + 启动期 `migrationsRun` 行为不变。
+
+#### M69.3 执行记录（2026-11-28 闭环）
+
+- **D3 决策（偏离原「事务条件插入 / 部分唯一索引」表述，记录理由）**：改用**进程内 advisory lock**（`batch-resume-lock.ts`）。理由：① 默认 SQLite 的 `BEGIN` 为 deferred，「事务内条件写」在 PostgreSQL READ COMMITTED 下仍可能双写；② 部分唯一索引（`resumedFromBatchRunId` where `status='running'`）MySQL 不支持，需另造唯一键 + 清理协议，成本高且引入新失败面；③ 当前部署形态为单实例 HTTP 进程（双进程形态下 worker 的 Nitro 仅监听容器内 unix socket，无外部调用方），进程内锁可确定性修复「两个并发请求各自派生批次」的实际缺陷。**未动实体 / 迁移**：无 DB 结构变更，回滚 = revert 本批两个提交。
+- **交付**：`resumeBatchRun` 在 not-found（含组织）检查后取锁，拿不到复用既有 `already-resuming`（409，无新增错误码）；主体拆为 `resumeBatchRunLocked`，`try/finally` 归还锁；锁内仍按原顺序复查子项状态与 running 派生批次（前置串行化，不替代原检查）。
+- **证据**：平台定向 `server/services/batch` + `server/api/batch-runs` → 11 files / 124 passed；并发用例断言「执行器 1 次 + `batch_run_resumed` 审计 1 条」；拒绝路径（in-progress）后转 transient 可再次成功；**mutation 验证**：去掉 `finally` 后用例转红、复原后全绿；`lint:check` 0 error（8 存量 warning）、`typecheck`、`gates:docs` 22 项、`check:docs` / doc-governance 阻断 0。
+- **残余**：多副本部署不覆盖（进程内锁各自持有），恢复条件已登记 [backlog §批次续跑互斥为进程内锁](backlog.md)；锁位于参数校验之前，并发窗口内第二个请求可能先拿到 `already-resuming` 而非真实原因（同为 409，窗口极小，已在设计稿声明）。
 
 ### M69.4 契约抽取器嵌入列与 env 解构覆盖（P3 🛠️）
 

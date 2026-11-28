@@ -55,15 +55,15 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-11-28 M70 上收后复算）**：本区 **9 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数；M69 上收 4 条后由 17 复算、M70 上收 4 条后由 13 复算）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-11-28 M70 上收后复算）**：本区 **9 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数；M69 上收 4 条后由 17 复算、M70 上收 4 条后由 13 复算），**9 项已全部带双轴评分标签**（口径见 [规划规范 §2.5 候选池双轴评分](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
-- **镜像脚本只覆盖根 scripts 单一形态**（M48.2 边界）—— `pnpm --filter` / 递归 / env 前缀 / corepack 钉定只披露不执行；触发：目标仓库 CI 大量使用这些形态导致「本地假绿」再现。
-- **白名单内运行前未提交改动的归属**（M48.4 边界）—— 白名单内文件（典型 `package.json`）若在运行前已有用户改动，会与本次修复一并提交；触发：出现「PR 混入无关改动」的用户反馈时评估。
+- **镜像脚本只覆盖根 scripts 单一形态**（M48.2 边界；重要 2 / 紧急 1 / 建议：暂缓）—— `pnpm --filter` / 递归 / env 前缀 / corepack 钉定只披露不执行；触发：目标仓库 CI 大量使用这些形态导致「本地假绿」再现。
+- **白名单内运行前未提交改动的归属**（M48.4 边界；重要 2 / 紧急 1 / 建议：暂缓）—— 白名单内文件（典型 `package.json`）若在运行前已有用户改动，会与本次修复一并提交；触发：出现「PR 混入无关改动」的用户反馈时评估。
 
-- **扫描偏好服务端跨设备默认（延后，保留待评估）** —— **来源**：[issue #136](https://github.com/dependfix/dependfix/issues/136)（该 issue 的设备级需求已随 M37.2 交付，2026-10-15 关闭；本条保留其范围外的服务端默认部分）。设备级方案 C 混合（localStorage：上次选择 + 可选配置化默认 + 重置）已落地；服务端用户 / 组织级默认偏好（跨设备、可管理，需实体 / API / 设置页，预计触发 governance 文档）按用户 2026-10-06 决策延后。**现状锚点**：`apps/platform/app/composables/use-scan-preferences.ts`。触发条件：① 用户实测多设备切换痛点；② 组织级统一默认诉求。
+- **扫描偏好服务端跨设备默认（延后，保留待评估；重要 3 / 紧急 2 / 建议：暂缓）** —— **来源**：[issue #136](https://github.com/dependfix/dependfix/issues/136)（该 issue 的设备级需求已随 M37.2 交付，2026-10-15 关闭；本条保留其范围外的服务端默认部分）。设备级方案 C 混合（localStorage：上次选择 + 可选配置化默认 + 重置）已落地；服务端用户 / 组织级默认偏好（跨设备、可管理，需实体 / API / 设置页，预计触发 governance 文档）按用户 2026-10-06 决策延后。**现状锚点**：`apps/platform/app/composables/use-scan-preferences.ts`。触发条件：① 用户实测多设备切换痛点；② 组织级统一默认诉求。
 
-- **镜像白名单：企业私服自带独立 CDN 域的补录（待评估）** —— 现象：镜像源动态发现只覆盖「配置面 registry 键的 host」；企业私服 tarball 若 302 到**独立 CDN 域**（与 registry 不同域），该域不在预置清单内 → 仍被 deny-by-default 拦截（交付时已登记为已知限制，需显式 `DEPENDFIX_ALLOWED_DOMAINS`）。
+- **镜像白名单：企业私服自带独立 CDN 域的补录（待评估；重要 4 / 紧急 2 / 建议：计划）** —— 现象：镜像源动态发现只覆盖「配置面 registry 键的 host」；企业私服 tarball 若 302 到**独立 CDN 域**（与 registry 不同域），该域不在预置清单内 → 仍被 deny-by-default 拦截（交付时已登记为已知限制，需显式 `DEPENDFIX_ALLOWED_DOMAINS`）。
   - **待评估点**：① 是否按 302 `Location` 自动补录 CDN 域（可从审计记录观测补录）；② 或维持显式配置；③ 自动补录的安全边界（是否需用户确认）。
   - **触发条件**：出现企业私服 CDN 域被拦的实例；或用户要求自动化。
   - **按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 不带 `M\d+` 阶段编号**：等待评估与用户决策。
@@ -74,11 +74,11 @@
 
 **2026-10-27 决策**：Axiom 后续评估；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
 
-- **Axiom 远程日志聚合（P2 🛠️，1.0 后）** —— 详见 [评估](../research/2026-10-27-third-party-observability-evaluation.md)。**目标**：本地日志统一后按需把 warn/error 与关键事件推到 Axiom。**范围**：`@axiomhq/winston`、动态 import、Axiom env、异常转发、runId / jobId、脱敏单测。**验收**：① 未配置零出网；② 配置后可按 runId / jobId 检索；③ 不重复推送 `MemoryLogger`；④ 脱敏通过。**不做**：不重做本地日志；不迁移全部 console。**依赖**：本地日志统一完成；Axiom 账号。**交付物**：3-5 commits / 8-12 files / 300-500 行。**风险**：成本 → 只推 warn/error；ESM → 动态 import。
+- **Axiom 远程日志聚合（P2 🛠️，1.0 后；重要 4 / 紧急 2 / 建议：计划——受外部账号阻塞）** —— 详见 [评估](../research/2026-10-27-third-party-observability-evaluation.md)。**目标**：本地日志统一后按需把 warn/error 与关键事件推到 Axiom。**范围**：`@axiomhq/winston`、动态 import、Axiom env、异常转发、runId / jobId、脱敏单测。**验收**：① 未配置零出网；② 配置后可按 runId / jobId 检索；③ 不重复推送 `MemoryLogger`；④ 脱敏通过。**不做**：不重做本地日志；不迁移全部 console。**依赖**：本地日志统一完成；Axiom 账号。**交付物**：3-5 commits / 8-12 files / 300-500 行。**风险**：成本 → 只推 warn/error；ESM → 动态 import。
 
-- **en-US 设计文档全量镜像（P2 📚，2026-10-30 M52 规划登记）** —— 现状：en 设计镜像仅 4 篇，zh 设计文档 67 篇（含 M44.4 拆分分片）；M52.3 只做「结构映射 + 索引补全」，不重译全文。待评估：1.0 后是否按「分片 → 镜像」逐篇补齐（成本随拆分增加、双维护风险高），或长期维持映射清单 + 关键路径翻译。触发：1.0 后文档国际化需求，或用户反馈英文站信息不足时。
+- **en-US 设计文档全量镜像（P2 📚，2026-10-30 M52 规划登记；重要 2 / 紧急 2 / 建议：暂缓——成本高于收益）** —— 现状：en 设计镜像仅 4 篇，zh 设计文档 67 篇（含 M44.4 拆分分片）；M52.3 只做「结构映射 + 索引补全」，不重译全文。待评估：1.0 后是否按「分片 → 镜像」逐篇补齐（成本随拆分增加、双维护风险高），或长期维持映射清单 + 关键路径翻译。触发：1.0 后文档国际化需求，或用户反馈英文站信息不足时。
 
-- **发布链自动更新 major tag（P3 🚀，2026-11-15 登记；用户倾向不实施）** —— **状态**：已决策倾向不实施，仅保留恢复触发条件。背景：GitHub 官方与主流 action 按「每次发布把 `vN` 移到当前发布提交」维护（2026-11-15 实测）；本项目 2026-11-15 决策采用「具体版本 + Dependabot bump」，`v1` 冻结在 1.1.0（标签漂移影响可复现性与供应链审计）。
+- **发布链自动更新 major tag（P3 🚀，2026-11-15 登记；用户倾向不实施；重要 1 / 紧急 1 / 建议：暂缓）** —— **状态**：已决策倾向不实施，仅保留恢复触发条件。背景：GitHub 官方与主流 action 按「每次发布把 `vN` 移到当前发布提交」维护（2026-11-15 实测）；本项目 2026-11-15 决策采用「具体版本 + Dependabot bump」，`v1` 冻结在 1.1.0（标签漂移影响可复现性与供应链审计）。
   - **待评估点**：`release.yml` 增「semver 比较 → 仅当前 major 最大版本时 `git tag -fa vN` + force push」，需定义幂等 / immutable releases 兼容 / 回滚口径。
   - **触发条件**：用户希望恢复 `@v1` 滚动便利；或逐仓 bump 成本不可接受。
   - **验收标准（草案，仅恢复实施时适用）**：① `vN` 指向当前 major 最大版本（semver 非字典序）；② 已指向 HEAD 跳过；③ immutable releases 开启时显式失败；④ 回滚命令与演练记录成文。
@@ -87,9 +87,9 @@
 
 
 
-- **发布窗口发布构建复用取证（M68.4 AC2 / AC3，P2 🚀，2026-11-28 阶段移出登记）** —— **移出原因**：AC2（发布提交不再同时触发 push 腿与 release 派发构建，或给出明确 skip 条件，且 `latest` 与版本 tag 不漂移）与 AC3（cold / warm 构建时长前后读数 + 4 tag × 3 registry 回读矩阵）都必须有一次发布派发才能取证；当前无发布计划，用户 2026-11-27 裁决「只做构建去重，其余继续阻塞」并将两者移出 M68 当前阶段（AC1 已闭环，正文与证据见 [M68 归档分片](archive/todo-archive-phases-m68.md)）。**恢复条件**：下一次发版窗口，或用户批准的「只冒烟不发布 + manifest-only dry-run」方案。**证据保留**：AC1 运行证据 run `45920025726` / `45924069512`，去重语义边界见 [release-pipeline.md §4.6.1](../design/governance/release-pipeline.md)。**已知运维输入**：ACR `sandbox-full` 推送偶发长时间停滞，取证时应一并评估。**剩余范围 / 交付物（草案）**：`docker.yml` / `release.yml` 的 skip 条件与 cold / warm 读数记录、4 tag × 3 registry 回读矩阵脚本化输出，预估 2-3 commits / 2-4 files / 100-250 行；验收沿用归档分片 M68.4 的 AC2 / AC3 原文。
+- **发布窗口发布构建复用取证（M68.4 AC2 / AC3，P2 🚀，2026-11-28 阶段移出登记；重要 3 / 紧急 3 / 建议：暂缓——受发布窗口阻塞）** —— **移出原因**：AC2（发布提交不再同时触发 push 腿与 release 派发构建，或给出明确 skip 条件，且 `latest` 与版本 tag 不漂移）与 AC3（cold / warm 构建时长前后读数 + 4 tag × 3 registry 回读矩阵）都必须有一次发布派发才能取证；当前无发布计划，用户 2026-11-27 裁决「只做构建去重，其余继续阻塞」并将两者移出 M68 当前阶段（AC1 已闭环，正文与证据见 [M68 归档分片](archive/todo-archive-phases-m68.md)）。**恢复条件**：下一次发版窗口，或用户批准的「只冒烟不发布 + manifest-only dry-run」方案。**证据保留**：AC1 运行证据 run `45920025726` / `45924069512`，去重语义边界见 [release-pipeline.md §4.6.1](../design/governance/release-pipeline.md)。**已知运维输入**：ACR `sandbox-full` 推送偶发长时间停滞，取证时应一并评估。**剩余范围 / 交付物（草案）**：`docker.yml` / `release.yml` 的 skip 条件与 cold / warm 读数记录、4 tag × 3 registry 回读矩阵脚本化输出，预估 2-3 commits / 2-4 files / 100-250 行；验收沿用归档分片 M68.4 的 AC2 / AC3 原文。
 
-- **typescript-eslint 8.73.0 新规则迁移（dependabot PR #279，P3 🛠️，2026-11-28 阶段移出登记）** —— **移出原因**：8.73.0 收紧的 `@typescript-eslint/no-unsafe-class-instance-assignment` 命中 30 处既有测试 mock（跨 `apps/platform` 与 `packages/*`），PR #279 的 Test 自 2026-11-22 起为失败结论、Mergify 未合并；用户 2026-11-27 裁决暂缓，随下次发版窗口一并处理。**恢复条件**：下一次依赖批次或发版窗口；处置方向二选一——一次性迁移 30 处 mock 断言后合并，或关闭 PR 交由后续依赖批次重开。**证据保留**：失败 job `45066711660`（`pnpm --filter @dependfix/platform lint:check` exit 1，36 problems / 30 errors）。**剩余范围 / 交付物（草案）**：30 处 mock 断言的规则化迁移（测试文件为主，可能触及少量类型辅助），预估 2-4 commits / 6-12 files / 150-350 行；验收 = PR #279 的 Test 转绿且 `lint:check` / `typecheck` / `test` 通过。
+- **typescript-eslint 8.73.0 新规则迁移（dependabot PR #279，P3 🛠️，2026-11-28 阶段移出登记；重要 3 / 紧急 3 / 建议：暂缓——随依赖批次）** —— **移出原因**：8.73.0 收紧的 `@typescript-eslint/no-unsafe-class-instance-assignment` 命中 30 处既有测试 mock（跨 `apps/platform` 与 `packages/*`），PR #279 的 Test 自 2026-11-22 起为失败结论、Mergify 未合并；用户 2026-11-27 裁决暂缓，随下次发版窗口一并处理。**恢复条件**：下一次依赖批次或发版窗口；处置方向二选一——一次性迁移 30 处 mock 断言后合并，或关闭 PR 交由后续依赖批次重开。**证据保留**：失败 job `45066711660`（`pnpm --filter @dependfix/platform lint:check` exit 1，36 problems / 30 errors）。**剩余范围 / 交付物（草案）**：30 处 mock 断言的规则化迁移（测试文件为主，可能触及少量类型辅助），预估 2-4 commits / 6-12 files / 150-350 行；验收 = PR #279 的 Test 转绿且 `lint:check` / `typecheck` / `test` 通过。
 
 ### 待上收候选（评估完成，等待用户决策）
 

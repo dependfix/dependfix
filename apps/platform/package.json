@@ -43,7 +43,7 @@
     "@dependfix/core": "workspace:*",
     "@dependfix/engine": "workspace:*",
     "@lucide/vue": "^1.76.0",
-    "@nuxtjs/i18n": "^10.6.0",
+    "@nuxtjs/i18n": "^10.7.0",
     "@octokit/rest": "^22.0.1",
     "@sentry/nuxt": "^11.16.0",
     "better-auth": "^1.7.26",

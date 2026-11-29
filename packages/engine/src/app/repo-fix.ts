@@ -37,9 +37,11 @@ import {
     runCodeScanningFixes,
     type AppContext,
 } from './helpers'
-import { upgradeAlert } from './upgrade-alert'
+import { upgradeAlert, buildFixAction } from './upgrade-alert'
 import { applyMemberUpgrades } from './repo-fix-member'
 import { tryBatchVersionedOverrides, type VersionedOverrideBatchItem } from './repo-fix-batch'
+import { tryBatchManifestUpgrades } from './repo-fix-batch-manifest'
+import { planManifestUpgradeBatch } from './manifest-batch-plan'
 import { fetchDefaultBranch, fetchRepoAlerts, truncatedWarning } from './repo-alerts'
 import { alertsFetchTokenHint } from './token-hints'
 import { markEnvironmentalInstallFailure } from './environmental-failure'
@@ -656,11 +658,68 @@ async function applyGroupUpgrades(
         snapshot = snapshotTrackedFiles(ctx.workDir)
         await recordVerificationCheckpoint(ctx, repo, progress, `group:${group.name}`)
 
+        // 组内合批快路径：先由计划器排除家族 / 间接依赖 / 协议声明 / major / 保护名单成员，
+        // 命中 ≥2 个可批处理单元时压成一次安装；失败或短路则回退下方逐包路径（语义不变）。
+        const batchPlan = group.packages.length >= 2
+            ? await planManifestUpgradeBatch(ctx, {
+                alerts: group.packages.map((packageName) => alertByPackage.get(packageName)).filter((alert): alert is NormalizedSecurityAlert => Boolean(alert)),
+            })
+            : { eligibleUnits: [], excluded: [] }
+        const batchUnits = batchPlan.eligibleUnits
+        const batchedPackages = new Set<string>()
+        if (batchUnits.length >= 2 && !ctx.config.dryRun) {
+            await recordVerificationCheckpoint(ctx, repo, progress, `group-batch:${group.name}`)
+            const outcome = await tryBatchManifestUpgrades(ctx, repo, batchUnits.map((unit) => ({
+                alert: unit.alert,
+                manifestDir: unit.manifestDir,
+                targetVersion: unit.targetVersion,
+                fromVersion: unit.fromVersion,
+                alerts: unit.alerts,
+            })))
+            if (outcome.applied) {
+                for (const unit of batchUnits) {
+                    ctx.allActions.push(buildFixAction({
+                        repository: unit.alert.repository,
+                        packageName: unit.packageName,
+                        fromVersion: unit.fromVersion,
+                        toVersion: unit.targetVersion,
+                        isMajor: false,
+                        success: true,
+                        durationMs: 0,
+                    }))
+                }
+                progress.fixed += batchUnits.length
+                for (const unit of batchUnits) {
+                    batchedPackages.add(unit.packageName)
+                }
+                ctx.logger.info(`[group] ${group.name}: ${batchUnits.length} 个单元合批通过（一次安装）`)
+                snapshot = snapshotTrackedFiles(ctx.workDir)
+            } else if (outcome.environmental) {
+                // 环境性安装失败：不归因仓库、不产出失败动作，停止本仓库后续安装尝试
+                ctx.allErrors.push({
+                    repository: repo,
+                    target: batchUnits.map((unit) => unit.packageName).join(', '),
+                    stage: 'fix',
+                    category: 'ENVIRONMENT_ERROR',
+                    message: `group batch install failed (environmental): ${outcome.reason ?? 'no error detail'}`,
+                })
+                ctx.logger.warn(`[group] ${group.name}: 合批环境性失败 — 已回滚，停止后续升级尝试`)
+                return
+            } else if (outcome.budgetStop) {
+                return
+            }
+            // applied=false 且非短路：回退下方逐包路径（批次已回滚到起点）
+        }
+
         const pendingActions: FixAction[] = []
         const upgradedInGroup: NormalizedSecurityAlert[] = []
         let environmentalStop = false
 
         for (const packageName of group.packages) {
+            if (batchedPackages.has(packageName)) {
+                // 已由组内合批一次性安装并记账：跳过逐包安装（失败回退时本集合为空）
+                continue
+            }
             if (!budgetAllows(ctx, { repository: repo, stage: 'fix', work: `package upgrade (group "${group.name}")` })) {
                 // 预算不足：不再启动新安装，交给组级校验 / 收尾（不回滚已应用的单元）
                 break

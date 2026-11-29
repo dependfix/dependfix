@@ -65,6 +65,7 @@ export type AuditEventType =
     | 'notification_settings_update'
     | 'pr_feedback_commented'
     | 'pr_feedback_closed'
+    | 'pr_check_retry'
     | 'batch_run_resumed'
     | 'provider_log_credential_update'
     | 'api_key_created'
@@ -85,6 +86,7 @@ export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
     'notification_settings_update',
     'pr_feedback_commented',
     'pr_feedback_closed',
+    'pr_check_retry',
     'batch_run_resumed',
     'provider_log_credential_update',
     'api_key_created',
@@ -151,6 +153,7 @@ export class AuditEvent extends BaseEntity {
      * - delivery_branch_cleanup: `{ branch, outcome: 'deleted' | 'failed' | 'skipped', reason? }`
      * - container_unavailable: `{ code, executor: 'container', message }`
      * - pr_feedback_commented / pr_feedback_closed: `{ prNumber, headSha, conclusion }`
+ * - pr_check_retry: `{ prNumber, headSha, conclusion, runId }`（人工重试已受理；配额计数事实源）
      * - api_key_created / api_key_deleted: `{ action, keyId, keyName, keyPrefix }`（不含明文 / 哈希）
      */
     @Column({ type: 'text', nullable: true })

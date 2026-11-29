@@ -1323,6 +1323,26 @@
             "zh-CN": "查询参数校验失败",
             "en": "Invalid query parameters"
         },
+        "PR_CHECK_RETRY_NOT_FAILED": {
+            "zh-CN": "仅失败终态的 PR Check 可重试",
+            "en": "Only failed PR checks can be retried"
+        },
+        "PR_CHECK_RETRY_PR_INACTIVE": {
+            "zh-CN": "PR 已关闭或合并，无法重试修复",
+            "en": "The pull request is closed or merged and cannot be retried"
+        },
+        "PR_CHECK_RETRY_QUOTA_EXCEEDED": {
+            "zh-CN": "该 PR 本次提交已用尽重试次数",
+            "en": "Retry limit reached for this pull request revision"
+        },
+        "PR_CHECK_RETRY_NO_SOURCE_RUN": {
+            "zh-CN": "未找到该 PR 的修复运行记录，无法重新触发修复链",
+            "en": "No fix run found for this pull request; the fix chain cannot be re-triggered"
+        },
+        "PR_CHECK_RETRY_IN_FLIGHT": {
+            "zh-CN": "该仓库已有进行中的扫描或修复任务，请稍后重试",
+            "en": "A scan or fix run is already in progress for this repository; try again later"
+        },
         "BATCH_RUN_ID_MISSING": {
             "zh-CN": "缺少批量运行 id",
             "en": "Batch run id is required"

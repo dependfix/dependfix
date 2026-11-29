@@ -93,12 +93,14 @@ export interface FamilyUpgradeAttempt {
  */
 export type FamilyUpgradeClassification =
     | { status: 'not-applicable', plan?: FamilyPlan }
+    // `familyId` / `triggerFromVersion` 供调用方记账与动作构造复用（当前由 classificationToAttempt 消费 triggerFromVersion；familyId 预留给接线方日志/审计）
     | { status: 'blocked', plan: FamilyPlan, familyId: string, triggerFromVersion?: string }
     | { status: 'failed', plan: FamilyPlan, familyId: string, triggerFromVersion?: string, error: string }
     | {
         status: 'applicable'
         plan: FamilyPlan
         family: NonNullable<ReturnType<typeof resolveFamily>>
+        // `triggerFromVersion` 与 `triggerUpdate.fromVersion` 恒等（families.ts 同源），预留给接线方直接取用；未消费前不改语义
         triggerFromVersion?: string
         triggerUpdate: FamilyPlan['updates'][number]
     }
@@ -167,12 +169,6 @@ export function classificationToAttempt(
     throw new Error('applicable classification must be handled by the caller')
 }
 
-/**
- * 尝试按家族锁步升级告警对应的直接依赖。
- *
- * 只在「触发包在该 manifest 的直接依赖中」且「至少还有一个同族成员需要写盘」时执行；
- * 其余情况返回 `not-applicable`，调用方无需感知家族逻辑。
- */
 /**
  * 家族锁步的**决策阶段**（纯计算 + 只读探测：读 manifest / lockfile、解析 registry 版本；不写盘、不安装）。
  *
@@ -307,6 +303,11 @@ export async function classifyFamilyUpgrade(
     return applicableClassification(plan, family, triggerUpdate, manifestDependencies[alert.packageName])
 }
 
+/**
+ * 尝试按家族锁步升级告警对应的直接依赖：`classifyFamilyUpgrade` 决策后，
+ * 非 `applicable`（not-applicable / blocked / failed）经 `classificationToAttempt` 转回既有 attempt 形态；
+ * `applicable` 才进入应用段（写盘 + 一次安装 + 动作构造），因此写盘与审计只发生在可执行的计划上。
+ */
 export async function attemptFamilyUpgrade(
     ctx: FamilyUpgradeContext,
     params: FamilyUpgradeParams,

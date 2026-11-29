@@ -86,6 +86,32 @@ describe('planManifestUpgradeBatch（真实 lockfile）', () => {
         expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'major' })])
     })
 
+    it('根 manifest 接受空串（pnpm-audit 全量）与 pnpm-lock.yaml（间接依赖）告警入自身并集：仍判 cross-major', async () => {
+        const lockfile = [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  left-pad@1.9.0:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+            '  left-pad@2.1.0:',
+            '    resolution: {integrity: sha512-b}',
+            '',
+        ].join('\n')
+        const dir = makeProject({
+            'package.json': JSON.stringify({ dependencies: { 'left-pad': '^2.0.0' } }),
+            'pnpm-lock.yaml': lockfile,
+        })
+
+        for (const manifestPath of ['', 'pnpm-lock.yaml', './package.json', ' package.json ']) {
+            const plan = await planManifestUpgradeBatch(ctx(dir), {
+                alerts: [alert('left-pad', '2.0.0', { manifestPath, vulnerableRange: '>=1.0.0 <2.0.0' })],
+            })
+            expect(plan.excluded, `manifestPath=${JSON.stringify(manifestPath)}`).toEqual([
+                expect.objectContaining({ reason: 'cross-major' }),
+            ])
+        }
+    })
+
     it('子目录 manifest：成员告警按 manifestPath 过滤，根告警不参与该成员的区间并集', async () => {
         const dir = makeProject({
             'package.json': JSON.stringify({ dependencies: {} }),

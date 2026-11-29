@@ -43,7 +43,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段：合批助手 + 单测已闭环；B 段接线待做） | 1（`addef079`） | quick R1 Reject（2B / 3W）→ R2 Pass | 计划 2-3 commits / 4-6 files / 200-350 行；A 段实际 1 commit / 2 files / +429 行 |
+| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 2（`addef079` / 本次 B1a） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
 | M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M70.3 backlog 候选池双轴评分 | — | 🟡 进行中（规范 + 9 条候选标签已落地；机检未做） | 待本批提交后回填 | — | 实际 3 files（提交后以 `git diff --shortstat` 校准） |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
@@ -70,7 +70,7 @@
 - **D1 口径（A 段已固化在助手契约）**：合批单元 = 同一 `manifestDir` 的 minor/patch 变更单元（`manifestDir` 规范化后比较）；回退单元 = 批次起点快照（含成员 manifest）；环境性失败 / 运行取消 / 预算中止短路，取消优先于环境性判定。
 - **交付**：`repo-fix-batch-manifest.ts` 的 `tryBatchManifestUpgrades`（一次安装 + 起点回滚 + 三类短路 + `updates` 回传，不写计数/审计）+ 13 条单测（含一条不打桩的真实快照/恢复用例，证明成员 manifest 纳入批次起点）。
 - **证据**：定向 `vitest` 13 passed；`engine/src/app` 59 files / 637 passed（A 段前基线复跑）；`lint:check` 0 error（8 存量 warning）、`typecheck`、`check:orphan-ids` 0 命中。Review Gate：quick R1 Reject（非根 manifest 回滚不成立 / `（D1）` 触发孤立编号门禁）→ 修复后 R2 Pass（含 W01-W03 与 S01-S03 收口）。
-- **B 段待办**：① 接线 `applyGroupUpgrades`（group 循环与组外逐包改为批次调用，保留逐单元重试回退）；② 接线后补 verification checkpoint、动作推送与 `progress.fixed` / summary 记账；③ `verificationSkippedByReason` 零漂移断言与 fixture 安装次数 / 回滚单元；④ 若无跨组收益，需在 B 段用实测读数说明并回写 AC1。
+- **B 段待办（已重切片）**：**B1a ✅ 已完成**——`upgradeAlert` 抽出具名 `buildFixAction` / `isBatchEligible`（纯重构，逐值等价、键集/键序不保证，消费方不得做形状断言）。**B1b 待做**：① 接线 `applyGroupUpgrades`（用 `buildFixAction` + A 段助手，group 循环与组外逐包改批次调用，保留逐单元重试回退）；② 入批前排除 major / 家族锁步 / overrides 回退 / 保护名单；③ 补 verification checkpoint 与动作推送（计数逻辑不动）；**B2 待做**：`verificationSkippedByReason` 零漂移断言与 fixture 安装次数 / 回滚单元；若无跨组收益需以实测回写 AC1。
 
 ### M70.2 PR 回环有界重试（P2 🚀）
 

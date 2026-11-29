@@ -6,8 +6,10 @@ import {
     checkCharBudgets,
     checkSectionBudgets,
     countChars,
+    expectedQuadrant,
     extractPhaseNumber,
     extractSection,
+    formatReport,
     hasBatchNarrative,
     hasBlockingFindings,
     measureRuleTable,
@@ -18,6 +20,7 @@ import {
     resolveBudgetTargets,
     validateArchiveGovernance,
     validateArchiveIndex,
+    validateBacklogCandidates,
     validatePhaseProgressTable,
     ARCHIVE_FILENAME_LEGACY,
 } from './check-doc-governance.mjs'
@@ -551,5 +554,113 @@ describe('validateArchiveGovernance', () => {
             expect.stringContaining('批次流水账'),
         ]))
         expect(validateArchiveGovernance('批次日志见 archive-log.md\n')).toEqual([])
+    })
+})
+
+const BACKLOG_CANDIDATE_FIXTURE = `# Backlog
+
+### 候选评估中（待评估）
+
+- **甲候选（重要 5 / 紧急 5 / 建议：立即）** —— 生产故障。
+- **乙候选（重要 4 / 紧急 2 / 建议：计划——受外部账号阻塞）** —— 等账号。
+- **丙候选（重要 2 / 紧急 5 / 建议：补位）** —— 有时间窗。
+- **丁候选（历史边界；重要 2 / 紧急 1 / 建议：暂缓）** —— 观察。
+
+### 待上收候选
+
+- **无标签也不该报错**
+`
+
+describe('validateBacklogCandidates', () => {
+    it('合规候选全部通过并给出计数', () => {
+        const result = validateBacklogCandidates(BACKLOG_CANDIDATE_FIXTURE)
+        expect(result.errors).toEqual([])
+        expect(result).toMatchObject({ candidateCount: 4, labeledCount: 4, nonCompliantCount: 0 })
+    })
+
+    it('缺标签的候选按行号报错', () => {
+        const markdown = '### 候选评估中\n\n- **无标签候选** —— 说明\n'
+        const result = validateBacklogCandidates(markdown)
+        expect(result.errors).toEqual([
+            'docs/plan/backlog.md:3: 候选缺少双轴评分标签（重要 N / 紧急 N / 建议：象限）',
+        ])
+        expect(result).toMatchObject({ candidateCount: 1, labeledCount: 0, nonCompliantCount: 1 })
+    })
+
+    it('轴值越界单独报错（不误报为缺标签）', () => {
+        const result = validateBacklogCandidates('### 候选评估中\n\n- **甲（重要 7 / 紧急 5 / 建议：立即）**\n')
+        expect(result.errors).toEqual([
+            'docs/plan/backlog.md:3: 候选轴值越界（重要 7 / 紧急 5，两轴允许 1-5 整数）',
+        ])
+        expect(result).toMatchObject({ labeledCount: 1, nonCompliantCount: 1 })
+    })
+
+    it('标签形态不符（半角冒号）给出形态提示', () => {
+        const result = validateBacklogCandidates('### 候选评估中\n\n- **甲（重要 5 / 紧急 5 / 建议: 立即）**\n')
+        expect(result.errors[0]).toContain('标签形态不符')
+        expect(result.errors[0]).toContain('——')
+    })
+
+    it('非法象限取值报错', () => {
+        const result = validateBacklogCandidates('### 候选评估中\n\n- **甲（重要 5 / 紧急 5 / 建议：立刻）**\n')
+        expect(result.errors[0]).toContain('非法')
+        expect(result.errors[0]).toContain('立刻')
+    })
+
+    it('象限与两轴不自洽报错', () => {
+        const result = validateBacklogCandidates('### 候选评估中\n\n- **甲（重要 5 / 紧急 5 / 建议：暂缓）**\n')
+        expect(result.errors).toEqual([
+            'docs/plan/backlog.md:3: 候选象限与两轴不自洽（重要 5 / 紧急 5 应为「立即」，实为「暂缓」）',
+        ])
+    })
+
+    it('只检查候选评估段，段外候选行不受约束；缺段报错', () => {
+        expect(validateBacklogCandidates(BACKLOG_CANDIDATE_FIXTURE).errors).toEqual([])
+        expect(validateBacklogCandidates('# Backlog\n\n### 其它段\n\n- **无标签**\n').errors[0]).toContain('未找到候选段')
+    })
+
+    it('段内未知三级子标题 fail-closed，已知兄弟段正常结束', () => {
+        const drifted = '### 候选评估中\n\n### 子分组\n\n- **无标签**\n'
+        expect(validateBacklogCandidates(drifted).errors[0]).toContain('未知三级标题')
+        const known = '### 候选评估中\n\n- **甲（重要 5 / 紧急 5 / 建议：立即）**\n\n### 待上收候选\n\n- **无标签**\n'
+        expect(validateBacklogCandidates(known).errors).toEqual([])
+    })
+
+    it('概览声明的「本区 N 项」与实际候选行数不一致时报错', () => {
+        const markdown = '### 候选评估中\n\n> 本区 **9 项**\n\n- **甲（重要 5 / 紧急 5 / 建议：立即）**\n'
+        expect(validateBacklogCandidates(markdown).errors[0]).toContain('概览声明「本区 9 项」与实际候选行数（1）不一致')
+    })
+
+    it('象限推导与规范 §2.5 一致', () => {
+        expect(expectedQuadrant(5, 5)).toBe('立即')
+        expect(expectedQuadrant(4, 3)).toBe('计划')
+        expect(expectedQuadrant(3, 4)).toBe('补位')
+        expect(expectedQuadrant(3, 3)).toBe('暂缓')
+    })
+})
+
+describe('候选池标签的阻断链路', () => {
+    const base = {
+        charResults: [],
+        sectionResults: [],
+        archiveResult: { errors: [], rowCount: 0 },
+        governanceErrors: [],
+        freshness: [],
+    }
+
+    it('candidateResult.errors 非空即阻断，空则放行', () => {
+        expect(hasBlockingFindings({ ...base, candidateResult: { errors: ['x'], candidateCount: 1, labeledCount: 0, nonCompliantCount: 1 } })).toBe(true)
+        expect(hasBlockingFindings({ ...base, candidateResult: { errors: [], candidateCount: 1, labeledCount: 1, nonCompliantCount: 0 } })).toBe(false)
+        // 兼容旧调用方：无 candidateResult 字段时不阻断
+        expect(hasBlockingFindings(base)).toBe(false)
+    })
+
+    it('formatReport 输出候选错误与计数行', () => {
+        const text = formatReport({
+            ...base,
+            candidateResult: { errors: ['docs/plan/backlog.md:3: 候选缺少双轴评分标签'], candidateCount: 9, labeledCount: 8, nonCompliantCount: 1 },
+        })
+        expect(text).toContain('[check-doc-governance] error: docs/plan/backlog.md:3')
+        expect(text).toContain('候选池双轴标签 8/9 条（其中 1 条不合规）')
     })
 })

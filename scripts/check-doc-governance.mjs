@@ -8,6 +8,8 @@
  * - **两类阻断**：预算进入「阻断」列、归档索引不满足结构不变量 → exit 1；
  *   字符进入「健康→阻断」带、文档 freshness 超期 → 仅报告（warning）。
  * - **可单测**：解析、计量、归档校验均为纯函数；CLI 入口用 `isDirectExecution` 守卫。
+ * - **候选池标签**：`docs/plan/backlog.md` 的「候选评估中」段按 `planning.md §2.5` 校验双轴标签
+ *   （缺标签 / 轴值越界 / 象限非法或与两轴不自洽 → 阻断）。
  * - 错误格式 `path:line: message` 与 check-docs / check-doc-size / check-orphan-ids 一致。
  *
  * 用法：
@@ -29,6 +31,7 @@ export const ARCHIVE_INDEX = 'docs/plan/archive/index.md'
 export const TODO = 'docs/plan/todo.md'
 export const TODO_ARCHIVE = 'docs/plan/todo-archive.md'
 export const ARCHIVE_LOG = 'docs/plan/archive/archive-log.md'
+export const BACKLOG = 'docs/plan/backlog.md'
 export const PHASE_FILE_PATTERN = /^todo-archive-phases-.*\.md$/
 const FRESHNESS_SCOPES = ['docs/standards/*.md', 'docs/guide/*.md']
 
@@ -498,6 +501,118 @@ export function validatePhaseProgressTable(markdown) {
     return { errors, rowCount: rowSet.size, noop: false }
 }
 
+/**
+ * 候选池双轴评分的机检（口径见 `docs/standards/planning.md §2.5`）。
+ *
+ * 只检查「候选评估中」段内的候选行：候选行必须带
+ * `（重要 N / 紧急 N / 建议：<象限>[——原因]）` 标签，两轴为 1-5 整数，象限与两轴自洽。
+ * 其它段落（待上收 / 延期 / 远期 / 已知边界）不在本规则范围。
+ *
+ * fail-closed 约束（结构漂移不得静默放行）：
+ * - 段内出现**未知**三级子标题 → 报错（机检范围不确定），已知兄弟段才视为段结束；
+ * - 概览句声明「本区 **N 项**」时与实际候选行数交叉校验，混淆计数即阻断。
+ */
+export const BACKLOG_CANDIDATE_SECTION = '候选评估中'
+export const CANDIDATE_QUADRANTS = ['立即', '计划', '补位', '暂缓']
+/** 候选段的已知兄弟段（`###` 级）；不在清单内的 `###` 视为结构漂移。 */
+export const CANDIDATE_SIBLING_SECTIONS = ['待上收候选', '延期 / 暂缓项', '远期登记 / 未排期增强候选']
+const CANDIDATE_HEADING_PATTERN = new RegExp(`^###\\s+${BACKLOG_CANDIDATE_SECTION}(?:\\s|（|$)`)
+const CANDIDATE_LABEL_PATTERN = /重要\s*(\d+)\s*\/\s*紧急\s*(\d+)\s*\/\s*建议：\s*([^\s—）)]+)/
+const CANDIDATE_COUNT_PATTERN = /本区\s*\*\*(\d+)\s*项\*\*/
+
+/** 由两轴推导象限动作（与规划规范 §2.5 的象限定义同源）。 */
+export function expectedQuadrant(important, urgent) {
+    if (important >= 4 && urgent >= 4) {
+        return '立即'
+    }
+    if (important >= 4) {
+        return '计划'
+    }
+    return urgent >= 4 ? '补位' : '暂缓'
+}
+
+/**
+ * 校验候选评估段内的候选行标签。
+ * @returns `{ errors, candidateCount, labeledCount, nonCompliantCount }`；`errors` 形如 `path:line: message`
+ */
+export function validateBacklogCandidates(markdown) {
+    const lines = markdown.split(/\r?\n/)
+    const start = lines.findIndex((line) => CANDIDATE_HEADING_PATTERN.test(line))
+    if (start === -1) {
+        return {
+            errors: [`未找到候选段：${BACKLOG} 的「### ${BACKLOG_CANDIDATE_SECTION}」`],
+            candidateCount: 0,
+            labeledCount: 0,
+            nonCompliantCount: 0,
+        }
+    }
+    const errors = []
+    let end = lines.length
+    for (let i = start + 1; i < lines.length; i += 1) {
+        if (!/^#{1,3}\s+/.test(lines[i])) {
+            continue
+        }
+        end = i
+        // `##` / `#` 或已知兄弟段 = 正常边界；未知 `###`（段内子分组）= 结构漂移。
+        if (/^#{1,2}\s+/.test(lines[i])) {
+            break
+        }
+        const sibling = CANDIDATE_SIBLING_SECTIONS.find((name) => lines[i].includes(name))
+        if (!sibling) {
+            errors.push(`${BACKLOG}:${i + 1}: 候选段内出现未知三级标题「${lines[i].replace(/^#+\s*/, '').trim()}」——机检范围无法确定（候选段不得含子分组）`)
+        }
+        break
+    }
+    const sectionLines = lines.slice(start + 1, end)
+    let candidateCount = 0
+    let labeledCount = 0
+    let nonCompliantCount = 0
+    for (let offset = 0; offset < sectionLines.length; offset += 1) {
+        const line = sectionLines[offset]
+        if (!/^-\s+\*\*/.test(line)) {
+            continue
+        }
+        candidateCount += 1
+        const lineNumber = start + 1 + offset + 1
+        const matched = CANDIDATE_LABEL_PATTERN.exec(line)
+        if (!matched) {
+            // 区分「没有标签」与「标签写了但形态不符」，避免修复者按错误提示补了已有标签
+            if (/重要\s*\d*\s*\/\s*紧急\s*\d*\s*\/\s*建议/.test(line)) {
+                errors.push(`${BACKLOG}:${lineNumber}: 候选标签形态不符（需全角形态「重要 N / 紧急 N / 建议：<象限>」，原因用「——」分隔）`)
+            } else {
+                errors.push(`${BACKLOG}:${lineNumber}: 候选缺少双轴评分标签（重要 N / 紧急 N / 建议：象限）`)
+            }
+            nonCompliantCount += 1
+            continue
+        }
+        labeledCount += 1
+        const important = Number(matched[1])
+        const urgent = Number(matched[2])
+        const quadrant = matched[3]
+        if (important < 1 || important > 5 || urgent < 1 || urgent > 5) {
+            errors.push(`${BACKLOG}:${lineNumber}: 候选轴值越界（重要 ${important} / 紧急 ${urgent}，两轴允许 1-5 整数）`)
+            nonCompliantCount += 1
+            continue
+        }
+        if (!CANDIDATE_QUADRANTS.includes(quadrant)) {
+            errors.push(`${BACKLOG}:${lineNumber}: 候选建议象限「${quadrant}」非法（允许 ${CANDIDATE_QUADRANTS.join(' / ')}；原因请用全角「——」分隔）`)
+            nonCompliantCount += 1
+            continue
+        }
+        const expected = expectedQuadrant(important, urgent)
+        if (quadrant !== expected) {
+            errors.push(`${BACKLOG}:${lineNumber}: 候选象限与两轴不自洽（重要 ${important} / 紧急 ${urgent} 应为「${expected}」，实为「${quadrant}」）`)
+            nonCompliantCount += 1
+        }
+    }
+    // 概览句「本区 **N 项**」与实际候选行数交叉校验（同时兜住候选形态变化导致的静默漏检）
+    const declared = CANDIDATE_COUNT_PATTERN.exec(sectionLines.join('\n'))
+    if (declared && Number(declared[1]) !== candidateCount) {
+        errors.push(`${BACKLOG}:${start + 1}: 概览声明「本区 ${declared[1]} 项」与实际候选行数（${candidateCount}）不一致`)
+    }
+    return { errors, candidateCount, labeledCount, nonCompliantCount }
+}
+
 /** 校验 archive/index.md 不承载阶段正文，并指向批次日志。 */
 export function validateArchiveGovernance(markdown) {
     const errors = []
@@ -543,7 +658,7 @@ export function checkFreshness(root, files, now = new Date(), freshnessDays = 18
 }
 
 /** 格式化人类可读报告。 */
-export function formatReport({ charResults, sectionResults, archiveResult, governanceErrors, freshness }) {
+export function formatReport({ charResults, sectionResults, archiveResult, candidateResult, governanceErrors, freshness }) {
     const out = []
     for (const result of charResults) {
         if (result.verdict === 'block') {
@@ -567,7 +682,7 @@ export function formatReport({ charResults, sectionResults, archiveResult, gover
             out.push(`[check-doc-governance] error: ${label} 未找到（${result.verdict}）`)
         }
     }
-    for (const error of [...archiveResult.errors, ...governanceErrors]) {
+    for (const error of [...archiveResult.errors, ...(candidateResult?.errors ?? []), ...governanceErrors]) {
         out.push(`[check-doc-governance] error: ${error}`)
     }
     for (const item of freshness) {
@@ -575,12 +690,16 @@ export function formatReport({ charResults, sectionResults, archiveResult, gover
     }
     const blockCount = charResults.filter((r) => r.verdict === 'block' || r.verdict === 'missing-row-target').length
         + sectionResults.filter((r) => r.verdict !== 'healthy' && r.verdict !== 'warning').length
-        + archiveResult.errors.length + governanceErrors.length
+        + archiveResult.errors.length + (candidateResult?.errors.length ?? 0) + governanceErrors.length
     const warnCount = charResults.filter((r) => r.verdict === 'warning').length
         + charResults.filter((r) => r.densityVerdict).length
         + sectionResults.filter((r) => r.verdict === 'warning').length
         + freshness.length
     out.push(`[check-doc-governance] 计量 ${charResults.length} 个字符预算目标 / ${sectionResults.length} 个规则章节：阻断 ${blockCount} / warning ${warnCount} / 归档索引 ${archiveResult.rowCount} 行`)
+    if (candidateResult) {
+        const detail = candidateResult.nonCompliantCount > 0 ? `（其中 ${candidateResult.nonCompliantCount} 条不合规）` : ''
+        out.push(`[check-doc-governance] 候选池双轴标签 ${candidateResult.labeledCount}/${candidateResult.candidateCount} 条${detail}（口径：planning.md §2.5）`)
+    }
     return out.join('\n')
 }
 
@@ -589,6 +708,7 @@ export function hasBlockingFindings(result) {
     return result.charResults.some((r) => r.verdict === 'block' || r.verdict === 'missing-row-target')
         || result.sectionResults.some((r) => r.verdict === 'block' || r.verdict === 'missing-file' || r.verdict === 'missing-section')
         || result.archiveResult.errors.length > 0
+        || (result.candidateResult?.errors.length ?? 0) > 0
         || result.governanceErrors.length > 0
 }
 
@@ -608,6 +728,7 @@ export function checkDocGovernance(root = REPO_ROOT) {
         archiveFiles,
         (relativePath) => readFileSync(join(root, relativePath), 'utf8'),
     )
+    const candidateResult = validateBacklogCandidates(readFileSync(join(root, BACKLOG), 'utf8'))
     const legacyMissing = [...ARCHIVE_FILENAME_LEGACY].filter((name) => !archiveFiles.includes(name))
     const governanceErrors = [
         ...(ARCHIVE_FILENAME_LEGACY.size === 3 ? [] : ['归档命名遗留白名单必须恰好 3 项（新增分片不得豁免）']),
@@ -617,7 +738,7 @@ export function checkDocGovernance(root = REPO_ROOT) {
         ...(statSync(join(root, ARCHIVE_LOG)).isFile() ? [] : ['archive-log.md 不是文件']),
     ]
     const freshness = checkFreshness(root, files, new Date(), freshnessDays)
-    return { charResults, sectionResults, archiveResult, governanceErrors, freshness }
+    return { charResults, sectionResults, archiveResult, candidateResult, governanceErrors, freshness }
 }
 
 if (isDirectExecution(import.meta.url)) {

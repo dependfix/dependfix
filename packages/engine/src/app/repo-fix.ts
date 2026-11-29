@@ -54,9 +54,10 @@ import { budgetAllows } from './budget'
 import { recordVerificationCheckpoint, type VerificationCheckpoint } from './verification-checkpoint'
 import { applyAutoMajorUpgrades } from './repo-fix-major'
 import {
-    assessLockfileWork, classifyBelowTargetInstances, createCrossMajorContext,
+    assessLockfileWork, createCrossMajorContext,
     isManualCrossMajorAlert, recordManualCrossMajorSkips,
 } from './cross-major'
+import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
 import { applyRepeatedFailureSkips } from './repeated-failure'
 
 // ---------------------------------------------------------------------------
@@ -670,47 +671,33 @@ async function applyGroupUpgrades(
                 continue
             }
 
-            // 收敛判定分三种形态（2026-10-18 cookie-cloudflare undici 实证）：
-            // - 最高实例 >= 目标且全部实例 >= 目标 → 已收敛
-            // - 最高实例 >= 目标但仍有低实例 → 不能算已收敛（低 major / 其它 manifest），
-            //   默认不跨 major 自动覆盖，按人工 review 计
-            // - 最高实例 < 目标 → 走常规升级（no-downgrade 保护只在最高实例已达标时生效）
+            // 收敛判定委托纯函数（与批次路径共用同一守卫，见 manifest-upgrade-safety.ts）：
+            // 已收敛不降级 / 混合实例与跨 major 跳过 / 其余才走常规升级
             const lockedVersions = readLockfileVersions(lockfilePath, alert.packageName)
-            const highestVersion = lockedVersions.at(-1)
-            if (highestVersion !== undefined && compareSemver(highestVersion, alert.recommendedVersion) >= 0) {
-                const belowTarget = lockedVersions.filter(
-                    (version) => compareSemver(version, alert.recommendedVersion) < 0,
+            const packageAlerts = singleVersionAlerts.filter(
+                (a) => a.packageName === alert.packageName && a.fixable && a.recommendedVersion,
+            )
+            const safety = classifyManifestUpgradeSafety({ alert, lockedVersions, packageAlerts })
+            if (safety.status === 'converged') {
+                ctx.logger.info(
+                    `Skipping ${alert.packageName}: all locked versions ${safety.lockedVersions.join(', ')} >= target ${alert.recommendedVersion}`,
                 )
-                if (belowTarget.length === 0) {
-                    ctx.logger.info(
-                        `Skipping ${alert.packageName}: all locked versions ${lockedVersions.join(', ')} >= target ${alert.recommendedVersion} (no upgrade needed)`,
-                    )
-                    // 告警级计数：dedupeFixableAlerts 后仍有代表告警，但同包全部告警都已收敛
-                    const convergedAlerts = singleVersionAlerts.filter(
-                        (a) => a.packageName === alert.packageName && a.fixable && a.recommendedVersion,
-                    )
-                    ctx.summary.alertsConverged += convergedAlerts.length
-                    recordConvergedAlerts(ctx, convergedAlerts, 'all locked versions >= target')
-                    continue
-                }
-                // 按 advisory 受影响区间过滤旧实例（同包多条 advisory 取并集）：已不在区间的实例不算待修工作
-                const packageAlerts = singleVersionAlerts.filter(
-                    (a) => a.packageName === alert.packageName && a.fixable && a.recommendedVersion,
-                )
-                const instanceClass = classifyBelowTargetInstances(packageAlerts, belowTarget)
-                if (instanceClass === 'none-affected') {
-                    ctx.logger.info(`Skipping ${alert.packageName}: ${belowTarget.join(', ')} below target `
-                        + `${alert.recommendedVersion} outside advisory range (converged)`)
-                    ctx.summary.alertsConverged += packageAlerts.length
-                    recordConvergedAlerts(ctx, packageAlerts, 'lower instances outside advisory range')
-                    continue
-                }
-                const skipReason = instanceClass === 'mixed' ? 'mixed-instance' : 'cross-major'
-                ctx.logger.warn(`Skipping ${alert.packageName}: ${belowTarget.join(', ')} below target `
-                    + `${alert.recommendedVersion} (${skipReason}; lower-major instance needs manual review)`)
-                addSkipped(ctx.summary, skipReason)
-                // 同包多告警逐条展开（与收敛分支口径一致：明细是实例级事实，summary 仍是 action 级计数）
-                recordSkippedAlerts(ctx, packageAlerts, skipReason)
+                ctx.summary.alertsConverged += packageAlerts.length
+                recordConvergedAlerts(ctx, packageAlerts, 'all locked versions >= target')
+                continue
+            }
+            if (safety.status === 'converged-outside-range') {
+                ctx.logger.info(`Skipping ${alert.packageName}: ${safety.belowTarget.join(', ')} below target `
+                    + `${alert.recommendedVersion} outside advisory range (converged)`)
+                ctx.summary.alertsConverged += packageAlerts.length
+                recordConvergedAlerts(ctx, packageAlerts, 'lower instances outside advisory range')
+                continue
+            }
+            if (safety.status === 'skip') {
+                ctx.logger.warn(`Skipping ${alert.packageName}: ${safety.belowTarget.join(', ')} below target `
+                    + `${alert.recommendedVersion} (${safety.reason}; lower-major instance needs manual review)`)
+                addSkipped(ctx.summary, safety.reason)
+                recordSkippedAlerts(ctx, packageAlerts, safety.reason)
                 continue
             }
             if (lockedVersions.length === 0) {

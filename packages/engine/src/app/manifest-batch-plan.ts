@@ -16,7 +16,9 @@ import { join } from 'node:path'
 import type { NormalizedSecurityAlert } from '@dependfix/core'
 import { collectManifestDependencies, extractDeclaredVersion, type FamilyManifestLike } from '../fixers/dependency/families'
 import { compareSemver, isNonSemverDeclaration } from '../fixers/dependency/semver'
+import { readLockfileVersions } from '../fixers/dependency/lockfile-versions'
 import { matchesOverrideProtect } from '../github/repo-policy'
+import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
 import { classifyFamilyUpgrade, type FamilyUpgradeContext } from './family-upgrade'
 import { isBatchEligible } from './upgrade-alert'
 
@@ -30,6 +32,9 @@ export type ManifestBatchExclusionReason =
     | 'reverted'
     | 'non-semver-declaration'
     | 'family-lockstep-error'
+    | 'already-converged'
+    | 'mixed-instance'
+    | 'cross-major'
 
 /** 一个可批处理单元（同 manifest、同包、同目标版本的一次 minor/patch 跃迁）。 */
 export interface ManifestBatchUnit {
@@ -129,6 +134,21 @@ export async function planManifestUpgradeBatch(
         if (isNonSemverDeclaration(declaration)) {
             // `workspace:` / `catalog:` / `link:` 等协议声明：writer 的 precheck 会整批放弃
             plan.excluded.push({ alert, reason: 'non-semver-declaration' })
+            continue
+        }
+        // 安全性守卫（与逐包路径共用 classifyManifestUpgradeSafety）：
+        // 已收敛不降级 / 收敛场景不入批 / 混合实例与跨 major 跳过，避免批次把安全告警误报为已修复
+        const safety = classifyManifestUpgradeSafety({
+            alert,
+            lockedVersions: readLockfileVersions(join(ctx.workDir, 'pnpm-lock.yaml'), alert.packageName),
+            packageAlerts: params.alerts.filter((candidate) => candidate.packageName === alert.packageName),
+        })
+        if (safety.status === 'converged' || safety.status === 'converged-outside-range') {
+            plan.excluded.push({ alert, reason: 'already-converged' })
+            continue
+        }
+        if (safety.status === 'skip') {
+            plan.excluded.push({ alert, reason: safety.reason })
             continue
         }
         const declaredMajor = majorOf(extractDeclaredVersion(declaration) ?? declaration)

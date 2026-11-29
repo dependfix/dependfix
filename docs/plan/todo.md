@@ -43,7 +43,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 3（`addef079` / `b5bdab84` / `d3496dca`） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
+| M70.1 升级探针合批与门禁回滚粒度联动 | — | ✅ 已闭环（A 段助手 + B1a 抽取 + B1b 计划器/安全守卫/组内接线） | 15（`addef079`..`c50f6534`；含一次 Revert 及其回滚对象） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass；B1b-2 Reject 回滚；B1b-4 standard R1 待审 | 计划 2-3 commits / 4-6 files / 200-350 行；实际跨 A/B1a/B1b 共 15 commits（含计划器与守卫拆分） |
 | M70.2 PR 回环有界重试 | — | ✅ 已闭环（人工触发 + 配额；后端 / 页面 / e2e） | 6（`a7e3c057` / `2e6f61fe` / `6f86633c` / `808e2094` / `db0022a9` / `deb959c9`） | standard R1 Reject（RG-B01 提交态自洽）→ quick R2 Pass（3W 收口） | 计划 3-4 commits / 5-8 files / 250-400 行；实际 `git diff --numstat 000cbd05..deb959c9` = 26 files / +1119 −46（含 todo 登记；纯功能批 25 files / +1100 −45） |
 | M70.3 backlog 候选池双轴评分 | — | ✅ 已闭环（规范 + 9 条候选标签 + 机检门禁；AC2 依据补录与 AC3 gates 复跑转残余跟踪） | 2（`e2727b15` / `f4bf3040`） | standard R1 Reject（RG-B01）→ quick R2 Pass（2W / 2S） | 机检批 3 files / +237 −5；含 todo 同步 4 files / +243 −10 |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
@@ -76,7 +76,21 @@
 - **S04 登记**：`classifyFamilyUpgrade` 暂无直接单测（靠 15 条 attempt 用例间接覆盖）；B1b 直接消费 classification 时补形状用例。
 - **接线检查项（B1b 必做，来自独立审查 W01/W03）**：① **环境性失败留痕**——新批助手只回 `environmental` 标志、不写 `ENVIRONMENT_ERROR`；接线方必须在 `applied:false && environmental` 时按既有口径 `ctx.allErrors.push({category:'ENVIRONMENT_ERROR',...})`，否则环境性安装失败在报告与审计中完全无痕；② **verification checkpoint**——接线方须在调用批次前 `recordVerificationCheckpoint(...)`（与既有安装前路径同源），否则终验失败只能整仓回滚、无法定位批次检查点；③ **间接依赖排除/降级**——`isBatchEligible` 不判「包是否在目标 manifest 的 `dependencies`/`devDependencies`/`optionalDependencies` 中」，而 `applyManifestUpgrades` 对不在 manifest 的包是 **precheck 整批失败**；接线方入批前必须用 manifest 依赖集合预筛，未命中者走既有单包路径（`overrides` 回退），**不得**让间接依赖单元进入批次。
 - **W04 结论（B1a2-2 后更新）**：`applicable` 抛错分支**保留为对外契约**（由 `family-upgrade.test.ts` 用例固定，见执行记录）；`failedClassification` / `applicableClassification` 已由 `classificationToAttempt` 与测试消费，不再适用「同批删除」条件。
-- **B 段待办（已重切片）**：**B1a ✅ 已完成**——`upgradeAlert` 抽出具名 `buildFixAction` / `isBatchEligible`（纯重构，逐值等价、键集/键序不保证，消费方不得做形状断言）。**B1b 待做**：① 接线 `applyGroupUpgrades`（用 `buildFixAction` + A 段助手，group 循环与组外逐包改批次调用，保留逐单元重试回退）；② 入批前排除 major / 家族锁步 / overrides 回退 / 保护名单；③ 补 verification checkpoint 与动作推送（计数逻辑不动）；**B2 待做**：`verificationSkippedByReason` 零漂移断言与 fixture 安装次数 / 回滚单元；若无跨组收益需以实测回写 AC1。
+- **B 段待办（已重切片）**：**B1a ✅ 已完成**——`upgradeAlert` 抽出具名 `buildFixAction` / `isBatchEligible`（纯重构，逐值等价、键集/键序不保证，消费方不得做形状断言）。**B1b ✅ 已完成（见下）**。
+
+#### M70.1 B1b 执行记录（2026-11-29 闭环）
+
+- **B1b-1/B1b-3（并发任务链交付）**：`355925be` 计划器 `planManifestUpgradeBatch`（同 manifest 单元、先命中先排除）；`cd64953d` 排除非 semver 协议声明并收敛探测异常；`3d6db915` 抽出 `classifyManifestUpgradeSafety` 供逐包与计划器共用；`16243254` / `f61916b7` / `fcd4f782` / `98a7c0cc` 补守卫用例、仓库级 `packageAlerts` 口径与根 manifest 归属。B1b-2 曾接线后被独立复审 Reject（RG-B01 绕过安全守卫 / RG-B02 零覆盖）并 revert（`516d4d54`）——本批在守卫齐备后重做。
+- **B1b-4 决策（本批）**：组内 ≥2 个可批单元才启用合批（单单元行为不变）；**未入批单元一律回退既有逐包路径**，因此收敛 / 跳过的记账无需重复实现，口径天然零漂移；批次成功按 `updates` 逐单元产动作并计数（一包一次，与逐包同口径）；批次失败（安装 / 组级验证）先回滚到批次起点、日志点明成员包名，再回退逐包重试；环境性失败记 `ENVIRONMENT_ERROR` 并停止后续安装，运行取消优先且不落环境错误。
+- **交付（本批）**：`repo-fix-group.ts`（分组升级步骤独立成模块，含合批接线）+ `repo-fix-group-batch.test.ts`（合批成功 / 失败回退 / 环境性 / 取消 / 预算 / 混合组 / dry-run 七例）+ `docs/design/modules/dependency-fixer-records.md §12.20`（口径与不变量）。
+- **AC 对应**：AC1（一次安装 + 一次验证）由助手层用例（一次 `applyManifestUpgrades`）与接线用例（`tryBatch` 一次、逐包零调用）共同锁定；AC2（整批回滚 + 报告回滚单元 / 未验证包）由助手回滚用例 + 接线告警含成员包名锁定；AC3（`verificationSkippedByReason` 零漂移）由「未入批回退逐包」结构与接线用例断言 `alertsSkippedByReason` 不变锁定。
+- **证据**：engine `vitest run src/app` 64 files / 685 passed；engine 全量 138 files / 2127 passed / 1 skipped；`lint:check` 0 error（8 存量 warning，未新增）；`typecheck` 七项目通过；`pnpm -r build` 通过；`check:orphan-ids` 0 命中；`check:docs` 八类通过。
+- **残余**：
+  - ① 合批仅覆盖常规分组路径，版本化 overrides 与成员升级的合批为既有独立实现。
+  - ② 组内同时存在可批与不可批单元时会多一次组级验证（正确性优先，未做二次合并）。
+  - ③ 合批的安装耗时读数未按 cold / warm 分列（AC1 只要求一次安装事实）。
+  - ④ `dependency-fixer-records.md` 因补 §12.20 达到 40,551 字符，进入健康上限 warning（阻断上限未触达）；
+    后续该文档再扩写时按 §4.4 拆分分片，届时把 §12.10/§12.20 的批次历史迁出。
 
 ### M70.2 PR 回环有界重试（P2 🚀）
 

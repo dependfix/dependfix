@@ -263,7 +263,7 @@ describe('tryBatchManifestUpgrades（同 manifest 变更单元合批）', () => 
         expect(mockSnapshotTrackedFiles).not.toHaveBeenCalled()
     })
 
-    it('真实快照/回滚（不打桩）：成员 manifest 纳入批次起点并可恢复', async () => {
+    it('快照原语（不打桩）：成员 manifest 可纳入快照并恢复（批次函数接线由载荷断言覆盖）', async () => {
         const actualHelpers = await vi.importActual<typeof import('../helpers')>('../helpers')
         const dir = mkdtempSync(join(tmpdir(), 'manifest-batch-snapshot-'))
         try {

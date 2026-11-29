@@ -49,7 +49,10 @@ export interface ManifestUpgradeBatchItem {
 
 /** 合批结果：是否已应用（应用后工作区处于已验证状态，接线方方可记账）+ 短路标志。 */
 export interface ManifestUpgradeBatchOutcome {
-    /** `true` = 一次安装 + 组级验证通过，工作区保留变更；`false` = 已回滚到批次起点 */
+    /**
+     * `true` = 一次安装 + 组级验证通过（预算耗尽时 `quickVerifyProject` 会按既有语义跳过验证并返回成功，
+     * 与逐包 / overrides 批同源），工作区保留变更；`false` = 已回滚到批次起点
+     */
     applied: boolean
     /** `applied=true` 时已落地的声明（接线方据此推送动作 / 计数） */
     updates?: ManifestUpgradeApplied[]
@@ -129,10 +132,10 @@ export async function tryBatchManifestUpgrades(
                 `[manifest-batch] 合批安装失败（环境性：${result.error ?? 'no error detail'}）`
                 + ' — 已回滚，跳过逐单元重试（避免重复消耗安装预算）',
             )
-            return { applied: false, skipSequential: true, environmental: true, reason: result.error }
+            return { applied: false, skipSequential: true, environmental: true, reason: result.error ?? 'install failed (environmental)' }
         }
         ctx.logger.warn(`[manifest-batch] 合批安装失败（${result.error ?? 'no error detail'}）— 已回滚，改为逐单元重试`)
-        return { applied: false, reason: result.error }
+        return { applied: false, reason: result.error ?? 'install failed' }
     }
 
     const verified = await quickVerifyProject(ctx, repo)

@@ -5,7 +5,7 @@
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NormalizedSecurityAlert } from '@dependfix/core'
 import type { FamilyUpgradeClassification } from './family-upgrade'
 
@@ -52,6 +52,12 @@ function makeCtx(workDir: string, options: { dryRun?: boolean, overrideProtect?:
 const notApplicable = (): FamilyUpgradeClassification => ({ status: 'not-applicable' })
 
 describe('planManifestUpgradeBatch', () => {
+    afterEach(() => {
+        for (const dir of dirs.splice(0)) {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    })
+
     beforeEach(() => {
         vi.clearAllMocks()
         mockClassifyFamilyUpgrade.mockResolvedValue(notApplicable())
@@ -125,6 +131,38 @@ describe('planManifestUpgradeBatch', () => {
         const plan = await planManifestUpgradeBatch(ctx, { alerts: [makeAlert('left-pad', '1.1.0')] })
 
         expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'not-batch-eligible' })])
+    })
+
+    it('非 semver 协议声明被排除（workspace: / catalog:，writer precheck 会整批放弃）', async () => {
+        const dir = makeProject({ 'left-pad': 'catalog:', 'right-pad': 'workspace:*' })
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), {
+            alerts: [makeAlert('left-pad', '2.0.0'), makeAlert('right-pad', '9.0.0')],
+        })
+
+        expect(plan.eligibleUnits).toHaveLength(0)
+        expect(plan.excluded.map((item) => item.reason)).toEqual(['non-semver-declaration', 'non-semver-declaration'])
+    })
+
+    it('同包多告警目标不一致时取最高目标版本', async () => {
+        const dir = makeProject({ 'left-pad': '^1.0.0' })
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), {
+            alerts: [makeAlert('left-pad', '1.3.0', 1), makeAlert('left-pad', '1.9.0', 2)],
+        })
+
+        expect(plan.eligibleUnits).toHaveLength(1)
+        expect(plan.eligibleUnits[0]).toMatchObject({ packageName: 'left-pad', targetVersion: '1.9.0' })
+    })
+
+    it('classify 抛错收敛为不入批（family-lockstep-error），不冒泡', async () => {
+        const dir = makeProject({ 'left-pad': '^1.0.0' })
+        mockClassifyFamilyUpgrade.mockRejectedValue(new Error('registry down'))
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [makeAlert('left-pad', '1.1.0')] })
+
+        expect(plan.eligibleUnits).toHaveLength(0)
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'family-lockstep-error' })])
     })
 
     it('空输入直接返回空计划（不读 manifest、不调 classify）', async () => {

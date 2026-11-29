@@ -14,7 +14,8 @@
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NormalizedSecurityAlert } from '@dependfix/core'
-import { collectManifestDependencies, extractDeclaredVersion } from '../fixers/dependency/families'
+import { collectManifestDependencies, extractDeclaredVersion, type FamilyManifestLike } from '../fixers/dependency/families'
+import { compareSemver, isNonSemverDeclaration } from '../fixers/dependency/semver'
 import { matchesOverrideProtect } from '../github/repo-policy'
 import { classifyFamilyUpgrade, type FamilyUpgradeContext } from './family-upgrade'
 import { isBatchEligible } from './upgrade-alert'
@@ -27,6 +28,8 @@ export type ManifestBatchExclusionReason =
     | 'major'
     | 'override-protected'
     | 'reverted'
+    | 'non-semver-declaration'
+    | 'family-lockstep-error'
 
 /** 一个可批处理单元（同 manifest、同包、同目标版本的一次 minor/patch 跃迁）。 */
 export interface ManifestBatchUnit {
@@ -68,7 +71,7 @@ function majorOf(version: string | undefined): number | undefined {
 function readManifestDependencies(workDir: string, manifestDir: string): Record<string, string> | undefined {
     try {
         const raw = readFileSync(join(workDir, manifestDir === '.' ? '' : manifestDir, 'package.json'), 'utf-8')
-        return collectManifestDependencies(JSON.parse(raw))
+        return collectManifestDependencies(JSON.parse(raw) as FamilyManifestLike)
     } catch {
         return undefined
     }
@@ -104,8 +107,15 @@ export async function planManifestUpgradeBatch(
             plan.excluded.push({ alert, reason: 'not-batch-eligible' })
             continue
         }
-        // 家族锁步：classify 为 not-applicable 才可能入批；家族/blocked/failed 一律走既有单包路径
-        const classification = await classifyFamilyUpgrade(ctx, { alert, manifestDir })
+        // 家族锁步：classify 为 not-applicable 才可能入批；家族/blocked/failed 一律走既有单包路径。
+        // 异常必须收敛为「不入批」（与既有调用点同口径：家族探测异常不得冒泡成整仓失败）。
+        let classification
+        try {
+            classification = await classifyFamilyUpgrade(ctx, { alert, manifestDir })
+        } catch {
+            plan.excluded.push({ alert, reason: 'family-lockstep-error' })
+            continue
+        }
         if (classification.status !== 'not-applicable') {
             plan.excluded.push({ alert, reason: 'family-lockstep' })
             continue
@@ -114,6 +124,11 @@ export async function planManifestUpgradeBatch(
         if (!declaration) {
             // 间接依赖：底层 applyManifestUpgrades 对未声明包按 precheck 整批失败
             plan.excluded.push({ alert, reason: 'not-direct-dependency' })
+            continue
+        }
+        if (isNonSemverDeclaration(declaration)) {
+            // `workspace:` / `catalog:` / `link:` 等协议声明：writer 的 precheck 会整批放弃
+            plan.excluded.push({ alert, reason: 'non-semver-declaration' })
             continue
         }
         const declaredMajor = majorOf(extractDeclaredVersion(declaration) ?? declaration)
@@ -134,6 +149,10 @@ export async function planManifestUpgradeBatch(
         const existing = units.get(alert.packageName)
         if (existing) {
             existing.alerts.push(alert)
+            // 同包多告警目标不一致时取最高目标版本（避免静默按首条处理造成口径矛盾）
+            if (compareSemver(existing.targetVersion, targetVersion as string) < 0) {
+                existing.targetVersion = targetVersion as string
+            }
             continue
         }
         units.set(alert.packageName, {

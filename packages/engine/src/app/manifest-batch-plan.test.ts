@@ -215,6 +215,25 @@ describe('planManifestUpgradeBatch', () => {
         expect(plan.excluded).toHaveLength(0)
     })
 
+    it('低实例全部在受影响区间 → reason cross-major（计划器层归因）', async () => {
+        const dir = makeProject({ 'left-pad': '^2.0.0' })
+        mockReadLockfileVersions.mockReturnValue(['1.9.0', '2.1.0'])
+        const advisory = { ...makeAlert('left-pad', '2.0.0'), vulnerableRange: '>=1.0.0 <2.0.0' } as unknown as NormalizedSecurityAlert
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [advisory] })
+
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'cross-major' })])
+    })
+
+    it('安全守卫先于 major 判定：跨 major 但已收敛 → already-converged（而非 major）', async () => {
+        const dir = makeProject({ 'left-pad': '^1.0.0' })
+        mockReadLockfileVersions.mockReturnValue(['2.5.0'])
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [makeAlert('left-pad', '2.0.0')] })
+
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'already-converged' })])
+    })
+
     it('空输入直接返回空计划（不读 manifest、不调 classify）', async () => {
         const plan = await planManifestUpgradeBatch(makeCtx('/nonexistent'), { alerts: [] })
 

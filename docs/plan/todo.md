@@ -43,7 +43,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M70.1 升级探针合批与门禁回滚粒度联动 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 4-6 files / 200-350 行 |
+| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段：合批助手 + 单测已闭环；B 段接线待做） | 1（`addef079`） | quick R1 Reject（2B / 3W）→ R2 Pass | 计划 2-3 commits / 4-6 files / 200-350 行；A 段实际 1 commit / 2 files / +429 行 |
 | M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M70.3 backlog 候选池双轴评分 | — | 🟡 进行中（规范 + 9 条候选标签已落地；机检未做） | 待本批提交后回填 | — | 实际 3 files（提交后以 `git diff --shortstat` 校准） |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
@@ -63,6 +63,14 @@
 - **依赖**：M46.3 基线完整链与按变更单元回滚；M62 命令级 OOM 与终态分离；backlog 候选（2026-10-19 登记）。
 - **交付物**：2-3 commits / 4-6 files / 200-350 行——① 合批调度 ② 报告 / 计数 ③ 用例与文档。
 - **风险与缓解**：合批放大单次失败成本 → 按单元上限分批并可配置；失败归因变粗 → 报告保留逐包 attempted 结果；安装缓存干扰读数 → 记录 cold / warm 口径。
+
+#### M70.1 执行记录（A 段 2026-11-29 闭环；B 段待办）
+
+- **切片决策**：整体条目按整轮预算不可完成，拆为 A 段（合批助手 + 单测，不接线）与 B 段（接线 `applyGroupUpgrades` 的 group 循环与组外逐包、报告计数、`verificationSkippedByReason` 断言、fixture）。A 段按用户 2026-11-29 指令独立交付。
+- **D1 口径（A 段已固化在助手契约）**：合批单元 = 同一 `manifestDir` 的 minor/patch 变更单元（`manifestDir` 规范化后比较）；回退单元 = 批次起点快照（含成员 manifest）；环境性失败 / 运行取消 / 预算中止短路，取消优先于环境性判定。
+- **交付**：`repo-fix-batch-manifest.ts` 的 `tryBatchManifestUpgrades`（一次安装 + 起点回滚 + 三类短路 + `updates` 回传，不写计数/审计）+ 13 条单测（含一条不打桩的真实快照/恢复用例，证明成员 manifest 纳入批次起点）。
+- **证据**：定向 `vitest` 13 passed；`engine/src/app` 59 files / 637 passed（A 段前基线复跑）；`lint:check` 0 error（8 存量 warning）、`typecheck`、`check:orphan-ids` 0 命中。Review Gate：quick R1 Reject（非根 manifest 回滚不成立 / `（D1）` 触发孤立编号门禁）→ 修复后 R2 Pass（含 W01-W03 与 S01-S03 收口）。
+- **B 段待办**：① 接线 `applyGroupUpgrades`（group 循环与组外逐包改为批次调用，保留逐单元重试回退）；② 接线后补 verification checkpoint、动作推送与 `progress.fixed` / summary 记账；③ `verificationSkippedByReason` 零漂移断言与 fixture 安装次数 / 回滚单元；④ 若无跨组收益，需在 B 段用实测读数说明并回写 AC1。
 
 ### M70.2 PR 回环有界重试（P2 🚀）
 

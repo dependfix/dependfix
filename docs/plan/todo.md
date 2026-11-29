@@ -44,7 +44,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 3（`addef079` / `b5bdab84` / `d3496dca`） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
-| M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
+| M70.2 PR 回环有界重试 | — | ✅ 已闭环（人工触发 + 配额；后端 / 页面 / e2e） | 5（`a7e3c057` / `2e6f61fe` / `6f86633c` / `808e2094` / `db0022a9`） | standard R1 Reject（RG-B01 提交态自洽）→ R2 待复审 | 计划 3-4 commits / 5-8 files / 250-400 行；实际 5 commits / 24 files / +1191 −70（含测试 / i18n / 视觉基线二进制与 2 个拆分组件） |
 | M70.3 backlog 候选池双轴评分 | — | ✅ 已闭环（规范 + 9 条候选标签 + 机检门禁；AC2 依据补录与 AC3 gates 复跑转残余跟踪） | 2（`e2727b15` / `f4bf3040`） | standard R1 Reject（RG-B01）→ quick R2 Pass（2W / 2S） | 机检批 3 files / +237 −5；含 todo 同步 4 files / +243 −10 |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
 
@@ -91,6 +91,24 @@
 - **依赖**：`pr-feedback-loop.md §8` 契约；`pr-check-watch.ts` 既有失败判定；`retry-failed` 输入口径。
 - **交付物**：3-4 commits / 5-8 files / 250-400 行——① 引擎 dispatcher ② 平台端点 ③ UI + i18n ④ 测试与文档。
 - **风险与缓解**：重试风暴 → 每 PR 配额 + 指纹去重；与 CI 轮询竞态 → 复用既有 wait-pr-checks 状态机；跨组织越权 → 端点沿用 `requireRole` 与组织归属校验。
+
+#### M70.2 执行记录（2026-11-29 闭环）
+
+- **D2 决策（入口形态与配额）**：入口取 PR Check 列表行内按钮（失败终态 + PR 开启才渲染），端点 `POST /api/pr-checks/{id}/retry`，不新增「自动重试」通道；配额按**失败指纹 = HEAD SHA**（同一 `repositoryId + prNumber + headSha` 最多 2 次，第 3 次 429），与引擎 `REPEATED_FAILURE_ATTEMPT_LIMIT = 2` 同源；HEAD 变化即新指纹。
+- **范围收敛与理由**：未改 `packages/engine/src/github/pr-check-watch.ts`——该模块是 CLI / Action 单次运行内的等待回环，平台重试只需复用既有修复链（`triggerScanForRepository` 与 `POST /api/runs/{id}/retry` 同一路径），不引入新的调度器；`retryFailed` 自动配置仍只解析不消费（保持「不做自动重试」边界）。
+- **后端（`a7e3c057` / `2e6f61fe`）**：`services/pr-feedback/retry-quota.ts` 从 append-only 审计事件（`pr_check_retry`）机械复算配额，不新增表 / 迁移；`retry.ts` 按「PR 开启 → 失败结论 → 配额未耗尽 → 无进行中 run → 来源运行参数可复用」顺序准入，来源参数由服务端派生并写 `retriedFromRunId`；端点映射 `PR_CHECK_RETRY_*` 稳定错误码（配额 429），列表 / 详情回传 `retryQuota { limit, used, remaining }`。
+- **页面 / e2e（`6f86633c`）**：操作列拆 `pr-check-actions` / `pr-check-retry-button`（ack 与重试逻辑下沉，页面回落到 max-lines 阈值内）；配额耗尽按钮禁用 + 专用文案；e2e 覆盖「失败 → 重试受理」与「配额耗尽」两条主路径（派发链由端点单测覆盖，页面用路由拦截固定服务端结论）；pr-checks 视觉基线重建并目检（#101 行显示重试与 0/2，已关闭 / 合并 / pending 行不显示）。
+- **证据**：定向 `vitest`：retry-quota 3 + retry 8 + retry.post 5 = 16 passed；pr-checks API / view 92 + localized-error 17 + audit-events 16 全绿；`apps/platform` 全量 `vitest` 242 files / 2995 passed / 10 skipped；`typecheck` 通过；`lint:check` 0 error（8 存量 warning，未新增）；`lint:css:check` 通过；i18n `audit:missing` / `docs:check:i18n` / `lint:i18n` 通过；`playwright e2e pr-checks + env-events` 18 passed；`playwright visual pr-checks` 3 passed（基线重建后复跑）；`pnpm --filter @dependfix/platform build` 通过。
+- **残余**：
+  - ① 并发点击：async 队列模式由 jobId 去重兜底（第二次 merged → `in-flight`，有断言）；
+    同步队列模式（`QUEUE_ENABLED=false` / 无 Redis）仍有并发窗口（无锁），多副本需分布式锁。
+  - ② 配额审计写失败时执行已派发、配额可能少计一次（已 `console.error` 留痕，计数按已用次数加一回报）。
+  - ③ 仅有平台创建（`ScanRun.prNumber` 非空）的 PR 可重试；dependabot 等无来源运行的 PR 返回 `PR_CHECK_RETRY_NO_SOURCE_RUN`。
+  - ④ 列表配额查询按页内仓库全量拉取 `pr_check_retry` 事件（无时间窗 / limit，量级受每 HEAD ≤ 2 次约束）。
+  - ⑤ 前端可重试结论集合与服务端 `FEEDBACK_FAILURE_CONCLUSIONS` 双份定义（当前一致，需同批维护）。
+  - ⑥ 视觉基线仅 light 主题。
+  - ⑦ 容量超计划 2-3 倍（计划 5-8 files / 250-400 行）：超出来源为测试、i18n、视觉基线二进制与
+    ack / 重试两个拆分组件，属页面 max-lines 约束下的必要拆分。
 
 ### M70.3 backlog 候选池双轴评分（P2 📚 治理）
 

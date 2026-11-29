@@ -168,6 +168,8 @@ describe('attemptFamilyUpgrade', () => {
         expect(attempt.action?.success).toBe(false)
         expect(attempt.action?.error).toContain('FAMILY_LOCKSTEP_FAILED')
         expect(attempt.action?.error).toContain('HTTP 500')
+        // 经 classificationToAttempt 转回后仍带触发包声明版本（未写盘、未升级）
+        expect(attempt.action?.fromVersion).toBe('^3.2.4')
         expect(ctx.allErrors.map((error) => error.category)).toEqual(['FAMILY_LOCKSTEP_FAILED'])
         expect(readManifest(project).dependencies?.vitest).toBe('^3.2.4')
         expect(readManifest(project).devDependencies?.['@vitest/coverage-v8']).toBe('^3.2.4')
@@ -242,6 +244,8 @@ describe('attemptFamilyUpgrade', () => {
         expect(attempt.status).toBe('blocked')
         expect(attempt.action?.noOp).toBe(true)
         expect(attempt.action?.success).toBe(true)
+        // 经 classificationToAttempt 转回后仍带触发包声明版本（与原 blockedAttempt 逐值一致）
+        expect(attempt.action?.fromVersion).toBe('^3.2.4')
         expect(ctx.allErrors.map((error) => error.category)).toEqual(['OVERRIDE_PROTECTED'])
         expect(ctx.summary.alertsSkipped).toBe(1)
         expect(ctx.summary.alertsSkippedByReason['override-protected']).toBe(1)

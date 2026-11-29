@@ -173,27 +173,33 @@ export function classificationToAttempt(
  * 只在「触发包在该 manifest 的直接依赖中」且「至少还有一个同族成员需要写盘」时执行；
  * 其余情况返回 `not-applicable`，调用方无需感知家族逻辑。
  */
-export async function attemptFamilyUpgrade(
+/**
+ * 家族锁步的**决策阶段**（纯计算 + 只读探测：读 manifest / lockfile、解析 registry 版本；不写盘、不安装）。
+ *
+ * 判定顺序与拆分前的 `attemptFamilyUpgrade` 逐行等价：不属家族 / 非 dry-run 前提 → manifest 与直接依赖校验
+ * → 计划构建与保护名单 → 最多 3 轮 registry 解析 → peer / 版本冲突校验 → 触发包可写性。
+ * 返回 `FamilyUpgradeClassification`，由调用方决定「转回 attempt 早退」还是「继续执行应用段」。
+ */
+export async function classifyFamilyUpgrade(
     ctx: FamilyUpgradeContext,
     params: FamilyUpgradeParams,
-): Promise<FamilyUpgradeAttempt> {
+): Promise<FamilyUpgradeClassification> {
     const { alert, manifestDir } = params
-    const startedAt = Date.now()
     const targetVersion = alert.recommendedVersion
     const family = resolveFamily(alert.packageName)
     if (!family || !targetVersion || ctx.config.dryRun) {
-        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
+        return notApplicableClassification()
     }
 
     const manifestPath = join(ctx.workDir, manifestDir ?? '.', 'package.json')
     const manifest = readManifest(manifestPath)
     if (!manifest) {
         // 让既有单包路径给出可读的 file not found / invalid JSON 错误
-        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
+        return notApplicableClassification()
     }
     const manifestDependencies = collectManifestDependencies(manifest)
     if (!(alert.packageName in manifestDependencies)) {
-        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
+        return notApplicableClassification()
     }
 
     const protectedMembers = family.members.filter((member) => member in manifestDependencies
@@ -226,15 +232,10 @@ export async function attemptFamilyUpgrade(
 
     let plan = buildPlan()
     if (!plan) {
-        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
+        return notApplicableClassification()
     }
     if (plan.blocked) {
-        return classificationToAttempt(
-            ctx,
-            alert,
-            blockedClassification(plan, family.id, manifestDependencies[alert.packageName]),
-            startedAt,
-        )
+        return blockedClassification(plan, family.id, manifestDependencies[alert.packageName])
     }
 
     const resolver = getFamilyVersionResolver(resolveRegistryBaseUrl(ctx.workDir))
@@ -250,11 +251,7 @@ export async function attemptFamilyUpgrade(
                 value: pending.value,
             })
             if (!resolution.ok) {
-                return failedAttempt(ctx, alert, plan, {
-                    startedAt,
-                    triggerFromVersion: manifestDependencies[alert.packageName],
-                    error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" member "${pending.packageName}" version resolution failed: ${resolution.error}`,
-                })
+                return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" member "${pending.packageName}" version resolution failed: ${resolution.error}`, manifestDependencies[alert.packageName])
             }
             resolvedMembers[pending.packageName] = {
                 version: resolution.info.version,
@@ -265,11 +262,7 @@ export async function attemptFamilyUpgrade(
         for (const pending of plan.pendingPeers) {
             const resolution = await resolver.describe(pending.packageName, pending.version)
             if (!resolution.ok) {
-                return failedAttempt(ctx, alert, plan, {
-                    startedAt,
-                    triggerFromVersion: manifestDependencies[alert.packageName],
-                    error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer metadata resolution failed for "${pending.packageName}@${pending.version}": ${resolution.error}`,
-                })
+                return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer metadata resolution failed for "${pending.packageName}@${pending.version}": ${resolution.error}`, manifestDependencies[alert.packageName])
             }
             if (pending.target === 'member') {
                 resolvedMembers[pending.packageName] = {
@@ -283,60 +276,48 @@ export async function attemptFamilyUpgrade(
 
         plan = buildPlan()
         if (!plan) {
-            return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
+            return notApplicableClassification()
         }
         if (plan.blocked) {
-            return classificationToAttempt(
-                ctx,
-                alert,
-                blockedClassification(plan, family.id, manifestDependencies[alert.packageName]),
-                startedAt,
-            )
+            return blockedClassification(plan, family.id, manifestDependencies[alert.packageName])
         }
         if (plan.peerViolation) {
-            return failedAttempt(ctx, alert, plan, {
-                startedAt,
-                triggerFromVersion: manifestDependencies[alert.packageName],
-                error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer compatibility check failed: ${plan.peerViolation}`,
-            })
+            return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer compatibility check failed: ${plan.peerViolation}`, manifestDependencies[alert.packageName])
         }
         if (plan.versionConflict) {
-            return failedAttempt(ctx, alert, plan, {
-                startedAt,
-                triggerFromVersion: manifestDependencies[alert.packageName],
-                error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" version conflict: ${plan.versionConflict}`,
-            })
+            return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" version conflict: ${plan.versionConflict}`, manifestDependencies[alert.packageName])
         }
     }
 
     if (plan.pendingMembers.length > 0 || plan.pendingPeers.length > 0) {
-        return failedAttempt(ctx, alert, plan, {
-            startedAt,
-            triggerFromVersion: manifestDependencies[alert.packageName],
-            error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" member versions could not be resolved`,
-        })
+        return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" member versions could not be resolved`, manifestDependencies[alert.packageName])
     }
     if (plan.peerViolation) {
-        return failedAttempt(ctx, alert, plan, {
-            startedAt,
-            triggerFromVersion: manifestDependencies[alert.packageName],
-            error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer compatibility check failed: ${plan.peerViolation}`,
-        })
+        return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" peer compatibility check failed: ${plan.peerViolation}`, manifestDependencies[alert.packageName])
     }
     if (plan.versionConflict) {
-        return failedAttempt(ctx, alert, plan, {
-            startedAt,
-            triggerFromVersion: manifestDependencies[alert.packageName],
-            error: `FAMILY_LOCKSTEP_FAILED: family "${family.id}" version conflict: ${plan.versionConflict}`,
-        })
+        return failedClassification(plan, family.id, `FAMILY_LOCKSTEP_FAILED: family "${family.id}" version conflict: ${plan.versionConflict}`, manifestDependencies[alert.packageName])
     }
 
     const triggerUpdate = plan.updates.find((update) => update.packageName === alert.packageName)
     if (!triggerUpdate || plan.updates.length <= 1) {
         // 只有触发包可写（其余成员缺失 / 已在线）→ 既有多成员写入无收益，走单包路径
-        return classificationToAttempt(ctx, alert, notApplicableClassification(plan), startedAt)
+        return notApplicableClassification(plan)
     }
+    return applicableClassification(plan, family, triggerUpdate, manifestDependencies[alert.packageName])
+}
 
+export async function attemptFamilyUpgrade(
+    ctx: FamilyUpgradeContext,
+    params: FamilyUpgradeParams,
+): Promise<FamilyUpgradeAttempt> {
+    const startedAt = Date.now()
+    const classification = await classifyFamilyUpgrade(ctx, params)
+    if (classification.status !== 'applicable') {
+        return classificationToAttempt(ctx, params.alert, classification, startedAt)
+    }
+    const { alert, manifestDir } = params
+    const { plan, family, triggerUpdate } = classification
     // familyMemberSkipped 留痕：不在 manifest / 协议声明（包管理器托管）的成员继续，不阻断
     const manifestLabel = manifestDir ? `${manifestDir}/package.json` : 'package.json'
     for (const member of plan.skipped) {

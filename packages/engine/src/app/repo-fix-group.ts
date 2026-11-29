@@ -137,6 +137,13 @@ export async function applyGroupUpgrades(
                 if (isAbortRequested()) {
                     return
                 }
+                if (!outcome.environmental) {
+                    // 未来新增的短路原因：按契约不做逐包重试，但不得冒记环境性失败
+                    ctx.logger.warn(
+                        `[group] ${group.name}: batch skipped (${outcome.reason ?? 'unknown'}) — no per-package retry`,
+                    )
+                    return
+                }
                 markEnvironmentalInstallFailure(ctx, {
                     scope: 'manifest-batch',
                     repository: repo,

@@ -246,15 +246,19 @@ describe('applyGroupUpgrades 组内合批', () => {
         // 逐包单元仍需一次组级验证（helper 内部验证由 helper 用例覆盖）
         expect(mockQuickVerify).toHaveBeenCalledTimes(1)
         expect(progress.fixed).toBe(3)
-        // 批后快照刷新：后续组级回滚不得连带已计数的批次
-        expect(mockSnapshot).toHaveBeenCalled()
+        // 批后快照刷新：组起点 + 批后 + 逐包 c 成功后各一次（缺批后刷新则后续组级回滚会连已计数批次一起回退）
+        expect(mockSnapshot).toHaveBeenCalledTimes(3)
     })
 
     it('helper 回传预算中止：直接返回，不逐包重试', async () => {
         mockTryBatch.mockResolvedValue({ applied: false, budgetStop: true, reason: 'run budget exhausted' })
         const ctx = makeCtx()
-        await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], makeProgress())
+        const progress = makeProgress()
+        await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], progress)
         expect(mockUpgradeAlert).not.toHaveBeenCalled()
+        // 区分「预算短路」与「静默失败」：无计数、无审计条目
+        expect(progress.fixed).toBe(0)
+        expect(ctx.allErrors).toEqual([])
     })
 
     it('dry-run 由计划器返回空单元：不进入合批', async () => {

@@ -80,7 +80,7 @@ export function buildFixAction(input: {
 }
 
 /**
- * 该包是否可进入「合批直连升级」路径（供后续接线使用；本函数不改变 `upgradeAlert` 行为）。
+ * 该包是否可进入「合批直连升级」路径（由 `planManifestUpgradeBatch` 消费；本函数不改变 `upgradeAlert` 行为）。
  *
  * 判定只覆盖**静态可判定**的事实：可修 + 有目标版本 + 非 dry-run（**粗筛**，不区分 major）。
  * 入批前仍须由接线方排除：major 变更、家族锁步成员、`overrides` 回退候选、保护名单命中，

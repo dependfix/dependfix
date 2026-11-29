@@ -1,4 +1,4 @@
-// repo-fix-batch-manifest.test.ts — 同 manifest 的 minor/patch 变更单元合批助手（当前未接线）。
+// repo-fix-batch-manifest.test.ts — 同 manifest 的 minor/patch 变更单元合批助手（由 repo-fix-group.ts 接线的契约）。
 //
 // 锁定三要素与边界：
 // ① ≥2 单元 → 一次 `applyManifestUpgrades` 调用（不是 K 次）；

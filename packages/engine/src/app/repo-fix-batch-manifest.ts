@@ -16,7 +16,8 @@
 // - **不做清单拆分**：输入须为同一 manifest 的变更单元，跨 manifest 直接拒绝（`reason: 'mixed manifests'`）。
 //
 // 接线契约（已由 `repo-fix-group.ts` 落实，改动任一侧须同步）：
-//   ① 环境性失败留痕——调用方在 `applied:false && skipSequential && environmental` 时记 `ENVIRONMENT_ERROR` 并停机；
+//   ① 环境性失败留痕——调用方在 `skipSequential`（非取消）且 `environmental` 时记 `ENVIRONMENT_ERROR` 并停机；
+//      未来新增的非环境性 `skipSequential` 出口只停机、不记环境错误；
 //   ② 批次前 `recordVerificationCheckpoint(..., 'group:<name>:batch')`；
 //   ③ 入批前由 `planManifestUpgradeBatch` 预筛（含 manifest 依赖集合判定），未命中者不入批。
 import type { NormalizedSecurityAlert } from '@dependfix/core'

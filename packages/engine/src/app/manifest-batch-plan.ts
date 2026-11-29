@@ -65,6 +65,7 @@ export interface ManifestBatchExclusion {
 
 export interface ManifestBatchPlan {
     eligibleUnits: ManifestBatchUnit[]
+    /** 逐单元排除归因（当前仅供测试与后续观测使用；接线方不记账，保留以便报告层将来披露「为何没进批」） */
     excluded: ManifestBatchExclusion[]
 }
 

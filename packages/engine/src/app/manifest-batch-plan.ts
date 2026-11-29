@@ -1,8 +1,8 @@
 // manifest-batch-plan.ts — 可批处理单元的计划器（纯计算 + 只读探测，不写盘、不安装、不改计数）。
 //
-// 用途：为「同 manifest 的 minor/patch 变更单元」批次提供入批前的排除判定，供后续接线
-// （`applyGroupUpgrades` 的 group 循环与组外逐包）复用。本模块只回答「哪些单元可以进批次」，
-// 不执行任何升级、不产出 `FixAction`、不触碰 `summary` / `progress` / 审计条目。
+// 用途：为「同 manifest 的 minor/patch 变更单元」批次提供入批前的排除判定。
+// 唯一接线点：`repo-fix-group.ts#applyGroupUpgrades`（组内 ≥2 个可批单元才调用批次助手）。
+// 本模块只回答「哪些单元可以进批次」，不执行任何升级、不产出 `FixAction`、不触碰 `summary` / `progress` / 审计条目。
 //
 // 排除口径（顺序即判定顺序，先命中先排除）：
 // 1. `not-batch-eligible`：`isBatchEligible` 粗筛不通过（不可修 / 无目标版本 / dry-run）
@@ -25,7 +25,7 @@ import { compareSemver, isNonSemverDeclaration } from '../fixers/dependency/semv
 import { readLockfileVersions } from '../fixers/dependency/lockfile-versions'
 import { matchesOverrideProtect } from '../github/repo-policy'
 import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
-import { classifyFamilyUpgrade, type FamilyUpgradeContext } from './family-upgrade'
+import { classifyFamilyUpgrade, type FamilyUpgradeClassification, type FamilyUpgradeContext } from './family-upgrade'
 import { isBatchEligible } from './upgrade-alert'
 
 /** 排除原因（与模块头注释一一对应）。 */
@@ -129,7 +129,7 @@ export async function planManifestUpgradeBatch(
         }
         // 家族锁步：classify 为 not-applicable 才可能入批；家族/blocked/failed 一律走既有单包路径。
         // 异常必须收敛为「不入批」（与既有调用点同口径：家族探测异常不得冒泡成整仓失败）。
-        let classification
+        let classification: FamilyUpgradeClassification
         try {
             classification = await classifyFamilyUpgrade(ctx, { alert, manifestDir })
         } catch {

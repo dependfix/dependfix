@@ -23,7 +23,7 @@ import { buildFixAction, upgradeAlert } from './upgrade-alert'
 import { markEnvironmentalInstallFailure } from './environmental-failure'
 import { recordConvergedAlerts, recordSkippedAlerts } from './alert-outcomes'
 import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
-import { planManifestUpgradeBatch } from './manifest-batch-plan'
+import { planManifestUpgradeBatch, type ManifestBatchExclusion, type ManifestBatchUnit } from './manifest-batch-plan'
 import { tryBatchManifestUpgrades } from './repo-fix-batch-manifest'
 import type { LockfileAlertSets, RepoFixCtx, RepoFixProgress } from './repo-fix'
 
@@ -84,10 +84,15 @@ export async function applyGroupUpgrades(
         // 计划器只放行通过安全守卫的单元；未入批（已收敛 / 跨 major / 家族锁步 / 间接依赖 /
         // 协议声明 / 保护名单 / dry-run）一律留给下方既有逐包路径，记账口径不变。
         const batchedPackageNames = new Set<string>()
-        const groupAlerts = group.packages
-            .map((packageName) => alertByPackage.get(packageName))
-            .filter((alert): alert is NormalizedSecurityAlert => Boolean(alert))
-        const batchPlan = await planManifestUpgradeBatch(ctx, { alerts: groupAlerts })
+        // 单包组不可能达到批阈值：先按包数短路，避免为未归组单包多付计划器的 manifest 读取与家族探测
+        const groupAlerts = group.packages.length >= 2
+            ? group.packages
+                .map((packageName) => alertByPackage.get(packageName))
+                .filter((alert): alert is NormalizedSecurityAlert => Boolean(alert))
+            : []
+        const batchPlan = groupAlerts.length >= 2
+            ? await planManifestUpgradeBatch(ctx, { alerts: groupAlerts })
+            : { eligibleUnits: [] as ManifestBatchUnit[], excluded: [] as ManifestBatchExclusion[] }
         if (batchPlan.eligibleUnits.length >= 2) {
             if (!budgetAllows(ctx, {
                 repository: repo,

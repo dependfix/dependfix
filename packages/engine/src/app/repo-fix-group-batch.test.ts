@@ -78,10 +78,10 @@ function makeAlert(packageName: string, id: number): NormalizedSecurityAlert {
     } as unknown as NormalizedSecurityAlert
 }
 
-function makeCtx(): RepoFixCtx {
+function makeCtx(packages: string[] = ['a', 'b']): RepoFixCtx {
     return {
         workDir,
-        config: { dryRun: false, upgradeGroups: { base: ['a', 'b'] }, rollbackGranularity: 'unit' },
+        config: { dryRun: false, upgradeGroups: { base: packages }, rollbackGranularity: 'unit' },
         logger: { info: vi.fn(), warn: vi.fn() },
         allErrors: [],
         allActions: [],
@@ -151,6 +151,20 @@ describe('applyGroupUpgrades 组内合批', () => {
         await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], progress)
 
         expect(mockTryBatch).toHaveBeenCalledTimes(1)
+        // 载荷字段完整（manifestDir / fromVersion / alerts 漏传时用例应红）
+        const [calledCtx, calledRepo, calledItems] = mockTryBatch.mock.calls[0] as [unknown, string, Array<Record<string, unknown>>]
+        expect(calledCtx).toBe(ctx)
+        expect(calledRepo).toBe('demo/repo')
+        expect(calledItems).toHaveLength(2)
+        expect(calledItems[0]).toMatchObject({
+            alert: expect.objectContaining({ packageName: 'a' }),
+            manifestDir: '.', fromVersion: '1.0.0', targetVersion: '1.2.0',
+        })
+        expect(calledItems[0]?.alerts).toHaveLength(1)
+        expect(calledItems[1]).toMatchObject({
+            alert: expect.objectContaining({ packageName: 'b' }),
+            manifestDir: '.', fromVersion: '1.0.0', targetVersion: '1.2.0',
+        })
         expect(mockUpgradeAlert).not.toHaveBeenCalled()
         expect(progress.fixed).toBe(2)
         expect(ctx.allActions).toHaveLength(2)
@@ -206,13 +220,8 @@ describe('applyGroupUpgrades 组内合批', () => {
         expect(mockUpgradeAlert).not.toHaveBeenCalled()
     })
 
-    it('混合组：入批包不重复逐包，未入批包仍走逐包', async () => {
-        mockPlanBatch.mockResolvedValue({
-            eligibleUnits: eligibleUnits().slice(0, 1),
-            excluded: [],
-        })
-        // 单单元不入批（阈值 2），应全部走逐包
-        mockQuickVerify.mockResolvedValue(true)
+    it('单单元不入批（阈值 2）：全部走逐包', async () => {
+        mockPlanBatch.mockResolvedValue({ eligibleUnits: eligibleUnits().slice(0, 1), excluded: [] })
         const ctx = makeCtx()
         const progress = makeProgress()
         await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], progress)
@@ -221,11 +230,40 @@ describe('applyGroupUpgrades 组内合批', () => {
         expect(progress.fixed).toBe(2)
     })
 
+    it('混合组：合批成功后未入批包仍走逐包，计数三者各一次', async () => {
+        mockPlanBatch.mockResolvedValue({ eligibleUnits: eligibleUnits(), excluded: [] })
+        mockTryBatch.mockResolvedValue(appliedOutcome)
+        const ctx = makeCtx(['a', 'b', 'c'])
+        const progress = makeProgress()
+        await applyGroupUpgrades(
+            ctx, 'demo/repo', makeSets(),
+            [makeAlert('a', 1), makeAlert('b', 2), makeAlert('c', 3)], progress,
+        )
+        expect(mockTryBatch).toHaveBeenCalledTimes(1)
+        // 只有未入批的 c 走逐包；a / b 由合批覆盖
+        expect(mockUpgradeAlert).toHaveBeenCalledTimes(1)
+        expect(mockUpgradeAlert).toHaveBeenCalledWith(ctx, expect.objectContaining({ packageName: 'c' }), expect.anything())
+        // 逐包单元仍需一次组级验证（helper 内部验证由 helper 用例覆盖）
+        expect(mockQuickVerify).toHaveBeenCalledTimes(1)
+        expect(progress.fixed).toBe(3)
+        // 批后快照刷新：后续组级回滚不得连带已计数的批次
+        expect(mockSnapshot).toHaveBeenCalled()
+    })
+
+    it('helper 回传预算中止：直接返回，不逐包重试', async () => {
+        mockTryBatch.mockResolvedValue({ applied: false, budgetStop: true, reason: 'run budget exhausted' })
+        const ctx = makeCtx()
+        await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], makeProgress())
+        expect(mockUpgradeAlert).not.toHaveBeenCalled()
+    })
+
     it('dry-run 由计划器返回空单元：不进入合批', async () => {
         mockPlanBatch.mockResolvedValue({ eligibleUnits: [], excluded: [] })
         const ctx = makeCtx()
         ;(ctx.config as { dryRun: boolean }).dryRun = true
         await applyGroupUpgrades(ctx, 'demo/repo', makeSets(), [makeAlert('a', 1), makeAlert('b', 2)], makeProgress())
         expect(mockTryBatch).not.toHaveBeenCalled()
+        // 计划器必须收到 dry-run 上下文（由计划器据此返回空单元）
+        expect(mockPlanBatch).toHaveBeenCalledWith(expect.objectContaining({ config: expect.objectContaining({ dryRun: true }) }), expect.anything())
     })
 })

@@ -46,7 +46,7 @@
 | M70.1 升级探针合批与门禁回滚粒度联动 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 4-6 files / 200-350 行 |
 | M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M70.3 backlog 候选池双轴评分 | — | 🟡 进行中（规范 + 9 条候选标签已落地；机检未做） | 待本批提交后回填 | — | 实际 3 files（提交后以 `git diff --shortstat` 校准） |
-| M70.4 backlog 容量治理 | — | 🟡 进行中（实测远低于预算，按「完全闭环删除 + 基线刷新」收口） | 待本批提交后回填 | — | 实际 4 files（提交后以 `git diff --shortstat` 校准） |
+| M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身 commit 区间与数量，`审计` 列填 Review Gate 轮次结论。
 

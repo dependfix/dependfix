@@ -704,6 +704,13 @@
             "failed": "Ack failed: {message}",
             "confirm": "Acknowledge PR #{prNumber} alert?"
         },
+        "retry": {
+            "action": "Retry fix",
+            "success": "Fix chain re-triggered for PR #{prNumber} ({remaining} retries left)",
+            "failed": "Retry failed: {message}",
+            "quotaExceeded": "Retry limit reached for this pull request revision",
+            "quotaHint": "{used}/{limit} retries used"
+        },
         "summary": {
             "total": "Total",
             "firing": "Firing",

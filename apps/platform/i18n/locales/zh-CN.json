@@ -704,6 +704,13 @@
             "failed": "Ack 失败：{message}",
             "confirm": "确认关闭 PR #{prNumber} 的告警？"
         },
+        "retry": {
+            "action": "重试修复",
+            "success": "已重新触发 PR #{prNumber} 的修复链（剩余 {remaining} 次）",
+            "failed": "重试失败：{message}",
+            "quotaExceeded": "该 PR 本次提交的重试次数已用尽",
+            "quotaHint": "已重试 {used}/{limit} 次"
+        },
         "summary": {
             "total": "总数",
             "firing": "Firing",

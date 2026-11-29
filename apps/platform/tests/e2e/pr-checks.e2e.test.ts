@@ -397,3 +397,72 @@ test.describe('PR Check 关注集标注', () => {
         }
     })
 })
+
+test.describe('PR Check 人工重试', () => {
+    test('失败 PR 展示重试入口与配额；受理与配额耗尽给出对应提示', async ({ page }) => {
+        // 本用例自带种子（幂等）：失败终态 + PR 开启，才有重试入口
+        await seedCustomFixtures(page.request, {
+            repos: [{ owner: 'foo', name: 'bar' }],
+            scanRuns: [],
+            scanResults: [],
+            prChecks: [
+                {
+                    repositoryOwner: 'foo',
+                    repositoryName: 'bar',
+                    prNumber: 394,
+                    headSha: 'e'.repeat(40),
+                    authorLogin: 'dependfix[bot]',
+                    conclusion: 'failure',
+                    prState: 'open',
+                    alertFiring: true,
+                    lastPolledAt: '2026-08-27T03:00:00.000Z',
+                },
+            ],
+        })
+
+        // 重试派发属于执行链（会真实入队扫描），页面主路径用路由拦截固定服务端结论：
+        // 服务端准入 / 配额由 retry.post.test.ts 与 retry.test.ts 覆盖。
+        await page.route('**/api/pr-checks/*/retry', async (route) => {
+            await route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    runId: 'run-e2e-retry',
+                    runStatus: 'pending',
+                    quota: { limit: 2, used: 1, remaining: 1 },
+                }),
+            })
+        })
+
+        await page.goto('/pr-checks')
+        await waitForHydration(page)
+
+        const table = page.locator('.caomei-data-table')
+        await expect(table).toBeVisible({ timeout: 15000 })
+        const row = table.locator('tbody .caomei-data-table__row').filter({ hasText: '#394' }).first()
+        await expect(row).toBeVisible()
+
+        const retryButton = row.getByRole('button', { name: '重试修复' })
+        await expect(retryButton).toBeVisible()
+        await expect(row).toContainText('已重试 0/2 次')
+
+        await retryButton.click()
+        await expect(
+            page.locator('.caomei-toast').filter({ hasText: '已重新触发' }).first(),
+        ).toBeVisible({ timeout: 10000 })
+
+        // 配额耗尽：服务端 429 + 稳定错误码 → 专用文案（不显示原始 429）
+        await page.unroute('**/api/pr-checks/*/retry')
+        await page.route('**/api/pr-checks/*/retry', async (route) => {
+            await route.fulfill({
+                status: 429,
+                contentType: 'application/json',
+                body: JSON.stringify({ statusCode: 429, data: { code: 'PR_CHECK_RETRY_QUOTA_EXCEEDED' } }),
+            })
+        })
+        await row.getByRole('button', { name: '重试修复' }).click()
+        await expect(
+            page.locator('.caomei-toast').filter({ hasText: '重试次数已用尽' }).first(),
+        ).toBeVisible({ timeout: 10000 })
+    })
+})

@@ -87,6 +87,8 @@ interface PRCheckView {
     alertFiring: boolean
     acknowledgedAt: string | null
     acknowledgedByUserId: string | null
+    /** 人工重试配额（已用 / 剩余；上限 2 次，HEAD 变化重置） */
+    retryQuota: { limit: number, used: number, remaining: number }
     lastPolledAt: string
     createdAt: string
     updatedAt: string
@@ -288,7 +290,6 @@ const onUpdateMultiSortMeta = (meta: DataTableSortMeta[]) => {
     sortMeta.value = meta
 }
 
-const isAcking = ref<string | null>(null)
 const isPolling = ref(false)
 
 /**
@@ -338,30 +339,6 @@ const handlePoll = async () => {
     }
 }
 
-const handleAck = async (row: PRCheckView) => {
-    isAcking.value = row.id
-    try {
-        await requestFetch<PRCheckView>(`/api/pr-checks/${row.id}`, {
-            method: 'PATCH',
-            body: { alertFiring: false },
-        })
-        toast.success({
-            title: t('prChecks.ack.success', { prNumber: row.prNumber }),
-            duration: 3000,
-        })
-        await refreshPreservingPage()
-    } catch (error) {
-        const message = (error as { data?: { message?: string }, message?: string }).data?.message
-            ?? (error as { message?: string }).message
-            ?? String(error)
-        toast.danger({
-            title: t('prChecks.ack.failed', { message }),
-            duration: 5000,
-        })
-    } finally {
-        isAcking.value = null
-    }
-}
 </script>
 
 <template>
@@ -647,15 +624,10 @@ const handleAck = async (row: PRCheckView) => {
                     </div>
                 </template>
                 <template #cell-actions="{row}">
-                    <CaomeiButton
-                        v-if="row.alertFiring"
-                        tone="neutral"
-                        size="sm"
-                        :loading="isAcking === row.id"
-                        @click="handleAck(row)"
-                    >
-                        {{ t('prChecks.ack.action') }}
-                    </CaomeiButton>
+                    <pr-check-actions
+                        :row="row"
+                        @refresh="refreshPreservingPage"
+                    />
                 </template>
             </CaomeiDataTable>
         </section>

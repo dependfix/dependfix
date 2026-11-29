@@ -17,7 +17,8 @@ interface RetryRow {
     prNumber: number
     prState: string
     conclusion: string
-    retryQuota: RetryQuota
+    /** 配额由端点回传；结构上可选，缺失时按「已用尽」保守处理，避免旧缓存行直接渲染崩 */
+    retryQuota?: RetryQuota
 }
 
 const props = defineProps<{ row: RetryRow }>()
@@ -31,6 +32,7 @@ const isRetrying = ref(false)
 /** 可重试：PR 仍开启且结论属失败终态（与服务端 isFeedbackFailureConclusion 同口径）。 */
 const RETRYABLE_CONCLUSIONS = new Set(['failure', 'timed_out', 'action_required'])
 const canRetry = computed(() => props.row.prState === 'open' && RETRYABLE_CONCLUSIONS.has(props.row.conclusion))
+const quota = computed<RetryQuota>(() => props.row.retryQuota ?? { limit: 0, used: 0, remaining: 0 })
 
 const handleRetry = async () => {
     isRetrying.value = true
@@ -74,14 +76,14 @@ const handleRetry = async () => {
             tone="neutral"
             size="sm"
             :loading="isRetrying"
-            :disabled="row.retryQuota.remaining === 0"
-            :title="row.retryQuota.remaining === 0 ? t('prChecks.retry.quotaExceeded') : undefined"
+            :disabled="quota.remaining === 0"
+            :title="quota.remaining === 0 ? t('prChecks.retry.quotaExceeded') : undefined"
             @click="handleRetry"
         >
             {{ t('prChecks.retry.action') }}
         </CaomeiButton>
         <span class="pr-check-retry__quota">
-            {{ t('prChecks.retry.quotaHint', {used: row.retryQuota.used, limit: row.retryQuota.limit}) }}
+            {{ t('prChecks.retry.quotaHint', {used: quota.used, limit: quota.limit}) }}
         </span>
     </div>
 </template>

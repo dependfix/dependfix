@@ -8,6 +8,7 @@ import { PRCheck } from '#server/entities/pr-check'
 import { Repository } from '#server/entities/repository'
 import { ScanRun } from '#server/entities/scan-run'
 import { triggerScanForRepository } from '#server/services/scan-trigger.service'
+import { requireOrgResource } from '#server/utils/guard'
 
 vi.mock('#server/utils/guard', () => ({
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -21,6 +22,7 @@ vi.mock('#server/services/scan-trigger.service', () => ({
 }))
 
 const triggerMock = vi.mocked(triggerScanForRepository)
+const orgGuardMock = vi.mocked(requireOrgResource)
 
 const call = (id: string) => retryHandler(makeEvent('POST', `/api/pr-checks/${id}/retry`, {}, {}, { id }))
 
@@ -81,6 +83,8 @@ describe('POST /api/pr-checks/[id]/retry', () => {
         const result = await call(id) as { runId: string, runStatus: string, quota: { used: number, remaining: number } }
         expect(result).toMatchObject({ runId: 'run-new', runStatus: 'pending', quota: { used: 1, remaining: 1 } })
         expect(triggerMock).toHaveBeenCalledTimes(1)
+        // 归属校验接线：必须用 PRCheck 所属仓库的组织 id 调 requireOrgResource（防跨组织越权）
+        expect(orgGuardMock).toHaveBeenCalledTimes(1)
     })
 
     it('配额耗尽：429 + 稳定错误码与剩余配额', async () => {

@@ -68,6 +68,7 @@ const typeOptions = computed(() => [
     { label: t('envEvents.typeNotificationSettingsUpdate'), value: 'notification_settings_update' },
     { label: t('envEvents.typePrFeedbackCommented'), value: 'pr_feedback_commented' },
     { label: t('envEvents.typePrFeedbackClosed'), value: 'pr_feedback_closed' },
+    { label: t('envEvents.typePrCheckRetry'), value: 'pr_check_retry' },
     { label: t('envEvents.typeBatchRunResumed'), value: 'batch_run_resumed' },
     { label: t('envEvents.typeProviderLogCredentialUpdate'), value: 'provider_log_credential_update' },
     { label: t('envEvents.typeApiKeyCreated'), value: 'api_key_created' },
@@ -131,6 +132,8 @@ const typeLabel = (type: string) => {
             return t('envEvents.typePrFeedbackCommented')
         case 'pr_feedback_closed':
             return t('envEvents.typePrFeedbackClosed')
+        case 'pr_check_retry':
+            return t('envEvents.typePrCheckRetry')
         case 'batch_run_resumed':
             return t('envEvents.typeBatchRunResumed')
         case 'provider_log_credential_update':

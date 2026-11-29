@@ -7,9 +7,10 @@ import { AuditEvent } from '#server/entities/audit-event'
 import { Repository } from '#server/entities/repository'
 import { ScanRun } from '#server/entities/scan-run'
 
-vi.mock('#server/services/scan-trigger.service', () => ({
-    triggerScanForRepository: vi.fn(),
-}))
+vi.mock('#server/services/scan-trigger.service', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('#server/services/scan-trigger.service')>()
+    return { ...actual, triggerScanForRepository: vi.fn() }
+})
 
 const { triggerScanForRepository } = await import('#server/services/scan-trigger.service')
 const triggerMock = vi.mocked(triggerScanForRepository)
@@ -158,6 +159,16 @@ describe('retryPrCheck', () => {
             run: { id: 'run-merged', status: 'pending' } as ScanRun,
             merged: { code: 'SCAN_PENDING_MERGED', message: 'merged' },
         })
+        expect(await retryPrCheck({ prCheck: baseCheck(), triggeredByUserId: 'u1' }))
+            .toMatchObject({ ok: false, reason: 'in-flight' })
+        const ds = await ensureDatabaseInitialized()
+        expect(await ds.getRepository(AuditEvent).count({ where: { type: 'pr_check_retry' } })).toBe(0)
+    })
+
+    it('入队半成功后 worker 抢先终态 → in-flight（不退化成 500），不写审计', async () => {
+        await seedSourceRun()
+        const { ScanAlreadyCompletedError } = await import('#server/services/scan-trigger.service')
+        triggerMock.mockRejectedValueOnce(new ScanAlreadyCompletedError('scan already completed'))
         expect(await retryPrCheck({ prCheck: baseCheck(), triggeredByUserId: 'u1' }))
             .toMatchObject({ ok: false, reason: 'in-flight' })
         const ds = await ensureDatabaseInitialized()

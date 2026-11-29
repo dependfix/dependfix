@@ -807,6 +807,7 @@
         "typeNotificationSettingsUpdate": "通知设置更新",
         "typePrFeedbackCommented": "PR 回环评论",
         "typePrFeedbackClosed": "PR 回环自动关闭",
+        "typePrCheckRetry": "PR Check 人工重试",
         "typeBatchRunResumed": "批次续跑",
         "expand": "展开",
         "collapse": "收起",

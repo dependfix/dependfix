@@ -19,7 +19,7 @@ import { ScanRun } from '#server/entities/scan-run'
 import { ensureDatabaseInitialized } from '#server/database'
 import { scanRequestSchema } from '#server/schemas/scan'
 import { isTerminalScanRunStatus } from '#server/services/scan-run-status'
-import { triggerScanForRepository } from '#server/services/scan-trigger.service'
+import { ScanAlreadyCompletedError, triggerScanForRepository } from '#server/services/scan-trigger.service'
 
 /** 拒绝原因（端点映射为稳定错误码）。 */
 export type PrCheckRetryRejectReason =
@@ -91,22 +91,37 @@ export async function retryPrCheck(params: {
         return { ok: false, reason: 'no-source-run', quota, detail: 'stored run params not reusable' }
     }
 
-    const outcome = await triggerScanForRepository(prCheck.repositoryId, parsed.data, {
-        retriedFromRunId: source.id,
-        triggeredByUserId: params.triggeredByUserId,
-    })
+    let outcome: Awaited<ReturnType<typeof triggerScanForRepository>>
+    try {
+        outcome = await triggerScanForRepository(prCheck.repositoryId, parsed.data, {
+            retriedFromRunId: source.id,
+            triggeredByUserId: params.triggeredByUserId,
+        })
+    } catch (error) {
+        // 入队半成功后 worker 抢先终态：与 `POST /api/runs/{id}/retry` 同口径按「已有进行中 / 已结束」处理，
+        // 不让罕见竞态退化成 500（该错误不写配额审计，因为本次并未真正派发新执行）。
+        if (error instanceof ScanAlreadyCompletedError) {
+            return { ok: false, reason: 'in-flight', quota }
+        }
+        throw error
+    }
     if (outcome.merged) {
         return { ok: false, reason: 'in-flight', quota }
     }
 
-    await recordRetryAudit(ds, {
-        repositoryId: prCheck.repositoryId,
-        prNumber: prCheck.prNumber,
-        headSha: prCheck.headSha,
-        conclusion: prCheck.conclusion,
-        runId: outcome.run.id,
-        userId: params.triggeredByUserId,
-    })
+    try {
+        await recordRetryAudit(ds, {
+            repositoryId: prCheck.repositoryId,
+            prNumber: prCheck.prNumber,
+            headSha: prCheck.headSha,
+            conclusion: prCheck.conclusion,
+            runId: outcome.run.id,
+            userId: params.triggeredByUserId,
+        })
+    } catch (error) {
+        // 配额事实源写失败：执行已派发（不可回滚），只能留痕并按已用 +1 回报，避免用户重试后配额少计。
+        console.error(`[pr-check-retry] audit write failed for ${prCheck.repositoryId}#${prCheck.prNumber}@${prCheck.headSha}:`, error)
+    }
 
     return {
         ok: true,

@@ -13,7 +13,7 @@ interface RowActions {
     alertFiring: boolean
     prState: string
     conclusion: string
-    retryQuota: { limit: number, used: number, remaining: number }
+    retryQuota?: { limit: number, used: number, remaining: number }
 }
 
 const props = defineProps<{ row: RowActions }>()

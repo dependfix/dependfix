@@ -807,6 +807,7 @@
         "typeNotificationSettingsUpdate": "Notification settings updated",
         "typePrFeedbackCommented": "PR feedback comment posted",
         "typePrFeedbackClosed": "PR auto-closed by feedback loop",
+        "typePrCheckRetry": "PR check manual retry",
         "typeBatchRunResumed": "Batch resumed",
         "expand": "Expand",
         "collapse": "Collapse",

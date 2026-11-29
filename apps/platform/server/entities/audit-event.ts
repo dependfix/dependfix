@@ -153,7 +153,8 @@ export class AuditEvent extends BaseEntity {
      * - delivery_branch_cleanup: `{ branch, outcome: 'deleted' | 'failed' | 'skipped', reason? }`
      * - container_unavailable: `{ code, executor: 'container', message }`
      * - pr_feedback_commented / pr_feedback_closed: `{ prNumber, headSha, conclusion }`
- * - pr_check_retry: `{ prNumber, headSha, conclusion, runId }`（人工重试已受理；配额计数事实源）
+ * - pr_check_retry: `{ repositoryId, prNumber, headSha, conclusion, runId, userId }`
+ *   （人工重试已受理；**`repositoryId` 是配额聚合键的一部分，不得在精简 payload 时删除**）
      * - api_key_created / api_key_deleted: `{ action, keyId, keyName, keyPrefix }`（不含明文 / 哈希）
      */
     @Column({ type: 'text', nullable: true })

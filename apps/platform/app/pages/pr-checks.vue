@@ -87,8 +87,8 @@ interface PRCheckView {
     alertFiring: boolean
     acknowledgedAt: string | null
     acknowledgedByUserId: string | null
-    /** 人工重试配额（已用 / 剩余；上限 2 次，HEAD 变化重置） */
-    retryQuota: { limit: number, used: number, remaining: number }
+    /** 人工重试配额（已用 / 剩余；上限 2 次，HEAD 变化重置；旧缓存行可能缺失） */
+    retryQuota?: { limit: number, used: number, remaining: number }
     lastPolledAt: string
     createdAt: string
     updatedAt: string

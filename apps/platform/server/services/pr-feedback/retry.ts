@@ -131,7 +131,7 @@ export async function retryPrCheck(params: {
     }
 }
 
-/** 写 `pr_check_retry` 审计事件（配额计数事实源；失败不吞：计数缺失会让配额失效）。 */
+/** 写 `pr_check_retry` 审计事件（配额计数事实源；异常抛给调用方决定「已派发但配额未知」的回报口径）。 */
 async function recordRetryAudit(ds: DataSource, params: {
     repositoryId: string
     prNumber: number

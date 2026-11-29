@@ -5,6 +5,7 @@ import retryHandler from './retry.post'
 import { ensureDatabaseInitialized } from '#server/database'
 import { AuditEvent } from '#server/entities/audit-event'
 import { PRCheck } from '#server/entities/pr-check'
+import { Organization } from '#server/entities/organization'
 import { Repository } from '#server/entities/repository'
 import { ScanRun } from '#server/entities/scan-run'
 import { triggerScanForRepository } from '#server/services/scan-trigger.service'
@@ -28,6 +29,7 @@ const call = (id: string) => retryHandler(makeEvent('POST', `/api/pr-checks/${id
 
 describe('POST /api/pr-checks/[id]/retry', () => {
     let repositoryId: string
+    let organizationId: string
 
     const seed = async (params: { conclusion?: string, prState?: string, prNumber?: number } = {}) => {
         const ds = await ensureDatabaseInitialized()
@@ -55,6 +57,8 @@ describe('POST /api/pr-checks/[id]/retry', () => {
     beforeAll(async () => {
         setupMemoryDatabase()
         const ds = await ensureDatabaseInitialized()
+        const org = await ds.getRepository(Organization).save(ds.getRepository(Organization).create({ name: 'retry-api-org' }))
+        organizationId = org.id
         const saved = await ds.getRepository(Repository).save(ds.getRepository(Repository).create({
             owner: 'demo',
             name: 'retry-api',
@@ -62,6 +66,7 @@ describe('POST /api/pr-checks/[id]/retry', () => {
             defaultBranch: 'main',
             packageManager: 'pnpm',
             executorKind: 'container',
+            organizationId,
         }))
         repositoryId = saved.id
     })
@@ -72,6 +77,7 @@ describe('POST /api/pr-checks/[id]/retry', () => {
 
     beforeEach(async () => {
         triggerMock.mockClear()
+        orgGuardMock.mockClear()
         const ds = await ensureDatabaseInitialized()
         await ds.getRepository(PRCheck).clear()
         await ds.getRepository(ScanRun).clear()
@@ -84,7 +90,7 @@ describe('POST /api/pr-checks/[id]/retry', () => {
         expect(result).toMatchObject({ runId: 'run-new', runStatus: 'pending', quota: { used: 1, remaining: 1 } })
         expect(triggerMock).toHaveBeenCalledTimes(1)
         // 归属校验接线：必须用 PRCheck 所属仓库的组织 id 调 requireOrgResource（防跨组织越权）
-        expect(orgGuardMock).toHaveBeenCalledTimes(1)
+        expect(orgGuardMock).toHaveBeenCalledWith(expect.anything(), organizationId)
     })
 
     it('配额耗尽：429 + 稳定错误码与剩余配额', async () => {

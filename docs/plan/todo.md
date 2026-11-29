@@ -43,7 +43,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 2（`addef079` / 本次 B1a） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
+| M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 3（`addef079` / `b5bdab84` / `d3496dca`） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
 | M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M70.3 backlog 候选池双轴评分 | — | 🟡 进行中（规范 + 9 条候选标签已落地；机检未做） | 待本批提交后回填 | — | 实际 3 files（提交后以 `git diff --shortstat` 校准） |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
@@ -70,6 +70,9 @@
 - **D1 口径（A 段已固化在助手契约）**：合批单元 = 同一 `manifestDir` 的 minor/patch 变更单元（`manifestDir` 规范化后比较）；回退单元 = 批次起点快照（含成员 manifest）；环境性失败 / 运行取消 / 预算中止短路，取消优先于环境性判定。
 - **交付**：`repo-fix-batch-manifest.ts` 的 `tryBatchManifestUpgrades`（一次安装 + 起点回滚 + 三类短路 + `updates` 回传，不写计数/审计）+ 13 条单测（含一条不打桩的真实快照/恢复用例，证明成员 manifest 纳入批次起点）。
 - **证据**：定向 `vitest` 13 passed；`engine/src/app` 59 files / 637 passed（A 段前基线复跑）；`lint:check` 0 error（8 存量 warning）、`typecheck`、`check:orphan-ids` 0 命中。Review Gate：quick R1 Reject（非根 manifest 回滚不成立 / `（D1）` 触发孤立编号门禁）→ 修复后 R2 Pass（含 W01-W03 与 S01-S03 收口）。
+- **B1a2-1 ✅ 已完成（`d3496dca`）**：`family-upgrade.ts` 抽出 `FamilyUpgradeClassification` 类型 + 4 个纯数据构造器（`notApplicableClassification` / `blockedClassification` / `failedClassification` / `applicableClassification`）+ `classificationToAttempt`；`attemptFamilyUpgrade` 的 6 处 `not-applicable` 与 2 处 `blocked` 出口改为「构造 → 转回」，参数与调用链逐项一致；failed 路径与写盘后段未动。验收：`family-upgrade.test.ts` 15 passed（原 12 + 新 3）、`engine/src/app` 649 passed、lint/typecheck/build 通过、quick Review Gate Pass。范围边界：只动 `family-upgrade.ts` 与其单测，未接线、未改计数。
+- **接线检查项（B1b 必做，来自独立审查 W01/W03）**：① **环境性失败留痕**——新批助手只回 `environmental` 标志、不写 `ENVIRONMENT_ERROR`；接线方必须在 `applied:false && environmental` 时按既有口径 `ctx.allErrors.push({category:'ENVIRONMENT_ERROR',...})`，否则环境性安装失败在报告与审计中完全无痕；② **verification checkpoint**——接线方须在调用批次前 `recordVerificationCheckpoint(...)`（与既有安装前路径同源），否则终验失败只能整仓回滚、无法定位批次检查点；③ **间接依赖排除/降级**——`isBatchEligible` 不判「包是否在目标 manifest 的 `dependencies`/`devDependencies`/`optionalDependencies` 中」，而 `applyManifestUpgrades` 对不在 manifest 的包是 **precheck 整批失败**；接线方入批前必须用 manifest 依赖集合预筛，未命中者走既有单包路径（`overrides` 回退），**不得**让间接依赖单元进入批次。
+- **未消费构造器的删除条件（W04）**：`failedClassification` / `applicableClassification` 与 `classificationToAttempt` 的 `applicable` 抛错分支当前零生产消费；B1a2-2（决策段整体抽取）落地后若仍未采用，须在同一批删除，避免长期保留无消费者导出面。
 - **B 段待办（已重切片）**：**B1a ✅ 已完成**——`upgradeAlert` 抽出具名 `buildFixAction` / `isBatchEligible`（纯重构，逐值等价、键集/键序不保证，消费方不得做形状断言）。**B1b 待做**：① 接线 `applyGroupUpgrades`（用 `buildFixAction` + A 段助手，group 循环与组外逐包改批次调用，保留逐单元重试回退）；② 入批前排除 major / 家族锁步 / overrides 回退 / 保护名单；③ 补 verification checkpoint 与动作推送（计数逻辑不动）；**B2 待做**：`verificationSkippedByReason` 零漂移断言与 fixture 安装次数 / 回滚单元；若无跨组收益需以实测回写 AC1。
 
 ### M70.2 PR 回环有界重试（P2 🚀）
@@ -107,14 +110,6 @@
 - **证据**：`grep -c "重要 [0-9] / 紧急 [0-9] / 建议" docs/plan/backlog.md` → 9；`pnpm gates:docs` 22 项、`check:docs` OK、`check-doc-governance` 阻断 0（1 存量 warning）、`lint:check` 0 error。
 - **残余**：① 候选机检（标签形态字段校验）未落地——当前靠人工 grep，触发条件：下次 backlog 结构调整或新增候选时补脚本；② AC2「每条至少一项可复算依据」部分候选只有文字描述（如「镜像脚本只覆盖根 scripts 单一形态」仅有边界说明），依据补录待下次候选批量复评。
 
-#### M70.4 执行记录（2026-11-29 部分闭环；任务跨零点，阶段记录沿用 2026-11-28 口径）
-
-- **D4 决策**：**不拆文件、不调预算**——实测 backlog 33,507 字符（健康上限 45,000，余量 25%），M70.3 的标签扩写仅增加约 300 字符，未触发容量风险；按规划规范 §4.4「完全闭环 → 删除」清理已闭环观察项并复测基线，替代「拆分 / 复核预算」方案（后者成本高且会削弱跨候选的可检索性）。
-- **交付**：`docs/plan/backlog.md` 删除 M68 阶段残余中已闭环的 CodeQL alert #31 观察项；闭环回执已补进 [archive-log](archive/archive-log.md) 的 M68 条目（推送后 `state=open` 空集实测），`docs/plan/archive/index.md §4` 基线刷新为实测值。
-- **AC1 压缩前提枚举**：`grep -n "已闭环\|已上收" docs/plan/backlog.md` 实测 **6 行**，逐行分类：第 3 行（候选池说明 blockquote）、第 90 行（M68.4 移出候选的来源说明）、第 99 行（M43.5 早期已闭环动作说明，属候选正文的历史动作，保留依据）、第 106 行（M67.3 已闭环前置，指向 M67 归档分片——落在「最近 3-4 阶段」窗口内，按 AC1 保留）、第 140 行（平台侧尝试计数边界）、第 209 行（M59.2 残余，待人工验收段）；即窗口外的阶段级历史指针为 0 条。故**无可压对象**，本轮以「完全闭环删除 + 基线持平/下降」满足 AC1。
-- **证据**：`node scripts/check-doc-governance.mjs --json` → backlog 33,507 → 33,289 字符（−218）；`wc -l` 422 → 421；`check:docs` OK、`gates:docs` 22 项、`check-doc-governance` 阻断 0（1 存量 warning）。
-- **残余**：① 未做候选标签机检（沿用 M70.3 残余①，触发条件：下次 backlog 结构调整或新增候选时补）；② 未做「已上收候选正文历史指针」二次压缩——当前 9 条候选均活跃，无历史指针可压；③ 预算口径未调整（未触及 `doc-governance.md §4.2`）。
-
 ### M70.4 backlog 容量治理（P3 📚 治理）
 
 - **目标**：backlog 在字段规范化与候选增长下保持健康预算（45,000 字符上限、当前 34,844），不靠调高阈值。
@@ -128,3 +123,11 @@
 - **依赖**：M70.3 的标签落地（字符增量来源）；issue #269；`doc-governance.md §4.2` 预算定义。
 - **交付物**：2-3 commits / 4-6 files / 200-350 行——① 结构与指针压缩 ② 基线同步 ③ 机检复核。
 - **风险与缓解**：压缩误删证据 → 只压「已闭环动作描述」，候选 8 要素不动；读数漂移 → 全部编辑完成后复测（archive/index 流程第 7 条）。
+
+#### M70.4 执行记录（2026-11-29 部分闭环；任务跨零点，阶段记录沿用 2026-11-28 口径）
+
+- **D4 决策**：**不拆文件、不调预算**——实测 backlog 33,507 字符（健康上限 45,000，余量 25%），M70.3 的标签扩写仅增加约 300 字符，未触发容量风险；按规划规范 §4.4「完全闭环 → 删除」清理已闭环观察项并复测基线，替代「拆分 / 复核预算」方案（后者成本高且会削弱跨候选的可检索性）。
+- **交付**：`docs/plan/backlog.md` 删除 M68 阶段残余中已闭环的 CodeQL alert #31 观察项；闭环回执已补进 [archive-log](archive/archive-log.md) 的 M68 条目（推送后 `state=open` 空集实测），`docs/plan/archive/index.md §4` 基线刷新为实测值。
+- **AC1 压缩前提枚举**：`grep -n "已闭环\|已上收" docs/plan/backlog.md` 实测 **6 行**，逐行分类：第 3 行（候选池说明 blockquote）、第 90 行（M68.4 移出候选的来源说明）、第 99 行（M43.5 早期已闭环动作说明，属候选正文的历史动作，保留依据）、第 106 行（M67.3 已闭环前置，指向 M67 归档分片——落在「最近 3-4 阶段」窗口内，按 AC1 保留）、第 140 行（平台侧尝试计数边界）、第 209 行（M59.2 残余，待人工验收段）；即窗口外的阶段级历史指针为 0 条。故**无可压对象**，本轮以「完全闭环删除 + 基线持平/下降」满足 AC1。
+- **证据**：`node scripts/check-doc-governance.mjs --json` → backlog 33,507 → 33,289 字符（−218）；`wc -l` 422 → 421；`check:docs` OK、`gates:docs` 22 项、`check-doc-governance` 阻断 0（1 存量 warning）。
+- **残余**：① 未做候选标签机检（沿用 M70.3 残余①，触发条件：下次 backlog 结构调整或新增候选时补）；② 未做「已上收候选正文历史指针」二次压缩——当前 9 条候选均活跃，无历史指针可压；③ 预算口径未调整（未触及 `doc-governance.md §4.2`）。

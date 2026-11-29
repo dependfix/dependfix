@@ -12,8 +12,14 @@
 // - **环境性失败不写 `ENVIRONMENT_ERROR`**：只以 `environmental` 标志回报，由接线方按既有口径记录
 //   （`budgetAllows` 命中仍会写 `BUDGET_EXHAUSTED` 审计条目，与既有批路径同源）；
 // - **不做清单拆分**：输入须为同一 manifest 的变更单元，跨 manifest 直接拒绝（`reason: 'mixed manifests'`）；
-// - **接线时须先写 verification checkpoint**：与既有安装前路径（versioned override 批 / 成员升级）同源，
-//   否则终验失败只能整仓回滚、无法定位到批次检查点。
+// - **接线检查项（与 `docs/plan/todo.md` §M70.1「接线检查项」同源）**：
+//   ① 环境性失败留痕——本模块只回 `environmental` 标志、不写 `ENVIRONMENT_ERROR`，接线方须在
+//      `applied:false && environmental` 时按既有口径补 `ctx.allErrors.push({ category: 'ENVIRONMENT_ERROR', ... })`；
+//   ② verification checkpoint——接线方须在调用批次前 `recordVerificationCheckpoint(...)`（与既有安装前路径
+//      versioned override 批 / 成员升级同源），否则终验失败只能整仓回滚、无法定位批次检查点；
+//   ③ 间接依赖排除——`isBatchEligible` 不判包是否在目标 manifest 的依赖声明中，而底层
+//      `applyManifestUpgrades` 对未声明包是 precheck 整批失败；接线方入批前须用 manifest 依赖集合预筛，
+//      未命中者走既有单包 / `overrides` 回退路径。
 import type { NormalizedSecurityAlert } from '@dependfix/core'
 import { applyManifestUpgrades, type ManifestUpgradeApplied } from '../fixers/dependency/manifest-upgrades'
 import { quickVerifyProject, restoreTrackedFiles, snapshotTrackedFiles } from '../helpers'

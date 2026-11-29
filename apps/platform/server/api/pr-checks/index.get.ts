@@ -6,6 +6,7 @@ import { requireAuth } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { parseOptional } from '#server/utils/zod-helpers'
 import { toPRCheckView } from '#server/utils/pr-check-view'
+import { loadRetryQuotaMap, retryQuotaKey, toRetryQuota } from '#server/services/pr-feedback/retry-quota'
 import { applyPRCheckFilters, applyPRCheckOrder } from '#server/services/view/pr-checks'
 
 /**
@@ -68,7 +69,12 @@ const listHandler = async (event: H3Event) => {
     qb.take(500)
 
     const rows = await qb.getMany()
-    return rows.map(toPRCheckView)
+    // 人工重试配额（已用 / 剩余）：单次查询归并本页行，随视图一并返回供列表展示
+    const quotaMap = await loadRetryQuotaMap(ds, rows)
+    return rows.map((row) => ({
+        ...toPRCheckView(row),
+        retryQuota: quotaMap.get(retryQuotaKey(row)) ?? toRetryQuota(0),
+    }))
 }
 
 export default defineEventHandler(listHandler)

@@ -1,6 +1,6 @@
 # 平台 PR 回环反馈设计（1.0-F1 / M51.3）
 
-> 状态：✅ 已实施（2026-10-30）——a（观察态）`2d0c9930` + b（评论与关闭）；重试（retry）按用户 2026-10-30 裁定延后（§8）
+> 状态：✅ 已实施（2026-10-30）——a（观察态）`2d0c9930` + b（评论与关闭）；重试（retry）按用户 2026-10-30 裁定延后，2026-11-29 以「人工触发 + 配额」形态落地（§8）
 >
 > 依赖：[M51.2 结论口径](./pr-build-deploy-signals.md#_3-10-结论口径统一与同-ref-多轮收敛-m51-2-2026-10-30)、
 > [对外 PR 交付闭环](./pr-delivery-closure.md)、[平台通知与邮件推送](./platform-notification.md)。
@@ -111,7 +111,7 @@ deliverFixAndPr（创建 / 命中同内容 PR）
 - **当前只有库内写入面**（`Repository.prFeedback` JSON 列）：仓库设置 API / UI 与逐仓库开关属后续候选；
   本批未暴露写接口，改动需直接更新该列。
 
-## 8. 重试接口契约（未实施）
+## 8. 人工重试入口（2026-11-29 实施）
 
 ```ts
 export interface FeedbackRetryDispatcher {
@@ -122,8 +122,21 @@ export interface FeedbackRetryDispatcher {
 
 - 曾考虑直接复用 `ScanQueue.add`：其 jobId 去重键是 `scan-<repositoryId>`，与「同 PR 重试」语义不完全等价
   （同仓库并发 run 会被合并）。因此重试需要先确认「无同仓库进行中 run」，并在受理后写审计。
-- 该能力依赖平台对外触发面与配额策略，**用户 2026-10-30 裁定本批不实施**；
-  当前 `retryFailed` 只做配置解析，开启时每轮打一次 warn（明确「未实现」而非静默忽略）。
+- **落地形态（人工触发，不做自动重试）**：`POST /api/pr-checks/{id}/retry`（admin / org_admin + 组织归属校验）
+  → `services/pr-feedback/retry.ts` 复用 `triggerScanForRepository`（与 `POST /api/runs/{id}/retry` 同一路径），
+  来源运行由服务端派生（最近一次同 PR 运行的 `mode` / `severityThreshold` / `executorKind`，
+  新 run 写 `retriedFromRunId`），前端只传 PRCheck id。
+- **准入判定（顺序即拒绝优先级）**：PR 仍开启（`prState=open`）→ 结论属失败终态 → 配额未耗尽 →
+  同仓库无 pending / running run → 存在可复用参数的终态来源运行；任一项不满足即拒绝，
+  端点映射稳定错误码（`PR_CHECK_RETRY_*`，配额耗尽为 429）。
+- **配额口径（失败指纹 = HEAD SHA）**：同一 `repositoryId + prNumber + headSha` 最多 2 次人工重试
+  （第 3 次起 429），与引擎「同告警尝试上限」（`REPEATED_FAILURE_ATTEMPT_LIMIT = 2`）同源；
+  HEAD 变化即新指纹，不消耗旧配额。计数落 `audit_event(type='pr_check_retry')`（append-only，无新表 / 迁移），
+  列表与详情视图回传 `retryQuota: { limit, used, remaining }`。
+- **幂等边界**：重试复用既有修复链，指纹去重与「同名 PR 已存在」判定仍由交付链路负责（本入口不创建第二个 PR）；
+  同仓库并发点击由 `in-flight` 守卫拒绝，不做排队。
+- `retryFailed`（仓库级自动重试配置）**仍不实现**：本入口只响应用户显式触发；该配置继续只解析不消费，
+  开启时每轮打一次 warn（明确「未实现」而非静默忽略）。
 
 ## 9. 风险与边界
 

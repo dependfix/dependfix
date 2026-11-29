@@ -4,6 +4,7 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { requireAuth } from '#server/utils/guard'
 import { toPRCheckView } from '#server/utils/pr-check-view'
+import { loadRetryQuota } from '#server/services/pr-feedback/retry-quota'
 
 /**
  * GET /api/pr-checks/[id]：单条 PRCheck 详情（详见 docs/plan/todo.md §M24.1）。
@@ -33,7 +34,10 @@ const getHandler = async (event: H3Event) => {
     if (!row) {
         throw createLocalizedError(event, { statusCode: 404, code: 'PR_CHECK_NOT_FOUND' })
     }
-    return toPRCheckView(row)
+    return {
+        ...toPRCheckView(row),
+        retryQuota: await loadRetryQuota(ds, row),
+    }
 }
 
 export default defineEventHandler(getHandler)

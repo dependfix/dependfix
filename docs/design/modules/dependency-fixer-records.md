@@ -325,3 +325,13 @@ T108 (报告生成器)
 - **三态可判读**：`DependencyFixResult.promotion`（`promoted` / `needs-manual` + 检查过的文件 + 原因 + 版本建议 + `isMajor`）。已提升 → 成功动作且 `FixAction.filePath` 指向提升点（报告细节列显示 `from → to (packages/xxx/package.json)`）；需人工 → 仍记 `peer-only` 跳过（不污染 `alertsFailed`）并落一条 `noOp` 动作携带判据（`peer-only-outcome.ts` 单点写入），**不带** `filePath`（文件未改动）；跳过 → 其它 skip reason。
 - **失败传播**：提升安装的环境性失败（OOM / 超时 / 信号）以 `environmental` 透传，调用方据此停止后续安装尝试，而不是记「需人工」；快照 / 还原自身失败（只读工作区等）降级为需人工且不抛异常，保证「跳过而非失败」的口径不被打断。
 - **边界与不变量**：提升后实例仍不足（consumer pin 死 / 另一个 peer 约束）→ 还原并落需人工，不谎报成功；从未写盘（无候选 / 多候选 / manifest 不可读 / 备份失败）不产生任何文件改动（含不残留 `.promote.bak`）；`dry-run` 不触发（调用方在写盘链路内）。
+
+### 12.20 常规分组升级的组内合批（M70.1，2026-11-29）
+
+- **问题**：常规分组（`upgradeGroups` / 前缀启发式）此前虽按组校验，但组内仍**逐包安装**——同组 K 个 minor/patch 单元要付 K 次安装，安装成本是分组的主要收益来源，未真正收敛。
+- **单元与批次**：批次单元 = 同一 `manifestDir`（规范化后比较）的一次 minor/patch 跃迁；组内 ≥2 个可批单元时走一次 `applyManifestUpgrades`（一次写盘 + 一次安装），随后一次组级验证（`quickVerifyProject`）。单单元不启用合批，行为与改动前一致。
+- **入批判定（`planManifestUpgradeBatch`，先命中先排除）**：不可修 / 无目标（`not-batch-eligible`）→ 家族锁步或家族探测异常（`family-lockstep` / `family-lockstep-error`）→ 间接依赖（`not-direct-dependency`）→ 协议声明 `workspace:` / `catalog:` 等（`non-semver-declaration`）→ 安全守卫（`already-converged` / `mixed-instance` / `cross-major`）→ 跨 major（`major`）→ 保护名单（`override-protected`）→ 调用方显式回退（`reverted`）。**未入批一律留给既有逐包路径**，因此收敛 / 跳过的记账口径（`alertsConverged`、`alertsSkippedByReason`）与改动前逐字一致。
+- **成功路径**：按 `updates` 逐单元产出 `FixAction`（`from` / `to` / `isMajor` 取自批结果），`progress.fixed` 按单元数累计（与逐包「一包一次」同口径），工作区保持已应用状态并刷新快照基线。
+- **失败路径**：非环境性失败（安装 / 组级验证）→ 批次助手回滚到批次起点（快照含成员 manifest）→ 日志点明回滚单元包名 → 回退既有逐包路径（逐包自带安全守卫与单包回滚）。环境性失败 → 记 `ENVIRONMENT_ERROR`（`markEnvironmentalInstallFailure`）并停止本仓库后续升级安装；运行级取消优先于环境性判定，记 `ABORTED` 且不写 `ENVIRONMENT_ERROR`。预算中止直接返回，不再启动新安装。
+- **checkpoint**：批次调用前记录 `group:<name>:batch` 检查点（与既有安装前路径同源）；逐包回退时每包各自记录检查点。
+- **不变量**：合批只做加速，不改变「按变更单元回滚」的失败语义、不新增跳过原因、不改变 `sum(alertsSkippedByReason) === alertsSkipped`；`dry-run` 不入批（计划器在 dry-run 下返回空单元）。

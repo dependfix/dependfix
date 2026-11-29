@@ -53,7 +53,7 @@ deliverFixAndPr（创建 / 命中同内容 PR）
 |:--|:--|:--|
 | 评论 | `(repositoryId, prNumber, headSha)` | 评论区 HTML marker：`<!-- dependfix:pr-feedback headSha=<sha> -->`（b 批只有「评论」一种副作用，故不带 `kind`；新增副作用时再加） |
 | 关闭 | `(repositoryId, prNumber, headSha)` | **动作前查 PR 状态**（`pulls.get`，非 open 即跳过）+ `audit_event(pr_feedback_closed)`；关闭后按 `head` 回收分支（`cleanupClosedPullRequestBranch`：fork / 默认分支 / 非 `dependfix/auto-fix-*` / sha 不一致一律跳过，结局落 `delivery_branch_cleanup`） |
-| 重试 | `(repositoryId, prNumber, headSha)` | `audit_event(pr_feedback_retried)` |
+| 重试 | `(repositoryId, prNumber, headSha)` | `audit_event(pr_check_retry)` |
 
 - 评论幂等**以 GitHub 侧 marker 为准**（列表评论判断），不新增列：重启后仍幂等，且与 CLI 侧评论风格一致
   （CLI 用 attempt marker）。
@@ -152,3 +152,5 @@ export interface FeedbackRetryDispatcher {
 | 多副本并发评论 | 单 worker 部署下不发生；多副本时存在 TOCTOU（§4 已知边界） |
 | 人工 reopen 后再次关闭 | 被自动关闭的 PR 若被人工重新打开，最新 `PRCheck` 仍是失败 → 下一节拍会再次关闭（每次一条审计）；属「状态对齐」的有意行为，如需豁免可后续引入「同 PR 已关闭过」判据 |
 | 查询成本 | 每轮每失败 PR 一次 `pulls.get` + 一次评论分页；PR 数极多时可按仓库限量（后续候选） |
+| 人工重试并发 | async 队列模式由 `scan-<repoId>` jobId 去重兜底（第二次 merged → `in-flight`）；同步队列模式（无 Redis / `QUEUE_ENABLED=false`）无锁，存在并发窗口，多副本需分布式锁 |
+| 配额计数丢失 | 配额从 `pr_check_retry` 审计事件复算；审计写失败时执行已派发但少计一次（留痕 `console.error`），持续失败可绕过上限 |

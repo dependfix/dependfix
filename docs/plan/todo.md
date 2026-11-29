@@ -44,7 +44,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 3（`addef079` / `b5bdab84` / `d3496dca`） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
-| M70.2 PR 回环有界重试 | — | ✅ 已闭环（人工触发 + 配额；后端 / 页面 / e2e） | 5（`a7e3c057` / `2e6f61fe` / `6f86633c` / `808e2094` / `db0022a9`） | standard R1 Reject（RG-B01 提交态自洽）→ R2 待复审 | 计划 3-4 commits / 5-8 files / 250-400 行；实际 5 commits / 24 files / +1191 −70（含测试 / i18n / 视觉基线二进制与 2 个拆分组件） |
+| M70.2 PR 回环有界重试 | — | ✅ 已闭环（人工触发 + 配额；后端 / 页面 / e2e） | 6（`a7e3c057` / `2e6f61fe` / `6f86633c` / `808e2094` / `db0022a9` / `deb959c9`） | standard R1 Reject（RG-B01 提交态自洽）→ quick R2 Pass（3W 收口） | 计划 3-4 commits / 5-8 files / 250-400 行；实际 `git diff --numstat 000cbd05..deb959c9` = 26 files / +1119 −46（含 todo 登记；纯功能批 25 files / +1100 −45） |
 | M70.3 backlog 候选池双轴评分 | — | ✅ 已闭环（规范 + 9 条候选标签 + 机检门禁；AC2 依据补录与 AC3 gates 复跑转残余跟踪） | 2（`e2727b15` / `f4bf3040`） | standard R1 Reject（RG-B01）→ quick R2 Pass（2W / 2S） | 机检批 3 files / +237 −5；含 todo 同步 4 files / +243 −10 |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
 
@@ -81,7 +81,7 @@
 ### M70.2 PR 回环有界重试（P2 🚀）
 
 - **目标**：同一 PR 修复失败后可从平台「重试」入口重新触发既有修复链（有配额、有指纹幂等），不再只能人工重跑扫描。
-- **优先级**：P2（2026-10-30 用户裁定延后；平台无「同 PR 重试」入口，`retryFailed` 开启时每仓库每进程只 warn 一次）。
+- **优先级**：P2（2026-10-30 用户裁定延后；平台原无「同 PR 重试」入口——已由 2026-11-29 落地取代，`retryFailed` 自动配置仍不消费）。
 - **范围**：`packages/engine/src/github/pr-check-watch.ts`（失败后重试调度）、`docs/design/governance/pr-feedback-loop.md §8` 的 `FeedbackRetryDispatcher` 契约落地、平台 API（`POST /api/pr-checks/{id}/retry` 或等价）+ PR Check 详情按钮 + 配额提示、i18n 双语。
 - **验收标准**：
   - AC1：PR check 失败后点击「重试」只重新触发既有修复链一次，超配额返回明确拒绝原因（429 / 409）且不重复创建 PR；
@@ -107,8 +107,8 @@
   - ④ 列表配额查询按页内仓库全量拉取 `pr_check_retry` 事件（无时间窗 / limit，量级受每 HEAD ≤ 2 次约束）。
   - ⑤ 前端可重试结论集合与服务端 `FEEDBACK_FAILURE_CONCLUSIONS` 双份定义（当前一致，需同批维护）。
   - ⑥ 视觉基线仅 light 主题。
-  - ⑦ 容量超计划 2-3 倍（计划 5-8 files / 250-400 行）：超出来源为测试、i18n、视觉基线二进制与
-    ack / 重试两个拆分组件，属页面 max-lines 约束下的必要拆分。
+  - ⑦ 容量超计划（计划 5-8 files / 250-400 行；实际 25 files / +1100 −45）：files ≈ 3-5 倍、行数 ≈ 2.75-4.4 倍；
+    超出来源为测试、i18n、视觉基线二进制与 ack / 重试两个拆分组件，属页面 max-lines 约束下的必要拆分。
 
 ### M70.3 backlog 候选池双轴评分（P2 📚 治理）
 

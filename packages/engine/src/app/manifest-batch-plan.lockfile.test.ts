@@ -1,7 +1,7 @@
 // manifest-batch-plan.lockfile.test.ts — 不打桩用例：真实 package.json + 真实 pnpm-lock.yaml。
 //
 // 与 `manifest-batch-plan.test.ts` 分开的原因：该文件对 `readLockfileVersions` / `classifyFamilyUpgrade`
-// 全量 mock，lockfile 路径与解析链路零覆盖（复审 RG-S04：把路径改成 package-lock.json 后全部用例仍绿）。
+// 全量 mock，lockfile 路径与解析链路零覆盖（改为 package-lock.json 后全部用例仍绿）。
 // 本文件只用真实模块，锁住「守卫真的读到 lockfile 并据此排除」。
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'

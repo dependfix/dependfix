@@ -183,15 +183,26 @@ describe('planManifestUpgradeBatch', () => {
         expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'already-converged' })])
     })
 
-    it('混合实例（低实例仍在受影响区间）不入批：reason mixed-instance/cross-major', async () => {
+    it('混合实例（部分低实例出区间）不入批：reason mixed-instance', async () => {
         const dir = makeProject({ 'left-pad': '^2.0.0' })
-        mockReadLockfileVersions.mockReturnValue(['1.9.0', '2.1.0'])
-        const advisory = { ...makeAlert('left-pad', '2.0.0'), vulnerableRange: '>=1.0.0 <2.0.0' } as unknown as NormalizedSecurityAlert
+        mockReadLockfileVersions.mockReturnValue(['1.7.0', '1.9.0', '2.1.0'])
+        const advisory = { ...makeAlert('left-pad', '2.0.0'), vulnerableRange: '>=1.9.0 <2.0.0' } as unknown as NormalizedSecurityAlert
 
         const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [advisory] })
 
         expect(plan.eligibleUnits).toHaveLength(0)
-        expect(['mixed-instance', 'cross-major']).toContain((plan.excluded[0] as { reason: string }).reason)
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'mixed-instance' })])
+    })
+
+    it('低实例全部出区间（收敛场景）不入批：reason already-converged', async () => {
+        const dir = makeProject({ 'left-pad': '^2.0.0' })
+        mockReadLockfileVersions.mockReturnValue(['1.6.0', '2.1.0'])
+        const advisory = { ...makeAlert('left-pad', '2.0.0'), vulnerableRange: '>=1.0.0 <1.5.0' } as unknown as NormalizedSecurityAlert
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [advisory] })
+
+        expect(plan.eligibleUnits).toHaveLength(0)
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'already-converged' })])
     })
 
     it('最高实例低于目标（正常升级）仍可入批（守卫不误伤）', async () => {

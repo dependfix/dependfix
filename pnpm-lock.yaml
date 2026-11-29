@@ -151,8 +151,8 @@ importers:
         specifier: ^4.6.1
         version: 4.6.1
       cron-parser:
-        specifier: ^5.10.6
-        version: 5.10.6
+        specifier: ^5.10.7
+        version: 5.10.7
       h3:
         specifier: ^1.15.11
         version: 1.15.11
@@ -4512,6 +4512,10 @@ packages:
 
   cron-parser@5.10.6:
     resolution: {integrity: sha512-kpoxgQyveO1l29nw+FWdvmotyV7eOSzGHQpxiXOEZIDOjqO1iR6kfgJ0PVHTuV26uBemKq3ppzma7dHFAG7viw==}
+    engines: {node: '>=18'}
+
+  cron-parser@5.10.7:
+    resolution: {integrity: sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==}
     engines: {node: '>=18'}
 
   croner@10.0.1:
@@ -12608,6 +12612,10 @@ snapshots:
       readable-stream: 4.8.0
 
   cron-parser@5.10.6:
+    dependencies:
+      luxon: 3.7.2
+
+  cron-parser@5.10.7:
     dependencies:
       luxon: 3.7.2
 

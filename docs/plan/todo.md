@@ -64,7 +64,7 @@
 - **交付物**：2-3 commits / 4-6 files / 200-350 行——① 合批调度 ② 报告 / 计数 ③ 用例与文档。
 - **风险与缓解**：合批放大单次失败成本 → 按单元上限分批并可配置；失败归因变粗 → 报告保留逐包 attempted 结果；安装缓存干扰读数 → 记录 cold / warm 口径。
 
-#### M70.1 执行记录（A 段 2026-11-29 闭环；B 段待办）
+#### M70.1 执行记录（2026-11-29 闭环）
 
 - **切片决策**：整体条目按整轮预算不可完成，拆为 A 段（合批助手 + 单测，不接线）与 B 段（接线 `applyGroupUpgrades` 的 group 循环与组外逐包、报告计数、`verificationSkippedByReason` 断言、fixture）。A 段按用户 2026-11-29 指令独立交付。
 - **D1 口径（A 段已固化在助手契约）**：合批单元 = 同一 `manifestDir` 的 minor/patch 变更单元（`manifestDir` 规范化后比较）；回退单元 = 批次起点快照（含成员 manifest）；环境性失败 / 运行取消 / 预算中止短路，取消优先于环境性判定。
@@ -82,8 +82,9 @@
 
 - **B1b-1/B1b-3（并发任务链交付）**：`355925be` 计划器 `planManifestUpgradeBatch`（同 manifest 单元、先命中先排除）；`cd64953d` 排除非 semver 协议声明并收敛探测异常；`3d6db915` 抽出 `classifyManifestUpgradeSafety` 供逐包与计划器共用；`16243254` / `f61916b7` / `fcd4f782` / `98a7c0cc` 补守卫用例、仓库级 `packageAlerts` 口径与根 manifest 归属。B1b-2 曾接线后被独立复审 Reject（RG-B01 绕过安全守卫 / RG-B02 零覆盖）并 revert（`516d4d54`）——本批在守卫齐备后重做。
 - **B1b-4 决策（本批）**：组内 ≥2 个可批单元才启用合批（单单元行为不变）；**未入批单元一律回退既有逐包路径**，因此收敛 / 跳过的记账无需重复实现，口径天然零漂移；批次成功按 `updates` 逐单元产动作并计数（一包一次，与逐包同口径）；批次失败（安装 / 组级验证）先回滚到批次起点、日志点明成员包名，再回退逐包重试；环境性失败记 `ENVIRONMENT_ERROR` 并停止后续安装，运行取消优先且不落环境错误。
-- **交付（本批）**：`repo-fix-group.ts`（分组升级步骤独立成模块，含合批接线）+ `repo-fix-group-batch.test.ts`（合批成功 / 失败回退 / 环境性 / 取消 / 预算 / 混合组 / dry-run 七例）+ `docs/design/modules/dependency-fixer-records.md §12.20`（口径与不变量）。
-- **AC 对应**：AC1（一次安装 + 一次验证）由助手层用例（一次 `applyManifestUpgrades`）与接线用例（`tryBatch` 一次、逐包零调用）共同锁定；AC2（整批回滚 + 报告回滚单元 / 未验证包）由助手回滚用例 + 接线告警含成员包名锁定；AC3（`verificationSkippedByReason` 零漂移）由「未入批回退逐包」结构与接线用例断言 `alertsSkippedByReason` 不变锁定。
+- **交付（本批）**：`repo-fix-group.ts`（分组升级步骤独立成模块，含合批接线）+ `repo-fix-group-batch.test.ts`（9 例：合批成功含载荷断言 / 失败回退 / 环境性 / 取消 / 批前预算 / helper 预算中止 / 单单元阈值 / 真实混合组 / dry-run）+ `docs/design/modules/dependency-fixer-records.md §12.20`（口径与不变量）。
+- **提交粒度说明（审计 W05）**：`ffa821b6` 同时含「抽模块（重构支撑）」与「接线合批（行为变更）」，严格读法应按 §5.1.20 拆两步。选合并的理由：抽离部分已用机械 diff 证明 212 行逐字等价、中间态可独立 build / test / revert，且拆开会留下无独立价值的空迁移提交；后续同类改动仍按 §5.1.20 默认拆分。
+- **AC 对应**：AC1（一次安装 + 一次验证）由助手层用例（一次 `applyManifestUpgrades`）与接线用例（`tryBatch` 一次、逐包零调用）共同锁定；AC2（整批回滚 + 报告回滚单元 / 未验证包）由助手回滚用例 + 接线告警含成员包名锁定；AC3 的 `verificationSkippedByReason` 由 `result-assembly.ts` 按仓库终验结果计算、本批不经过该链路（结构上零漂移），可断言的同族字段 `alertsSkippedByReason` 由接线用例锁定不变——审计 RG-W 已要求该口径写明，故不补伪断言。
 - **证据**：engine `vitest run src/app` 64 files / 685 passed；engine 全量 138 files / 2127 passed / 1 skipped；`lint:check` 0 error（8 存量 warning，未新增）；`typecheck` 七项目通过；`pnpm -r build` 通过；`check:orphan-ids` 0 命中；`check:docs` 八类通过。
 - **残余**：
   - ① 合批仅覆盖常规分组路径，版本化 overrides 与成员升级的合批为既有独立实现。

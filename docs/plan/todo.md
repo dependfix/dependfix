@@ -45,7 +45,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M70.1 升级探针合批与门禁回滚粒度联动 | — | 🟡 进行中（A 段合批助手 + B1a action 构造抽取已闭环；B1b 接线待做） | 3（`addef079` / `b5bdab84` / `d3496dca`） | A 段 quick R1 Reject → R2 Pass；B1a quick Pass（4W 收口） | 计划 2-3 commits / 4-6 files / 200-350 行；A 段 2 files / +429 行，B1a 2 files |
 | M70.2 PR 回环有界重试 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
-| M70.3 backlog 候选池双轴评分 | — | ✅ 已闭环（规范 + 9 条候选标签 + 机检门禁） | 2（`e2727b15` / `f4bf3040`） | standard R1 Reject（RG-B01）→ R2 待复审判定 | 实际 4 files / +237 −5（机检批） |
+| M70.3 backlog 候选池双轴评分 | — | ✅ 已闭环（规范 + 9 条候选标签 + 机检门禁；AC2 依据补录与 AC3 gates 复跑转残余跟踪） | 2（`e2727b15` / `f4bf3040`） | standard R1 Reject（RG-B01）→ quick R2 Pass（2W / 2S） | 机检批 3 files / +237 −5；含 todo 同步 4 files / +243 −10 |
 | M70.4 backlog 容量治理 | — | ✅ 已闭环 | 1（`62c49d19`） | quick R1 Reject → R2 Reject → R3 Reject → R4 Pass | 实际 1 commit / 4 files / +13 −6 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身 commit 区间与数量，`审计` 列填 Review Gate 轮次结论。
@@ -111,7 +111,7 @@
 - **D3 决策**：两轴锚点取「重要度 = 交付正确性 / 可用性权重，紧急度 = 触发迹象强度」，象限由两轴推导并写入候选行「建议」；不做 P ↔ 双轴换算，象限不构成启动授权（规范显式声明）。**存量补录节奏**：首次补录一次性完成存量 9 条（规范已收窄为「首次补录可单批完成、复评按单批 ≤ 4」），后续复评按 ≤ 4 条/批。
 - **交付**：`docs/standards/planning.md §2.5` 新增「候选池双轴评分」小节（锚点 / 象限动作 / 标签形态 / 复评节奏 / 边界）；`docs/plan/backlog.md` 9 条候选全部补 `（重要 N / 紧急 N / 建议：象限）` 标签，概览句声明 9/9 已覆盖。
 - **机检闭环（`f4bf3040`）**：`scripts/check-doc-governance.mjs` 新增 `validateBacklogCandidates` 并接入 `checkDocGovernance` / `hasBlockingFindings` / `formatReport`——候选评估段逐行校验标签（轴值 1-5、象限四值、象限与两轴自洽），四类阻断：缺标签 / 标签形态不符 / 轴值越界 / 象限非法或不自洽；另有两条 fail-closed：段内出现未知三级标题、「本区 N 项」与实际候选行数不一致。`planning.md §2.5`「执行分层」同批改为「机检强制 + review 保留分数合理性判断」，`check:doc-governance` 报告新增「候选池双轴标签 9/9 条」计数行。
-- **证据**：`pnpm exec vitest run scripts/check-doc-governance.test.mjs` → 56 passed（含阻断链路与越界 / 形态 / 结构漂移负向）；`pnpm exec vitest run scripts` → 60 files / 1272 passed；`node scripts/check-doc-governance.mjs` → 阻断 0（1 存量 warning）、候选 9/9；`lint:check` 0 error（8 存量 warning）；`typecheck` 七项目通过；文档门禁除 `check:orphan-ids` 外全部通过（该门禁当前被并发批次的 `packages/engine/src/app/manifest-batch-plan.lockfile.test.ts:4` 注释编号挡住，不属本条目 diff）。
+- **证据**：`pnpm exec vitest run scripts/check-doc-governance.test.mjs` → 56 passed（含阻断链路与越界 / 形态 / 结构漂移负向）；`pnpm exec vitest run scripts` → 60 files / 1278 passed；`node scripts/check-doc-governance.mjs` → 阻断 0（1 存量 warning）、候选 9/9；`lint:check` 0 error（8 存量 warning）；`typecheck` 七项目通过；文档门禁除 `check:orphan-ids` 外全部通过（该门禁当前被并发批次的 `packages/engine/src/app/manifest-batch-plan.lockfile.test.ts:4` 注释编号挡住，不属本条目 diff，恢复后须复跑 `gates:docs` 22 项回填 AC3）。
 - **残余**：① ~~候选机检未落地~~（已由 `f4bf3040` 闭环：`check-doc-governance` 机检 + `gates:docs` 首项挂接）；② AC2「每条至少一项可复算依据」部分候选只有文字描述（如「镜像脚本只覆盖根 scripts 单一形态」仅有边界说明），依据补录待下次候选批量复评；③ 候选书写形态仅识别 `- **` 粗体行（与概览计数口径一致），新增其它形态时需同批扩机检。
 
 ### M70.4 backlog 容量治理（P3 📚 治理）

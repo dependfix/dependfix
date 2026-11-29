@@ -302,3 +302,27 @@ describe('attemptFamilyUpgrade', () => {
         expect(mockRunTrackedCommand).not.toHaveBeenCalled()
     })
 })
+
+describe('家族分类构造与转回（纯数据，不写盘）', () => {
+    it('notApplicableClassification：无 plan 与带 plan 两种形态', async () => {
+        const { notApplicableClassification } = await import('./family-upgrade')
+        expect(notApplicableClassification()).toEqual({ status: 'not-applicable' })
+        const plan = { updates: [{ packageName: 'vitest', targetVersion: '2.0.0' }] } as never
+        expect(notApplicableClassification(plan)).toMatchObject({ status: 'not-applicable', plan })
+    })
+
+    it('classificationToAttempt：not-applicable 保留 plan（与拆分前一致）', async () => {
+        const { classificationToAttempt, notApplicableClassification } = await import('./family-upgrade')
+        const ctx = { config: {}, logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn() }, workDir: '/tmp', allErrors: [], summary: {} } as never
+        const sampleAlert = { repository: 'o/r', packageName: 'vitest' } as never
+        expect(classificationToAttempt(ctx, sampleAlert, notApplicableClassification(), 0)).toEqual({ status: 'not-applicable' })
+    })
+
+    it('classificationToAttempt：对 applicable 明确抛错（应用段由调用方负责）', async () => {
+        const { applicableClassification, classificationToAttempt } = await import('./family-upgrade')
+        const ctx = {} as never
+        const sampleAlert = {} as never
+        const classification = applicableClassification({} as never, { id: 'vitest' } as never, {} as never)
+        expect(() => classificationToAttempt(ctx, sampleAlert, classification, 0)).toThrow('applicable classification')
+    })
+})

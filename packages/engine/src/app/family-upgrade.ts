@@ -82,6 +82,92 @@ export interface FamilyUpgradeAttempt {
 }
 
 /**
+ * 家族锁步的分类结果（纯数据，不写盘、不安装）。
+ *
+ * 供后续把「决策」与「应用」两段分离时使用（当前由 `attemptFamilyUpgrade` 内部构造并立即转回
+ * `FamilyUpgradeAttempt`，行为与拆分前逐行等价）：
+ * - `not-applicable`：不属家族 / 间接依赖 / dry-run / manifest 不可读 / 只有触发包可写
+ * - `blocked`：策略保护名单命中成员（整族放弃，产出 noOp 动作）
+ * - `failed`：解析 / peer / 版本冲突等失败（动作携带 `FAMILY_LOCKSTEP_FAILED`）
+ * - `applicable`：计划可执行，`triggerUpdate` 为触发包的目标声明
+ */
+export type FamilyUpgradeClassification =
+    | { status: 'not-applicable', plan?: FamilyPlan }
+    | { status: 'blocked', plan: FamilyPlan, familyId: string, triggerFromVersion?: string }
+    | { status: 'failed', plan: FamilyPlan, familyId: string, triggerFromVersion?: string, error: string }
+    | {
+        status: 'applicable'
+        plan: FamilyPlan
+        family: NonNullable<ReturnType<typeof resolveFamily>>
+        triggerFromVersion?: string
+        triggerUpdate: FamilyPlan['updates'][number]
+    }
+
+/** 构造 `not-applicable` 分类（`plan` 仅在「只有触发包可写」等已知计划时携带）。 */
+export function notApplicableClassification(plan?: FamilyPlan): FamilyUpgradeClassification {
+    return plan === undefined ? { status: 'not-applicable' } : { status: 'not-applicable', plan }
+}
+
+/** 构造 `blocked` 分类（策略保护名单命中成员）。 */
+export function blockedClassification(
+    plan: FamilyPlan,
+    familyId: string,
+    triggerFromVersion?: string,
+): FamilyUpgradeClassification {
+    return { status: 'blocked', plan, familyId, triggerFromVersion }
+}
+
+/** 构造 `failed` 分类（解析 / peer 兼容 / 版本冲突等失败）。 */
+export function failedClassification(
+    plan: FamilyPlan,
+    familyId: string,
+    error: string,
+    triggerFromVersion?: string,
+): FamilyUpgradeClassification {
+    return { status: 'failed', plan, familyId, error, triggerFromVersion }
+}
+
+/** 构造 `applicable` 分类（计划可执行；`triggerUpdate` 为触发包目标声明）。 */
+export function applicableClassification(
+    plan: FamilyPlan,
+    family: NonNullable<ReturnType<typeof resolveFamily>>,
+    triggerUpdate: FamilyPlan['updates'][number],
+    triggerFromVersion?: string,
+): FamilyUpgradeClassification {
+    return { status: 'applicable', plan, family, triggerUpdate, triggerFromVersion }
+}
+
+/**
+ * 把分类结果转回 `FamilyUpgradeAttempt`（`applicable` 由调用方继续执行应用段，不经本函数）。
+ *
+ * 只覆盖 `not-applicable` / `blocked` / `failed` 三个终态——与拆分前的早退路径一一对应，
+ * 保证动作 / 审计 / 计数的产出位置与形态不变。
+ */
+export function classificationToAttempt(
+    ctx: FamilyUpgradeContext,
+    alert: NormalizedSecurityAlert,
+    classification: FamilyUpgradeClassification,
+    startedAt: number,
+): FamilyUpgradeAttempt {
+    if (classification.status === 'not-applicable') {
+        return classification.plan === undefined
+            ? { status: 'not-applicable' }
+            : { status: 'not-applicable', plan: classification.plan }
+    }
+    if (classification.status === 'blocked') {
+        return blockedAttempt(ctx, alert, classification.plan, startedAt, classification.triggerFromVersion)
+    }
+    if (classification.status === 'failed') {
+        return failedAttempt(ctx, alert, classification.plan, {
+            startedAt,
+            triggerFromVersion: classification.triggerFromVersion,
+            error: classification.error,
+        })
+    }
+    throw new Error('applicable classification must be handled by the caller')
+}
+
+/**
  * 尝试按家族锁步升级告警对应的直接依赖。
  *
  * 只在「触发包在该 manifest 的直接依赖中」且「至少还有一个同族成员需要写盘」时执行；
@@ -96,18 +182,18 @@ export async function attemptFamilyUpgrade(
     const targetVersion = alert.recommendedVersion
     const family = resolveFamily(alert.packageName)
     if (!family || !targetVersion || ctx.config.dryRun) {
-        return { status: 'not-applicable' }
+        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
     }
 
     const manifestPath = join(ctx.workDir, manifestDir ?? '.', 'package.json')
     const manifest = readManifest(manifestPath)
     if (!manifest) {
         // 让既有单包路径给出可读的 file not found / invalid JSON 错误
-        return { status: 'not-applicable' }
+        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
     }
     const manifestDependencies = collectManifestDependencies(manifest)
     if (!(alert.packageName in manifestDependencies)) {
-        return { status: 'not-applicable' }
+        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
     }
 
     const protectedMembers = family.members.filter((member) => member in manifestDependencies
@@ -140,10 +226,15 @@ export async function attemptFamilyUpgrade(
 
     let plan = buildPlan()
     if (!plan) {
-        return { status: 'not-applicable' }
+        return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
     }
     if (plan.blocked) {
-        return blockedAttempt(ctx, alert, plan, startedAt, manifestDependencies[alert.packageName])
+        return classificationToAttempt(
+            ctx,
+            alert,
+            blockedClassification(plan, family.id, manifestDependencies[alert.packageName]),
+            startedAt,
+        )
     }
 
     const resolver = getFamilyVersionResolver(resolveRegistryBaseUrl(ctx.workDir))
@@ -192,10 +283,15 @@ export async function attemptFamilyUpgrade(
 
         plan = buildPlan()
         if (!plan) {
-            return { status: 'not-applicable' }
+            return classificationToAttempt(ctx, alert, notApplicableClassification(), startedAt)
         }
         if (plan.blocked) {
-            return blockedAttempt(ctx, alert, plan, startedAt, manifestDependencies[alert.packageName])
+            return classificationToAttempt(
+                ctx,
+                alert,
+                blockedClassification(plan, family.id, manifestDependencies[alert.packageName]),
+                startedAt,
+            )
         }
         if (plan.peerViolation) {
             return failedAttempt(ctx, alert, plan, {
@@ -238,7 +334,7 @@ export async function attemptFamilyUpgrade(
     const triggerUpdate = plan.updates.find((update) => update.packageName === alert.packageName)
     if (!triggerUpdate || plan.updates.length <= 1) {
         // 只有触发包可写（其余成员缺失 / 已在线）→ 既有多成员写入无收益，走单包路径
-        return { status: 'not-applicable', plan }
+        return classificationToAttempt(ctx, alert, notApplicableClassification(plan), startedAt)
     }
 
     // familyMemberSkipped 留痕：不在 manifest / 协议声明（包管理器托管）的成员继续，不阻断

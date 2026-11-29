@@ -11,6 +11,12 @@
 // 4. `major`：声明版本与目标版本主版本不一致（跨 major 由既有跨线路径处理，不入批）
 // 5. `override-protected`：命中仓库保护名单（`matchesOverrideProtect`）
 // 6. `reverted`：调用方显式给出的「已回退 / 不可再试」包名（如本轮已回滚的单元）
+//
+// 安全性守卫（`classifyManifestUpgradeSafety`，与逐包路径共用）位于 major 判定**之前**：
+// `already-converged`（全部实例 >= 目标，或低实例全部不在 advisory 区间）/ `mixed-instance` / `cross-major`。
+// 注意：`already-converged` 合并了两个来源，接线方应映射到 `alertsConverged`（不得记 `addSkipped`）。
+// 另有两个兜底 reason：`non-semver-declaration`（协议声明，writer precheck 会整批放弃）与
+// `family-lockstep-error`（家族探测异常，收敛为不入批）。
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NormalizedSecurityAlert } from '@dependfix/core'

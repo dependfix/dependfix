@@ -15,7 +15,6 @@ import {
 } from '@dependfix/core'
 import {
     applyVersionedOverrides,
-    compareSemver,
     isCrossMajorFixRequired,
     readExistingOverrides,
     readLockfileVersions,
@@ -680,7 +679,7 @@ async function applyGroupUpgrades(
             const safety = classifyManifestUpgradeSafety({ alert, lockedVersions, packageAlerts })
             if (safety.status === 'converged') {
                 ctx.logger.info(
-                    `Skipping ${alert.packageName}: all locked versions ${safety.lockedVersions.join(', ')} >= target ${alert.recommendedVersion}`,
+                    `Skipping ${alert.packageName}: all locked versions ${safety.lockedVersions.join(', ')} >= target ${alert.recommendedVersion} (no upgrade needed)`,
                 )
                 ctx.summary.alertsConverged += packageAlerts.length
                 recordConvergedAlerts(ctx, packageAlerts, 'all locked versions >= target')

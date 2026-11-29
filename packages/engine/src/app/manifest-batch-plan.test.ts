@@ -9,7 +9,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { NormalizedSecurityAlert } from '@dependfix/core'
 import type { FamilyUpgradeClassification } from './family-upgrade'
 
-const { mockClassifyFamilyUpgrade } = vi.hoisted(() => ({ mockClassifyFamilyUpgrade: vi.fn() }))
+const { mockClassifyFamilyUpgrade, mockReadLockfileVersions } = vi.hoisted(() => ({
+    mockClassifyFamilyUpgrade: vi.fn(),
+    mockReadLockfileVersions: vi.fn(),
+}))
+
+vi.mock('../fixers/dependency/lockfile-versions', () => ({
+    readLockfileVersions: mockReadLockfileVersions,
+}))
 
 vi.mock('./family-upgrade', async (importOriginal) => {
     const actual = await importOriginal<typeof import('./family-upgrade')>()
@@ -61,6 +68,7 @@ describe('planManifestUpgradeBatch', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         mockClassifyFamilyUpgrade.mockResolvedValue(notApplicable())
+        mockReadLockfileVersions.mockReturnValue([])
     })
 
     it('可批处理单元聚合：同包多告警合为一个单元，返回声明版本与目标版本', async () => {
@@ -163,6 +171,37 @@ describe('planManifestUpgradeBatch', () => {
 
         expect(plan.eligibleUnits).toHaveLength(0)
         expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'family-lockstep-error' })])
+    })
+
+    it('已收敛（全部实例 ≥ 目标）不入批：reason already-converged', async () => {
+        const dir = makeProject({ 'left-pad': '^1.2.0' })
+        mockReadLockfileVersions.mockReturnValue(['1.5.0'])
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [makeAlert('left-pad', '1.2.0')] })
+
+        expect(plan.eligibleUnits).toHaveLength(0)
+        expect(plan.excluded).toEqual([expect.objectContaining({ reason: 'already-converged' })])
+    })
+
+    it('混合实例（低实例仍在受影响区间）不入批：reason mixed-instance/cross-major', async () => {
+        const dir = makeProject({ 'left-pad': '^2.0.0' })
+        mockReadLockfileVersions.mockReturnValue(['1.9.0', '2.1.0'])
+        const advisory = { ...makeAlert('left-pad', '2.0.0'), vulnerableRange: '>=1.0.0 <2.0.0' } as unknown as NormalizedSecurityAlert
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [advisory] })
+
+        expect(plan.eligibleUnits).toHaveLength(0)
+        expect(['mixed-instance', 'cross-major']).toContain((plan.excluded[0] as { reason: string }).reason)
+    })
+
+    it('最高实例低于目标（正常升级）仍可入批（守卫不误伤）', async () => {
+        const dir = makeProject({ 'left-pad': '^1.0.0' })
+        mockReadLockfileVersions.mockReturnValue(['1.0.0'])
+
+        const plan = await planManifestUpgradeBatch(makeCtx(dir), { alerts: [makeAlert('left-pad', '1.3.0')] })
+
+        expect(plan.eligibleUnits).toHaveLength(1)
+        expect(plan.excluded).toHaveLength(0)
     })
 
     it('空输入直接返回空计划（不读 manifest、不调 classify）', async () => {

@@ -45,7 +45,7 @@
     "@lucide/vue": "^1.81.0",
     "@nuxtjs/i18n": "^10.7.0",
     "@octokit/rest": "^22.0.1",
-    "@sentry/nuxt": "^11.16.0",
+    "@sentry/nuxt": "^11.19.0",
     "better-auth": "^1.7.28",
     "better-sqlite3": "^13.2.0",
     "bullmq": "^6.7.10",

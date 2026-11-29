@@ -144,10 +144,17 @@ export async function planManifestUpgradeBatch(
         }
         // 安全性守卫（与逐包路径共用 classifyManifestUpgradeSafety）：
         // 已收敛不降级 / 收敛场景不入批 / 混合实例与跨 major 跳过，避免批次把安全告警误报为已修复
+        // 与逐包路径同口径：仓库级候选按 `fixable && recommendedVersion` 过滤，且只保留本 manifest 的告警
+        // （区间并集不同会让同一实例在两条路径落到不同归类，影响 alertsConverged / alertsSkippedByReason）
+        const expectedManifestPath = manifestDir === '.' ? 'package.json' : `${manifestDir}/package.json`
+        const packageAlerts = params.alerts.filter((candidate) => candidate.packageName === alert.packageName
+            && candidate.fixable === true
+            && Boolean(candidate.recommendedVersion)
+            && candidate.manifestPath.replace(/\\/g, '/') === expectedManifestPath)
         const safety = classifyManifestUpgradeSafety({
             alert,
             lockedVersions: readLockfileVersions(join(ctx.workDir, 'pnpm-lock.yaml'), alert.packageName),
-            packageAlerts: params.alerts.filter((candidate) => candidate.packageName === alert.packageName),
+            packageAlerts,
         })
         if (safety.status === 'converged' || safety.status === 'converged-outside-range') {
             plan.excluded.push({ alert, reason: 'already-converged' })

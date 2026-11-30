@@ -177,32 +177,33 @@ runs:
     - name: Run dependfix
       id: run-dependfix
       run: |
-        # 安全模式：所有 input 先赋变量（双花括号模板表达式只在赋值行出现一次，避免命令替换注入面），
+        # 安全模式：inputs 全部经 step 级 env 传入（不在 run 脚本里出现 `${{ inputs.* }}`）——
+        # 模板表达式在 shell 执行前展开，写进脚本会形成命令替换注入面；env 传值是纯数据。
         # 再用 bash 数组承载参数（"${args[@]}" 双引号展开不做分词与 glob 展开——
         # repo-include 等 glob 值不会被路径名展开改写，带空格值也不会被拆分）
-        MODE="${{ inputs.mode }}"
-        SEVERITY_THRESHOLD="${{ inputs.severity-threshold }}"
-        MAX_ALERTS="${{ inputs.max-alerts-per-repository }}"
-        MAX_CONCURRENCY="${{ inputs.max-concurrency }}"
-        MAX_RETRIES="${{ inputs.max-retries }}"
-        MAX_REPOS="${{ inputs.max-repos }}"
-        REPOS="${{ inputs.repos }}"
-        OWNER="${{ inputs.owner }}"
-        REPO_TOPICS="${{ inputs.repo-topics }}"
-        REPO_INCLUDE="${{ inputs.repo-include }}"
-        REPO_EXCLUDE="${{ inputs.repo-exclude }}"
-        REPO_TOPICS_EXCLUDE="${{ inputs.repo-topics-exclude }}"
-        DRY_RUN="${{ inputs.dry-run }}"
-        CLEANUP_BRANCHES="${{ inputs.cleanup-branches }}"
-        CLEANUP_BRANCHES_AUTO="${{ inputs.cleanup-branches-auto }}"
-        CODE_SCANNING="${{ inputs.code-scanning }}"
-        COMMANDS="${{ inputs.commands }}"
-        MIRROR_CI_SCRIPTS="${{ inputs.mirror-ci-scripts }}"
-        RETRY_FAILED="${{ inputs.retry-failed }}"
-        WAIT_PR_CHECKS="${{ inputs.wait-pr-checks }}"
-        CLOSE_FAILED_PR="${{ inputs.close-failed-pr }}"
+        MODE="$INPUT_MODE"
+        SEVERITY_THRESHOLD="$INPUT_SEVERITY_THRESHOLD"
+        MAX_ALERTS="$INPUT_MAX_ALERTS"
+        MAX_CONCURRENCY="$INPUT_MAX_CONCURRENCY"
+        MAX_RETRIES="$INPUT_MAX_RETRIES"
+        MAX_REPOS="$INPUT_MAX_REPOS"
+        REPOS="$INPUT_REPOS"
+        OWNER="$INPUT_OWNER"
+        REPO_TOPICS="$INPUT_REPO_TOPICS"
+        REPO_INCLUDE="$INPUT_REPO_INCLUDE"
+        REPO_EXCLUDE="$INPUT_REPO_EXCLUDE"
+        REPO_TOPICS_EXCLUDE="$INPUT_REPO_TOPICS_EXCLUDE"
+        DRY_RUN="$INPUT_DRY_RUN"
+        CLEANUP_BRANCHES="$INPUT_CLEANUP_BRANCHES"
+        CLEANUP_BRANCHES_AUTO="$INPUT_CLEANUP_BRANCHES_AUTO"
+        CODE_SCANNING="$INPUT_CODE_SCANNING"
+        COMMANDS="$INPUT_COMMANDS"
+        MIRROR_CI_SCRIPTS="$INPUT_MIRROR_CI_SCRIPTS"
+        RETRY_FAILED="$INPUT_RETRY_FAILED"
+        WAIT_PR_CHECKS="$INPUT_WAIT_PR_CHECKS"
+        CLOSE_FAILED_PR="$INPUT_CLOSE_FAILED_PR"
         if [ -z "$REPOS" ] && [ -z "$OWNER" ]; then
-          REPOS="${{ github.repository }}"
+          REPOS="$GITHUB_REPOSITORY"
         fi
         # CLI 工作目录 = 消费者 checkout；bin 入口指向 action 自身构建产物
         cd "$GITHUB_WORKSPACE"
@@ -232,6 +233,28 @@ runs:
         node "${{ github.action_path }}/packages/cli/dist/bin.mjs" "${args[@]}"
       shell: bash
       env:
+        # 业务 inputs（纯数据经 env 传入，不进入 shell 脚本文本）
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_SEVERITY_THRESHOLD: ${{ inputs.severity-threshold }}
+        INPUT_MAX_ALERTS: ${{ inputs.max-alerts-per-repository }}
+        INPUT_MAX_CONCURRENCY: ${{ inputs.max-concurrency }}
+        INPUT_MAX_RETRIES: ${{ inputs.max-retries }}
+        INPUT_MAX_REPOS: ${{ inputs.max-repos }}
+        INPUT_REPOS: ${{ inputs.repos }}
+        INPUT_OWNER: ${{ inputs.owner }}
+        INPUT_REPO_TOPICS: ${{ inputs.repo-topics }}
+        INPUT_REPO_INCLUDE: ${{ inputs.repo-include }}
+        INPUT_REPO_EXCLUDE: ${{ inputs.repo-exclude }}
+        INPUT_REPO_TOPICS_EXCLUDE: ${{ inputs.repo-topics-exclude }}
+        INPUT_DRY_RUN: ${{ inputs.dry-run }}
+        INPUT_CLEANUP_BRANCHES: ${{ inputs.cleanup-branches }}
+        INPUT_CLEANUP_BRANCHES_AUTO: ${{ inputs.cleanup-branches-auto }}
+        INPUT_CODE_SCANNING: ${{ inputs.code-scanning }}
+        INPUT_COMMANDS: ${{ inputs.commands }}
+        INPUT_MIRROR_CI_SCRIPTS: ${{ inputs.mirror-ci-scripts }}
+        INPUT_RETRY_FAILED: ${{ inputs.retry-failed }}
+        INPUT_WAIT_PR_CHECKS: ${{ inputs.wait-pr-checks }}
+        INPUT_CLOSE_FAILED_PR: ${{ inputs.close-failed-pr }}
         GITHUB_TOKEN: ${{ inputs.github-token }}
         # Dependabot alerts 专用最小权限 token（经环境变量传递，避免出现在进程列表）
         DEPENDFIX_ALERTS_TOKEN: ${{ inputs.dependabot-alerts-token }}

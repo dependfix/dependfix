@@ -35,7 +35,7 @@ const querySchema = z.object({
         return new Date(v.from).getTime() <= new Date(v.to).getTime()
     }
     return true
-}, { message: 'from must be <= to', path: ['from'] })
+}, { error: 'from must be <= to', path: ['from'] })
 
 export default defineEventHandler(async (event) => {
     await requireRole(event, ['admin', 'org_admin'])
@@ -45,8 +45,8 @@ export default defineEventHandler(async (event) => {
     if (!parsed.success) {
         const issue = parsed.error.issues[0]
         throw createError({
-            statusCode: 400,
-            statusMessage: 'Bad Request',
+            status: 400,
+            statusText: 'Bad Request',
             message: issue?.message ?? 'Invalid query parameters',
         })
     }

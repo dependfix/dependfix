@@ -128,7 +128,7 @@ const querySchema = z.object({
     lastStatus: z.string().max(64).optional()
         .transform((v) => (v && v.length > 0 ? v : undefined))
         .refine((v) => v === undefined || (SCAN_RUN_STATUSES as readonly string[]).includes(v), {
-            message: 'invalid lastStatus value',
+            error: 'invalid lastStatus value',
         }),
 })
 

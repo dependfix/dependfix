@@ -115,6 +115,9 @@ export default [
                 '@typescript-eslint/no-unsafe-member-access': [0],
                 '@typescript-eslint/no-unsafe-return': [0],
                 '@typescript-eslint/no-unsafe-call': [0],
+                // typescript-eslint 8.74.0 起 strictTypeChecked 新增；TypeORM 实体构造与测试 mock
+                // 普遍以对象字面量满足类实例类型，与上述 unsafe 系列同策略关闭
+                '@typescript-eslint/no-unsafe-class-instance-assignment': [0],
                 '@typescript-eslint/unbound-method': [0],
 
                 '@typescript-eslint/no-dynamic-delete': [0],
@@ -141,6 +144,7 @@ export default [
                 '@typescript-eslint/no-unsafe-member-access': [0],
                 '@typescript-eslint/no-unsafe-return': [0],
                 '@typescript-eslint/no-unsafe-call': [0],
+                '@typescript-eslint/no-unsafe-class-instance-assignment': [0],
                 '@typescript-eslint/no-dynamic-delete': [0],
             },
         },

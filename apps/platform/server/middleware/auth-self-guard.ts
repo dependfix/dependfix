@@ -75,8 +75,8 @@ export default defineEventHandler(async (event) => {
     if (!sessionUser) {
         // 无 session：adminMiddleware 兜底 401；本中间件保底 403
         throw createError({
-            statusCode: 403,
-            statusMessage: 'Forbidden',
+            status: 403,
+            statusText: 'Forbidden',
             data: { code: NO_SESSION, message: 'unauthenticated' },
         })
     }
@@ -97,8 +97,8 @@ export default defineEventHandler(async (event) => {
     // === 检查 1：self-target 拦截 ===
     if (targetUserId === currentUserId) {
         throw createError({
-            statusCode: 403,
-            statusMessage: 'Forbidden',
+            status: 403,
+            statusText: 'Forbidden',
             data: {
                 code: SELF_MUTATION_FORBIDDEN,
                 message: `cannot perform '${path.split('/').pop()}' on yourself`,
@@ -159,8 +159,8 @@ export default defineEventHandler(async (event) => {
             })
             if (remainingActiveAdmins <= 1) {
                 throw createError({
-                    statusCode: 403,
-                    statusMessage: 'Forbidden',
+                    status: 403,
+                    statusText: 'Forbidden',
                     data: {
                         code: LAST_ADMIN_GUARD,
                         message: 'cannot remove or demote the last active admin',

@@ -11,7 +11,10 @@ import { AuditEvent } from '#server/entities/audit-event'
 import { ensureDatabaseInitialized } from '#server/database'
 
 vi.mock('#server/utils/guard', () => ({
-    requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    requireAuth: vi.fn(async () => ({
+        user: { id: 'u1', email: 'admin@test.dev' },
+        session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } },
+    })),
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 

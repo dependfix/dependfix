@@ -30,7 +30,7 @@ import type { RepoFixCtx } from './repo-fix'
 /**
  * 合批条目：一个「同 manifest 的 minor/patch 变更单元」一条。
  *
- * 变更单元口径（见 `docs/plan/todo.md` §M70.1 的 D1 决策）：同一 `manifestDir` 下、同一包（或同批允许合并的包）
+ * 变更单元口径（见 `docs/plan/archive/todo-archive-phases-m70.md` §M70.1 的 D1 决策）：同一 `manifestDir` 下、同一包（或同批允许合并的包）
  * 的一次 minor/patch 目标版本跃迁；批次起点 = 合批前工作区快照（含成员 manifest），
  * 任何失败都回滚到该点，由接线方决定后续逐单元重试。
  */

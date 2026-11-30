@@ -15,7 +15,7 @@
 // - 不修改 peerDependencies，不做跨 major 判定（由上游统一判定后才会走到这里）。
 
 import { copyFileSync, existsSync, readFileSync, rmSync } from 'node:fs'
-import { join } from 'node:path'
+import { isAbsolute, join, relative, resolve } from 'node:path'
 import { readLockfileImporterDeclarations, readLockfileVersions } from './lockfile-versions'
 import { findDependencyVersion, type PackageJson } from './manifest'
 import { applyManifestUpgrades } from './manifest-upgrades'
@@ -74,10 +74,35 @@ export function parseSelectorMajor(selector: string): number {
     return match ? Number.parseInt(match[1], 10) : -1
 }
 
-/** 归一化 importer 目录：`''` → `'.'`；去掉首尾斜杠。 */
-function normalizeImporterDir(dir: string): string {
+/** 归一化 importer 目录：`''` → `'.'`；去掉首尾斜杠；拒绝绝对路径与 `..` 段（防路径穿越）。 */
+function normalizeImporterDir(dir: string): string | null {
     const trimmed = dir.replace(/^\.?\/+|\/+$/g, '')
-    return trimmed === '' ? '.' : trimmed
+    if (trimmed === '' || trimmed === '.') {
+        return '.'
+    }
+    if (trimmed.startsWith('/') || trimmed.split('/').some((segment) => segment === '..' || segment === '')) {
+        return null
+    }
+    return trimmed
+}
+
+/**
+ * 相对路径是否仍在工作目录内（防 lockfile 声明的 `..` 目录写到 workDir 之外）。
+ * `resolve(workDir, relativePath)` 归一化后与 workDir 比较；空路径 / 越界返回 false。
+ */
+export function isWithinWorkDir(workDir: string, relativePath: string): boolean {
+    if (!relativePath || isAbsolute(relativePath)) {
+        return false
+    }
+    const root = resolve(workDir)
+    const target = resolve(root, relativePath)
+    const rel = relative(root, target)
+    return rel !== '' && !rel.startsWith('..') && !isAbsolute(rel)
+}
+
+/** 候选 manifest 的绝对路径；目录非法（绝对 / 含 `..`）时返回 null。 */
+function candidateManifestPath(workDir: string, candidate: DeclarationCandidate): string | null {
+    return isWithinWorkDir(workDir, candidate.manifestFile) ? join(workDir, candidate.manifestFile) : null
 }
 
 /**
@@ -95,7 +120,9 @@ export function findPromotionCandidates(
 
     for (const declaration of readLockfileImporterDeclarations(lockfilePath, packageName)) {
         const dir = normalizeImporterDir(declaration.dir)
-        if (byDir.has(dir)) {
+        // 非法 importer 目录（绝对路径 / 含 `..`）直接忽略：lockfile 由目标仓库完全控制，
+        // 不能把其中的路径当可信输入用于后续读写。
+        if (dir === null || byDir.has(dir)) {
             continue
         }
         byDir.set(dir, {
@@ -125,8 +152,8 @@ export function findPromotionCandidates(
     // 版本以**当前 manifest 声明**为准（importers 的 specifier 可能落后于手改后的 manifest）；
     // 读不到时保留 importers 的 specifier（仅用于判定说明）。
     for (const candidate of candidates) {
-        const manifestPath = join(workDir, candidate.manifestFile)
-        if (!existsSync(manifestPath)) {
+        const manifestPath = candidateManifestPath(workDir, candidate)
+        if (!manifestPath || !existsSync(manifestPath)) {
             continue
         }
         try {
@@ -298,7 +325,17 @@ export async function promotePeerOnlyDirectDependency(params: {
         }
     }
 
-    const manifestPath = join(workDir, candidate.manifestFile)
+    const manifestPath = candidateManifestPath(workDir, candidate)
+    if (!manifestPath) {
+        return {
+            status: 'needs-manual',
+            packageName,
+            checkedFiles,
+            manifestDir: candidate.dir,
+            manifestFile: candidate.manifestFile,
+            reason: `refusing to promote outside work dir: ${candidate.manifestFile}`,
+        }
+    }
     const lockfilePath = join(workDir, 'pnpm-lock.yaml')
     // manifest 必须先存在：缺失时直接判需人工，避免先创建 lockfile 快照再早退留下副本
     if (!existsSync(manifestPath)) {

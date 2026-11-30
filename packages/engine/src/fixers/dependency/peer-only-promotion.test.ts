@@ -35,8 +35,47 @@ function okInstallOutcome(): import('../../runners/process-control').TrackedComm
 }
 
 import { cleanup, createTempProject } from './dependency.test-helpers'
-import { parseSelectorMajor as parseSelectorMajorForTest } from './peer-only-promotion'
+import { findPromotionCandidates, isWithinWorkDir, parseSelectorMajor as parseSelectorMajorForTest } from './peer-only-promotion'
 import { applyVersionedOverrides, collectFailingOverrideLines, overrideTransitiveDependency, promotePeerOnlyDirectDependency } from './index'
+
+// ---------------------------------------------------------------------------
+// 路径穿越防护（lockfile importers 由目标仓库完全控制，不可信）
+// ---------------------------------------------------------------------------
+
+describe('peer-only 候选路径的穿越防护', () => {
+    it('isWithinWorkDir：允许工作目录内相对路径，拒绝绝对路径 / .. / 空路径', () => {
+        const root = '/tmp/work'
+        expect(isWithinWorkDir(root, 'package.json')).toBe(true)
+        expect(isWithinWorkDir(root, 'packages/a/package.json')).toBe(true)
+        expect(isWithinWorkDir(root, '../outside/package.json')).toBe(false)
+        expect(isWithinWorkDir(root, 'packages/../../outside/package.json')).toBe(false)
+        expect(isWithinWorkDir(root, '/etc/package.json')).toBe(false)
+        expect(isWithinWorkDir(root, '')).toBe(false)
+    })
+
+    it('findPromotionCandidates：importers 含 .. 目录时忽略（不返回越界候选）', () => {
+        const project = createTempProject({}, { withLockfile: false })
+        try {
+            writeFileSync(project.lockfilePath, [
+                `lockfileVersion: '9.0'`,
+                '',
+                'importers:',
+                '  .: {}',
+                '  ../../escape:',
+                '    dependencies:',
+                '      vite:',
+                '        specifier: ^8.3.0',
+                '        version: 8.3.1',
+                '',
+            ].join('\n'))
+            const result = findPromotionCandidates(project.dir, 'vite')
+            expect(result.candidates.map((candidate) => candidate.manifestFile)).not.toContain('../../escape/package.json')
+        } finally {
+            cleanup(project)
+        }
+    })
+})
+
 
 // ---------------------------------------------------------------------------
 // peer-only 回退到 manifest 直接依赖提升

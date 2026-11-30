@@ -77,10 +77,10 @@
 
 `docs/plan/todo-archive.md` 是**索引**，不是正文：
 
-1. 文件内不得出现 `## M\d+` 阶段正文标题；阶段正文一律位于 `docs/plan/archive/todo-archive-phases-*.md`。
+1. 文件内不得出现 `#{1,2} M\d+` 阶段正文标题（H1 或 H2 均禁）；阶段正文一律位于 `docs/plan/archive/todo-archive-phases-*.md`。
 2. 索引表必须覆盖 `archive/` 下全部阶段分片，且每个分片只出现一次。
 3. 索引按阶段号**倒序**排列；合并分片按其中最大阶段号排序。
-4. 每个被索引的分片至少包含一个 `## M\d+` 标题。
+4. 每个被索引的分片至少包含一个 `#{1,2} M\d+` 标题（H1 或 H2，与 `check-doc-governance` 机检一致）。
 5. 批次操作历史写入 `archive/archive-log.md`，不在索引与 `archive/index.md` 中双写。
 
 6. 分片文件名符合命名式 `todo-archive-phases-<起>[-<止>].md`；遗留名白名单 3 项（`m2-m55` 名实歧义、`m6-m7-t711` / `m10-c53-c59c61` 不合式），新增分片不得进入白名单（声明见 [archive/index.md §2](../../plan/archive/index.md)）。
@@ -236,6 +236,7 @@ pnpm run docs:build
 | 日期 | 范围 | 结果 | 证据 |
 |:--|:--|:--|:--|
 | 2026-10-26 | 文档治理 v1：`development.md §5.1` 55 → 20 条（21,853 → 9,529 字符）+ `todo-archive.md` 索引化（478 → 48 行，37 个分片倒序）+ `roadmap.md` 421 → 108 行（M39-M48 迁出）+ `docs/reports/regression` 退役 + 新增 `check:doc-governance` | A 阶段 deep R1 Reject（3 B：`@v1` 镜像残留 / 合并规则丢条款 / EP-16 错链）→ 修复 → R2 Pass（0 B；4 W 已收口）；本批 4 commits | 10 项文档门禁 exit 0 / scripts 802 tests / `docs:build` 通过 |
+| 2026-11-30 | M70 阶段归档：4 原子正文迁出 + 索引 / 路线图 / 首页 / backlog 口径同步 + §4 基线复测 + 源码注释指针重指（engine） | 阻断 0（2 存量 warning）；`gates:docs` 22 项、`check:docs` 266 个 md | 见 [archive-log](../../plan/archive/archive-log.md) 与 [M70 分片](../../plan/archive/todo-archive-phases-m70.md) |
 
 ## 11. 反模式
 

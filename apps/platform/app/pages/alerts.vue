@@ -465,7 +465,7 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
                     <!-- 实测反馈：alert 行展示 GHSA/CVE/rule id；htmlUrl 存在时点击跳 advisory 详情 -->
                     <a
                         v-if="row.ruleId && row.htmlUrl"
-                        :href="row.htmlUrl"
+                        :href="safeHref(row.htmlUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="alerts__ruleid-link"
@@ -543,8 +543,8 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
                 </template>
                 <template #cell-link="{row}">
                     <a
-                        v-if="row.htmlUrl"
-                        :href="row.htmlUrl"
+                        v-if="safeHref(row.htmlUrl)"
+                        :href="safeHref(row.htmlUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

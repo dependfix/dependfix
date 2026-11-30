@@ -377,7 +377,7 @@ watch(() => props.runId, (runId) => {
                         <a
                             v-for="carrier in deliveryCarrierRows"
                             :key="`${carrier.kind}-${carrier.number}`"
-                            :href="carrier.url"
+                            :href="safeHref(carrier.url)"
                             target="_blank"
                             rel="noopener noreferrer"
                         >
@@ -541,9 +541,9 @@ watch(() => props.runId, (runId) => {
                 </div>
             </div>
             <a
-                v-if="detail.runUrl"
+                v-if="safeHref(detail.runUrl)"
                 class="run-detail__run-url"
-                :href="detail.runUrl"
+                :href="safeHref(detail.runUrl)"
                 target="_blank"
                 rel="noopener noreferrer"
             >
@@ -736,8 +736,8 @@ watch(() => props.runId, (runId) => {
                 </template>
                 <template #cell-link="{row}">
                     <a
-                        v-if="row.htmlUrl"
-                        :href="row.htmlUrl"
+                        v-if="safeHref(row.htmlUrl)"
+                        :href="safeHref(row.htmlUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

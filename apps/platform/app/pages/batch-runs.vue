@@ -626,7 +626,7 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
                                 </span>
                                 <span v-else-if="run.runUrl">
                                     <a
-                                        :href="run.runUrl"
+                                        :href="safeHref(run.runUrl)"
                                         target="_blank"
                                         rel="noopener noreferrer"
                                     >

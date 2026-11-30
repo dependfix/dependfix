@@ -147,6 +147,16 @@ describe('monitor/build-signals 归一化', () => {
         expect(short.targetUrl).toBe('https://example.com/ok')
     })
 
+    it('check run：非 http(s) scheme 置 null（防 javascript: 存储型 XSS）', () => {
+        for (const url of ['javascript:alert(1)', 'data:text/html,<script>alert(1)</script>', 'file:///etc/passwd']) {
+            const signal = normalizeCheckRun(
+                { id: 7, name: 'Test', status: 'completed', conclusion: 'failure', details_url: url },
+                observedAt,
+            )
+            expect(signal.targetUrl).toBeNull()
+        }
+    })
+
     it('check run：摘要按上限截断', () => {
         const long = 'x'.repeat(SIGNAL_SUMMARY_MAX_LENGTH + 50)
         const signal = normalizeCheckRun(

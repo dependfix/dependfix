@@ -266,7 +266,10 @@ const openRunDetail = async (runId: string) => {
 }
 
 const openRunUrl = (url: string) => {
-    window.open(url, '_blank')
+    const href = safeHref(url)
+    if (href) {
+        window.open(href, '_blank')
+    }
 }
 
 const closeDialog = async () => {
@@ -387,8 +390,8 @@ watch(() => route.query[props.queryKey], async (newVal) => {
                 </CaomeiMessage>
                 <!-- PR 链接（右手边） -->
                 <a
-                    v-if="detail.runUrl"
-                    :href="detail.runUrl"
+                    v-if="safeHref(detail.runUrl)"
+                    :href="safeHref(detail.runUrl)"
                     target="_blank"
                     rel="noopener noreferrer"
                     class="repo-history__run-url"
@@ -558,8 +561,8 @@ watch(() => route.query[props.queryKey], async (newVal) => {
                 </template>
                 <template #cell-link="{row}">
                     <a
-                        v-if="row.htmlUrl"
-                        :href="row.htmlUrl"
+                        v-if="safeHref(row.htmlUrl)"
+                        :href="safeHref(row.htmlUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
                     >

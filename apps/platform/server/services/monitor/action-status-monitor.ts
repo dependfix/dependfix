@@ -18,6 +18,7 @@ import { ProviderLogCollector, type ProviderLogRecord } from './provider-log-col
 import { filterSignalsByFocus, parsePRCheckFocus, type PRCheckFocus } from '#server/utils/pr-check-focus'
 import { Repository as RepositoryEntity } from '#server/entities/repository'
 import { PRCheck, isTerminalPrState, type PRCheckConclusion } from '#server/entities/pr-check'
+import { sanitizeHttpUrl } from '#shared/safe-url'
 
 /**
  * 依赖更新 PR Check 状态监测器（详见 docs/plan/todo.md §M24.1 关键决策 D2/D3/D6）。
@@ -317,7 +318,7 @@ export class ActionStatusMonitor {
             existing.overallStatus = overallStatus
             existing.failureSourcesJson = failureSourcesJson
             existing.checkRunId = checkRunId
-            existing.detailsUrl = snapshot.detailsUrl
+            existing.detailsUrl = sanitizeHttpUrl(snapshot.detailsUrl)
             existing.errorMessage = errorMessage
             existing.providerLogsJson = providerLogsJson
             existing.authorLogin = snapshot.authorLogin
@@ -342,7 +343,7 @@ export class ActionStatusMonitor {
             row.overallStatus = overallStatus
             row.failureSourcesJson = failureSourcesJson
             row.checkRunId = checkRunId
-            row.detailsUrl = snapshot.detailsUrl
+            row.detailsUrl = sanitizeHttpUrl(snapshot.detailsUrl)
             row.errorMessage = errorMessage
             row.providerLogsJson = providerLogsJson
             row.alertFiring = inferredAlertFiring

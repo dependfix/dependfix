@@ -472,8 +472,8 @@ const handlePoll = async () => {
                 </template>
                 <template #cell-prNumber="{row}">
                     <a
-                        v-if="row.detailsUrl"
-                        :href="row.detailsUrl"
+                        v-if="safeHref(row.detailsUrl)"
+                        :href="safeHref(row.detailsUrl)"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="pr-checks__pr-link"
@@ -598,8 +598,8 @@ const handlePoll = async () => {
                                     {{ signal.summary }}
                                 </span>
                                 <a
-                                    v-if="signal.targetUrl"
-                                    :href="signal.targetUrl"
+                                    v-if="safeHref(signal.targetUrl)"
+                                    :href="safeHref(signal.targetUrl)"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="pr-checks__signal-link"
@@ -607,8 +607,8 @@ const handlePoll = async () => {
                                     {{ t('prChecks.signalsDetailLink') }}
                                 </a>
                                 <a
-                                    v-if="signal.logUrl"
-                                    :href="signal.logUrl"
+                                    v-if="safeHref(signal.logUrl)"
+                                    :href="safeHref(signal.logUrl)"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     class="pr-checks__signal-link"

@@ -11,6 +11,7 @@ import {
 } from '@dependfix/core'
 import type { OverallBuildStatus, UnifiedBuildSignal, UnifiedBuildSignalState } from './types'
 import { PR_CHECK_CONCLUSIONS, type PRCheckConclusion } from '#server/entities/pr-check'
+import { sanitizeHttpUrl } from '#shared/safe-url'
 
 /**
  * 构建 / 部署信号归一化与聚合（三源统一模型）。
@@ -43,12 +44,13 @@ export const SIGNAL_SUMMARY_MAX_LENGTH = 300
  */
 export const SIGNAL_URL_MAX_LENGTH = 500
 
-/** URL 上限守卫：缺失回 null；超限亦回 null（截断会产出无效链接） */
+/** URL 上限守卫：缺失回 null；超限亦回 null（截断会产出无效链接）。仅接受 http/https（防 javascript: 注入）。 */
 const capUrl = (url: string | null | undefined): string | null => {
-    if (!url) {
+    const safe = sanitizeHttpUrl(url)
+    if (!safe) {
         return null
     }
-    return url.length > SIGNAL_URL_MAX_LENGTH ? null : url
+    return safe.length > SIGNAL_URL_MAX_LENGTH ? null : safe
 }
 
 /** 单 PR 信号条数上限（超出按严重度保留；避免异常仓库产生超大 JSON） */

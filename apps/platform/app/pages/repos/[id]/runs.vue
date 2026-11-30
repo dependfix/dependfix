@@ -117,8 +117,9 @@ const backToRepos = () => navigateTo('/repos')
  * `runUrl` 可空且行内 `v-if` 的收窄不会带入事件闭包，故在本地 handler 内做非空 guard。
  */
 const openRunUrl = (run: RunView) => {
-    if (run.runUrl) {
-        window.open(run.runUrl, '_blank')
+    const href = safeHref(run.runUrl)
+    if (href) {
+        window.open(href, '_blank')
     }
 }
 
@@ -281,8 +282,8 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
                     </template>
                     <template #cell-link="{row}">
                         <a
-                            v-if="row.htmlUrl"
-                            :href="row.htmlUrl"
+                            v-if="safeHref(row.htmlUrl)"
+                            :href="safeHref(row.htmlUrl)"
                             target="_blank"
                             rel="noopener noreferrer"
                         >

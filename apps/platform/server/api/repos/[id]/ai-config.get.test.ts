@@ -6,7 +6,16 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { Organization } from '#server/entities/organization'
 import { Repository } from '#server/entities/repository'
 
+const { mockRequireAuth } = vi.hoisted(() => ({
+    mockRequireAuth: vi.fn(async () => ({
+        user: { id: 'user-1', email: 'user@example.com' },
+        session: {},
+    })),
+}))
+
 vi.mock('#server/utils/guard', () => ({
+    // 鉴权守卫：默认放行；未登录用例在测试内改为 reject（安全回归基线）
+    requireAuth: mockRequireAuth,
     requireOrgResource: vi.fn(async () => undefined),
 }))
 
@@ -81,5 +90,18 @@ describe('GET /api/repos/[id]/ai-config', () => {
         const error = await expectError(call({ id: 'non-existent' }), 404)
         expect(error.statusCode).toBe(404)
         expect(error.data.code).toBe('REPO_NOT_FOUND')
+    })
+
+    /**
+     * 安全回归：本端点返回仓库 + 组织级 AI 配置，必须要求会话。
+     * 缺失 requireAuth 时匿名请求可枚举仓库 ID 并读取 aiBaseUrl / aiApiUrl。
+     */
+    it('未登录 → 401（requireAuth 守卫）', async () => {
+        mockRequireAuth.mockRejectedValueOnce(
+            Object.assign(new Error('unauthorized'), { statusCode: 401, data: { code: 'UNAUTHORIZED' } }),
+        )
+        const error = await expectError(call({ id: 'repo-1' }), 401)
+        expect(error.statusCode).toBe(401)
+        expect(mockRequireAuth).toHaveBeenCalled()
     })
 })

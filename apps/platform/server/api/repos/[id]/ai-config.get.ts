@@ -1,6 +1,6 @@
 import type { RepositoryAiConfigResponse } from '#server/schemas/ai-config'
 import { createLocalizedError } from '#server/utils/localized-error'
-import { requireOrgResource } from '#server/utils/guard'
+import { requireAuth, requireOrgResource } from '#server/utils/guard'
 import { Repository } from '#server/entities/repository'
 import { Organization } from '#server/entities/organization'
 import { ensureDatabaseInitialized } from '#server/database'
@@ -16,6 +16,11 @@ import { ensureDatabaseInitialized } from '#server/database'
  * 凭据最小化：响应不返回 aiApiKeyEncrypted / aiApiKey 明文，仅返回 hasAiApiKey 布尔。
  */
 export default defineEventHandler(async (event): Promise<RepositoryAiConfigResponse> => {
+    // 会话鉴权：本端点返回仓库 + 组织级 AI 配置，任何组织成员可读但必须已登录。
+    // 缺失该守卫时匿名请求可枚举仓库 ID 并读取 aiBaseUrl / aiApiUrl（内网拓扑泄露），
+    // 见 security.md §1「所有涉及用户数据的 API 必须校验会话」。
+    await requireAuth(event)
+
     const id = getRouterParam(event, 'id') as string
     if (!id) {
         throw createLocalizedError(event, { statusCode: 400, code: 'REPO_ID_MISSING' })

@@ -35,7 +35,7 @@ const querySchema = z.object({
     ...runsPaginationShape,
     ...runsSortShape,
 }).refine(isValidRunsRange, {
-    message: 'from must be less than or equal to to',
+    error: 'from must be less than or equal to to',
     path: ['to'],
 })
 

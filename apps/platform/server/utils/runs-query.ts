@@ -28,7 +28,7 @@ const multiValueEnum = (allowed: readonly string[], field: string) =>
     z.string().max(500).optional()
         .transform((v) => parseMultiValue(v))
         .refine((v) => v === undefined || v.every((item) => allowed.includes(item)), {
-            message: `invalid ${field} value`,
+            error: `invalid ${field} value`,
         })
 
 /** ISO 8601 时间（必须带时区；前端统一 `toISOString()` 提交） */

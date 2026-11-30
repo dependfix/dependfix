@@ -115,7 +115,7 @@ export const createPendingScanRun = async (
 
     const repository = await repoRepo.findOne({ where: { id: repositoryId } })
     if (!repository) {
-        throw createError({ statusCode: 404, statusMessage: 'Not Found', message: '仓库不存在' })
+        throw createError({ status: 404, statusText: 'Not Found', message: '仓库不存在' })
     }
 
     const run = runRepo.create({
@@ -236,7 +236,7 @@ const runScanInternal = async (
         relations: { credential: true },
     })
     if (!repository) {
-        throw createError({ statusCode: 404, statusMessage: 'Not Found', message: '仓库不存在' })
+        throw createError({ status: 404, statusText: 'Not Found', message: '仓库不存在' })
     }
 
     // AI 研判配置合并（todo.md §M25.2a + [platform-ai-integration.md §5.3](../design/governance/platform-ai-integration.md)）：
@@ -251,8 +251,8 @@ const runScanInternal = async (
     const aiConfigResolution = resolveAiConfig(request, repository, organization)
     if (aiConfigResolution.error) {
         throw createError({
-            statusCode: aiConfigResolution.error.statusCode,
-            statusMessage: 'Not Found',
+            status: aiConfigResolution.error.statusCode,
+            statusText: 'Not Found',
             message: aiConfigResolution.error.message,
         })
     }
@@ -273,7 +273,7 @@ const runScanInternal = async (
     if (options?.runId) {
         const existing = await runRepo.findOne({ where: { id: options.runId } })
         if (!existing) {
-            throw createError({ statusCode: 404, statusMessage: 'Not Found', message: '扫描记录不存在' })
+            throw createError({ status: 404, statusText: 'Not Found', message: '扫描记录不存在' })
         }
         // 终态校验（竞态防护）：入队半成功 + failover 双执行时，job 续用不得回滚已终态的 run
         // （worker 侧抛错走 BullMQ 重试/失败，不触碰 run 记录）；pending/running 允许续用（保留崩溃重试）

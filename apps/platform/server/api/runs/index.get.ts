@@ -33,7 +33,7 @@ const querySchema = z.object({
     ids: z.string().optional()
         .transform((v) => (v && v.length > 0 ? v : undefined)),
 }).refine(isValidRunsRange, {
-    message: 'from must be less than or equal to to',
+    error: 'from must be less than or equal to to',
     path: ['to'],
 })
 

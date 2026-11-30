@@ -49,7 +49,7 @@ docker compose up -d
 docker compose logs -f platform
 ```
 
-Open `http://<host>:3000`; the first user can register as admin (`REGISTRATION_DISABLED` defaults to `false`; set it to `true` after registering).
+Open `http://<host>:3000`. Registration is closed by default (`REGISTRATION_DISABLED` defaults to `true`): for the first deployment, temporarily set `REGISTRATION_DISABLED=false` and keep `AUTH_BOOTSTRAP_ADMIN=true` (default) to register the first admin, then set registration back to `true`. If registration stays open, always set `AUTH_BOOTSTRAP_ADMIN=false` to prevent takeover by whoever registers first.
 
 **Tables are created automatically on first startup**: the image has `DATABASE_MIGRATIONS_RUN=true` baked in (independent of whether compose injects it), so the application runs pending migrations at startup (on a fresh database the baseline migration creates all business tables). No manual initialization is required. The log should contain `[database] 启动期初始化完成`.
 
@@ -107,8 +107,9 @@ Compose reads `apps/platform/.env` and injects variables into the container. Cor
 |:---|:---:|:---|:---|
 | `AUTH_SECRET` | ✅ | `change-me-to-a-random-secret` | better-auth session signing secret; must be strong random in production |
 | `NUXT_ENCRYPTION_KEY` | ✅ (when using credentials) | empty | Credential AES-256-GCM key (32 random bytes); empty disables credential features |
-| `NUXT_PUBLIC_BETTER_AUTH_URL` | Recommended | `http://localhost:3000` | Public base URL; required behind a reverse proxy / HTTPS |
-| `REGISTRATION_DISABLED` | Recommended | `false` | Set to `true` after the first admin registers |
+| `NUXT_PUBLIC_BETTER_AUTH_URL` | ✅ production | empty | Public URL; the single source for better-auth `baseURL` / `trustedOrigins`. When missing in production the first auth request is rejected (fail-closed) |
+| `REGISTRATION_DISABLED` | Recommended | `true` | Disable registration (keep login; secure default is closed). Temporarily set `false` to create the first admin, then set it back to `true` |
+| `AUTH_BOOTSTRAP_ADMIN` | Recommended | `true` | Whether the first registered user becomes admin; public deployments that keep registration open should set `false` |
 | `PORT` | No | `3000` | Host port mapping |
 | `PUID` / `PGID` | No | `100` / `101` | Container run identity (see below) |
 | `DATABASE_MIGRATIONS_RUN` | No | `true` (baked into the image) | Run migrations at startup; set `false` for manual initialization (then use `docker/init-db.sh`) |
@@ -340,7 +341,7 @@ Behind a reverse proxy, forward the `Host` header and tell better-auth the publi
 NUXT_PUBLIC_BETTER_AUTH_URL=https://dependfix.example.com
 ```
 
-OAuth callback URLs are built by better-auth from the request `Host` (e.g. `${NUXT_PUBLIC_BETTER_AUTH_URL}/api/auth/callback/github`); the proxy must keep the callback URL consistent.
+better-auth uses `NUXT_PUBLIC_BETTER_AUTH_URL` as an explicit `baseURL` to build callback links (e.g. `${NUXT_PUBLIC_BETTER_AUTH_URL}/api/auth/callback/github`); when it is unset in production auth requests fail closed, and the proxy must keep the public URL consistent.
 
 ## Upgrade
 
@@ -486,9 +487,9 @@ See the [release guide](../../../guide/release.md) "Auto-release enablement chec
 | Page / API `Server Error`, log `no such column: <table>.<column>`, `/api/health` shows `schema=drift` | Existing database is missing columns (pending migrations not applied). Follow the [schema drift recovery checklist](#schema-drift-recovery-checklist-no-such-column): stop writes → `./docker/init-db.sh` → verify; do not hand-add one column |
 | Container restarts / permission errors | `PUID` / `PGID` mismatch with volume ownership; set them to the host user uid:gid, or let the entrypoint chown (default root start path) |
 | Install / verify log `gyp ERR! find Python` (verify stage) or `native module build failed` (install stage) | The default slim image ships no native build toolchain and the module has no usable prebuilt. Switch to the full variant ([image variants](#image-variants-slim-by-default-full-toolchain-on-demand)) or to a version with prebuilt binaries |
-| Cannot register the first user | `REGISTRATION_DISABLED=true` and the database has no user; register the first admin while registration is open |
+| Cannot register the first user | Registration is closed by default (`REGISTRATION_DISABLED=true`) and the database has no user; temporarily set `REGISTRATION_DISABLED=false` to create the first admin (`AUTH_BOOTSTRAP_ADMIN` defaults to `true`), then set it back to `true` |
 | Credential save fails with a key error | `NUXT_ENCRYPTION_KEY` is not set (32 random bytes) |
-| Login callback 404 / redirect issues | `NUXT_PUBLIC_BETTER_AUTH_URL` differs from the public proxy URL, or the proxy does not forward `Host` |
+| Login callback 404 / redirect issues / auth API 500 (log `未配置 NUXT_PUBLIC_BETTER_AUTH_URL`) | `NUXT_PUBLIC_BETTER_AUTH_URL` is unset or differs from the public proxy URL; production must set it explicitly and consistently |
 | Queue inactive | Redis unreachable / version < 5.0 → automatically falls back to synchronous; look for `version_too_old` in logs |
 | Scan stays `pending` / batch fails with `orphan_run` after ~30 min and logs show no execution | The async queue has no consumer: with the container entrypoint you should see the entrypoint log `队列 worker 进程 pid=...`, and the worker process log `IN_PROCESS_WORKER=true，当前进程消费扫描队列`; under the single-process form (`QUEUE_WORKER=0`) ensure the container has `NUXT_IN_PROCESS_WORKER=true`. If you hand-roll the container without the consumer switch, async jobs will never be consumed; an explicit `QUEUE_ENABLED=true` will not degrade — configure a consumer or switch back to `auto`. The worker switches to slow retry after repeated failures (log `转为慢重试`); check `stale-cleanup`'s `consumers=yes|no|unknown` to see whether a consumer is alive. Note: when the managed Redis forbids CLIENT LIST, BullMQ may report a pseudo worker, so `consumers=yes` can be a false positive — correlate with the `bull:scan:wait` backlog |
 | Re-triggering says "an in-progress scan exists, this trigger was merged" and never runs | A zombie job still holds the dedupe key. The new `stale-cleanup` releases it when there is no consumer / the job belongs to a terminal run; the batch page's "Force Fail" also releases the jobs. If it still does not recover, inspect Redis: `llen bull:scan:wait`, `zcard bull:scan:active`, `client list \| grep -c 'bull:'` (without an explicit Worker name the connection is `bull:<base64(queue)>`, without `:w:`) |

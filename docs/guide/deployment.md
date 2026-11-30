@@ -49,7 +49,7 @@ docker compose up -d
 docker compose logs -f platform
 ```
 
-浏览器访问 `http://<host>:3000`，首个用户可注册为管理员（`REGISTRATION_DISABLED` 默认 `false`；注册完成后建议设为 `true`）。
+浏览器访问 `http://<host>:3000`。注册默认关闭（`REGISTRATION_DISABLED` 默认 `true`）：首次部署临时设 `REGISTRATION_DISABLED=false` 并保持 `AUTH_BOOTSTRAP_ADMIN=true`（默认）注册首个管理员，完成后把注册开关改回 `true`；若长期开放注册，务必设 `AUTH_BOOTSTRAP_ADMIN=false` 防抢注。
 
 **首次启动会自动建表**：镜像内置 `DATABASE_MIGRATIONS_RUN=true`（不依赖 compose 是否注入），应用启动时执行 pending migration（全新库由基线迁移创建全部业务表），无需手动初始化。日志中应出现 `[database] 启动期初始化完成`。
 
@@ -109,8 +109,9 @@ Compose 从 `apps/platform/.env` 读取变量并注入容器。核心项：
 |:---|:---:|:---|:---|
 | `AUTH_SECRET` | ✅ | `change-me-to-a-random-secret` | better-auth 会话签名密钥；生产必须设为强随机值 |
 | `NUXT_ENCRYPTION_KEY` | ✅（用凭据管理时） | 空 | 凭据 AES-256-GCM 加密密钥（32 字节随机值）；留空禁用凭据功能 |
-| `NUXT_PUBLIC_BETTER_AUTH_URL` | 建议 | `http://localhost:3000` | 对外访问地址；反向代理 / HTTPS 场景必填 |
-| `REGISTRATION_DISABLED` | 建议 | `false` | 首个管理员注册完成后设为 `true` |
+| `NUXT_PUBLIC_BETTER_AUTH_URL` | ✅ 生产 | 空 | 对外访问地址；better-auth `baseURL` / `trustedOrigins` 唯一来源。生产缺失时首个认证请求被拒绝（fail-closed） |
+| `REGISTRATION_DISABLED` | 建议 | `true` | 关闭注册（保留登录，安全默认关闭）；首次部署临时设 `false` 创建管理员后改回 `true` |
+| `AUTH_BOOTSTRAP_ADMIN` | 建议 | `true` | 首个注册用户自动成为 admin；持续开放注册的公开部署应设 `false` |
 | `PORT` | 否 | `3000` | 宿主机映射端口 |
 | `PUID` / `PGID` | 否 | `100` / `101` | 容器运行身份（见下节） |
 | `DATABASE_MIGRATIONS_RUN` | 否 | `true`（镜像内默认） | 启动时自动执行迁移；设 `false` 改为手动初始化（再用 `docker/init-db.sh`） |
@@ -342,7 +343,7 @@ pnpm db:doctor                  # 数据库自检（文件 / PRAGMA / 各表行�
 NUXT_PUBLIC_BETTER_AUTH_URL=https://dependfix.example.com
 ```
 
-OAuth 回调地址由 better-auth 按请求 `Host` 自动构造（如 `${NUXT_PUBLIC_BETTER_AUTH_URL}/api/auth/callback/github`），反代须保证回调 URL 与之一致。
+better-auth 以 `NUXT_PUBLIC_BETTER_AUTH_URL` 作为显式 `baseURL` 生成回调链接（如 `${NUXT_PUBLIC_BETTER_AUTH_URL}/api/auth/callback/github`）；未设置时生产环境认证请求会 fail-closed，反代须保证对外地址与之一致。
 
 ## 升级
 
@@ -489,9 +490,9 @@ docker compose up -d
 | 页面 / 接口 `Server Error`，日志 `no such column: <表>.<列>`，`/api/health` 的 `schema=drift` | 存量库缺列（pending migration 未执行）。按「[schema 漂移恢复清单](#schema-漂移恢复清单-no-such-column)」停写 → `./docker/init-db.sh` → 复核；不要手工只补一列 |
 | 容器反复重启 / 权限错误 | `PUID` / `PGID` 与数据卷归属不匹配；设为宿主用户 uid:gid，或让入口自动 chown（默认 root 启动路径） |
 | 安装 / 验证日志 `gyp ERR! find Python`（验证阶段）或 `native module build failed`（安装阶段） | 默认 slim 镜像不含原生编译链，且该模块无可用 prebuilt。改用 full 变体（[镜像变体](#镜像变体-默认-slim-与-full-工具链)），或改用带 prebuilt 的版本 |
-| 无法注册首个用户 | `REGISTRATION_DISABLED=true` 且库中无用户；开放注册期完成首个管理员注册后再关闭 |
+| 无法注册首个用户 | 注册默认关闭（`REGISTRATION_DISABLED=true`）且库中无用户；临时设 `REGISTRATION_DISABLED=false` 创建首个管理员（`AUTH_BOOTSTRAP_ADMIN` 默认 `true`）后改回 `true` |
 | 凭据保存报密钥错误 | 未设置 `NUXT_ENCRYPTION_KEY`（32 字节随机值） |
-| 登录回调 404 / 重定向异常 | `NUXT_PUBLIC_BETTER_AUTH_URL` 与反代对外地址不一致，或反代未透传 `Host` |
+| 登录回调 404 / 重定向异常 / 认证接口 500（日志 `未配置 NUXT_PUBLIC_BETTER_AUTH_URL`） | `NUXT_PUBLIC_BETTER_AUTH_URL` 未设置或与反代对外地址不一致；生产必须显式配置且与对外地址一致 |
 | 队列未生效 | Redis 不可达 / 版本 < 5.0 时自动降级同步；查看日志 `version_too_old` 等提示 |
 | 扫描任务一直 `pending` / 批量批次约 30 分钟后失败 `orphan_run`，且日志无执行记录 | 异步队列无消费者：容器部署应看到入口日志 `队列 worker 进程 pid=...`，worker 进程日志出现 `IN_PROCESS_WORKER=true，当前进程消费扫描队列`；单进程形态（`QUEUE_WORKER=0`）应确认容器有 `NUXT_IN_PROCESS_WORKER=true`。若自行编排容器漏注入消费者开关，异步任务将无人消费；显式设 `QUEUE_ENABLED=true` 时不会自动降级，需配置消费者或改回 `auto`。worker 连续失败会转慢重试（日志 `转为慢重试`），可查 `stale-cleanup` 的 `consumers=yes|no|unknown` 判断消费者是否存活。注意：托管 Redis 禁用 `CLIENT LIST` 时 BullMQ 可能返回伪 worker → `consumers=yes` 可能假阳性，需结合 `bull:scan:wait` 堆积判断 |
 | 重新触发被提示「已有进行中的扫描任务，本次触发已合并」且长时间不执行 | 旧 job 的 dedupe 键被僵尸任务占用。新版 `stale-cleanup` 会在无消费者 / job 归属终态 run 时清理并释放该键；也可在批次页「强制完成」后重试（会同步释放 job）。仍无法恢复时查 Redis：`llen bull:scan:wait`、`zcard bull:scan:active`、`client list \| grep -c 'bull:'`（Worker 未显式命名时连接名是 `bull:<base64(queue)>`，不含 `:w:`） |

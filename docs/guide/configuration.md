@@ -276,8 +276,8 @@ export DEPENDFIX_RETRY_FAILED=false
 | `AUTH_SECRET` → `NUXT_AUTH_SECRET` | ✅ 生产 | `change-me-to-a-random-secret` | better-auth 会话签名密钥；生产必须设为强随机值（`openssl rand -hex 32`） |
 | `NUXT_ENCRYPTION_KEY` | ✅ 用凭据功能 | 空 | 凭据 AES-256-GCM 加密密钥（32 字节随机值）；留空禁用凭据管理功能 |
 | `PORT` | — | `3000` | 平台监听端口 |
-| `NUXT_PUBLIC_BETTER_AUTH_URL` | 建议（反代 / HTTPS 必填） | `http://localhost:3000` | 对外访问地址；OAuth 回调与 better-auth `trustedOrigins` 收紧依赖它（未设置走通配兜底） |
-| `NUXT_PUBLIC_BASE_URL` | — | 空 | 兼容旧变量名（`trustedOrigins` 读取回退）；新部署统一用 `NUXT_PUBLIC_BETTER_AUTH_URL` |
+| `NUXT_PUBLIC_BETTER_AUTH_URL` | ✅ 生产 | 空 | 对外访问地址；better-auth `baseURL` 与 `trustedOrigins` 的唯一来源。生产缺失时首个认证请求被拒绝（fail-closed，防 Host 头污染密码重置 / 验证邮件链接） |
+| `NUXT_PUBLIC_BASE_URL` | — | 空 | 兼容旧变量名（读取回退）；新部署统一用 `NUXT_PUBLIC_BETTER_AUTH_URL` |
 | `NUXT_PUBLIC_DEFAULT_BRANCH` / `DEFAULT_BRANCH` | — | `main` | 新建仓库默认分支（构建期注入） |
 | `NUXT_PUBLIC_ALLOW_MAJOR_UPGRADE_DEFAULT` | — | `false` | 新建仓库「允许跨大版本升级」开关默认值（**运行期**生效；需自行加入 compose `environment:`，白名单外变量不会自动转发）。仅影响新建仓库，既有仓库保持原值；不改变引擎 CLI / Action 的显式 `--allow-major-upgrade` 通道 |
 | `ALLOW_MAJOR_UPGRADE_DEFAULT` | — | `false` | 同上（仅**构建期**生效：构建镜像时注入，运行期设置无效） |
@@ -301,11 +301,12 @@ export DEPENDFIX_RETRY_FAILED=false
 | 变量 | 必填 | 默认值 | 说明 |
 |:---|:---:|:---|:---|
 | `AUTH_MODE` | — | `public` | 认证模式：`enterprise`（OIDC SSO + 邮箱域名白名单）/ `public`（GitHub/Google OAuth + 邮箱域名黑名单） |
-| `REGISTRATION_DISABLED` | — | `false` | 关闭注册（保留登录）；首个管理员注册后再设为 `true` |
+| `REGISTRATION_DISABLED` | — | `true` | 关闭注册（保留登录）；**安全默认关闭**。首次部署临时设 `false` 创建管理员，完成后改回 `true` |
+| `AUTH_BOOTSTRAP_ADMIN` | — | `true` | 首个注册用户自动成为 admin 的开关（运行期覆盖 `NUXT_BOOTSTRAP_ADMIN`）；持续开放注册的公开部署应设 `false`，避免抢注 |
 | `ALLOWED_EMAIL_DOMAINS` | — | 空 | enterprise 白名单（逗号分隔）；空 = 关闭自动开通 |
 | `BLOCKED_EMAIL_DOMAINS` | — | 空 | public 黑名单（逗号分隔） |
 | `NUXT_PUBLIC_ALLOWED_EMAIL_DOMAINS` | — | 空 | 前端白名单提示（黑名单不暴露） |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | — | 空 | trustedOrigins 显式列表（逗号分隔，反代 / 多域） |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | — | 空 | trustedOrigins 追加列表（基址之外的额外 origin，逗号分隔）；无通配兜底 |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | — | 空 | GitHub OAuth（public 模式；两者齐备才启用） |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | 空 | Google OAuth（public 模式；两者齐备才启用） |
 | `OIDC_DISCOVERY_URL` / `OIDC_ISSUER` | — | 空 | OIDC SSO（enterprise；discovery/issuer + clientId + clientSecret 齐备才启用） |
@@ -415,4 +416,4 @@ export DEPENDFIX_RETRY_FAILED=false
 | `DEPENDFIX_USE_LOCAL_BUILD` | — | `0` | 部署脚本使用本地构建镜像 |
 | `NUXT_BUILD_VERSION` / `NUXT_BUILD_COMMIT` | — | `unknown` | 部署产物版本戳（构建期 `--build-arg` 注入，运行时只读，经 `GET /api/health` 与启动日志核对；同一值作为每次 run 的构建版本回执落库并在运行详情展示；部署侧一般无需设置） |
 
-> **内部 / 测试变量**（生产勿设）：`NODE_ENV` / `E2E_TEST` / `NUXT_E2E_FIXTURES_ALLOWED` / `AUTH_TRACE` / `CI`——口径见 `apps/platform/.env.full.example` §10。CLI 与 MCP 的变量（`DEPENDFIX_GITHUB_TOKEN` / `DEPENDFIX_MCP_REPORT_DIR` / `PNPM_VERSION` 等）见本文档前文与对应包 README。
+> **内部 / 测试变量**（生产勿设）：`NODE_ENV` / `E2E_TEST` / `E2E_RATE_LIMIT_RELAX` / `NUXT_E2E_FIXTURES_ALLOWED` / `NUXT_E2E_FIXTURES_TOKEN` / `AUTH_TRACE` / `CI`——口径见 `apps/platform/.env.full.example` §10。CLI 与 MCP 的变量（`DEPENDFIX_GITHUB_TOKEN` / `DEPENDFIX_MCP_REPORT_DIR` / `PNPM_VERSION` 等）见本文档前文与对应包 README。

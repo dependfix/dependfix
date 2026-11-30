@@ -267,8 +267,8 @@ The management platform (`apps/platform`) is configured via env vars injected by
 | `AUTH_SECRET` → `NUXT_AUTH_SECRET` | ✅ prod | `change-me-to-a-random-secret` | better-auth session signing key; set a strong random value in production (`openssl rand -hex 32`) |
 | `NUXT_ENCRYPTION_KEY` | ✅ when using credentials | empty | Credentials AES-256-GCM key (32 random bytes); empty disables the credentials feature |
 | `PORT` | — | `3000` | Platform listen port |
-| `NUXT_PUBLIC_BETTER_AUTH_URL` | recommended (required for reverse proxy / HTTPS) | `http://localhost:3000` | Public URL; OAuth callbacks and better-auth `trustedOrigins` tightening depend on it (falls back to wildcard if unset) |
-| `NUXT_PUBLIC_BASE_URL` | — | empty | Legacy alias (read as a `trustedOrigins` fallback); use `NUXT_PUBLIC_BETTER_AUTH_URL` for new deployments |
+| `NUXT_PUBLIC_BETTER_AUTH_URL` | ✅ production | empty | Public URL; the single source for better-auth `baseURL` and `trustedOrigins`. When missing in production the first auth request is rejected (fail-closed, prevents Host-header poisoning of reset / verification links) |
+| `NUXT_PUBLIC_BASE_URL` | — | empty | Legacy alias (read as a fallback); use `NUXT_PUBLIC_BETTER_AUTH_URL` for new deployments |
 | `NUXT_PUBLIC_DEFAULT_BRANCH` / `DEFAULT_BRANCH` | — | `main` | Default branch for new repos (build-time injected) |
 | `NUXT_PUBLIC_ALLOW_MAJOR_UPGRADE_DEFAULT` | — | `false` | Default for the new-repository "Allow cross-major upgrades" switch (**runtime**; add it to the compose `environment:` yourself, since non-allowlisted variables are not forwarded). Affects new repositories only, existing ones keep their value; does not change the engine's explicit `--allow-major-upgrade` channel |
 | `ALLOW_MAJOR_UPGRADE_DEFAULT` | — | `false` | Same as above, **build time only** (injected while building the image; runtime settings have no effect) |
@@ -292,11 +292,12 @@ The management platform (`apps/platform`) is configured via env vars injected by
 | Variable | Required | Default | Description |
 |:---|:---:|:---|:---|
 | `AUTH_MODE` | — | `public` | Auth mode: `enterprise` (OIDC SSO + email domain allowlist) / `public` (GitHub/Google OAuth + email domain blocklist) |
-| `REGISTRATION_DISABLED` | — | `false` | Disable registration (keep login); set `true` after the first admin registers |
+| `REGISTRATION_DISABLED` | — | `true` | Disable registration (keep login); **secure default is closed**. Temporarily set `false` to create the first admin, then set it back to `true` |
+| `AUTH_BOOTSTRAP_ADMIN` | — | `true` | Whether the first registered user becomes admin (runtime override `NUXT_BOOTSTRAP_ADMIN`); public deployments that keep registration open should set `false` to prevent takeover by whoever registers first |
 | `ALLOWED_EMAIL_DOMAINS` | — | empty | Enterprise allowlist (comma-separated); empty disables auto-provisioning |
 | `BLOCKED_EMAIL_DOMAINS` | — | empty | Public blocklist (comma-separated) |
 | `NUXT_PUBLIC_ALLOWED_EMAIL_DOMAINS` | — | empty | Frontend allowlist hint (blocklist not exposed) |
-| `BETTER_AUTH_TRUSTED_ORIGINS` | — | empty | Explicit trustedOrigins list (comma-separated, reverse proxy / multi-domain) |
+| `BETTER_AUTH_TRUSTED_ORIGINS` | — | empty | Extra trustedOrigins appended to the base origin (comma-separated); there is no wildcard fallback |
 | `GITHUB_CLIENT_ID` / `GITHUB_CLIENT_SECRET` | — | empty | GitHub OAuth (public mode; enabled only when both are set) |
 | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | — | empty | Google OAuth (public mode; enabled only when both are set) |
 | `OIDC_DISCOVERY_URL` / `OIDC_ISSUER` | — | empty | OIDC SSO (enterprise; enabled when discovery/issuer + clientId + clientSecret are set) |
@@ -406,4 +407,4 @@ The management platform (`apps/platform`) is configured via env vars injected by
 | `DEPENDFIX_USE_LOCAL_BUILD` | — | `0` | Deployment script uses the locally built image |
 | `NUXT_BUILD_VERSION` / `NUXT_BUILD_COMMIT` | — | `unknown` | Deployment artifact version stamp (injected via `--build-arg` at build time, read-only at runtime, verified through `GET /api/health` and the startup log; the same value is recorded as each run's build receipt and shown in run details; usually no need to set on the deploy side) |
 
-> **Internal / test variables** (do not set in production): `NODE_ENV` / `E2E_TEST` / `NUXT_E2E_FIXTURES_ALLOWED` / `AUTH_TRACE` / `CI` — see `apps/platform/.env.full.example` §10. CLI and MCP variables (`DEPENDFIX_GITHUB_TOKEN` / `DEPENDFIX_MCP_REPORT_DIR` / `PNPM_VERSION`, etc.) are covered earlier in this document and in the respective package READMEs.
+> **Internal / test variables** (do not set in production): `NODE_ENV` / `E2E_TEST` / `E2E_RATE_LIMIT_RELAX` / `NUXT_E2E_FIXTURES_ALLOWED` / `NUXT_E2E_FIXTURES_TOKEN` / `AUTH_TRACE` / `CI` — see `apps/platform/.env.full.example` §10. CLI and MCP variables (`DEPENDFIX_GITHUB_TOKEN` / `DEPENDFIX_MCP_REPORT_DIR` / `PNPM_VERSION`, etc.) are covered earlier in this document and in the respective package READMEs.

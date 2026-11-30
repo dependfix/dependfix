@@ -250,6 +250,8 @@ aiTrigger!: 'failure' | 'major' | 'both'
 | `aiBaseUrl` | varchar(255), nullable | null | OpenAI 兼容端点覆盖 |
 | `aiApiUrl` | varchar(255), nullable | null | Anthropic 端点覆盖 |
 
+**端点安全校验**：`aiBaseUrl` / `aiApiUrl` 仅接受 https 公网地址（`server/schemas/ai-config.ts`）；`http://`、localhost、回环、私网与链路本地（含 `169.254.169.254`）一律 400，防止盲 SSRF 与 AI Key 外发。
+
 **加密流程**：复用 `apps/platform/server/credential.service.ts:getEncryptionKey()` + AES-256-GCM（与 GitHub PAT 凭据同源）。
 
 ### 5.2 Repository 实体扩展

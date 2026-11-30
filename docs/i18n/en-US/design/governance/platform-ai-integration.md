@@ -163,6 +163,8 @@ Need TypeORM migration (consistent with `synchronize opt-in` strategy); AI Key c
 | `aiBaseUrl` | varchar(255), nullable | null | OpenAI-compatible endpoint override |
 | `aiApiUrl` | varchar(255), nullable | null | Anthropic endpoint override |
 
+**Endpoint validation**: `aiBaseUrl` / `aiApiUrl` accept only public https URLs (`server/schemas/ai-config.ts`); `http://`, localhost, loopback, private and link-local hosts (including `169.254.169.254`) are rejected with 400 to prevent blind SSRF and AI key exfiltration.
+
 **Encryption flow**: reuse `apps/platform/server/credential.service.ts:getEncryptionKey()` + AES-256-GCM.
 
 ### 5.2 Repository entity extension

@@ -57,7 +57,7 @@ M6 最小平台 MVP 为单用户封闭模式（邮箱密码 + 首用户 admin + 
 
 | 角色 | 权限 | 备注 |
 |---|---|---|
-| `admin` | 用户管理（列表/禁用/角色分配）、全局配置、全部仓库/凭据管理 | 首用户自动 admin（保留 M6 行为） |
+| `admin` | 用户管理（列表/禁用/角色分配）、全局配置、全部仓库/凭据管理 | 首用户自动 admin（`AUTH_BOOTSTRAP_ADMIN=false` 时关闭） |
 | `org_admin` | 组织下仓库/凭据管理、扫描触发、报告查看 | M7.1 单组织 = 全部仓库 |
 | `viewer` | 只读查看（仪表板/告警/报告） | **默认注册角色** |
 
@@ -140,8 +140,10 @@ Account / Session / Verification（better-auth 标准，不变）
 `auth.ts` 的 `databaseHooks.user.create.before` 扩展：按 `AUTH_MODE` 校验 `user.email` 域名——
 
 ```
-首用户优先: hook 开头 count==0 时设置 role='admin' 后直接返回，不走准入检查
-            （决策点 11；确保系统在任何 AUTH_MODE/名单配置下都能创建首个管理员）
+首用户优先: hook 开头 count==0 且 AUTH_BOOTSTRAP_ADMIN=true 时设置 role='admin' 后直接返回，
+            不走准入检查（决策点 11；确保系统在任何 AUTH_MODE/名单配置下都能创建首个管理员）。
+            AUTH_BOOTSTRAP_ADMIN=false 时首用户保持默认 viewer——开放注册的公开部署不应
+            自动把先注册者提升为 admin
 enterprise: 白名单为空 = 完全关闭自动开通（邮箱 disableSignUp + OIDC hook 拒绝，
             仅允许 admin 手动创建与首用户路径；决策点 6 修订）；
             白名单非空且 email 域名 ∉ 白名单 → 抛错拒绝
@@ -190,7 +192,7 @@ REGISTRATION_DISABLED=true: 拒绝所有注册渠道——邮箱密码路径由
 2. **兼容性声明（修正）**：
    - 读操作行为不变（单组织下不过滤、viewer 可读）。
    - **写操作权限收紧是预期行为变更**：M6 仅 `requireAuth`（任何登录用户可创建仓库/凭据）→ M7.1 收紧为 `requireRole(['admin', 'org_admin'])`；存量 `role='user'` 用户迁移为 viewer 后将失去写权限——此变更随决策点向用户披露（§11 决策点 3）。
-   - `REGISTRATION_DISABLED` 语义保留；首用户 admin 逻辑保留；SMTP 未配置自动跳过邮箱验证保留。
+   - `REGISTRATION_DISABLED` 语义保留（安全默认关闭）；首用户 admin 逻辑保留并由 `AUTH_BOOTSTRAP_ADMIN` 控制；SMTP 未配置自动跳过邮箱验证保留。
 3. **回滚**：删除 Organization 表与归属列即可回到 M6 形态（开发期 synchronize 场景）；生产 PostgreSQL（M7.2 T705）前不引入 migration 框架，迁移脚本在 T705 一并落地。
 
 ## 9. 测试方案
@@ -232,6 +234,6 @@ REGISTRATION_DISABLED=true: 拒绝所有注册渠道——邮箱密码路径由
 | 8 | remove-user 级联：用户名下存在仓库/凭据关联时拒绝删除（409，提示先转移/删除资源） | 采纳 | 否 | 数据完整性；用户管理 API 错误语义 |
 | 9 | 登录方式列表经 runtimeConfig public 注入前端（未配置隐藏） | 采纳 | 否 | 无硬编码 provider 列表 |
 | 10 | SMTP 未配置时 OAuth/SSO 用户 emailVerified 视为 true（better-auth 默认），邮箱密码用户维持现状（不强制验证） | 采纳 | 否 | 与 M6 行为一致 |
-| 11 | **首用户 admin 路径优先于准入检查**（2026-08-10 用户确认） | 采纳 | 否 | `user.create.before` hook 开头 `count==0` 时设置 `role='admin'` 后直接返回，不走 `REGISTRATION_DISABLED`/域名名单/email 缺失检查；确保系统在任何 `AUTH_MODE`/名单配置（含 enterprise 白名单空）下都能创建首个管理员；T707-1 实现约束 |
+| 11 | **首用户 admin 路径优先于准入检查**（2026-08-10 用户确认；2026-11-30 增加安全开关） | 采纳 | 否 | `user.create.before` hook 开头 `count==0` 且 `AUTH_BOOTSTRAP_ADMIN=true` 时设置 `role='admin'` 后直接返回，不走 `REGISTRATION_DISABLED`/域名名单/email 缺失检查；确保系统在任何 `AUTH_MODE`/名单配置（含 enterprise 白名单空）下都能创建首个管理员；`AUTH_BOOTSTRAP_ADMIN=false`（运行期 `NUXT_BOOTSTRAP_ADMIN`）时首用户保持 viewer，防开放注册抢注 |
 
 **安全注意**：OIDC `requireIssuerValidation: true`（防 issuer 混淆）；OAuth/SSO 自动开通账户默认 viewer 角色；角色字段 `input: false` 持续防注入；`AUTH_SECRET` 生产校验不变；注册准入 hook 抛错包装为 4xx（`EMAIL_DOMAIN_NOT_ALLOWED` → 403）而非 500。

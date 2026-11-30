@@ -55,18 +55,13 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-11-30 M70 归档后复算）**：本区 **9 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数；M70 归档未新增 / 移出候选，计数保持 9），**9 项已全部带双轴评分标签**（口径见 [规划规范 §2.5 候选池双轴评分](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-11-30 M71 规划后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数；M71 规划上收 3 条〔企业私服 CDN 域 / 扫描偏好跨设备默认 / 发布构建复用取证〕、关闭 1 条〔typescript-eslint 8.73.0，已事实闭环〕、新增 1 条〔源码与设计稿指针漂移〕），**6 项已全部带双轴评分标签**（口径见 [规划规范 §2.5 候选池双轴评分](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 - **镜像脚本只覆盖根 scripts 单一形态**（M48.2 边界；重要 2 / 紧急 1 / 建议：暂缓）—— `pnpm --filter` / 递归 / env 前缀 / corepack 钉定只披露不执行；触发：目标仓库 CI 大量使用这些形态导致「本地假绿」再现。
 - **白名单内运行前未提交改动的归属**（M48.4 边界；重要 2 / 紧急 1 / 建议：暂缓）—— 白名单内文件（典型 `package.json`）若在运行前已有用户改动，会与本次修复一并提交；触发：出现「PR 混入无关改动」的用户反馈时评估。
 
-- **扫描偏好服务端跨设备默认（延后，保留待评估；重要 3 / 紧急 2 / 建议：暂缓）** —— **来源**：[issue #136](https://github.com/dependfix/dependfix/issues/136)（该 issue 的设备级需求已随 M37.2 交付，2026-10-15 关闭；本条保留其范围外的服务端默认部分）。设备级方案 C 混合（localStorage：上次选择 + 可选配置化默认 + 重置）已落地；服务端用户 / 组织级默认偏好（跨设备、可管理，需实体 / API / 设置页，预计触发 governance 文档）按用户 2026-10-06 决策延后。**现状锚点**：`apps/platform/app/composables/use-scan-preferences.ts`。触发条件：① 用户实测多设备切换痛点；② 组织级统一默认诉求。
-
-- **镜像白名单：企业私服自带独立 CDN 域的补录（待评估；重要 4 / 紧急 2 / 建议：计划）** —— 现象：镜像源动态发现只覆盖「配置面 registry 键的 host」；企业私服 tarball 若 302 到**独立 CDN 域**（与 registry 不同域），该域不在预置清单内 → 仍被 deny-by-default 拦截（交付时已登记为已知限制，需显式 `DEPENDFIX_ALLOWED_DOMAINS`）。
-  - **待评估点**：① 是否按 302 `Location` 自动补录 CDN 域（可从审计记录观测补录）；② 或维持显式配置；③ 自动补录的安全边界（是否需用户确认）。
-  - **触发条件**：出现企业私服 CDN 域被拦的实例；或用户要求自动化。
-  - **按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 不带 `M\d+` 阶段编号**：等待评估与用户决策。
+- **源码与设计稿「文件级指针」漂移（2026-11-30 登记；重要 2 / 紧急 2 / 建议：暂缓）** —— 现象：源码注释与设计稿写「见 `todo.md` §Mxx」，阶段归档后该段已迁出 `todo.md`（指针失效）。**可复算依据（2026-11-30 实测，命令 `rg -n "todo\.md" apps/platform/server packages/*/src`，`rg -l` 同参）**：源码 84 文件 / 145 处（platform server 73 / engine 10 / core 1）+ `docs/design`（排除 archive）26 文件 / 53 处，合计 110 文件 / 198 处。**处置方向**：改指归档分片、或删除阶段编号改为描述性引用、或在规范声明「源码路径以仓库视图为准」；评估把该形态写入归档规范 §4.4 第 2 / 19 条复扫清单。**触发条件**：下一阶段归档前后或文档治理批次；改动 > 10 文件须带 governance 文档（M71 规划时已实测，未纳入本阶段）。
 
 **2026-10-27 决策**：Axiom 后续评估；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
 
@@ -83,24 +78,11 @@
 
 
 
-- **发布窗口发布构建复用取证（M68.4 AC2 / AC3，P2 🚀，2026-11-28 阶段移出登记；重要 3 / 紧急 3 / 建议：暂缓——受发布窗口阻塞）** —— **移出原因**：AC2（发布提交不再同时触发 push 腿与 release 派发构建，或给出明确 skip 条件，且 `latest` 与版本 tag 不漂移）与 AC3（cold / warm 构建时长前后读数 + 4 tag × 3 registry 回读矩阵）都必须有一次发布派发才能取证；当前无发布计划，用户 2026-11-27 裁决「只做构建去重，其余继续阻塞」并将两者移出 M68 当前阶段（AC1 已闭环，正文与证据见 [M68 归档分片](archive/todo-archive-phases-m68.md)）。**恢复条件**：下一次发版窗口，或用户批准的「只冒烟不发布 + manifest-only dry-run」方案。**证据保留**：AC1 运行证据 run `45920025726` / `45924069512`，去重语义边界见 [release-pipeline.md §4.6.1](../design/governance/release-pipeline.md)。**已知运维输入**：ACR `sandbox-full` 推送偶发长时间停滞，取证时应一并评估。**剩余范围 / 交付物（草案）**：`docker.yml` / `release.yml` 的 skip 条件与 cold / warm 读数记录、4 tag × 3 registry 回读矩阵脚本化输出，预估 2-3 commits / 2-4 files / 100-250 行；验收沿用归档分片 M68.4 的 AC2 / AC3 原文。
-
-- **typescript-eslint 8.73.0 新规则迁移（dependabot PR #279，P3 🛠️，2026-11-28 阶段移出登记；重要 3 / 紧急 3 / 建议：暂缓——随依赖批次）** —— **移出原因**：8.73.0 收紧的 `@typescript-eslint/no-unsafe-class-instance-assignment` 命中 30 处既有测试 mock（跨 `apps/platform` 与 `packages/*`），PR #279 的 Test 自 2026-11-22 起为失败结论、Mergify 未合并；用户 2026-11-27 裁决暂缓，随下次发版窗口一并处理。**恢复条件**：下一次依赖批次或发版窗口；处置方向二选一——一次性迁移 30 处 mock 断言后合并，或关闭 PR 交由后续依赖批次重开。**证据保留**：失败 job `45066711660`（`pnpm --filter @dependfix/platform lint:check` exit 1，36 problems / 30 errors）。**剩余范围 / 交付物（草案）**：30 处 mock 断言的规则化迁移（测试文件为主，可能触及少量类型辅助），预估 2-4 commits / 6-12 files / 150-350 行；验收 = PR #279 的 Test 转绿且 `lint:check` / `typecheck` / `test` 通过。
-
 ### 待上收候选（评估完成，等待用户决策）
 
 > 本节为「评估完成、等待用户决策」候选的暂存区；候选**不含 `M\d+` 阶段编号**（[规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）。
-
-- **`git-signing.ts` 更名为 `git-isolation.ts`（待评估）**（P3，🛡️ 治理）—— 背景：该模块已承载「签名 + hooks」双语义（4 个隔离常量），但文件名仍只表达「签名」。
-  - **本批已闭环的部分**：决策点「是否在 `docs/standards/git.md §3.8` 扩展 hooks 隔离子节」已于 2026-10-13 M43.5 落地——§3.8 改为「签名 + hooks，commit / push 双向隔离」单表 + 4 常量清单 + push 侧 `--no-verify` 口径；`code-quality-checklist` 对应矩阵行同步扩展。
-  - **待评估点**：是否将 `packages/engine/src/github/git-signing.ts` 更名为 `git-isolation.ts` 并同步 `github/index.ts` re-export（公开 API）、平台侧 import、测试与 `git.md §3.8` 的路径引用。**未纳入 M43.5** 的理由：触及公开 API re-export 与平台侧多处 import，宜单独批次以保持改动面可控。
-  - **触发条件**：下次改动该模块 / 公开 API 面时；或治理批次收敛模块命名时。
-  - **按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 不带 `M\d+` 阶段编号**：等待评估与用户决策。
-
-- **定时发布启用（2026-11-15 评估完成；用户选方案 A：先发 1.1.0，观察 2 周后启用）**（P2 🚀）—— 启用清单 8 项现状（2026-11-15 实测）：① 1.0 门槛（1.0 已发布，G3 pending / G4 豁免延续）；② 安全告警门禁（本地 PASS，CI 有 `GH_PAT`）；③ Trusted Publisher（1.0.0 OIDC 发布成功）；④ Workflow 权限就位；⑤ **直推 master 未实测**（`gh api` 实测 master 无分支保护，机制可行）；⑥ 版本与日志一致（`verify:changelog` 绿、`release:plan` 可推导）；⑦ 回滚预案未演练；⑧ `v1` 冻结在 `1.1.0`（2026-11-15 决策，不随发布漂移；启用定时发布时无需依赖滚动 tag）。
-  - **已知口径**：发布提交 `chore(release): x.y.z [skip ci]` 由 `GITHUB_TOKEN` 推送，不触发 Test / CodeQL / Pages（GitHub 防递归 + `[skip ci]`），发布内容只由 `release.yml` 内部门禁覆盖。
-  - **启用前置**：M67.3「发布工作流无变更周空跑短路」已闭环（2026-11-26 归档，见 [todo 归档分片](archive/todo-archive-phases-m67.md)）；1.1.0 发布后观察 2 周；`on.push` 继续保留注释，待 schedule 稳定后再评估。
-  - **回填要求**：首个定时窗口 run id、auto-version 提交 hash、三项未证实项结论写入本条目后再关闭。
+>
+> **当前无待上收候选（2026-11-30 M71 规划后清零）**：原 2 条已上收——`git-signing.ts` 更名（M71.6）、定时发布启用（M71.1，观察窗 2026-11-29 到期）。
 
 ### 延期 / 暂缓项
 
@@ -239,12 +221,12 @@
 ### M67.3 定时发布空跑实测（2026-11-26 归档登记）
 
 - **未证实项**：`release.yml` 的 `probe` job 尚无真实 `schedule` run——无变更轮次是否在 install 前短路（release job skipped、run 绿）、有变更轮次的步骤集合与时长对照均待实测。
-- **前置**：定时发布启用仍需用户按 [release.md](../guide/release.md) 启用清单授权并取消 `schedule` 注释。
+- **前置**：定时发布启用已上收 **M71.1**（用户 2026-11-15 决策，观察窗 2026-11-29 到期）；`schedule` 解注释与首个窗口取证由该原子完成。
 - **回填方式**：首个 `schedule` 无变更 run 与首个有变更 run 各记录 run id、job 状态、步骤数；写回 [release-pipeline §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
 
 ### 发布管线收尾（P3）
 
-- `release:auto-version` 完整流程待 schedule 启用后首个 cron 裁决
+- `release:auto-version` 完整流程待 schedule 启用后首个 cron 裁决（已由 M71.1 承接）
 - main 副作用路径测试观察项
 
 ## 已知边界与 known-issue
@@ -374,8 +356,9 @@
 
 ### 设计文档「文件级指针」漂移（2026-11-23 登记，持续观察）
 
-- 现象：设计稿写「见 `todo.md` Mxx 执行记录」但阶段归档后该段已迁出；`check:docs` 只核文件存在，核不出内容指针漂移。本批已修 `pr-build-deploy-signals.md` 一处，另有 `platform-page-decomposition.md` / `override-protect-policy.md` / `sandbox-security-governance.md` / `c22-manifest-flow-feasibility.md` / `architecture.md` 等存量指针待复扫。
-- 处置：下次归档批次或文档治理批次按「`todo.md` + 段号文本（无 `#`）」形态全仓复扫并改指归档分片；评估把该形态写入 §4.4 第 2 / 19 条复扫清单。
+- 现象：设计稿与源码注释写「见 `todo.md` Mxx 执行记录」但阶段归档后该段已迁出；`check:docs` 只核文件存在，核不出内容指针漂移。
+- **现状（2026-11-30 实测）**：源码 84 文件 / 145 处 + `docs/design`（排除 archive）26 文件 / 53 处，合计 110 文件 / 198 处；已在「候选评估中」登记为「源码与设计稿『文件级指针』漂移」候选（含复算命令与处置方向）。
+- 处置：候选上收后按「`todo.md` + 段号文本（无 `#`）」形态全仓复扫并改指归档分片；候选评估时把该形态写入 §4.4 第 2 / 19 条复扫清单。
 
 ### 可观测性尾部事件与规范文档预算（2026-11-23 登记，持续观察）
 
@@ -385,18 +368,18 @@
 ### M66 阶段残余（2026-11-25 登记，持续观察）
 
 - **engine `auth-flow.test.ts` 偶发超时**：连续全量中出现 1 次 `expected 501 to be 401` 的 10s 超时（单跑 13 passed，与 M66 改动无 import 关系）；判为既有 flake。恢复条件：CI 复现或下次触及该文件时一并定性，不阻塞发布。
-- **`docs/guide/deployment.md` 已超行数健康线**：2026-11-28 实测 524 行（健康窗口 ≤500；M68.1 镜像变体文档同步推高），`check-doc-size` 处于 warning 带；处置：后续新增部署内容前先把「提交卫生」旁支外移或等量压缩，不调阈值。
+- **`docs/guide/deployment.md` 已超行数健康线**：2026-11-30 实测 525 行（健康窗口 ≤500；M68.1 镜像变体文档同步推高），`check-doc-size` 处于 warning 带；**已上收 M71.5**（文档体量治理：外移「提交卫生」旁支或等量压缩，不调阈值）。
 - **Dependabot moderate #127（minimatch）**：默认分支现存 1 个 moderate 告警，不阻断发布门禁（`check:release-security` 只拦 critical / 未豁免 high）；随下一依赖批次升级处理。该告警的豁免口径沿本文件「依赖审计豁免复核（minimatch）」小节，不在此重复。
 
 ### M67 阶段残余（2026-11-26 登记，持续观察）
 
 - **基线红载体真实 API 与执行器作用域**：M67.2 的 issue / 草稿 PR 载体只经 server 单测 + 页面 e2e 组合验证（无稳定「基线红」夹具，真实 GitHub 创建未端到端）；`sandbox` / `github-action` 执行器不消费仓库级 `baselineRedCarrier`（UI 已按 container 条件展示，文档已声明）。恢复条件：出现可用基线红目标仓或需要把载体扩展到其它执行器时，补真实 API 取证与执行器接入。
 - **视觉基线随表单字段变化**：M67.2 新增字段使 `dialog-select-open` light/dark 重建；后续若调整仓库表单布局，需按 [testing §6.7](../standards/testing.md#_6-7-视觉回归-截图识别层-apps-platform) 重新取证，不把本次基线当作布局冻结。
-- **定时发布启用仍未上收**：M67.3 已提供无变更周短路（probe job），但 `release.yml` 的 `schedule` 仍按启用清单保持注释；真实无变更 / 有变更轮次对照见本文件 §待人工验收「M67.3 定时发布空跑实测」。
+- **定时发布启用已上收 M71.1（2026-11-30）**：M67.3 的无变更周短路（probe job）为该启用提供前置；`schedule` 解注释与真实无变更 / 有变更轮次对照由 M71.1 取证并回填。
 
 ### M68 阶段残余（2026-11-28 登记，持续观察）
 
-- **M68.4 AC2 / AC3 未取证**：发布窗口口径的构建复用取证（skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）已移出阶段，条目与恢复条件见本文件「候选评估中」的「发布窗口发布构建复用取证」。
+- **M68.4 AC2 / AC3 已上收 M71.2（2026-11-30）**：发布窗口口径的构建复用取证（skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）由 M71.1 启用定时发布后的首个窗口承接；取证不足时按该条目风险与缓解处置，不写成闭环。
 - **沙箱镜像发布轮不自动验证**：M68.3 改为拉取式周检 + dispatch 后，发布轮不再自动跑双镜像冒烟，默认只验 `latest`（周检窗口 ≤ 7 天）；GHCR 私有包 `GITHUB_TOKEN` 登录链路已于 2026-11-27 实证（run `46026162768`，四组合 PASS）。恢复条件：需要发布轮自动验证，或发布流程调整时重新接线。
 - **M68.1 原生模块端到端未取证**：变体只改安装期可执行文件面（`packages/engine` 的 fix / verify 链无代码改动，按等价论证判定）；恢复条件：以 gated docker 批次用 `PLATFORM_VARIANT=full` 跑一次 report-only 运行后回填。
 
@@ -409,14 +392,14 @@
 
 - **PR Check 重试的并发与配额边界**：async 队列由 jobId 去重；同步队列模式（`QUEUE_ENABLED=false` / 无 Redis）无锁，多副本部署需分布式锁；配额从 append-only 审计事件复算，审计写失败时执行已派发但可能少计一次（`console.error` 留痕）；仅平台创建（有来源 run）的 PR 可重试，dependabot 等无来源运行返回 `PR_CHECK_RETRY_NO_SOURCE_RUN`；列表配额查询按页内仓库全量拉取事件（无时间窗 / limit）；前端可重试结论集合与服务端 `FEEDBACK_FAILURE_CONCLUSIONS` 为双份定义（当前一致，需同批维护）。恢复条件：引入多副本或需要外部 PR 重试时，改 DB 级锁 / 配额表并补跨实例用例。
 - **升级探针合批的覆盖边界**：合批只覆盖常规分组路径（版本化 overrides 与成员升级为既有独立实现）；组内同时存在可批与不可批单元时多一次组级验证；安装耗时未按 cold / warm 分列。恢复条件：出现大组混合实例的成本反馈，或需要合批耗时对比数据时补读数。
-- **候选池双轴证据与设计文档预算**：部分候选「可复算依据」仅有文字描述（如镜像脚本只覆盖根 `scripts` 单一形态），待候选批量复评时补；`dependency-fixer-records.md` 因 §12.20 达到 40,557 字符（健康上限 warning），下次扩写前按 §4.4 拆分分片。
+- **候选池双轴证据与设计文档预算**：部分候选「可复算依据」仅有文字描述（如镜像脚本只覆盖根 `scripts` 单一形态），待候选批量复评时补；**`dependency-fixer-records.md` 体量已上收 M71.5**（2026-11-30 实测 40,557 字符，按 §4.4 拆分分片，不调阈值）。
 
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M70 已于 2026-11-30 归档，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 下一阶段（未规划） | 按本文件候选池重新评估（9 条候选 + 2 条待上收）；M59 / M60 / M63 / M65 / M67 / M68 / M70 残余留在本文件；**1.1.0 已于 2026-11-15 发布**，定时发布启用仍在「待上收候选」段等待观察窗口 |
+| 当前阶段活跃任务 | **M71 发布窗口启用与文档债收口**（6 原子，2026-11-30 规划，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 下一阶段（未规划） | 按本文件候选池重新评估（6 条候选 + 0 条待上收）；M59 / M60 / M63 / M65 / M67 / M68 / M70 残余留在本文件；**1.2.0 已于 2026-11-21 发布**，定时发布启用已上收 M71.1 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M0-M70 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

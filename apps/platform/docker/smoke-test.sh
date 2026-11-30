@@ -155,6 +155,7 @@ esac
 log "场景 1：正常启动（不注入 DATABASE_MIGRATIONS_RUN）"
 docker run -d --name "$CONTAINER" \
     -e NUXT_AUTH_SECRET=smoke-test-secret \
+    -e NUXT_PUBLIC_BETTER_AUTH_URL="http://127.0.0.1:${PORT}" \
     -e DATABASE_PATH=/app/data/dependfix.sqlite \
     -v "$DATA_DIR":/app/data \
     -p "127.0.0.1:${PORT}:3000" \

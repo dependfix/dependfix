@@ -2,6 +2,7 @@ import path from 'node:path'
 import { chromium, type FullConfig } from '@playwright/test'
 import { TEST_ADMIN, TEST_VIEWER, apiSignUp, pageSignIn } from './helpers/auth.helper'
 import { cleanAlertsRowgroupFixtures, seedAlertsRowgroupFixtures } from './helpers/fixtures.helper'
+import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './helpers/fixtures-token'
 
 /**
  * Playwright 全局初始化：
@@ -52,7 +53,12 @@ async function globalSetup(config: FullConfig): Promise<void> {
         // 注入 server-side fixtures（用 admin storageState 创建新 ctx 调用 fixtures API；
         // 复用已保存的 admin auth state 避免重复登录开销；fixtures API 仅 E2E_TEST=true
         // 时注册，生产环境 404 不会污染）
-        const fixturesCtx = await browser.newContext({ baseURL, storageState: adminAuthFile })
+        const fixturesCtx = await browser.newContext({
+            baseURL,
+            storageState: adminAuthFile,
+            // 手工创建的 context 不继承 playwright `use.extraHTTPHeaders`，需显式注入 fixtures 令牌
+            extraHTTPHeaders: { [E2E_FIXTURES_TOKEN_HEADER]: E2E_FIXTURES_TOKEN },
+        })
         try {
             console.info('[e2e global-setup] cleaning alerts-rowgroup fixtures...')
             await cleanAlertsRowgroupFixtures(fixturesCtx.request)

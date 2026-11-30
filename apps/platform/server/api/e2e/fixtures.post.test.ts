@@ -8,6 +8,12 @@ import { Repository } from '#server/entities/repository'
 import { ScanResult } from '#server/entities/scan-result'
 import { ScanRun } from '#server/entities/scan-run'
 
+/** fixtures 共享令牌（与 server/utils/e2e-fixtures-guard.ts 的请求头名一致） */
+const E2E_TOKEN = 'test-e2e-fixtures-token'
+/** 构造带令牌请求头的 event（所有用例默认携带，门控用例另行覆盖） */
+const ev = (method: string, url: string, body?: unknown) =>
+    makeEvent(method, url, body, { 'x-e2e-fixtures-token': E2E_TOKEN })
+
 /**
  * POST /api/e2e/fixtures 双门控（todo.md §M22.6 + docs/standards/platform.md §3.6）：
  * E2E_TEST !== 'true' || !runtimeConfig.e2eFixturesAllowed → 404
@@ -39,21 +45,36 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
 
     it('默认（E2E_TEST unset）→ 404', async () => {
         // setup-nuxt-server.ts 默认 stub e2eFixturesAllowed: false，确保 stub 未污染
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: false }))
-        await expectError(fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {})), 404)
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: false, e2eFixturesToken: E2E_TOKEN }))
+        await expectError(fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})), 404)
     })
 
     it('E2E_TEST=true + e2eFixturesAllowed=false → 404（双门控 runtimeConfig 兜底）', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: false }))
-        await expectError(fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {})), 404)
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: false, e2eFixturesToken: E2E_TOKEN }))
+        await expectError(fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})), 404)
     })
 
     it('E2E_TEST=true + e2eFixturesAllowed=true → 200（双门控放行）', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        const result = await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {})) as { repos: unknown[], scanRuns: unknown[], scanResults: unknown[], prChecks: unknown[] }
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        const result = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})) as { repos: unknown[], scanRuns: unknown[], scanResults: unknown[], prChecks: unknown[] }
         expect(result).toEqual({ repos: [], scanRuns: [], scanResults: [], prChecks: [] })
+    })
+
+    it('E2E_TEST=true + e2eFixturesAllowed=true + 未配置令牌 → 404（令牌门 fail-closed）', async () => {
+        vi.stubEnv('E2E_TEST', 'true')
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
+        await expectError(fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})), 404)
+    })
+
+    it('令牌不匹配 → 401（常量时间比较）', async () => {
+        vi.stubEnv('E2E_TEST', 'true')
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await expectError(
+            fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {}, { 'x-e2e-fixtures-token': 'wrong-token' })),
+            401,
+        )
     })
 
     /**
@@ -63,8 +84,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('repos[].tags 落库为 JSON 字符串（trim + 去重），缺省 / 空数组写 null', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [
                 { owner: 'visual-fixture', name: 'with-tags', tags: [' frontend ', 'frontend', 'critical'] },
                 { owner: 'visual-fixture', name: 'without-tags' },
@@ -88,7 +109,7 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('prChecks 落库，重复注入按复合唯一索引幂等复用', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
         const payload = {
             repos: [{ owner: 'visual-fixture', name: 'pr-check-repo' }],
             prChecks: [{
@@ -103,11 +124,11 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
             }],
         }
 
-        const first = await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', payload)) as { prChecks: { created: boolean, id: string }[] }
+        const first = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', payload)) as { prChecks: { created: boolean, id: string }[] }
         expect(first.prChecks).toHaveLength(1)
         expect(first.prChecks[0]!.created).toBe(true)
 
-        const second = await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', payload)) as { prChecks: { created: boolean, id: string }[] }
+        const second = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', payload)) as { prChecks: { created: boolean, id: string }[] }
         expect(second.prChecks[0]!.created).toBe(false)
         expect(second.prChecks[0]!.id).toBe(first.prChecks[0]!.id)
 
@@ -125,8 +146,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('scanRuns[].failure* 落库为分类三列，缺省写 null', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [{ owner: 'fixture-run', name: 'classified' }],
             scanRuns: [
                 {
@@ -159,8 +180,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('scanRuns[].outcome columns preserve explicit 0 and default to null', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [{ owner: 'fixture-outcome', name: 'zero' }],
             scanRuns: [
                 {
@@ -188,8 +209,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
 
     it('scanRuns[].failureStage 非法值 → 400', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await expectError(fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await expectError(fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [{ owner: 'fixture-run', name: 'bad-stage' }],
             scanRuns: [{
                 repositoryOwner: 'fixture-run',
@@ -205,8 +226,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('scanRuns[] 的 id / 时间戳 / error 可显式钉死，缺省仍走默认值', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [{ owner: 'fixture-run', name: 'pinned' }],
             scanRuns: [
                 {
@@ -253,8 +274,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
      */
     it('scanResults[] 的 createdAt 可显式钉死，缺省走实体默认值', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             repos: [{ owner: 'fixture-result', name: 'pinned' }],
             scanRuns: [{ repositoryOwner: 'fixture-result', repositoryName: 'pinned', status: 'completed' }],
             scanResults: [
@@ -291,8 +312,8 @@ describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
 
     it('prChecks 引用未在 repos 载荷中的仓库 → 400', async () => {
         vi.stubEnv('E2E_TEST', 'true')
-        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true }))
-        await expectError(fixturesPostHandler(makeEvent('POST', '/api/e2e/fixtures', {
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        await expectError(fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {
             prChecks: [{
                 repositoryOwner: 'visual-fixture',
                 repositoryName: 'missing-repo',

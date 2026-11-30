@@ -1,6 +1,7 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { In } from 'typeorm'
 import { z } from 'zod'
+import { assertE2eFixturesAccess } from '#server/utils/e2e-fixtures-guard'
 import { ensureDatabaseInitialized } from '#server/database'
 import { Repository } from '#server/entities/repository'
 import { ScanRun } from '#server/entities/scan-run'
@@ -42,12 +43,9 @@ const deleteBodySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-    // 双门控（hard requirement：platform.md §3.6 + security.md §2.1.4）：同 fixtures.post.ts
-    // runtimeConfig.e2eFixturesAllowed 通过 NUXT_E2E_FIXTURES_ALLOWED 运行时覆盖，绕开 esbuild define
-    const config = useRuntimeConfig()
-    if (process.env.E2E_TEST !== 'true' || !config.e2eFixturesAllowed) {
-        throw createError({ statusCode: 404, statusMessage: 'Not Found' })
-    }
+    // 三道门控（hard requirement：platform.md §3.6 + security.md §2.1.4）：同 fixtures.post.ts
+    // （E2E_TEST + e2eFixturesAllowed + 共享令牌；不满足 → 404 / 令牌错误 → 401）
+    assertE2eFixturesAccess(event, useRuntimeConfig())
 
     const body = await readBody<Record<string, unknown>>(event).catch(() => ({}))
     const parsed = deleteBodySchema.safeParse(body)

@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './tests/e2e/helpers/fixtures-token'
 
 /**
  * dependfix 平台视觉回归（截图识别层）独立配置。
@@ -23,6 +24,16 @@ const visualServerEnv = [
     'NODE_ENV=test',
     'E2E_TEST=true',
     'NUXT_E2E_FIXTURES_ALLOWED=true',
+    // fixtures 端点共享令牌（第三道门控；服务端未配置时端点恒 404）
+    `NUXT_E2E_FIXTURES_TOKEN=${E2E_FIXTURES_TOKEN}`,
+    // 限流放宽与 E2E_TEST 解耦（同 e2e 配置）
+    'E2E_RATE_LIMIT_RELAX=true',
+    // 注册默认关闭（安全默认）：视觉 globalSetup 需要开放注册以创建 admin
+    'NUXT_REGISTRATION_DISABLED=false',
+    'NUXT_PUBLIC_REGISTRATION_DISABLED=false',
+    'NUXT_BOOTSTRAP_ADMIN=true',
+    // better-auth 显式 baseURL（生产必填；视觉回归固定本端口 3102）
+    `NUXT_PUBLIC_BETTER_AUTH_URL=${visualBaseURL}`,
     `HOST=${visualHost}`,
     `PORT=${visualPort}`,
     'NUXT_AUTH_SECRET=e2e-test-secret-0123456789abcdef',
@@ -76,6 +87,8 @@ export default defineConfig({
         trace: 'off',
         screenshot: 'off',
         video: 'off',
+        // 所有测试请求携带 fixtures 令牌（含 request fixture）；手工 browser.newContext 另行注入
+        extraHTTPHeaders: { [E2E_FIXTURES_TOKEN_HEADER]: E2E_FIXTURES_TOKEN },
     },
     projects: [
         {

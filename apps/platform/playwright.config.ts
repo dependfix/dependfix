@@ -1,4 +1,5 @@
 import { defineConfig, devices } from '@playwright/test'
+import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './tests/e2e/helpers/fixtures-token'
 
 /**
  * dependfix 平台 e2e 配置（参考 momei 项目模式）。
@@ -32,6 +33,16 @@ const e2eServerEnv = [
     'NODE_ENV=test',
     'E2E_TEST=true',
     'NUXT_E2E_FIXTURES_ALLOWED=true',
+    // fixtures 端点共享令牌（第三道门控；服务端未配置时端点恒 404）
+    `NUXT_E2E_FIXTURES_TOKEN=${E2E_FIXTURES_TOKEN}`,
+    // 限流放宽与 E2E_TEST 解耦：只有同时开启才放宽（生产误带 E2E_TEST 不再关闭暴力破解防护）
+    'E2E_RATE_LIMIT_RELAX=true',
+    // 注册默认关闭（安全默认）：e2e globalSetup 需要开放注册以创建测试账号
+    'NUXT_REGISTRATION_DISABLED=false',
+    'NUXT_PUBLIC_REGISTRATION_DISABLED=false',
+    'NUXT_BOOTSTRAP_ADMIN=true',
+    // better-auth 显式 baseURL（生产必填；e2e 固定本端口）
+    `NUXT_PUBLIC_BETTER_AUTH_URL=${e2eBaseURL}`,
     `HOST=${e2eHost}`,
     `PORT=${e2ePort}`,
     `NUXT_AUTH_SECRET=${e2eAuthSecret}`,
@@ -70,6 +81,9 @@ export default defineConfig({
     use: {
         baseURL: e2eBaseURL,
         trace: 'on-first-retry',
+        // 所有测试请求携带 fixtures 令牌（含 page.request / request fixture）；
+        // 手工 browser.newContext 的 global-setup 另行显式注入（见 tests/e2e/global-setup.ts）
+        extraHTTPHeaders: { [E2E_FIXTURES_TOKEN_HEADER]: E2E_FIXTURES_TOKEN },
     },
     projects: [
         {

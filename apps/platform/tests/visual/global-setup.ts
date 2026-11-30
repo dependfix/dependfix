@@ -1,6 +1,7 @@
 import path from 'node:path'
 import { chromium, type FullConfig } from '@playwright/test'
 import { TEST_ADMIN, apiSignUp, pageSignIn } from '../e2e/helpers/auth.helper'
+import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from '../e2e/helpers/fixtures-token'
 import { resetVisualFixtures } from './helpers/fixtures'
 import { assertVisualRepositorySet, cleanVisualRepositoryExtras } from './helpers/visual-db'
 
@@ -42,7 +43,12 @@ async function globalSetup(config: FullConfig): Promise<void> {
         console.info(`[visual global-setup] admin auth state saved to ${adminAuthFile}`)
         await adminCtx.close()
 
-        const fixturesCtx = await browser.newContext({ baseURL, storageState: adminAuthFile })
+        const fixturesCtx = await browser.newContext({
+            baseURL,
+            storageState: adminAuthFile,
+            // 手工创建的 context 不继承 playwright `use.extraHTTPHeaders`，需显式注入 fixtures 令牌
+            extraHTTPHeaders: { [E2E_FIXTURES_TOKEN_HEADER]: E2E_FIXTURES_TOKEN },
+        })
         try {
             // 视觉库（data/visual.sqlite）是独立测试库；残留的非 fixtures 仓库会让视口级基线
             // 出现与代码无关的整表差异。默认按 VISUAL_FIXTURES.repos 白名单清理，

@@ -1,5 +1,6 @@
 import { createError, defineEventHandler, readBody } from 'h3'
 import { z } from 'zod'
+import { assertE2eFixturesAccess } from '#server/utils/e2e-fixtures-guard'
 import { ensureDatabaseInitialized } from '#server/database'
 import { Repository } from '#server/entities/repository'
 import { ScanRun, SCAN_RUN_STATUSES } from '#server/entities/scan-run'
@@ -10,6 +11,7 @@ import { PRCheck, PR_CHECK_CONCLUSIONS, PR_CHECK_PR_STATES } from '#server/entit
 import { resolveOrganizationId } from '#server/utils/organization'
 import { summarizeFailureSources } from '#server/services/monitor/build-signals'
 import { repositoryTagsSchema } from '#server/schemas/repository'
+import { sanitizeHttpUrl } from '#shared/safe-url'
 
 // useRuntimeConfig 由 Nuxt/Nitro auto-import 提供（vitest 环境由 tests/setup-nuxt-server.ts stub）
 // 不在 h3 中显式 import，避免被 h3 解析为 undefined（h3 不导出 useRuntimeConfig）
@@ -304,23 +306,22 @@ const batchRunSchema = z.object({
 })
 
 const fixturesBodySchema = z.object({
-    repos: z.array(repoSchema).optional(),
-    batchRuns: z.array(batchRunSchema).optional(),
-    scanRuns: z.array(scanRunSchema).optional(),
-    scanResults: z.array(scanResultSchema).optional(),
-    prChecks: z.array(prCheckSchema).optional(),
+    // 容量上限：fixtures 端点无用户鉴权（仅测试令牌），单请求体积必须封顶，
+    // 避免误开启时被单次请求打满内存 / 数据库。
+    repos: z.array(repoSchema).max(200).optional(),
+    batchRuns: z.array(batchRunSchema).max(200).optional(),
+    scanRuns: z.array(scanRunSchema).max(500).optional(),
+    scanResults: z.array(scanResultSchema).max(500).optional(),
+    prChecks: z.array(prCheckSchema).max(200).optional(),
 })
 
 export default defineEventHandler(async (event) => {
-    // 双门控（hard requirement：platform.md §3.6 + security.md §2.1.4）：
-    // E2E_TEST !== 'true' || !runtimeConfig.e2eFixturesAllowed → 404
-    // 不能直接用 process.env.NODE_ENV 作第二门控——Nitro/esbuild 构建期会把
-    // process.env.NODE_ENV 静态替换为构建时值，导致 prod build 表达式折叠后永远 404。
-    // runtimeConfig.e2eFixturesAllowed 通过 NUXT_E2E_FIXTURES_ALLOWED 运行时覆盖，绕开 esbuild define。
-    const config = useRuntimeConfig()
-    if (process.env.E2E_TEST !== 'true' || !config.e2eFixturesAllowed) {
-        throw createError({ statusCode: 404, statusMessage: 'Not Found' })
-    }
+    // 三道门控（hard requirement：platform.md §3.6 + security.md §2.1.4）：
+    // E2E_TEST !== 'true' || !runtimeConfig.e2eFixturesAllowed || 未配置令牌 → 404；
+    // 令牌不匹配 → 401。令牌经 NUXT_E2E_FIXTURES_TOKEN 运行时注入，生产默认未配置。
+    // 不能用 process.env.NODE_ENV 作门控——Nitro/esbuild 构建期把 NODE_ENV 静态替换为构建期值，
+    // 表达式折叠后 prod build 恒 404（详见 platform.md §3.6）。
+    assertE2eFixturesAccess(event, useRuntimeConfig())
 
     const body = await readBody<Record<string, unknown>>(event).catch(() => ({}))
     const parsed = fixturesBodySchema.safeParse(body)
@@ -536,8 +537,8 @@ export default defineEventHandler(async (event) => {
                 state: signal.state,
                 rawState: signal.rawState ?? null,
                 sourceId: signal.sourceId ?? null,
-                targetUrl: signal.targetUrl ?? null,
-                logUrl: signal.logUrl ?? null,
+                targetUrl: sanitizeHttpUrl(signal.targetUrl),
+                logUrl: sanitizeHttpUrl(signal.logUrl),
                 summary: signal.summary ?? null,
                 /* 归因字段必须透传：schema 允许构造带归因的信号（供视觉基线覆盖标签渲染），
                    早期写入映射漏了这一项，导致 fixture 里的 attribution 静默丢失、基线无标签 */
@@ -558,7 +559,7 @@ export default defineEventHandler(async (event) => {
                 overallStatus: pc.overallStatus ?? null,
                 failureSourcesJson: failureSources ? JSON.stringify(failureSources) : null,
                 checkRunId: pc.checkRunId ?? null,
-                detailsUrl: pc.detailsUrl ?? null,
+                detailsUrl: sanitizeHttpUrl(pc.detailsUrl),
                 errorMessage: pc.errorMessage ?? null,
                 alertFiring: pc.alertFiring,
                 acknowledgedAt: pc.acknowledgedAt ? new Date(pc.acknowledgedAt) : null,

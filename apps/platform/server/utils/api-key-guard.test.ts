@@ -27,6 +27,7 @@ describe('api-key guard', () => {
             authSecret: 'test-secret-not-default',
             smtpHost: '',
             registrationDisabled: false,
+            bootstrapAdmin: true,
             authMode: 'public',
             allowedEmailDomains: [],
             blockedEmailDomains: [],

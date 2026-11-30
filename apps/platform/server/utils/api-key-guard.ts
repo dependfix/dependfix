@@ -170,8 +170,13 @@ export const requireV1Auth = async (
     const authorization = event.headers.get('authorization') ?? ''
     const bearer = /^Bearer\s+(dfk_\S+)$/i.exec(authorization)
     if (!bearer) {
-        // 无 key：回退会话（浏览器 / 运维 curl 带 Cookie）；不注入 scopes
+        // 无 key：回退会话（浏览器 / 运维 curl 带 Cookie）；不注入 scopes。
+        // 会话路径同样按端点档位限流（此前缺失，可被认证用户无限打日志端点）。
         const { user } = await requireAuth(event)
+        const kind = options.rateLimitClass ?? 'regular'
+        if (!consumeRateLimit(event, `session:${user.id}`, kind)) {
+            throw createLocalizedError(event, { statusCode: 429, code: 'RATE_LIMITED' })
+        }
         const ds = await ensureDatabaseInitialized()
         return {
             kind: 'session',

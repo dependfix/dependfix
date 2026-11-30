@@ -34,7 +34,7 @@ export type HttpOnlyPluginName = (typeof HTTP_ONLY_PLUGINS)[number]
  * 安装致命错误钩子与启动行（worker 崩溃信息必须能落到错误文件）。判定理由见 platform.md §10.6。
  * 与 `HTTP_ONLY_PLUGINS` 一起构成「插件目录内每个 nitro 插件都已分类」的机检面。
  */
-export const NON_HTTP_ONLY_PLUGINS = ['database-bootstrap', 'queue-consumer', 'resource-probe', 'logger'] as const
+export const NON_HTTP_ONLY_PLUGINS = ['database-bootstrap', 'queue-consumer', 'resource-probe', 'logger', 'execution-safety'] as const
 
 /** 可注入的日志接口（默认 console；单测注入捕获器）。 */
 export interface ProcessRoleLog {

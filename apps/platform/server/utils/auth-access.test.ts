@@ -11,6 +11,7 @@ import { User } from '#server/entities/user'
 const publicOpenCtx: RegistrationAccessContext = {
     authMode: 'public',
     registrationDisabled: false,
+    bootstrapAdmin: true,
     allowedEmailDomains: [],
     blockedEmailDomains: [],
 }
@@ -56,6 +57,7 @@ describe('assertRegistrationAllowed（注册准入）', () => {
         const ctx: RegistrationAccessContext = {
             authMode: 'enterprise',
             registrationDisabled: false,
+            bootstrapAdmin: true,
             allowedEmailDomains: ['example.com'],
             blockedEmailDomains: [],
         }
@@ -67,6 +69,7 @@ describe('assertRegistrationAllowed（注册准入）', () => {
         const ctx: RegistrationAccessContext = {
             authMode: 'enterprise',
             registrationDisabled: false,
+            bootstrapAdmin: true,
             allowedEmailDomains: [],
             blockedEmailDomains: [],
         }
@@ -103,6 +106,7 @@ describe('buildCreateUserBefore（user.create.before hook 集成）', () => {
             ctx: {
                 authMode: 'enterprise',
                 registrationDisabled: false,
+                bootstrapAdmin: true,
                 allowedEmailDomains: [],
                 blockedEmailDomains: [],
             },
@@ -111,6 +115,22 @@ describe('buildCreateUserBefore（user.create.before hook 集成）', () => {
         const result = await before(user)
         expect(result.data).toBe(user)
         expect(user.role).toBe('admin')
+    })
+
+    /**
+     * 安全开关：bootstrapAdmin=false 时首用户不提升为 admin，
+     * 避免「公开开放注册 + 管理员尚未创建」时被外部抢注接管。
+     */
+    it('首用户 + bootstrapAdmin=false：不设置 role（保持默认 viewer）', async () => {
+        testDs = await createMemoryDataSource()
+        const before = buildCreateUserBefore({
+            ds: testDs,
+            ctx: { ...publicOpenCtx, bootstrapAdmin: false },
+        })
+        const user: Record<string, unknown> = { email: 'first@anywhere.com', name: 'First' }
+        const result = await before(user)
+        expect(result.data).toBe(user)
+        expect(user.role).toBeUndefined()
     })
 
     it('首用户 + REGISTRATION_DISABLED=true：hook 放行（platform-auth-users.md §11 决策点 11 短路优先；邮箱路径由 disableSignUp 端点级拦截，此处模拟 OAuth 自动开通路径）', async () => {
@@ -154,6 +174,7 @@ describe('buildCreateUserBefore（user.create.before hook 集成）', () => {
             ctx: {
                 authMode: 'enterprise',
                 registrationDisabled: false,
+                bootstrapAdmin: true,
                 allowedEmailDomains: [],
                 blockedEmailDomains: [],
             },

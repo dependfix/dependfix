@@ -13,6 +13,12 @@ import { User } from '#server/entities/user'
 export interface RegistrationAccessContext {
     authMode: AuthMode
     registrationDisabled: boolean
+    /**
+     * 首个注册用户是否自动成为 admin（安全开关）。
+     * false 时首个用户保持默认角色（viewer），避免公开部署被「抢注 admin」接管；
+     * 运维需在开放注册前预先创建管理员，或首次部署临时设 true 创建后再改回。
+     */
+    bootstrapAdmin: boolean
     allowedEmailDomains: string[]
     blockedEmailDomains: string[]
 }
@@ -55,6 +61,7 @@ export interface CreateUserBeforeResult { data: Record<string, unknown> }
  * 独立于 buildAuth 以便集成测试（内存 DataSource + mock userRepo.count）。
  * 注意：enterprise 白名单空由 assertRegistrationAllowed 统一拒绝（platform-auth-users.md §11 决策点 6），
  * 不依赖 disableSignUp 端点级拦截（端点拦截会阻断首用户 bootstrap）。
+ * 安全开关 `bootstrapAdmin=false` 时首用户不提升为 admin（公开部署防抢注）。
  */
 export const buildCreateUserBefore = (options: {
     ds: { getRepository: (entity: typeof User) => Repository<User> }
@@ -64,10 +71,14 @@ export const buildCreateUserBefore = (options: {
     const count = await userRepo.count()
     // 决策点 11（platform-auth-users.md §11）：首个注册用户自动成为管理员，且优先于准入检查
     // （确保系统在任何 AUTH_MODE/名单配置下都能创建首个管理员）。
+    // 安全开关：bootstrapAdmin=false 时首个用户保持默认 viewer——公开开放注册的部署
+    // 不应自动把「先注册者」提升为 admin（否则管理员尚未注册时会被外部接管）。
     // count 失败时抛错中止注册：若静默降级为默认 user，后续 count 不再为 0，
     // 系统将永久无管理员（管理员分配失败必须阻断创建）。
     if (count === 0) {
-        user.role = 'admin'
+        if (options.ctx.bootstrapAdmin) {
+            user.role = 'admin'
+        }
         return {
             data: user,
         }

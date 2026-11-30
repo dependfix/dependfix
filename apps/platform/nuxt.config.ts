@@ -82,6 +82,19 @@ export default defineNuxtConfig({
     css: [
         '@/assets/styles/main.scss',
     ],
+    // 安全响应头（纵深防御）：防 MIME 嗅探 / 点击劫持 / Referer 泄露 / 设备权限滥用。
+    // HSTS 交由 TLS 终止层配置（纯 HTTP 部署设置 HSTS 会把用户锁死，故不在应用层强制）。
+    routeRules: {
+        '/**': {
+            headers: {
+                'X-Content-Type-Options': 'nosniff',
+                'X-Frame-Options': 'DENY',
+                'Referrer-Policy': 'strict-origin-when-cross-origin',
+                'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+                'Cross-Origin-Opener-Policy': 'same-origin',
+            },
+        },
+    },
     runtimeConfig: {
         // 服务端私有配置（NUXT_ 前缀环境变量可覆盖）
         // 部署产物版本戳（构建期 Docker ARG → 运行时 NUXT_BUILD_VERSION/NUXT_BUILD_COMMIT 覆盖）：
@@ -104,8 +117,14 @@ export default defineNuxtConfig({
         smtpUser: process.env.SMTP_USER || '',
         smtpPass: process.env.SMTP_PASS || '',
         smtpFrom: process.env.SMTP_FROM || '',
-        // 关闭注册（保留登录）：公开部署时设置 REGISTRATION_DISABLED=true
-        registrationDisabled: process.env.REGISTRATION_DISABLED === 'true',
+        // 关闭注册（保留登录）：安全默认关闭。仅显式设置 REGISTRATION_DISABLED=false
+        // （构建期）或 NUXT_REGISTRATION_DISABLED=false（运行期覆盖）才开放注册——
+        // 公开部署应保持关闭；首次部署需临时开放注册以创建管理员，创建完成后立即改回。
+        registrationDisabled: process.env.REGISTRATION_DISABLED !== 'false',
+        // 首个注册用户自动成为 admin 的开关（安全默认开启，保留单用户 bootstrap UX）。
+        // 公开部署若需持续开放注册，应设 AUTH_BOOTSTRAP_ADMIN=false（构建期）或
+        // NUXT_BOOTSTRAP_ADMIN=false（运行期覆盖），避免「抢在管理员之前注册」拿到 admin。
+        bootstrapAdmin: process.env.AUTH_BOOTSTRAP_ADMIN !== 'false',
         // 认证部署模式（enterprise | public，互斥二选一，缺省 public）：
         // 登录方式与注册准入策略（enterprise 白名单 / public 黑名单）
         authMode: process.env.AUTH_MODE || 'public',
@@ -143,6 +162,9 @@ export default defineNuxtConfig({
         // process.env.NODE_ENV 静态替换为构建时值，折叠表达式导致 prod build 永远 404。
         // runtimeConfig 是 Nuxt 官方运行时覆盖通道（NUXT_ 前缀），可绕开 esbuild define。
         e2eFixturesAllowed: process.env.NUXT_E2E_FIXTURES_ALLOWED === 'true' || process.env.E2E_TEST === 'true',
+        // fixtures 端点共享令牌（第三道门控）：未配置时端点恒 404；运行时经
+        // NUXT_E2E_FIXTURES_TOKEN 注入，playwright 配置与测试侧同源读取。
+        e2eFixturesToken: process.env.E2E_FIXTURES_TOKEN || '',
         public: {
             // 客户端可见配置（前端可见 env 一律 NUXT_PUBLIC_* 优先，普通 env 兜底：
             // 构建时内联 + 运行时 NUXT_PUBLIC_* 覆盖双通道，对齐 momei 写法）
@@ -161,10 +183,11 @@ export default defineNuxtConfig({
             allowedEmailDomains: parseDomainList(
                 process.env.NUXT_PUBLIC_ALLOWED_EMAIL_DOMAINS || process.env.ALLOWED_EMAIL_DOMAINS || '',
             ),
-            // 关闭注册总开关：前端隐藏注册入口
+            // 关闭注册总开关：前端隐藏注册入口（与根级 registrationDisabled 同源，安全默认关闭）
             registrationDisabled:
-                process.env.NUXT_PUBLIC_REGISTRATION_DISABLED === 'true'
-                || process.env.REGISTRATION_DISABLED === 'true',
+                process.env.NUXT_PUBLIC_REGISTRATION_DISABLED !== undefined
+                    ? process.env.NUXT_PUBLIC_REGISTRATION_DISABLED === 'true'
+                    : process.env.REGISTRATION_DISABLED !== 'false',
             // OAuth 可用性布尔（仅基于根级 env 判断，与服务端 runtimeConfig 私有侧读取通道
             // 严格一致，避免 NUXT_PUBLIC_ 通道导致前后端显示不一致：凭据不通过 NUXT_PUBLIC_ 注入）
             githubAvailable: hasOAuthCredentials(process.env.GITHUB_CLIENT_ID, process.env.GITHUB_CLIENT_SECRET),

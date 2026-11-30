@@ -41,10 +41,17 @@ services:
       # 如需完全手动控制，设 DATABASE_MIGRATIONS_RUN=false 并改用 docker/init-db.sh 初始化。
       DATABASE_MIGRATIONS_RUN: ${DATABASE_MIGRATIONS_RUN:-true}
       NUXT_ENCRYPTION_KEY: ${NUXT_ENCRYPTION_KEY:-}
-      # 关闭注册（保留登录）：公开部署时设 REGISTRATION_DISABLED=true。
-      # 注意：首次部署需保持 false 注册首个管理员后再关闭，否则平台无管理员。
-      NUXT_REGISTRATION_DISABLED: ${REGISTRATION_DISABLED:-false}
-      NUXT_PUBLIC_BETTER_AUTH_URL: ${NUXT_PUBLIC_BETTER_AUTH_URL:-http://localhost:3000}
+      # 关闭注册（保留登录）：安全默认关闭（true）。首次部署需临时开放注册以创建管理员：
+      #   1) 设置 REGISTRATION_DISABLED=false 启动（AUTH_BOOTSTRAP_ADMIN 默认 true，首个用户即 admin）
+      #   2) 注册首个管理员
+      #   3) 改回 REGISTRATION_DISABLED=true 后重启
+      # 若确实需要持续开放注册，请同时设 AUTH_BOOTSTRAP_ADMIN=false，
+      # 避免「先注册者」在管理员创建前被提升为 admin。
+      NUXT_REGISTRATION_DISABLED: ${REGISTRATION_DISABLED:-true}
+      NUXT_BOOTSTRAP_ADMIN: ${AUTH_BOOTSTRAP_ADMIN:-true}
+      # 对外访问地址（生产必填）：better-auth 用它固定会话 / 邮件回调链接 origin。
+      # 留空时生产环境的认证请求会被拒绝（fail-closed，防 Host 头污染密码重置 / 验证邮件链接）。
+      NUXT_PUBLIC_BETTER_AUTH_URL: ${NUXT_PUBLIC_BETTER_AUTH_URL:-}
       # SMTP（可选）：compose 侧名 SMTP_*，注入容器时改用 NUXT_ 前缀
       # （Nuxt runtimeConfig 运行时覆盖只认 NUXT_ 前缀；裸 SMTP_* 只在构建期求值）。
       NUXT_SMTP_HOST: ${SMTP_HOST:-}

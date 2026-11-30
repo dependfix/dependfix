@@ -22,6 +22,7 @@ const baseOptions = {
     authSecret: 'test-secret-not-default',
     smtpHost: '',
     registrationDisabled: false,
+    bootstrapAdmin: true,
     authMode: 'public' as const,
     allowedEmailDomains: [],
     blockedEmailDomains: [],
@@ -86,11 +87,24 @@ describe('getAuthInstance', () => {
         expect(auth).toBeTruthy()
     })
 
-    it('uses relaxed rate limit in e2e test environment', async () => {
+    it('uses relaxed rate limit only when E2E_TEST + E2E_RATE_LIMIT_RELAX are both enabled', async () => {
         process.env.E2E_TEST = 'true'
+        process.env.E2E_RATE_LIMIT_RELAX = 'true'
         try {
             const auth = await getAuthInstance(baseOptions) as AuthInstance
             expect(auth).toBeTruthy()
+            expect((auth.options.rateLimit as { max?: number } | undefined)?.max).toBe(1000)
+        } finally {
+            delete process.env.E2E_TEST
+            delete process.env.E2E_RATE_LIMIT_RELAX
+        }
+    })
+
+    it('keeps strict rate limit when only E2E_TEST is set（限流放宽与 fixtures 门控解耦）', async () => {
+        process.env.E2E_TEST = 'true'
+        try {
+            const auth = await getAuthInstance(baseOptions) as AuthInstance
+            expect((auth.options.rateLimit as { max?: number } | undefined)?.max).toBe(60)
         } finally {
             delete process.env.E2E_TEST
         }
@@ -347,39 +361,50 @@ describe('buildTrustedOrigins', () => {
 
     it('NUXT_PUBLIC_BETTER_AUTH_URL 命中 → 其 origin 进入列表且不触发通配兜底', () => {
         process.env.NUXT_PUBLIC_BETTER_AUTH_URL = 'https://dependfix.example.com/app'
-        const origins = buildTrustedOrigins({ authSecret: 'x' })
+        const origins = buildTrustedOrigins({})
         expect(origins).toContain('https://dependfix.example.com')
         expect(origins).not.toContain('https://*')
     })
 
     it('回退兼容旧变量 NUXT_PUBLIC_BASE_URL', () => {
         process.env.NUXT_PUBLIC_BASE_URL = 'https://legacy.example.com'
-        expect(buildTrustedOrigins({ authSecret: 'x' })).toContain('https://legacy.example.com')
+        expect(buildTrustedOrigins({})).toContain('https://legacy.example.com')
     })
 
     it('NUXT_PUBLIC_BETTER_AUTH_URL 优先于 NUXT_PUBLIC_BASE_URL', () => {
         process.env.NUXT_PUBLIC_BETTER_AUTH_URL = 'https://new.example.com'
         process.env.NUXT_PUBLIC_BASE_URL = 'https://legacy.example.com'
-        const origins = buildTrustedOrigins({ authSecret: 'x' })
+        const origins = buildTrustedOrigins({})
         expect(origins).toContain('https://new.example.com')
         expect(origins).not.toContain('https://legacy.example.com')
     })
 
-    it('两者均未设置 → 通配兜底（http://* 与 https://*）', () => {
-        const origins = buildTrustedOrigins({ authSecret: 'x' })
-        expect(origins).toEqual(expect.arrayContaining(['http://*', 'https://*']))
+    it('两者均未设置 → 空数组（不再通配，防任意 origin 通过校验）', () => {
+        const origins = buildTrustedOrigins({})
+        expect(origins).not.toContain('http://*')
+        expect(origins).not.toContain('https://*')
+        expect(origins).toEqual([])
+    })
+
+    it('未配置时显式传入 baseUrl → 使用其 origin', () => {
+        expect(buildTrustedOrigins({ baseUrl: 'https://pinned.example.com/app' })).toEqual(['https://pinned.example.com'])
     })
 
     it('BETTER_AUTH_TRUSTED_ORIGINS 追加（逗号分隔 + 去空白）', () => {
         process.env.BETTER_AUTH_TRUSTED_ORIGINS = 'https://a.example.com, https://b.example.com'
-        const origins = buildTrustedOrigins({ authSecret: 'x' })
+        const origins = buildTrustedOrigins({})
         expect(origins).toContain('https://a.example.com')
         expect(origins).toContain('https://b.example.com')
     })
 
-    it('E2E_TEST=true → 仅返回固定 127.0.0.1（忽略其余配置）', () => {
+    it('E2E_TEST=true → 固定追加 127.0.0.1（并保留显式配置的 baseUrl）', () => {
         process.env.E2E_TEST = 'true'
-        process.env.NUXT_PUBLIC_BETTER_AUTH_URL = 'https://ignored.example.com'
-        expect(buildTrustedOrigins({ authSecret: 'x' })).toEqual(['http://127.0.0.1:3101'])
+        process.env.NUXT_PUBLIC_BETTER_AUTH_URL = 'https://e2e.example.com'
+        expect(buildTrustedOrigins({})).toEqual(expect.arrayContaining([
+            'http://127.0.0.1:3101',
+            'https://e2e.example.com',
+        ]))
+        delete process.env.NUXT_PUBLIC_BETTER_AUTH_URL
+        expect(buildTrustedOrigins({})).toEqual(['http://127.0.0.1:3101'])
     })
 })

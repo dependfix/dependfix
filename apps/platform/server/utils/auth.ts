@@ -64,10 +64,16 @@ const adminRoles = {
  * 认证端点限流配置。
  * 生产：better-auth 内置特殊规则已覆盖 sign-in/sign-up（10s/3 次）与密码重置类（60s/3 次），
  * 且优先级高于 customRules（1.6.26 实证）——此处仅设全局兜底（60s/60 次），不重复声明无效规则。
- * e2e 测试环境（E2E_TEST=true）：放宽全局 + 禁用 IP 追踪（见 advanced.ipAddress），避免并行用例触发 429。
+ *
+ * 测试环境放宽需**同时**满足 `E2E_TEST=true` 与 `E2E_RATE_LIMIT_RELAX=true`（另见 `advanced.ipAddress`）：
+ * 把「限流放宽」与 `E2E_TEST`（fixtures 门控）解耦——避免单个 E2E_TEST 误带进生产时
+ * 同时关闭登录暴力破解防护。
  */
+const isRateLimitRelaxed = (): boolean =>
+    process.env.E2E_TEST === 'true' && process.env.E2E_RATE_LIMIT_RELAX === 'true'
+
 const buildRateLimit = () => {
-    if (process.env.E2E_TEST === 'true') {
+    if (isRateLimitRelaxed()) {
         return {
             window: 60,
             max: 1000,
@@ -80,34 +86,26 @@ const buildRateLimit = () => {
 }
 
 /**
- * 构造 trustedOrigins 列表：better-auth 1.7 origin-check 中间件（PR #9973）强制
- * sign-up/sign-in/social 等端点的 Origin/Referer 头命中 trustedOrigins，否则 403。
- * 默认从 baseURL 派生，但项目未配置静态 baseURL（依赖运行时请求 host 推断），
- * 因此显式声明：
- * - E2E_TEST: 固定 `http://127.0.0.1:3101`（与 playwright.config 一致）
- * - 生产: 从 NUXT_PUBLIC_BETTER_AUTH_URL（兼容回退 NUXT_PUBLIC_BASE_URL）或 BETTER_AUTH_TRUSTED_ORIGINS 读取 origin 列表
- * - 兜底: 当上述均未配置时，加 `http://*` 与 `https://*` 通配符覆盖所有 http(s) origin
- *   （匹配模式 `wildcardMatch`，见 better-auth trusted-origins.mjs）
+ * 构造 trustedOrigins 列表。
  *
- * 注意：通配兜底放宽了 origin 校验，但项目此前依赖运行时请求 host 推断（无 baseURL 配置），
- * better-auth 1.7 默认 trustedOrigins 为空 → 升级后所有 sign-up/sign-in 立即 403。
- * 兜底模式保持与 1.6 的"默认放行 Origin"行为对齐，避免升级阻塞；生产部署应
- * 显式设置 BETTER_AUTH_TRUSTED_ORIGINS 或 NUXT_PUBLIC_BETTER_AUTH_URL 以收紧。
+ * 安全口径（2026-11-30 收紧）：
+ * - 显式传入 / 环境变量 `NUXT_PUBLIC_BETTER_AUTH_URL`（兼容 `NUXT_PUBLIC_BASE_URL`）的 origin 为唯一可信基址
+ * - `BETTER_AUTH_TRUSTED_ORIGINS` 可追加额外 origin（逗号分隔）
+ * - **不再**在未配置时退化为 `http://*` / `https://*` 通配：通配会让任意 origin 通过
+ *   origin 校验（登录回调开放重定向 / 跨站凭证请求）。生产未配置基址时首个认证请求即被拒绝（fail-closed）。
+ * - e2e 固定追加 `http://127.0.0.1:3101`（playwright e2e 端口；视觉回归端口由显式 baseUrl 覆盖）
  */
-export const buildTrustedOrigins = (_options: { authSecret: string }): string[] => {
+export const buildTrustedOrigins = (options: { baseUrl?: string }): string[] => {
     const origins = new Set<string>()
     if (process.env.E2E_TEST === 'true') {
         origins.add('http://127.0.0.1:3101')
-        return [...origins]
     }
-    // 对外访问地址：优先 NUXT_PUBLIC_BETTER_AUTH_URL（compose / 文档 / 示例统一口径），
-    // 兼容回退 NUXT_PUBLIC_BASE_URL（历史变量名——2026-10-10 前代码仅读此项，文档/compose 却用前者）。
-    const base = process.env.NUXT_PUBLIC_BETTER_AUTH_URL || process.env.NUXT_PUBLIC_BASE_URL
+    const base = options.baseUrl || process.env.NUXT_PUBLIC_BETTER_AUTH_URL || process.env.NUXT_PUBLIC_BASE_URL
     if (base) {
         try {
             origins.add(new URL(base).origin)
         } catch {
-            // 非法 URL 忽略
+            // 非法 URL 忽略（生产由 getAuth 的 baseUrl 校验拦截）
         }
     }
     const extra = process.env.BETTER_AUTH_TRUSTED_ORIGINS
@@ -116,12 +114,32 @@ export const buildTrustedOrigins = (_options: { authSecret: string }): string[] 
             origins.add(o)
         }
     }
-    // 兜底：未配置 env 时，覆盖所有 http(s) origin（与 1.6 默认行为对齐）
-    if (origins.size === 0) {
-        origins.add('http://*')
-        origins.add('https://*')
-    }
     return [...origins]
+}
+
+/**
+ * 解析 better-auth baseURL（会话 cookie / 邮件回调链接的 origin 来源）。
+ *
+ * - e2e：使用环境注入的 baseUrl（playwright 配置按端口设置），缺省回退 3101
+ * - 生产：必须显式配置（否则 Host 头可污染密码重置 / 验证邮件链接 → 账号接管），缺失时首个认证请求即被拒绝（fail-closed）
+ * - 开发：允许缺省（better-auth 从请求推导，仅本机使用）
+ */
+const resolveBaseUrl = (): string => {
+    const configured = process.env.NUXT_PUBLIC_BETTER_AUTH_URL || process.env.NUXT_PUBLIC_BASE_URL
+    if (configured) {
+        return configured
+    }
+    if (process.env.E2E_TEST === 'true') {
+        return 'http://127.0.0.1:3101'
+    }
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error(
+            '[auth] 未配置 NUXT_PUBLIC_BETTER_AUTH_URL（或 NUXT_PUBLIC_BASE_URL）：'
+            + '生产环境禁止依赖请求 Host 推导基址（密码重置 / 验证邮件链接可被 Host 头污染）。'
+            + '请设置对外访问地址后重启。',
+        )
+    }
+    return ''
 }
 
 /** better-auth 实例类型（由实际配置推断，含 role 等附加字段） */
@@ -129,6 +147,10 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
     authSecret: string
     smtpEnabled: boolean
     registrationDisabled: boolean
+    /** 首个注册用户是否自动成为 admin（安全开关） */
+    bootstrapAdmin: boolean
+    /** 对外访问基址（better-auth baseURL；生产必填，防 Host 头污染邮件链接） */
+    baseUrl: string
     authMode: AuthMode
     allowedEmailDomains: string[]
     blockedEmailDomains: string[]
@@ -156,13 +178,12 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
     return betterAuth({
         appName: 'dependfix',
         secret: options.authSecret,
+        // 显式 baseURL：固定会话 / 邮件回调链接的 origin（生产缺失时首个认证请求被拒绝）
+        ...(options.baseUrl ? { baseURL: options.baseUrl } : {}),
         database: typeormAdapter(ds),
         // better-auth 1.7 origin-check：sign-up/sign-in 等端点会校验请求 Origin 头
-        // 是否在 trustedOrigins 中；默认 trustedOrigins 为空（从 baseURL 派生），
-        // 未配置时所有 Origin 请求被拒，导致 e2e（http://127.0.0.1:3101）+ 生产同源
-        // 登录全部失效。显式声明 trustedOrigins 列表：e2e 固定 127.0.0.1，生产从
-        // NUXT_PUBLIC_BETTER_AUTH_URL（回退 NUXT_PUBLIC_BASE_URL，或同源 origin）兜底
-        trustedOrigins: buildTrustedOrigins(options),
+        // 是否在 trustedOrigins 中；未配置时不再退化为通配（见 buildTrustedOrigins 安全口径）。
+        trustedOrigins: buildTrustedOrigins({ baseUrl: options.baseUrl }),
         rateLimit: buildRateLimit(),
         plugins: [
             admin({
@@ -279,6 +300,13 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
             storeSessionInDatabase: true,
         },
         advanced: {
+            // 会话 cookie 显式属性：httpOnly + SameSite=Lax；Secure 由对外基址 scheme 决定
+            // （此前依赖 better-auth 隐式默认：生产 http 部署会被默认设为 Secure 前缀，导致登录失效）。
+            useSecureCookies: options.baseUrl.startsWith('https://'),
+            defaultCookieAttributes: {
+                httpOnly: true,
+                sameSite: 'lax',
+            },
             database: {
             // 与实体 @BeforeInsert 同源，保证 better-auth 生成的 id 也是雪花 ID
                 generateId: () => snowflake.generateId(),
@@ -286,8 +314,8 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
             ipAddress: {
             // e2e 测试环境禁用 IP 追踪：better-auth 内置特殊规则（sign-in 10s/3 次）
             // 优先于 customRules，且无代理 IP 头时回退共享桶——并行测试必触发 429。
-            // 生产环境不设置（保留限流防护）。
-                ...(process.env.E2E_TEST === 'true' ? { disableIpTracking: true } : {}),
+            // 仅 E2E_TEST + E2E_RATE_LIMIT_RELAX 同时开启时放宽（与 E2E_TEST 解耦）。
+                ...(isRateLimitRelaxed() ? { disableIpTracking: true } : {}),
             },
         },
         user: {
@@ -339,6 +367,7 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
                         ctx: {
                             authMode: options.authMode,
                             registrationDisabled: options.registrationDisabled,
+                            bootstrapAdmin: options.bootstrapAdmin,
                             allowedEmailDomains: options.allowedEmailDomains,
                             blockedEmailDomains: options.blockedEmailDomains,
                         },
@@ -355,6 +384,10 @@ export const getAuthInstance = async (options: {
     authSecret: string
     smtpHost: string
     registrationDisabled: boolean
+    /** 首个注册用户是否自动成为 admin（安全开关） */
+    bootstrapAdmin: boolean
+    /** 对外访问基址（生产必填） */
+    baseUrl?: string
     authMode: AuthMode
     allowedEmailDomains: string[]
     blockedEmailDomains: string[]
@@ -379,8 +412,8 @@ export const getAuthInstance = async (options: {
 
     // SMTP 启用判定在运行时派生：smtpHost 非空即启用。
     // 不读 runtimeConfig 的独立开关——它在构建期被烘焙，容器内 NUXT_SMTP_HOST 生效时会与之脱节。
-    const { smtpHost, ...rest } = options
-    return buildAuth(ds, { ...rest, smtpEnabled: Boolean(smtpHost) })
+    const { smtpHost, baseUrl, ...rest } = options
+    return buildAuth(ds, { ...rest, baseUrl: baseUrl ?? '', smtpEnabled: Boolean(smtpHost) })
 }
 
 /** 供 server/api/auth/[...].ts 使用的惰性单例（globalThis 挂载，跨 HMR 存活） */
@@ -422,6 +455,8 @@ export const getAuth = async (): Promise<AuthInstance> => {
             authSecret: config.authSecret,
             smtpHost: config.smtpHost,
             registrationDisabled: config.registrationDisabled,
+            bootstrapAdmin: config.bootstrapAdmin,
+            baseUrl: resolveBaseUrl(),
             authMode,
             allowedEmailDomains: parseDomainList(config.allowedEmailDomains),
             blockedEmailDomains: parseDomainList(config.blockedEmailDomains),

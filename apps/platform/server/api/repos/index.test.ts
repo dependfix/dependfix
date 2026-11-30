@@ -10,7 +10,7 @@ import { Repository } from '#server/entities/repository'
 // 但 todo.md §M16.5 T701-e2e 补强要求 API handler 测试也覆盖三角色鉴权——
 // 这里把 mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockResolvedValueOnce 切换
 const { mockRequireAuth, mockRequireRole } = vi.hoisted(() => ({
-    mockRequireAuth: vi.fn(async () => ({ user: { id: 'user-1', email: 'admin@test.dev' } })),
+    mockRequireAuth: vi.fn(async () => ({ user: { id: 'user-1', email: 'admin@test.dev' }, session: { user: { id: 'user-1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'user-1', email: 'admin@test.dev' } })),
 }))
 vi.mock('#server/utils/guard', () => ({
@@ -445,10 +445,27 @@ describe('/api/repos 三角色鉴权（todo.md §M16.5）', () => {
         expect(created.id).toBeTruthy()
     })
 
-    it('viewer 调 GET /api/repos → 200 (只读放行)', async () => {
-        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' } })
-        const list = await call('GET', '/api/repos')
+    it('viewer 调 GET /api/repos → 200（只读放行；verifyCommands / 备注被隐藏）', async () => {
+        // 先以默认 admin 身份创建一条带 verifyCommands + 备注的仓库
+        await call('POST', '/api/repos', {
+            owner: 'viewer-masking',
+            name: 'repo',
+            platform: 'github',
+            packageManager: 'pnpm',
+            defaultBranch: 'main',
+            executorKind: 'container',
+            verifyCommands: ['pnpm build'],
+            note: '内部备注',
+        })
+        mockRequireAuth.mockResolvedValueOnce({
+            user: { id: 'viewer-1', email: 'viewer@test.dev' },
+            session: { user: { id: 'viewer-1', email: 'viewer@test.dev', role: 'viewer' } },
+        })
+        const list = await call('GET', '/api/repos') as { owner: string, verifyCommands: string[], note: string | null }[]
         expect(Array.isArray(list)).toBe(true)
+        const masked = list.find((row) => row.owner === 'viewer-masking')
+        expect(masked?.verifyCommands).toEqual([])
+        expect(masked?.note).toBeNull()
     })
 
     it('未登录调 GET /api/repos → 401 (requireAuth 拒绝)', async () => {

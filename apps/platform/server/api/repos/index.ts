@@ -11,7 +11,7 @@ import { recordExecutionLimitsAudit, recordMajorUpgradePolicyAudit, recordVerify
 import { resolveExecutionCeilingMs } from '#server/utils/execution-limits'
 import { resolveAllowMajorUpgradeDefault } from '#server/utils/allow-major-upgrade'
 import { normalizeDockerImage } from '#server/utils/docker-image'
-import { toRepositoryListView } from '#server/services/view/repos'
+import { toRepositoryListView, toRepositoryViewerView } from '#server/services/view/repos'
 
 /**
  * GET /api/repos：仓库列表（含关联凭据名称）。
@@ -20,7 +20,7 @@ import { toRepositoryListView } from '#server/services/view/repos'
  * 若未来引入分页 / 默认过滤，需同步调整门禁的集合真值来源（否则窗口外的多余仓库不可见、门禁假绿）。
  */
 const listRepositories = async (event: H3Event) => {
-    await requireAuth(event)
+    const { session } = await requireAuth(event)
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Repository)
 
@@ -28,7 +28,11 @@ const listRepositories = async (event: H3Event) => {
         order: { createdAt: 'DESC' },
         relations: { credential: true },
     })
-    return repos.map(toRepositoryListView)
+    // viewer 只读账号不返回 verifyCommands / 备注（安全最小暴露）；admin / org_admin 保持既有视图
+    const role = session?.user?.role
+    // 未知角色按 viewer 处理（fail-closed：只有明确 admin / org_admin 才返回完整视图）
+    const isViewer = role !== 'admin' && role !== 'org_admin'
+    return repos.map((item) => (isViewer ? toRepositoryViewerView(item) : toRepositoryListView(item)))
 }
 
 /** POST /api/repos：创建仓库（Zod 校验 + owner/name 唯一性 + 组织归属填充） */

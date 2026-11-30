@@ -5,7 +5,7 @@ import credentialsHandler from './index'
 
 // todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
 const { mockRequireAuth, mockRequireRole } = vi.hoisted(() => ({
-    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 vi.mock('#server/utils/guard', () => ({
@@ -95,12 +95,17 @@ describe('/api/credentials 三角色鉴权（todo.md §M16.5）', () => {
         expect(created.hasToken).toBe(true)
     })
 
-    it('viewer 调 GET /api/credentials → 200 (只读放行 + token 脱敏)', async () => {
-        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' } })
+    it('viewer 调 GET /api/credentials → 200 (只读放行 + token 脱敏 + 备注隐藏)', async () => {
+        mockRequireAuth.mockResolvedValueOnce({
+            user: { id: 'viewer-1', email: 'viewer@test.dev' },
+            session: { user: { id: 'viewer-1', email: 'viewer@test.dev', role: 'viewer' } },
+        })
         const list = await call('GET', '/api/credentials') as Record<string, unknown>[]
         // 凭据列表不应含 token 字段；无论 viewer 还是 admin 一致脱敏
         for (const item of list) {
             expect(JSON.stringify(item)).not.toContain(validBody.token)
+            // viewer 看不到备注自由文本（可能含凭据说明）
+            expect(item.note).toBeNull()
         }
     })
 

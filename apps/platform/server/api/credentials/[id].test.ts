@@ -8,7 +8,7 @@ import { ensureDatabaseInitialized } from '#server/database'
 
 // todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
 const { mockRequireAuth, mockRequireRole, mockRequireOrgResource } = vi.hoisted(() => ({
-    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     mockRequireOrgResource: vi.fn(async () => undefined),
 }))
@@ -114,7 +114,7 @@ describe('/api/credentials/[id] 三角色鉴权（todo.md §M16.5）', () => {
     })
 
     it('viewer 调 GET /api/credentials/[id] → 404 (只读放行 + 业务查找不到)', async () => {
-        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' } })
+        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' }, session: { user: { id: 'viewer-1', email: 'viewer@test.dev', role: 'viewer' } } })
         await expectError(callId('GET', `/api/credentials/nonexistent`, undefined, { id: 'nonexistent' }), 404)
     })
 

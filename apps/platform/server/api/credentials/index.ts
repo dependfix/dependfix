@@ -32,14 +32,17 @@ const toView = (c: Credential) => ({
     }),
 })
 
-/** GET /api/credentials：凭据列表（脱敏） */
+/** GET /api/credentials：凭据列表（脱敏；viewer 额外隐藏备注自由文本） */
 const listCredentials = async (event: H3Event) => {
-    await requireAuth(event)
+    const { session } = await requireAuth(event)
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Credential)
 
     const creds = await repo.find({ order: { createdAt: 'DESC' } })
-    return creds.map(toView)
+    const role = session?.user?.role
+    // 未知角色按 viewer 处理（fail-closed）
+    const isViewer = role !== 'admin' && role !== 'org_admin'
+    return creds.map((c) => (isViewer ? { ...toView(c), note: null } : toView(c)))
 }
 
 /** POST /api/credentials：创建凭据（凭据密文加密存储，写操作限 admin/org_admin） */

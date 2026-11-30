@@ -14,11 +14,11 @@ import {
     recordVerifyCommandsAudit,
 } from '#server/services/repository-audit'
 import { resolveExecutionCeilingMs } from '#server/utils/execution-limits'
-import { toRepositoryDetailView } from '#server/services/view/repos'
+import { toRepositoryDetailView, toRepositoryViewerView } from '#server/services/view/repos'
 
 /** GET /api/repos/[id]：仓库详情 */
 const getRepository = async (event: H3Event, id: string) => {
-    await requireAuth(event)
+    const { session } = await requireAuth(event)
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Repository)
 
@@ -29,7 +29,9 @@ const getRepository = async (event: H3Event, id: string) => {
     if (!found) {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
-    return toRepositoryDetailView(found)
+    // viewer 只读账号隐藏 verifyCommands / 备注（与列表端点同口径）
+    const role = session?.user?.role
+    return role !== 'admin' && role !== 'org_admin' ? toRepositoryViewerView(found) : toRepositoryDetailView(found)
 }
 
 /** PUT /api/repos/[id]：更新仓库（部分字段，写操作限 admin/org_admin + 组织归属校验） */

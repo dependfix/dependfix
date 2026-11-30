@@ -8,7 +8,7 @@ import { AuditEvent } from '#server/entities/audit-event'
 
 // todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockImplementationOnce 切换
 const { mockRequireAuth, mockRequireRole, mockRequireOrgResource } = vi.hoisted(() => ({
-    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     mockRequireOrgResource: vi.fn(async () => undefined),
 }))
@@ -324,7 +324,7 @@ describe('/api/repos/[id] 三角色鉴权（todo.md §M16.5）', () => {
     })
 
     it('viewer 调 GET /api/repos/[id] → 200 (只读放行)', async () => {
-        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' } })
+        mockRequireAuth.mockResolvedValueOnce({ user: { id: 'viewer-1', email: 'viewer@test.dev' }, session: { user: { id: 'viewer-1', email: 'viewer@test.dev', role: 'viewer' } } })
         // GET /api/repos/nonexistent → 404（业务查找）而非 403，证明鉴权通过
         await expect(callId('GET', `/api/repos/nonexistent`, undefined, { id: 'nonexistent' }))
             .rejects.toMatchObject({ statusCode: 404 })

@@ -7,9 +7,9 @@ import { isProviderLogCredentialType, recordProviderLogCredentialAudit } from '#
 import { requireAuth, requireOrgResource, requireRole } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 
-/** GET /api/credentials/[id]：凭据详情（脱敏） */
+/** GET /api/credentials/[id]：凭据详情（脱敏；viewer 额外隐藏备注） */
 const getCredential = async (event: H3Event, id: string) => {
-    await requireAuth(event)
+    const { session } = await requireAuth(event)
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Credential)
 
@@ -17,11 +17,14 @@ const getCredential = async (event: H3Event, id: string) => {
     if (!found) {
         throw createLocalizedError(event, { statusCode: 404, code: 'CREDENTIAL_NOT_FOUND' })
     }
+    const role = session?.user?.role
+    // 未知角色按 viewer 处理（fail-closed）
+    const note = role !== 'admin' && role !== 'org_admin' ? null : found.note
     return {
         id: found.id,
         name: found.name,
         type: found.type,
-        note: found.note,
+        note,
         lastUsedAt: found.lastUsedAt,
         createdAt: found.createdAt,
         updatedAt: found.updatedAt,

@@ -76,6 +76,20 @@ export const toRepositoryDetailView = (repo: Repository) => ({
 })
 
 /**
+ * viewer 视图：在列表视图基础上隐藏等价远程命令执行面的 `verifyCommands` 与自由文本备注。
+ *
+ * 安全依据（security.md §1 权限最小化）：viewer 只读账号不应看到管理员配置的任意 shell 命令
+ * （可能内嵌 token / 私有 registry 凭据）与备注；编辑入口本身已限 admin / org_admin。
+ * `hasCustomVerifyCommands` 保留布尔，UI 仍可显示「已配置」状态。
+ */
+export const toRepositoryViewerView = (repo: Repository) => ({
+    ...toRepositoryListView(repo),
+    verifyCommands: [],
+    hasCustomVerifyCommands: parseVerifyCommands(repo.verifyCommands).length > 0,
+    note: null,
+})
+
+/**
  * v1 仓库视图（列表与详情共用）：不含 `credentialId` / `credentialName` / `verifyCommands`，
  * 备注等自由文本过 `sanitizeString`。
  */

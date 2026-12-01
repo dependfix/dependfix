@@ -47,7 +47,7 @@
 | M71.2 发布构建复用取证（M68.4 AC2 / AC3） | — | ⏳ 待办（依赖 M71.1 首个窗口） | — | — | 计划 3-4 commits / 4-6 files / 200-350 行 |
 | M71.3 企业私服独立 CDN 域补录 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M71.4 扫描偏好服务端跨设备默认 | 3（M71.4.1-3） | ⏳ 待办 | — | — | 计划 5-8 commits / 12-18 files / 500-800 行 |
-| M71.5 设计文档与规范体量治理 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 8-12 files / 200-400 行 |
+| M71.5 设计文档与规范体量治理 | — | ✅ 已完成 | `75a9eedf` → `569a9c21`（4 commits / 23 files） | Pass（standard，R1 Reject → R2 Reject → R3 Pass） | 实际 4 commits / 23 files / 239+ 200- 行 |
 | M71.6 `git-signing.ts` 更名为 `git-isolation.ts` | — | ✅ 已完成 | `1ae063cb`（1 commit / 8 files） | Pass（standard，W1 / W2 已落） | 实际 1 commit / 8 files / 12+12 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身全链 commit 区间与数量（含 docs 登记与审计返工），`审计` 列填 Review Gate 终态结论。
@@ -146,6 +146,11 @@
 - **依赖**：归档规范 §4.4；[文档治理执行规范 §4.2](../design/governance/doc-governance.md#_4-2-字符与密度预算)；M70 残余与 M66 残余两条同题登记。
 - **交付物**：3-4 commits / 8-12 files / 200-400 行（多为搬移）——① 依赖修复记录拆分 ② 部署指南压缩 ③ 平台规范压缩与基线回填。
 - **风险与缓解**：拆分后锚点失效 → 先 `rg -n "^## "` 实证标题目录再迁出，迁出后全仓 `rg` 旧段标题；压缩误删条款 → 逐条 diff 核对并保留条款编号；门禁只覆盖 docs 面 → 分片目录同步补入检查面。
+
+> **执行记录（2026-12-01，4 commits / 23 files / 239+ 200-）**：
+> ① 依赖修复记录迁出 §12.1-§12.8 为 [dependency-fixer-evolution.md](../design/modules/dependency-fixer-evolution.md)（274 行 / 35,064 字符，非空行与标题集合零丢失）；② 部署指南 R1-R7 迁出为 [deployment-ops-drills.md](../design/governance/deployment-ops-drills.md)（434 行）；③ 平台规范 196 行 / 23,174 字符——§7.5 归因流程、§12 决策记录、§10.1/§10.2 构建期工具链、§7.2 i18n 配置单点四处下沉 + §11 收敛为分组指针 + §7.4 去重。
+> **偏差与口径**：文件数 23 超计划 8-12，原因是 §-级指针改指波及 6 个引用方（含 review 检查点矩阵与安全规范）并新增 2 个分片与 3 处索引 / 台账 / 镜像清单；行数在计划区间内。**审计**：standard 三轮（R1 8 处 § 指针 + 2 处直删 + 提交边界 → R2 代码注释残留 → R3 Pass）。
+> **残余（已知）**：`docs/design/governance/experience-archive-*.md` 属经验归档，后续迁出复扫须纳入该目录；`platform.md` 余 826 字符 / 4 行、`i18n.md` 余 5 行，再增补须同步迁移。
 
 ### M71.6 `git-signing.ts` 更名为 `git-isolation.ts`（P3 🛡️）
 

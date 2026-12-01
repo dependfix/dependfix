@@ -194,3 +194,41 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 ```
 
 **已知限制**：见根 CHANGELOG 1.2.0「已知限制」段（真实环境矩阵 pending / 沙箱 fix 全链未取证 / MCP remote 仅 mock / PR Check provider 原生日志未接入 / ACR arm64 未实测 / 镜像冒烟失败分支无样本）。
+
+### 定时发布启用记录（2026-12-01 已启用）
+
+> 目的：把定时自动发布从「配置内嵌但注释」转为受控启用，使每周发布不再依赖人工 dispatch，同时保留一键恢复手动的回滚开关。**执行方式 = 本地提交 workflow 与文档，推送 master 后生效**（用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，观察窗 2026-11-29 到期；1.2.0 已于 2026-11-21 发布）。
+
+**启用范围（2026-12-01）**
+
+| 项 | 变更 |
+|:--|:--|
+| `.github/workflows/release.yml` | `on.schedule` 解注释（`cron: "0 12 * * 6"`，每周六 UTC+0 12:00 = UTC+8 20:00）；`on.push` **保持注释** |
+| 生效前提 | **本 commit 已推送 master**（`schedule` 只在默认分支的 workflow 文件上注册；未推送则首个窗口不会发生） |
+| 首个窗口 | **2026-12-05 12:00 UTC**（20:00 UTC+8） |
+| 观察窗口 | 启用后观察 2 个窗口；异常立即注释 `schedule` 恢复手动 |
+
+**启用清单 8 项现状（2026-12-01 复核；逐项口径见 [发布指南](release.md#自动发布启用清单-1-0-0-后)）**
+
+| # | 前置项 | 结论 |
+|:--|:--|:--|
+| 1 | 1.0 门槛 G1-G8 | G1 / G2 / G5 / G6 / G8 ✅；G4 / G7 ◐；**G3 ❌ `pending`（1.0 发布豁免延续，待外部资源，不宣称通过）** |
+| 2 | 安全告警门禁 | `GH_PAT` 存在（2026-11-07 创建）；`check:release-security` 三处强制，1.2.0 run `44909024180` 绿 |
+| 3 | 发布凭据 | 1.2.0 经 `release.yml` OIDC dispatch 发布成功（run `44909024180`），Trusted Publisher 与 `id-token: write` 已实证 |
+| 4 | Workflow 权限 | `id-token` / `contents` / `actions` / `security-events` 四项就位 |
+| 5 | 直推 master | 已验证可行：经典 protection API 对 ruleset 不可见（`/branches/master/protection` → 404），真实约束来自 active ruleset `19830813`（`include: ~DEFAULT_BRANCH`，rules = `deletion` + `non_fast_forward`，`bypass_actors: []`，无 PR / required status checks 要求）→ 普通 fast-forward 直推可行；force push / 删分支被禁止（`auto-version` 只用普通 push） |
+| 6 | 版本与日志一致 | 1.2.0 run 的 `verify:changelog --fresh` 通过；`release:plan --check` 只读探测可用 |
+| 7 | 回滚预案 | 已复核（见下「回滚口径复核」） |
+| 8 | Action 引用 | `v1` 仍冻结在 `80883880`（1.1.0），1.2.0 发布未漂移 |
+
+**回滚口径复核（AC4，2026-12-01 实测）**
+
+- `npm deprecate --dry-run` **无副作用成立**：`npm 11.20.0` 下 `dry-run` 为真时不发 PUT（源码 `lib/commands/deprecate.js`），实测 `npm view dependfix@1.2.0 deprecated` 仍为空、`dist-tags.latest` 仍 `1.2.0`。
+- 逐面回退命令（恢复手动 / git tag / npm 弃用 / 镜像 tag 重派 / Release 状态）已登记；证据与命令表落 `artifacts/m71.1/rollback-check.md`（gitignored，与 m54.4 同口径）。
+- **未执行**任何破坏性回滚步骤（删 tag / unpublish / 删 Release）。
+
+**首个窗口预期与待取证项**
+
+- 2026-12-01 探测：`node scripts/create-release-plan.mjs --check` → `has_changes=true`（platform / engine / core minor、mcp patch），故 **2026-12-05 预计为「有变更轮次」**：将产出 `chore(release): 1.3.0 [skip ci]` 并走完整质量门 + OIDC 发布（AC2 路径）。
+- **待回填**：AC1（`schedule` 事件 run 出现、无变更轮 `probe` 在 install 前短路）与 AC2（run id / 版本 / tag）须以真实窗口 run 取证；无变更轮次需等无新提交的窗口，最多等 2 个窗口，之后按 M71.2 的 dry-run 方案处置。回填点：[发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- M71.2（构建复用取证）依赖本轮窗口，取证读数在其原子内回填。

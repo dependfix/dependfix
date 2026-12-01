@@ -47,9 +47,9 @@ CI（workflow_dispatch）：质量门（lint/typecheck/test/build）
      → push tags（显式 URL + 本地/远程集合核验）
 ```
 
-### 2.2 B 模式（未来，1.0.0+ 定时自动发布）
+### 2.2 B 模式（2026-12-01 已启用 `schedule`；`push` 仍未启用）
 
-> **启用前置（2026-11-01 M54 决策）**：1.0.0 发布本身**不启用** B 模式；须用户另行授权，并按 [release.md](../../guide/release.md)「自动发布启用清单」逐项确认后再取消注释。
+> **启用记录（2026-12-01）**：按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，`on.schedule` 已解注释（首个窗口 2026-12-05），启用清单 8 项现状见 [release.md](../../guide/release.md)「自动发布启用清单」。`on.push`（提交即发布）仍未启用；回滚开关 = 注释 `schedule` 段并推送。
 
 版本提升在 **CI 内**自动完成（semantic-release 式全自动），**唯一写回动作**为 release commit + tags：
 
@@ -60,7 +60,7 @@ CI（schedule）：probe（只读；无变更 → install 前短路整个 releas
      → 质量门 → changelog 校验 → release:publish → push tags
 ```
 
-> release.yml 双模式骨架已内嵌（workflow_dispatch 零写回 + schedule 分支注释预留），本次只替换命令、不重构 CI 骨架。
+> release.yml 双模式骨架已内嵌（workflow_dispatch 零写回 + schedule 分支，2026-12-01 起启用），本次只替换命令、不重构 CI 骨架。
 
 ---
 
@@ -268,7 +268,7 @@ tag，失败前已推送的 digest 对已发布产物无实际收益——故「
 - **fail-open**：git 不可用 / 脚本异常时输出 `::warning::` 与 `has_changes=true`，release 走全量，不误短路；探测 job 异常时 release 仍经 `!cancelled()` 执行（`cancel-in-progress: false`，手动取消不启动发布）。probe 失败会保留一个红 job，但 release 可能已成功——按「红 run ≠ 未发布」核对产物。
 - **自愈补扫（范围有限）**：无新 bump 提交但当前 core 版本尚无 `v<version>` / `*@<version>` 任一 tag 时，probe 输出 `has_changes=true`。这仅覆盖「版本已推送、且自基线以来无新 bump 提交」的窗口；若仍有未发布的 feat / fix，正常推导会给出新 bump（既有行为，不补跳过版本），tag 丢失用 `pnpm tag:released` 兜底。版本同步以 core 为基准。
 - **顺序不变**：`verify:changelog --fresh` 与 `check:release-security` 在 release job 内的相对顺序不变；有变更轮次的步骤集合与现流程等价。
-- **未证实**：`schedule` 当前仍按启用清单保持注释，真实无事可发轮次与有变更轮次的 run 时长对照待用户启用定时发布后回填。
+- **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 12:00 UTC；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。真实无事可发轮次与有变更轮次的 run 时长对照、probe 短路实证**待首个窗口回填**（run id / job 状态 / 步骤数）；回填前按「未证实」处理，不写成闭环。
 
 ## 5. 文件映射
 

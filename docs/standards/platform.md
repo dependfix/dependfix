@@ -185,7 +185,7 @@ Nuxt 4（全栈 SSR + API Routes，`app/` + `server/`）/ TypeScript strict / UI
 
 > 默认值与完整说明以 [`apps/platform/.env.full.example`](../../apps/platform/.env.full.example) + [平台配置指南](../guide/configuration.md) 为唯一权威；本节只列平台差异点。
 
-- **三类差异点**：① 执行 / 队列（`EXECUTION_TIMEOUT_MS` / `DEPENDFIX_MAX_EXECUTION_TIMEOUT_MS` / `DEPENDFIX_QUEUE_WORKER` / `DEPENDFIX_ROLE` / `STALE_CLEANUP_*_GRACE_MS`，边界见 [设计稿 §9](../design/governance/executor-process-isolation.md#_9-队列执行进程隔离-运行时形态) 与 [queue-stale-recovery.md](../design/governance/queue-stale-recovery.md)，队列锁见 10.5）；② 构建 / 存储 / 日志 / 可观测性（`NUXT_BUILD_*` 见 10.7、`PNPM_CONFIG_STORE_DIR` 见 10.8、`LOG_*` 见 10.9、`SENTRY_*` 见 [platform-observability.md](../design/governance/platform-observability.md)）；③ 数据 / 认证 / 监测（`DATABASE_*` 见 [§3](#_3-数据库规范-多后端兼容-时区)、`NUXT_ENCRYPTION_KEY` 见 [§5](#_5-凭据安全规范-t602-起生效)、`ACTION_STATUS_MONITOR_ENABLED` 见 [§7.6](#_7-6-运行时-env-开关的-ui-状态暴露用只读端点)）。**`NUXT_` 前缀只对 runtimeConfig 运行时覆盖生效**；`.env.example` 的无前缀名仅是 compose 插值源，直接注入容器无效。
+- **三类差异点**：① 执行 / 队列（`EXECUTION_TIMEOUT_MS` / `DEPENDFIX_MAX_EXECUTION_TIMEOUT_MS` / `DEPENDFIX_QUEUE_WORKER` / `DEPENDFIX_ROLE` / `STALE_CLEANUP_*_GRACE_MS`，边界见 [设计稿 §9](../design/governance/executor-process-isolation.md#_9-队列执行进程隔离-运行时形态) 与 [queue-stale-recovery.md](../design/governance/queue-stale-recovery.md)，队列锁见 10.5）；② 构建 / 存储 / 日志 / 可观测性（`NUXT_BUILD_*` 见 10.7、`PNPM_CONFIG_STORE_DIR` 见 10.8、`LOG_*` 见 10.9、`SENTRY_*` 见 [platform-observability.md](../design/governance/platform-observability.md)）；③ 数据 / 认证 / 监测（`DATABASE_*` 见 [§3](#_3-数据库规范-多后端兼容-时区)、`NUXT_ENCRYPTION_KEY` 见 [§5](#_5-凭据安全规范-t602-起生效)、`ACTION_STATUS_MONITOR_ENABLED` 见 [§7.6](#_7-6-运行时-env-开关的-ui-状态暴露用只读端点)）。`NUXT_` 前缀口径见 §10.4。
 
 ## 12. 决策记录（2026-08-07 人工审查确认）
 

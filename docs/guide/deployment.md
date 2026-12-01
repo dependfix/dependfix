@@ -361,7 +361,7 @@ docker compose up -d
 
 ## 备份与恢复
 
-- **自动备份**：每次应用启动前，SQLite 快照写入 `/app/data/backups/`（默认保留最近 5 份，`BACKUP_RETENTION_COUNT` 可覆盖）。快照走 **SQLite 在线备份**（`db.backup`），因此包含 `-wal` 里尚未 checkpoint 的已提交数据——**不要**用「复制主库文件」替代（WAL 模式下主文件可能只有 4KB 头页，拷出来是空库，见下方实测记录 R3 / R7）。容器双进程形态下备份只由 HTTP 主进程执行（worker 侧跳过）。
+- **自动备份**：每次应用启动前，SQLite 快照写入 `/app/data/backups/`（默认保留最近 5 份，`BACKUP_RETENTION_COUNT` 可覆盖）。快照走 **SQLite 在线备份**（`db.backup`），因此包含 `-wal` 里尚未 checkpoint 的已提交数据——**不要**用「复制主库文件」替代（WAL 模式下主文件可能只有 4KB 头页，拷出来是空库，见 [运维实测记录 R3 / R7](../design/governance/deployment-ops-drills.md#r3-自动备份-→-恢复-→-行数比对)）。容器双进程形态下备份只由 HTTP 主进程执行（worker 侧跳过）。
 - **卷级备份**（推荐跨机器迁移 / 灾备）：
 
 ```bash

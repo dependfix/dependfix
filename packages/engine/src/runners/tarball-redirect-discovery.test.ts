@@ -212,6 +212,12 @@ describe('assertResolvablePublicTarget', () => {
         expect(loopback.ok).toBe(false)
     })
 
+    it('rejects when any resolved address is reserved (mixed public + private)', async () => {
+        clearRedirectResolveCache()
+        const mixed = await assertResolvablePublicTarget('cdn.mixed.example', async () => ['93.184.216.34', '127.0.0.1'])
+        expect(mixed.ok).toBe(false)
+    })
+
     it('fail-closed on resolution error / empty answer', async () => {
         clearRedirectResolveCache()
         const failed = await assertResolvablePublicTarget('cdn.unresolvable.example', async () => {
@@ -402,6 +408,45 @@ describe('discoverTarballRedirectHosts', () => {
         expect(result.hosts).toEqual([CDN])
         expect(calls).toContain(`HEAD ${TARBALL}`)
         expect(calls).toContain(`GET ${TARBALL}`)
+        expect(result.evidence[0]?.method).toBe('GET')
+        expect(buildRedirectAuditEntries(result.evidence)[0]?.method).toBe('GET')
+    })
+
+    it('tarball 401/403 记失败提示（认证私服需显式白名单）', async () => {
+        clearTarballRedirectDiscoveryCache()
+        const { fetchImpl } = createFetch({
+            [`https://${REGISTRY}/demo`]: metadataRoute(),
+            [TARBALL]: { status: 401 },
+        })
+        const result = await discoverTarballRedirectHosts(discoveryOptions({ fetchImpl }))
+        expect(result.hosts).toEqual([])
+        expect(result.warning).toContain('认证私服')
+    })
+
+    it('流式 body 无 content-length 且超 256 KiB 时拒绝解析', async () => {
+        clearTarballRedirectDiscoveryCache()
+        const chunk = new Uint8Array(64 * 1024).fill(32)
+        const fetchImpl = (async (input: string | URL | Request) => {
+            const url = urlOf(input)
+            if (!url.endsWith('/demo')) {
+                return new Response(null, { status: 404 })
+            }
+            let sent = 0
+            const stream = new ReadableStream({
+                pull(controller) {
+                    if (sent >= 5) {
+                        controller.close()
+                        return
+                    }
+                    sent++
+                    controller.enqueue(chunk)
+                },
+            })
+            return new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } })
+        }) as unknown as typeof fetch
+        const result = await discoverTarballRedirectHosts(discoveryOptions({ fetchImpl }))
+        expect(result.hosts).toEqual([])
+        expect(result.warning).toContain('元数据不可解析或超限')
     })
 
     it('元数据声明长度超 256 KiB 时拒绝解析（不补录）', async () => {

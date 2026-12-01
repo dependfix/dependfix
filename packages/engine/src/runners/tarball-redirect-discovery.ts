@@ -188,15 +188,20 @@ export function isReservedAddress(address: string): boolean {
         if (value === '::' || value === '::1') {
             return true
         }
-        const mapped = value.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/)
-        if (mapped) {
-            return isReservedAddress(mapped[1])
+        if (/^fe[89ab]/.test(value) || /^fe[c-f]/.test(value)) {
+            // fe80::/10 链路本地 + fec0::/10 废弃站点本地
+            return true
         }
         if (value.startsWith('fc') || value.startsWith('fd')) {
             return true
         }
-        if (/^fe[89ab]/.test(value)) {
-            return true
+        const groups = ipv6Groups(value)
+        if (!groups) {
+            return false
+        }
+        const embedded = embeddedIpv4(groups)
+        if (embedded) {
+            return isReservedAddress(embedded)
         }
         return false
     }
@@ -235,6 +240,51 @@ export function isReservedAddress(address: string): boolean {
     return false
 }
 
+/** 把 IPv6 文本展开为 8 个 16 位组（支持 `::` 压缩）；非法返回 undefined */
+function ipv6Groups(value: string): number[] | undefined {
+    const [head, tail] = value.split('::')
+    const headGroups = head ? head.split(':') : []
+    const tailGroups = tail ? tail.split(':') : []
+    if (!value.includes('::')) {
+        if (headGroups.length !== 8) {
+            return undefined
+        }
+        return headGroups.map((group) => Number.parseInt(group, 16))
+    }
+    const missing = 8 - headGroups.length - tailGroups.length
+    if (missing < 1) {
+        return undefined
+    }
+    const all = [...headGroups, ...Array.from({ length: missing }, () => '0'), ...tailGroups]
+    if (all.length !== 8) {
+        return undefined
+    }
+    return all.map((group) => Number.parseInt(group, 16))
+}
+
+/**
+ * 从 IPv6 组里解出内嵌 IPv4（`::ffff:a.b.c.d` 映射 / `::a.b.c.d` 兼容 / `64:ff9b::/96` NAT64 /
+ * `2002::/16` 6to4）；无内嵌返回 undefined。
+ */
+function embeddedIpv4(groups: number[]): string | undefined {
+    const dotted = (high: number, low: number): string =>
+        `${(high >> 8) & 0xff}.${high & 0xff}.${(low >> 8) & 0xff}.${low & 0xff}`
+    const zeroPrefix = groups.slice(0, 5).every((group) => group === 0)
+    if (zeroPrefix && groups[5] === 0xffff) {
+        return dotted(groups[6], groups[7])
+    }
+    if (zeroPrefix && groups[5] === 0) {
+        return dotted(groups[6], groups[7])
+    }
+    if (groups[0] === 0x64 && groups[1] === 0xff9b && groups.slice(2, 6).every((group) => group === 0)) {
+        return dotted(groups[6], groups[7])
+    }
+    if (groups[0] === 0x2002) {
+        return dotted(groups[1], groups[2])
+    }
+    return undefined
+}
+
 /**
  * 302 目标域是否允许写入本次运行的白名单（**字符串面**判定）。
  *
@@ -249,6 +299,11 @@ export function isReservedAddress(address: string): boolean {
  * 以 DNS 解析结果二次判定，且解析失败 / 超时一律 fail-closed。
  */
 export function isAllowedRedirectTarget(host: string): boolean {
+    // 只接受裸 hostname：端口 / 路径 / userinfo / 查询串一律拒绝，避免归一化把它们的 host 部分
+    // 当成合法目标（`example.com:8080/evil` 归一化后只看 `example.com`）
+    if (/[:/@?#]/.test(host)) {
+        return false
+    }
     let normalized: string
     try {
         normalized = new URL(`http://${host.trim()}`).hostname.toLowerCase()
@@ -268,29 +323,38 @@ export function isAllowedRedirectTarget(host: string): boolean {
 }
 
 /** DNS 解析器（单测注入；默认 `dns.lookup` 全部 A/AAAA 记录） */
-export type TargetHostResolver = (host: string) => Promise<string[]>
+export type TargetHostResolver = (host: string, timeoutMs?: number) => Promise<string[]>
 
 /** 单个目标的解析超时（解析拖慢启动会把探测预算放大，故独立设上限） */
 const RESOLVE_TIMEOUT_MS = 1_500
 /** 解析结果缓存上限（每 run 目标 ≤5，长驻进程需封顶） */
 const MAX_RESOLVE_CACHE = 128
 
-const resolveCache = new Map<string, boolean>()
+/** 解析结果缓存 TTL（长驻进程里永不复核会让第二次 run 的 DNS 面失效） */
+const RESOLVE_CACHE_TTL_MS = 5 * 60_000
+const resolveCache = new Map<string, { allowed: boolean, at: number }>()
 
 /** 清空解析缓存（测试用） */
 export function clearRedirectResolveCache(): void {
     resolveCache.clear()
 }
 
-async function defaultResolveHost(host: string): Promise<string[]> {
+async function defaultResolveHost(host: string, timeoutMs = RESOLVE_TIMEOUT_MS): Promise<string[]> {
+    let timer: NodeJS.Timeout | undefined
     const timeout = new Promise<never>((_resolve, reject) => {
-        setTimeout(() => reject(new Error('DNS timeout')), RESOLVE_TIMEOUT_MS)
+        timer = setTimeout(() => reject(new Error('DNS timeout')), timeoutMs)
     })
-    const records = await Promise.race([
-        lookup(host, { all: true, verbatim: true }),
-        timeout,
-    ])
-    return records.map((record) => record.address)
+    try {
+        const records = await Promise.race([
+            lookup(host, { all: true, verbatim: true }),
+            timeout,
+        ])
+        return records.map((record) => record.address)
+    } finally {
+        if (timer) {
+            clearTimeout(timer)
+        }
+    }
 }
 
 /**
@@ -301,14 +365,15 @@ async function defaultResolveHost(host: string): Promise<string[]> {
 export async function assertResolvablePublicTarget(
     host: string,
     resolveHost: TargetHostResolver = defaultResolveHost,
+    resolveTimeoutMs: number = RESOLVE_TIMEOUT_MS,
 ): Promise<{ ok: true } | { ok: false, reason: string }> {
     const cached = resolveCache.get(host)
-    if (cached !== undefined) {
-        return cached ? { ok: true } : { ok: false, reason: '解析结果落在保留 / 内网段' }
+    if (cached && Date.now() - cached.at < RESOLVE_CACHE_TTL_MS) {
+        return cached.allowed ? { ok: true } : { ok: false, reason: '解析结果落在保留 / 内网段' }
     }
     let addresses: string[]
     try {
-        addresses = await resolveHost(host)
+        addresses = await resolveHost(host, resolveTimeoutMs)
     } catch {
         return { ok: false, reason: '域名解析失败或超时' }
     }
@@ -319,7 +384,7 @@ export async function assertResolvablePublicTarget(
     if (resolveCache.size >= MAX_RESOLVE_CACHE) {
         resolveCache.clear()
     }
-    resolveCache.set(host, allowed)
+    resolveCache.set(host, { allowed, at: Date.now() })
     return allowed ? { ok: true } : { ok: false, reason: '解析结果落在保留 / 内网段' }
 }
 
@@ -439,8 +504,11 @@ async function probePackage(
         endpoint?: RegistryEndpoint
         isTargetAllowed: (host: string) => boolean
         resolveTargetHost?: TargetHostResolver
+        /** 整轮预算截止时刻（每次请求前据此重算剩余超时） */
+        deadlineAt: number
     },
 ): Promise<PackageProbeResult> {
+    const remainingBudget = (): number => Math.max(250, Math.min(options.timeoutMs, options.deadlineAt - Date.now()))
     const protocol = options.endpoint?.protocol ?? 'https:'
     const defaultPort = protocol === 'http:' ? 80 : 443
     const base = `${protocol}//${registryHost}${options.endpoint?.port ? `:${options.endpoint.port}` : ''}`
@@ -451,7 +519,7 @@ async function probePackage(
             options.fetchImpl,
             metadataUrl,
             { redirect: 'manual', headers: { accept: 'application/json' } },
-            options.timeoutMs,
+            remainingBudget(),
         )
     } catch {
         return { failure: `${registryHost}: 元数据请求失败（网络 / 超时）` }
@@ -506,7 +574,7 @@ async function probePackage(
             options.fetchImpl,
             tarballUrl.href,
             { method: 'HEAD', redirect: 'manual' },
-            options.timeoutMs,
+            remainingBudget(),
         )
     } catch {
         return { failure: `${registryHost}: tarball 探测失败（网络 / 超时）` }
@@ -523,7 +591,7 @@ async function probePackage(
                 options.fetchImpl,
                 tarballUrl.href,
                 { method: 'GET', redirect: 'manual' },
-                options.timeoutMs,
+                remainingBudget(),
             )
             status = getResponse.status
             location = getResponse.headers.get('location')
@@ -540,9 +608,16 @@ async function probePackage(
     if (!host) {
         return {}
     }
-    const resolvable = await assertResolvablePublicTarget(host, options.resolveTargetHost)
+    const resolvable = await assertResolvablePublicTarget(
+        host,
+        options.resolveTargetHost,
+        Math.min(RESOLVE_TIMEOUT_MS, remainingBudget()),
+    )
     if (!resolvable.ok) {
-        return { failure: `${registryHost}: 补录目标 ${host} ${resolvable.reason}` }
+        return {
+            failure: `${registryHost}: 补录目标 ${host} ${resolvable.reason}`
+                + '（如为企业内网 CDN，请显式配置 DEPENDFIX_ALLOWED_DOMAINS）',
+        }
     }
     return {
         hit: {
@@ -630,6 +705,7 @@ async function discoverTarballRedirectHostsUncached(
                     endpoint: endpointOf.get(registryHost),
                     isTargetAllowed,
                     resolveTargetHost: options.resolveTargetHost,
+                    deadlineAt: startedAt + deadlineMs,
                 })
                 if (result.failure) {
                     failures.add(result.failure)

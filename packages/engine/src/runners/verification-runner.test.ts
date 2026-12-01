@@ -292,6 +292,17 @@ describe('runVerification', () => {
         warnSpy.mockRestore()
     })
 
+    it('skips registry + tarball discovery when audit is disabled by env', async () => {
+        vi.stubEnv('DEPENDFIX_NETWORK_AUDIT', 'false')
+        mockSpawn.mockImplementation(() => createMockCp({ stdout: 'ok', exitCode: 0 }))
+        await runVerification({ workDir: '/tmp/env-off-audit', commands: ['pnpm install'] })
+        // 关闭审计 = 不产生审计相关外联：配置读取与 302 探测都不发起
+        expect(mockDiscoverRegistryHosts).not.toHaveBeenCalled()
+        expect(mockDiscoverTarballRedirectHosts).not.toHaveBeenCalled()
+        expect(capturedAuditOptions).toHaveLength(0)
+        vi.unstubAllEnvs()
+    })
+
     it('skips registry discovery when network audit is disabled', async () => {
         mockSpawn.mockImplementation(() => createMockCp({ stdout: 'ok', exitCode: 0 }))
 

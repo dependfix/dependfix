@@ -45,7 +45,7 @@ dependfix 的核心动作是**升级第三方依赖**，本质是"拉取并执�
 |:--|:--|:--|:--|
 | install scripts 代码执行 | **高**（本工具必然触发） | ① 非 root 用户运行（镜像 `USER` 降权）② 独立临时工作目录 ③ 超时/资源上限 ④ 执行结果白名单回传 | 独立容器 + 网络出站限制（默认 deny，白名单 registry 域名） |
 | 凭据泄露 | **高**（执行环境持有平台密钥） | ① 凭据仅解密到执行进程内存，绝不落盘 ② 环境变量最小集注入（只传本仓库所需 token）③ 平台密钥（ENCRYPTION_KEY/AUTH_SECRET）不传入执行子进程 | 每任务独立密钥、无宿主 env 继承 |
-| 网络外联 | 中 | 记录执行期外联日志（备查）；M6 容器内默认放行（registry 需要） | 出站白名单（deny-by-default）：官方 registry + 常见镜像站（registry 与其 tarball CDN 域成对）+ GitHub API/资产域 + `rolldown.rs`，并**从 `workDir` 配置面动态发现生效 registry host**（`pnpm config list --json`，host 粒度 + fail-open）；未列举域仍拦；企业私服独立 CDN 域由受信 registry 的 tarball 302 跨域补录覆盖（见 §2.3），非 302 形态需显式 `DEPENDFIX_ALLOWED_DOMAINS`（2026-10-10 落地，评审登记见 [sandbox-security-governance.md §5](./sandbox-security-governance.md#_5-治理决议与登记)） |
+| 网络外联 | 中 | 记录执行期外联日志（备查）；M6 容器内默认放行（registry 需要） | 出站白名单（deny-by-default）：官方 registry + 常见镜像站（registry 与其 tarball CDN 域成对）+ GitHub API/资产域 + `rolldown.rs`，并**从 `workDir` 配置面动态发现生效 registry host**（`pnpm config list --json`，host 粒度 + fail-open）；未列举域仍拦；企业私服独立 CDN 域由受信 registry 的 tarball 302 跨域补录覆盖（见 §2.3；**目标解析到内网时不补录**，需显式 `DEPENDFIX_ALLOWED_DOMAINS`），非 302 形态同样需显式配置（2026-10-10 落地，评审登记见 [sandbox-security-governance.md §5](./sandbox-security-governance.md#_5-治理决议与登记)） |
 | 文件系统破坏 | 中 | 工作目录限定在平台数据卷下的 `runs/{runId}/` 临时目录，执行后清理 | 只读根文件系统 + tmpfs 工作目录 |
 | 资源耗尽 | 中 | 子进程超时（默认 30 分钟可配）+ 磁盘配额随数据卷 | cgroup 内存/CPU 限制 |
 | 提权逃逸 | 低（单租户自托管） | 非 root + 不挂载 docker.sock + 容器只读部分 | 独立容器 + seccomp/apparmor 加固 |
@@ -65,7 +65,7 @@ dependfix 的核心动作是**升级第三方依赖**，本质是"拉取并执�
 - **为什么不从命令输出 URL 补录**：那是文本而非网络事实，且会被目标仓库构建日志放大攻击面（[安全规范 §5.3.1](../../standards/security.md) 既有禁令）。
 - **信任边界（allowlist poisoning 防线，两层）**：① **字符串面**——拒绝单标签主机（`localhost` / docker service name）与 loopback / 私网 / 链路本地 / CGNAT / 保留段的 IPv4 字面量（`169.254.169.254` 等云元数据地址属链路本地）；② **DNS 面**——对候选目标做一次有界解析（1.5s，按 host 缓存），任一 A/AAAA 落在 0/8、10/8、100.64/10、127/8、169.254/16、172.16/12、192.0.0/24、192.0.2/24、192.168/16、198.18/15、198.51.100/24、203.0.113/24、224/4、240/4、`::`、`::1`、`fc00::/7`、`fe80::/10`、`::ffff:0:0/96` 即拒绝；解析失败 / 超时 / 无结果一律 fail-closed。这条挡住「公共通配 DNS（`nip.io` / `xip.io` / `sslip.io`）或稳定别名（`metadata.google.internal`）把内网地址编码成合法域名」的绕过。即「信任 registry 主机」不代表信任它任意指定的目标；补录只写 host 粒度、仅本次运行生效、不写默认清单、不持久化。DNS 解析完成后再发生的 rebinding（TTL 内换址）不在判定面内，属既有「代理按 host 放行」的同口径残余风险；镜像内容真实性同样不校验。
 - **审计**：补录事件以 `NetworkAuditSource = 'registry-redirect'` 写入运行审计，目标形如 `<registry> -> <host>`，随 `RunResult.networkAudit` 可复算；引擎日志同步打印同一映射。**探测流量本身发生在审计代理启动前**，不在代理审计面内；可复算性在 CLI / Action 路径以 `RunResult.networkAudit` + 引擎日志映射为准，**平台运行详情只展示补录计数**（`scan_run` 不落 `networkAudit` 明细，属平台侧既有边界）。
-- **fail-open**：registry 不可达 / 超时 / 元数据异常 / 元数据 401·403（认证私服）/ 不支持 HEAD（405·501 回退 GET 只读头）均只 warn（带 registry 与状态，不含 path / 凭据），不阻断执行；未列举域仍 deny-by-default。
+- **fail-open**：registry 不可达 / 超时 / 元数据异常 / 元数据或 tarball 401·403（认证私服）/ 目标域解析失败或落在内网段 / 不支持 HEAD（405·501 回退 GET 只读头）均只 warn（带 registry 与状态及「显式白名单」提示，不含 path / 凭据），不阻断执行；未列举域仍 deny-by-default。
 - **边界**：只覆盖元数据可探测的 302；不经 302 的 CDN 声明与其它 3xx 仍需 `DEPENDFIX_ALLOWED_DOMAINS` 显式兜底。
 
 ---

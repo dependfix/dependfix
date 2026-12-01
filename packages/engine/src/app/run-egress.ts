@@ -22,6 +22,10 @@ import {
  * 把补录域并入白名单，并以 `registry-redirect` 记录留痕。
  */
 export async function beginRunEgressAudit(workDir: string): Promise<void> {
+    // 显式关闭审计（离线 / 受限网络）时不产生任何补录探测外联
+    if (isRunEgressAuditDisabled()) {
+        return
+    }
     const discovery = discoverRegistryHosts(workDir)
     const redirects = await discoverTarballRedirectHosts({
         registryHosts: discovery.hosts,

@@ -1,11 +1,14 @@
-import { describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import {
+    assertResolvablePublicTarget,
     buildRedirectAuditEntries,
+    clearRedirectResolveCache,
     clearTarballRedirectDiscoveryCache,
     discoverTarballRedirectHosts,
     extractDirectDependencyNames,
     isAllowedRedirectTarget,
     isCrossDomain302,
+    isReservedAddress,
     redactUrlHostPath,
     registryMetadataPath,
     shouldProbeRegistryHost,
@@ -77,14 +80,22 @@ function metadataRoute(tarball: string = TARBALL): FakeResponseInit {
     }
 }
 
+const PUBLIC_ADDRESS = '93.184.216.34'
+
 function discoveryOptions(overrides: Record<string, unknown> = {}) {
     return {
         registryHosts: [REGISTRY],
         workDir: '/fixtures/repo',
         readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
+        resolveTargetHost: async () => [PUBLIC_ADDRESS],
         ...overrides,
     }
 }
+
+beforeEach(() => {
+    clearTarballRedirectDiscoveryCache()
+    clearRedirectResolveCache()
+})
 
 describe('registryMetadataPath', () => {
     it('encodes scoped packages as @scope%2Fname and plain names as path segments', () => {
@@ -142,7 +153,7 @@ describe('isCrossDomain302', () => {
 
     it('allows public multi-label targets and rejects non-http(s) protocols', () => {
         expect(isCrossDomain302(302, `https://${CDN}/x`, REGISTRY)).toBe(CDN)
-        expect(isCrossDomain302(302, 'https://203.0.113.5/x', REGISTRY)).toBe('203.0.113.5')
+        expect(isCrossDomain302(302, 'https://93.184.216.34/x', REGISTRY)).toBe('93.184.216.34')
         expect(isCrossDomain302(302, `ftp://${CDN}/x`, REGISTRY)).toBeUndefined()
     })
 
@@ -165,7 +176,7 @@ describe('isAllowedRedirectTarget', () => {
     it('accepts public multi-label hosts and public IPv4', () => {
         expect(isAllowedRedirectTarget(CDN)).toBe(true)
         expect(isAllowedRedirectTarget('cdn.corp.internal')).toBe(true)
-        expect(isAllowedRedirectTarget('203.0.113.5')).toBe(true)
+        expect(isAllowedRedirectTarget('93.184.216.34')).toBe(true)
     })
 
     it('rejects loopback / private / link-local / CGNAT / single-label / invalid hosts', () => {
@@ -173,6 +184,55 @@ describe('isAllowedRedirectTarget', () => {
             '169.254.169.254', '100.64.0.1', '0.0.0.0', '*.corp.example', 'bad_host!', '[::1]']) {
             expect(isAllowedRedirectTarget(host)).toBe(false)
         }
+    })
+})
+
+describe('isReservedAddress', () => {
+    it('blocks loopback / private / link-local / CGNAT / reserved ranges (v4 + v6)', () => {
+        for (const address of ['127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.9.9', '169.254.169.254',
+            '100.64.0.1', '0.0.0.0', '192.0.0.8', '192.0.2.1', '198.18.0.1', '198.51.100.9', '203.0.113.5',
+            '224.0.0.1', '240.0.0.1', '::1', '::', 'fc00::1', 'fd12:3456::1', 'fe80::1', '::ffff:127.0.0.1']) {
+            expect(isReservedAddress(address)).toBe(true)
+        }
+    })
+
+    it('allows public addresses', () => {
+        for (const address of ['93.184.216.34', '8.8.8.8', '2606:2800:220:1:248:1893:25c8:1946']) {
+            expect(isReservedAddress(address)).toBe(false)
+        }
+    })
+})
+
+describe('assertResolvablePublicTarget', () => {
+    it('rejects public wildcard DNS that encodes an internal address', async () => {
+        clearRedirectResolveCache()
+        const blocked = await assertResolvablePublicTarget('169.254.169.254.nip.io', async () => ['169.254.169.254'])
+        expect(blocked.ok).toBe(false)
+        const loopback = await assertResolvablePublicTarget('127.0.0.1.sslip.io', async () => ['127.0.0.1'])
+        expect(loopback.ok).toBe(false)
+    })
+
+    it('fail-closed on resolution error / empty answer', async () => {
+        clearRedirectResolveCache()
+        const failed = await assertResolvablePublicTarget('cdn.unresolvable.example', async () => {
+            throw new Error('ENOTFOUND')
+        })
+        expect(failed.ok).toBe(false)
+        clearRedirectResolveCache()
+        const empty = await assertResolvablePublicTarget('cdn.empty.example', async () => [])
+        expect(empty.ok).toBe(false)
+    })
+
+    it('allows hosts resolving only to public addresses and caches the verdict', async () => {
+        clearRedirectResolveCache()
+        let calls = 0
+        const resolve = async () => {
+            calls++
+            return ['93.184.216.34']
+        }
+        expect((await assertResolvablePublicTarget('cdn.corp.example', resolve)).ok).toBe(true)
+        expect((await assertResolvablePublicTarget('cdn.corp.example', resolve)).ok).toBe(true)
+        expect(calls).toBe(1)
     })
 })
 
@@ -199,6 +259,7 @@ describe('discoverTarballRedirectHosts', () => {
             tarball: TARBALL,
             location: `https://${CDN}/demo/-/demo-1.0.0.tgz`,
             host: CDN,
+            method: 'HEAD',
         }])
         // 不跟随跳转：两次请求都必须是 redirect: manual
         expect(calls.every((call) => call.redirect === 'manual')).toBe(true)
@@ -259,6 +320,39 @@ describe('discoverTarballRedirectHosts', () => {
         expect(calls.every((url) => url.startsWith('http://'))).toBe(true)
     })
 
+    it('公共通配 DNS 指向内网时不补录（DNS 面防线）', async () => {
+        clearTarballRedirectDiscoveryCache()
+        clearRedirectResolveCache()
+        const { fetchImpl } = createFetch({
+            [`https://${REGISTRY}/demo`]: metadataRoute(),
+            [TARBALL]: { status: 302, headers: { location: 'http://169.254.169.254.nip.io/latest/meta-data/' } },
+        })
+        const result = await discoverTarballRedirectHosts(discoveryOptions({
+            fetchImpl,
+            resolveTargetHost: async () => ['169.254.169.254'],
+        }))
+        expect(result.hosts).toEqual([])
+        expect(result.evidence).toEqual([])
+        expect(result.warning).toContain('保留 / 内网段')
+    })
+
+    it('目标域解析失败时 fail-closed 且给出 warning', async () => {
+        clearTarballRedirectDiscoveryCache()
+        clearRedirectResolveCache()
+        const { fetchImpl } = createFetch({
+            [`https://${REGISTRY}/demo`]: metadataRoute(),
+            [TARBALL]: { status: 302, headers: { location: `https://${CDN}/demo/-/demo-1.0.0.tgz` } },
+        })
+        const result = await discoverTarballRedirectHosts(discoveryOptions({
+            fetchImpl,
+            resolveTargetHost: async () => {
+                throw new Error('ENOTFOUND')
+            },
+        }))
+        expect(result.hosts).toEqual([])
+        expect(result.warning).toContain('域名解析失败或超时')
+    })
+
     it('内置默认清单已覆盖的 registry 不探测（零请求）', async () => {
         clearTarballRedirectDiscoveryCache()
         const { fetchImpl, calls } = createFetch({})
@@ -310,6 +404,48 @@ describe('discoverTarballRedirectHosts', () => {
         expect(calls).toContain(`GET ${TARBALL}`)
     })
 
+    it('元数据声明长度超 256 KiB 时拒绝解析（不补录）', async () => {
+        clearTarballRedirectDiscoveryCache()
+        const fetchImpl = (async (input: string | URL | Request) => {
+            const url = urlOf(input)
+            if (url.endsWith('/demo')) {
+                return new Response(JSON.stringify({}), {
+                    status: 200,
+                    headers: { 'content-length': String(300 * 1024), 'content-type': 'application/json' },
+                })
+            }
+            return new Response(null, { status: 404 })
+        }) as unknown as typeof fetch
+        const result = await discoverTarballRedirectHosts(discoveryOptions({ fetchImpl }))
+        expect(result.hosts).toEqual([])
+        expect(result.warning).toContain('元数据不可解析或超限')
+    })
+
+    it('慢速滴流 body 在超时后中断（不补录、不挂住）', async () => {
+        clearTarballRedirectDiscoveryCache()
+        const fetchImpl = (async (input: string | URL | Request, init?: RequestInit) => {
+            const url = urlOf(input)
+            if (!url.endsWith('/demo')) {
+                return new Response(null, { status: 404 })
+            }
+            // 永不结束的 body；依赖 AbortSignal.timeout 中断
+            const stream = new ReadableStream({
+                start(controller) {
+                    const timer = setInterval(() => controller.enqueue(new TextEncoder().encode('{')), 20)
+                    init?.signal?.addEventListener('abort', () => {
+                        clearInterval(timer)
+                        controller.error(new Error('aborted'))
+                    })
+                },
+            })
+            return new Response(stream, { status: 200, headers: { 'content-type': 'application/json' } })
+        }) as unknown as typeof fetch
+        const startedAt = Date.now()
+        const result = await discoverTarballRedirectHosts(discoveryOptions({ fetchImpl, timeoutMs: 300 }))
+        expect(result.hosts).toEqual([])
+        expect(Date.now() - startedAt).toBeLessThan(3_000)
+    })
+
     it('结果按 workDir + registry 集合缓存（同参数不重复探测）', async () => {
         clearTarballRedirectDiscoveryCache()
         const { fetchImpl, calls } = createFetch({
@@ -330,6 +466,7 @@ describe('buildRedirectAuditEntries', () => {
             tarball: TARBALL,
             location: `https://${CDN}/demo/-/demo-1.0.0.tgz`,
             host: CDN,
+            method: 'HEAD',
         }], '2026-12-01T00:00:00.000Z')
         expect(entries).toEqual([{
             time: '2026-12-01T00:00:00.000Z',

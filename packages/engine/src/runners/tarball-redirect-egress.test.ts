@@ -115,8 +115,9 @@ describe('受信 registry 的 tarball 302 跨域补录（端到端）', () => {
             registryEndpoints: [{ host: '127.0.0.1', protocol: 'http:', port: registry.port }],
             workDir: '/fixtures/repo',
             readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
-            // 夹具的 CDN 是回环主机（生产默认拒绝内网目标），此处只替换目标域判定以验证传输面
+            // 夹具的 CDN 是回环主机（生产默认拒绝内网目标），此处替换字符串面与 DNS 面判定以验证传输面
             isRedirectTargetAllowed: () => true,
+            resolveTargetHost: async () => ['93.184.216.34'],
         })
 
         // 补录来源可复算（registry + 302 Location）
@@ -177,6 +178,51 @@ describe('受信 registry 的 tarball 302 跨域补录（端到端）', () => {
             workDir: '/fixtures/repo',
             readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
             isRedirectTargetAllowed: () => true,
+            resolveTargetHost: async () => ['93.184.216.34'],
+        })
+        expect(discovery.hosts).toEqual([])
+        expect(discovery.evidence).toEqual([])
+    })
+
+    it('真实内网目标防线：回环 CDN 不被补录（不注入判定）', async () => {
+        const cdn = await listen(createServer((_req, res) => {
+            res.statusCode = 200
+            res.end('cdn')
+        }))
+        fixtures.push(cdn)
+
+        const registry = await listen(createServer((req, res) => {
+            const path = pathOf(req.url ?? '')
+            if (path === '/demo') {
+                res.statusCode = 200
+                res.setHeader('content-type', 'application/json')
+                res.end(JSON.stringify({
+                    'dist-tags': { latest: '1.0.0' },
+                    versions: {
+                        '1.0.0': {
+                            dist: { tarball: `http://127.0.0.1:${registry.port}/demo/-/demo-1.0.0.tgz` },
+                        },
+                    },
+                }))
+                return
+            }
+            if (path === '/demo/-/demo-1.0.0.tgz') {
+                res.statusCode = 302
+                // 回环主机：生产默认拒绝
+                res.setHeader('location', `http://localhost:${cdn.port}/demo/-/demo-1.0.0.tgz`)
+                res.end()
+                return
+            }
+            res.statusCode = 404
+            res.end()
+        }))
+        fixtures.push(registry)
+
+        const discovery = await discoverTarballRedirectHosts({
+            registryHosts: ['127.0.0.1'],
+            registryEndpoints: [{ host: '127.0.0.1', protocol: 'http:', port: registry.port }],
+            workDir: '/fixtures/repo',
+            readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
         })
         expect(discovery.hosts).toEqual([])
         expect(discovery.evidence).toEqual([])

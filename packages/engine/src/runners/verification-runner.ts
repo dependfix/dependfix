@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { parseDurationMs } from '@dependfix/core'
-import { buildAuditProxyEnv, getActiveEgressAudit, getEgressProxyUrl } from './egress-audit'
+import { buildAuditProxyEnv, getActiveEgressAudit, getEgressProxyUrl, isRunEgressAuditDisabled } from './egress-audit'
 import {
     startNetworkAudit,
     extractUrlsFromOutput,
@@ -420,7 +420,7 @@ export async function runVerification(params: VerificationParams): Promise<Verif
     // 运行级审计（安装链 / 交付命令共用）：存在时直接复用同一代理与记录，不另起第二份
     let audit: NetworkAudit | undefined = getActiveEgressAudit()
     let ownsAudit = false
-    if (!audit && !params.networkAuditDisabled) {
+    if (!audit && !params.networkAuditDisabled && !isRunEgressAuditDisabled()) {
         const discovery = discoverRegistryHosts(params.workDir)
         if (discovery.warning) {
             console.warn(`[network-audit] registry 动态发现降级（fail-open）：${discovery.warning}`)

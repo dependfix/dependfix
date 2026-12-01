@@ -1,3 +1,4 @@
+import { lookup } from 'node:dns/promises'
 import { readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { NetworkAuditEntry } from '@dependfix/core'
@@ -12,7 +13,7 @@ import { isValidRegistryHost, type RegistryEndpoint } from './registry-discovery
  * 于是 `pnpm install` 的 CONNECT 被 deny-by-default 拦下 → 门禁全量回滚。
  *
  * 机制（决策：自动补录 + 显式配置组合）：
- * 1. 只探测**受信 registry**（来自 `workDir` 配置面发现，或显式 `DEPENDFIX_ALLOWED_DOMAINS`）；
+ * 1. 只探测**配置面发现**的受信 registry（`pnpm config list` / `npm_config_registry`）；显式白名单只扩展放行域，不进入探测列表；
  * 2. 取 workDir `package.json` 的直接依赖名（≤ 上限），按 npm registry 元数据接口取 `dist.tarball`；
  * 3. 对 tarball URL 发 `redirect: 'manual'` 的请求：**只读 302 的 Location，不跟随**；
  * 4. 仅当 Location 为**跨域**且 host 形态合法时补录该 host（本次运行生效，不落默认清单、不持久化）。
@@ -53,6 +54,8 @@ export interface TarballRedirectEvidence {
     location: string
     /** 补录的目标主机名 */
     host: string
+    /** 实际探测方法（HEAD 优先；registry 不支持 HEAD 时回退 GET） */
+    method: 'HEAD' | 'GET'
 }
 
 export interface TarballRedirectDiscoveryResult {
@@ -65,7 +68,7 @@ export interface TarballRedirectDiscoveryResult {
 }
 
 export interface TarballRedirectDiscoveryOptions {
-    /** 受信 registry 主机名（`discoverRegistryHosts` 结果或显式配置） */
+    /** 配置面发现的受信 registry 主机名（`discoverRegistryHosts` 结果；显式白名单不进入探测列表） */
     registryHosts: string[]
     /** 与 registryHosts 对应的端点（含协议；缺省按 https 处理） */
     registryEndpoints?: RegistryEndpoint[]
@@ -82,10 +85,16 @@ export interface TarballRedirectDiscoveryOptions {
     /** package.json 读取（单测注入；默认 fs） */
     readPackageJson?: (path: string) => string
     /**
-     * 302 目标域判定（单测 / 夹具注入；默认 `isAllowedRedirectTarget`，禁内网目标）。
-     * 仅供测试替换传输面夹具，生产调用不传。
+     * 302 目标域字符串面判定（单测 / 夹具注入；默认 `isAllowedRedirectTarget`）。
+     * **仅供测试**替换传输面夹具，生产调用不传；DNS 面判定不可绕过。
+     * @internal
      */
     isRedirectTargetAllowed?: (host: string) => boolean
+    /**
+     * 目标域 DNS 解析（单测 / 夹具注入；默认 `dns.lookup`）。
+     * @internal
+     */
+    resolveTargetHost?: TargetHostResolver
 }
 
 /** 命中缓存的探测结果（同一次运行内多路径复用，避免重复联网） */
@@ -165,42 +174,153 @@ export function shouldProbeRegistryHost(host: string): boolean {
     return !isDomainAllowed(host, DEFAULT_ALLOWED_DOMAINS)
 }
 
-/** 私网 / 回环 / 链路本地 / CGNAT 的 IPv4 前缀（云元数据地址 169.254.169.254 属链路本地） */
-const BLOCKED_IPV4_PREFIXES = [
-    /^0\./,
-    /^10\./,
-    /^127\./,
-    /^169\.254\./,
-    /^172\.(?:1[6-9]|2\d|3[01])\./,
-    /^192\.168\./,
-    /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
-]
+/**
+ * 地址是否属于「不可作为自动补录目标」的保留 / 内网段。
+ *
+ * 覆盖 RFC 6890 中与「本机 / 内网 / 云元数据」相关的主要段：0/8、10/8、100.64/10（CGNAT）、
+ * 127/8、169.254/16（链路本地，含 169.254.169.254）、172.16/12、192.0.0/24、192.0.2/24、
+ * 192.168/16、198.18/15、198.51.100/24、203.0.113/24、224/4（组播）、240/4（保留）；
+ * IPv6：`::`、`::1`、`fc00::/7`（ULA）、`fe80::/10`（链路本地）、`::ffff:a.b.c.d`（映射回 IPv4 判定）。
+ */
+export function isReservedAddress(address: string): boolean {
+    const value = address.trim().toLowerCase()
+    if (value.includes(':')) {
+        if (value === '::' || value === '::1') {
+            return true
+        }
+        const mapped = value.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/)
+        if (mapped) {
+            return isReservedAddress(mapped[1])
+        }
+        if (value.startsWith('fc') || value.startsWith('fd')) {
+            return true
+        }
+        if (/^fe[89ab]/.test(value)) {
+            return true
+        }
+        return false
+    }
+    const octets = value.split('.').map((part) => Number.parseInt(part, 10))
+    if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) {
+        return false
+    }
+    const [a, b, c] = octets
+    if (a === 0 || a === 10 || a === 127) {
+        return true
+    }
+    if (a === 100 && b >= 64 && b <= 127) {
+        return true
+    }
+    if (a === 169 && b === 254) {
+        return true
+    }
+    if (a === 172 && b >= 16 && b <= 31) {
+        return true
+    }
+    if (a === 192 && (b === 0 || b === 168)) {
+        return true
+    }
+    if (a === 198 && (b === 18 || b === 19)) {
+        return true
+    }
+    if (a === 198 && b === 51 && c === 100) {
+        return true
+    }
+    if (a === 203 && b === 0 && c === 113) {
+        return true
+    }
+    if (a >= 224) {
+        return true
+    }
+    return false
+}
 
 /**
- * 302 目标域是否允许写入本次运行的白名单。
+ * 302 目标域是否允许写入本次运行的白名单（**字符串面**判定）。
  *
  * 信任边界校正：信任「registry 主机」不等于信任它**任意指定**的目标。受信 registry 若被攻陷 /
  * 配置错误，可返回 `Location: http://169.254.169.254/…` / `http://redis:6379/`，让目标仓库的
  * install script 获得对内网服务的出站能力（云元数据凭据外带）。故补录前必须排除：
  * - 单标签主机（`localhost` / docker service name）；
- * - loopback / 私网 / 链路本地 / CGNAT / `0.0.0.0` 段的 IPv4 字面量；
+ * - loopback / 私网 / 链路本地 / CGNAT / 保留段的 IPv4 字面量；
  * - 非法 host 形态（通配符 / 下划线 / 协议 / 路径等，由 `isValidRegistryHost` 拦截）。
  *
- * IPv6 字面量已被 `HOST_PATTERN` 拒绝；域名解析到私网（DNS rebinding）不在 host 判定面内，
- * 属既有「代理按 host 放行」的同口径残余风险。
+ * **域名面**（`*.nip.io` 之类公共通配 DNS 可把内网 IP 编码进域名）在 `assertResolvablePublicTarget`
+ * 以 DNS 解析结果二次判定，且解析失败 / 超时一律 fail-closed。
  */
 export function isAllowedRedirectTarget(host: string): boolean {
-    const normalized = host.trim().toLowerCase()
+    let normalized: string
+    try {
+        normalized = new URL(`http://${host.trim()}`).hostname.toLowerCase()
+    } catch {
+        return false
+    }
     if (!isValidRegistryHost(normalized)) {
         return false
     }
     if (!normalized.includes('.')) {
         return false
     }
-    if (/^\d+\.\d+\.\d+\.\d+$/.test(normalized)) {
-        return !BLOCKED_IPV4_PREFIXES.some((pattern) => pattern.test(normalized))
+    if (/^[0-9.]+$/.test(normalized)) {
+        return !isReservedAddress(normalized)
     }
     return true
+}
+
+/** DNS 解析器（单测注入；默认 `dns.lookup` 全部 A/AAAA 记录） */
+export type TargetHostResolver = (host: string) => Promise<string[]>
+
+/** 单个目标的解析超时（解析拖慢启动会把探测预算放大，故独立设上限） */
+const RESOLVE_TIMEOUT_MS = 1_500
+/** 解析结果缓存上限（每 run 目标 ≤5，长驻进程需封顶） */
+const MAX_RESOLVE_CACHE = 128
+
+const resolveCache = new Map<string, boolean>()
+
+/** 清空解析缓存（测试用） */
+export function clearRedirectResolveCache(): void {
+    resolveCache.clear()
+}
+
+async function defaultResolveHost(host: string): Promise<string[]> {
+    const timeout = new Promise<never>((_resolve, reject) => {
+        setTimeout(() => reject(new Error('DNS timeout')), RESOLVE_TIMEOUT_MS)
+    })
+    const records = await Promise.race([
+        lookup(host, { all: true, verbatim: true }),
+        timeout,
+    ])
+    return records.map((record) => record.address)
+}
+
+/**
+ * 目标域的 **DNS 面**判定：解析结果任一落在保留段即拒绝；解析失败 / 超时 fail-closed。
+ * 防公共通配 DNS（`nip.io` / `xip.io` / `sslip.io`）与稳定别名（`metadata.google.internal`）
+ * 把内网地址重新编码成「看起来合法」的域名。
+ */
+export async function assertResolvablePublicTarget(
+    host: string,
+    resolveHost: TargetHostResolver = defaultResolveHost,
+): Promise<{ ok: true } | { ok: false, reason: string }> {
+    const cached = resolveCache.get(host)
+    if (cached !== undefined) {
+        return cached ? { ok: true } : { ok: false, reason: '解析结果落在保留 / 内网段' }
+    }
+    let addresses: string[]
+    try {
+        addresses = await resolveHost(host)
+    } catch {
+        return { ok: false, reason: '域名解析失败或超时' }
+    }
+    if (addresses.length === 0) {
+        return { ok: false, reason: '域名无解析结果' }
+    }
+    const allowed = addresses.every((address) => !isReservedAddress(address))
+    if (resolveCache.size >= MAX_RESOLVE_CACHE) {
+        resolveCache.clear()
+    }
+    resolveCache.set(host, allowed)
+    return allowed ? { ok: true } : { ok: false, reason: '解析结果落在保留 / 内网段' }
 }
 
 /**
@@ -318,6 +438,7 @@ async function probePackage(
         timeoutMs: number
         endpoint?: RegistryEndpoint
         isTargetAllowed: (host: string) => boolean
+        resolveTargetHost?: TargetHostResolver
     },
 ): Promise<PackageProbeResult> {
     const protocol = options.endpoint?.protocol ?? 'https:'
@@ -370,6 +491,9 @@ async function probePackage(
     if (hostOfUrl(tarballUrl.href) !== registryHost) {
         return {}
     }
+    if (tarballUrl.protocol !== 'http:' && tarballUrl.protocol !== 'https:') {
+        return {}
+    }
     // 端口必须与 registry 端点一致或为协议默认端口（防元数据把探测引到同 host 的任意端口）
     const tarballPort = tarballUrl.port ? Number.parseInt(tarballUrl.port, 10) : defaultPort
     const allowedPorts = new Set([defaultPort, options.endpoint?.port ?? defaultPort])
@@ -389,6 +513,7 @@ async function probePackage(
     }
     let location = headResponse.headers.get('location')
     let status = headResponse.status
+    let method: 'HEAD' | 'GET' = 'HEAD'
     await drain(headResponse)
     // 部分 registry 不支持 HEAD（405 / 501）：回退 GET 只取响应头。
     // 403 不在此列——它更可能是鉴权失败，重试只会多付一次无谓请求。
@@ -402,14 +527,22 @@ async function probePackage(
             )
             status = getResponse.status
             location = getResponse.headers.get('location')
+            method = 'GET'
             await drain(getResponse)
         } catch {
             return { failure: `${registryHost}: tarball 探测失败（网络 / 超时）` }
         }
     }
+    if (status === 401 || status === 403) {
+        return { failure: `${registryHost}: tarball HTTP ${status}（认证私服需显式 DEPENDFIX_ALLOWED_DOMAINS）` }
+    }
     const host = isCrossDomain302(status, location, registryHost, options.isTargetAllowed)
     if (!host) {
         return {}
+    }
+    const resolvable = await assertResolvablePublicTarget(host, options.resolveTargetHost)
+    if (!resolvable.ok) {
+        return { failure: `${registryHost}: 补录目标 ${host} ${resolvable.reason}` }
     }
     return {
         hit: {
@@ -417,6 +550,7 @@ async function probePackage(
             tarball: redactUrlHostPath(tarballUrl.href),
             location: location ? redactUrlHostPath(new URL(location, base).href) : '',
             host,
+            method,
         },
     }
 }
@@ -487,12 +621,15 @@ async function discoverTarballRedirectHostsUncached(
             if (evidence.length >= MAX_EVIDENCE || Date.now() - startedAt >= deadlineMs) {
                 break
             }
+            const remaining = deadlineMs - (Date.now() - startedAt)
+            const requestTimeoutMs = Math.max(250, Math.min(timeoutMs, remaining))
             try {
                 const result = await probePackage(registryHost, packageName, {
                     fetchImpl,
-                    timeoutMs,
+                    timeoutMs: requestTimeoutMs,
                     endpoint: endpointOf.get(registryHost),
                     isTargetAllowed,
+                    resolveTargetHost: options.resolveTargetHost,
                 })
                 if (result.failure) {
                     failures.add(result.failure)
@@ -528,7 +665,7 @@ export function buildRedirectAuditEntries(
     return evidence.map((item) => ({
         time,
         source: 'registry-redirect',
-        method: 'HEAD',
+        method: item.method,
         target: `${item.registry} -> ${item.host}`,
     }))
 }

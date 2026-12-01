@@ -371,6 +371,11 @@
 - **`docs/guide/deployment.md` 已超行数健康线**：2026-11-30 实测 525 行（健康窗口 ≤500；M68.1 镜像变体文档同步推高），`check-doc-size` 处于 warning 带；**已上收 M71.5**（文档体量治理：外移「提交卫生」旁支或等量压缩，不调阈值）。
 - **Dependabot moderate #127（minimatch）**：默认分支现存 1 个 moderate 告警，不阻断发布门禁（`check:release-security` 只拦 critical / 未豁免 high）；随下一依赖批次升级处理。该告警的豁免口径沿本文件「依赖审计豁免复核（minimatch）」小节，不在此重复。
 
+### 出站补录可复算性与编号检测口径（2026-12-02 登记）
+
+- **平台侧补录明细不可复算**：`scan_run` 只落 `summaryJson` 与计数，`networkAudit` 明细不落库，运行详情只展示注入状态与违规计数；「受信 registry 的 tarball 302 跨域补录」在平台路径因此只能看到计数。CLI / Action 路径可经 `RunResult.networkAudit` + 引擎日志映射复算。恢复条件：需要在平台复核补录来源时，评估明细落库（或导出）与运行详情展示；在此之前文档口径限定为「CLI / Action 可复算」。
+- **`check:orphan-ids` 未覆盖 `AC\d`**：验收标准编号（`AC1` / `AC2` 等）不在 `PLANNING_ID_RE` 内，注释里的验收编号会漏检；仓内既有若干处（`api-keys.vue` / `repos/*.ts` / `pr-check-logs`）需先评估兼容再扩展正则。恢复条件：做一次注释编号清理批次时同批扩展正则并清存量。
+
 ### M67 阶段残余（2026-11-26 登记，持续观察）
 
 - **基线红载体真实 API 与执行器作用域**：M67.2 的 issue / 草稿 PR 载体只经 server 单测 + 页面 e2e 组合验证（无稳定「基线红」夹具，真实 GitHub 创建未端到端）；`sandbox` / `github-action` 执行器不消费仓库级 `baselineRedCarrier`（UI 已按 container 条件展示，文档已声明）。恢复条件：出现可用基线红目标仓或需要把载体扩展到其它执行器时，补真实 API 取证与执行器接入。

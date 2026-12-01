@@ -17,7 +17,7 @@
 - **敏感信息屏蔽**：API 返回前必须脱敏（隐藏密码、Token 等字段）。
 - **Secrets 管理**：严禁将密钥、Token 提交至 Git，必须使用 `.env`。
 - **不可信路径组件白名单校验**：`runId` 等不可信路径组件（来自 URL / 请求体 / 外部输入）必须**双重**校验——白名单正则（如 `RUN_ID_PATTERN = /^[a-zA-Z0-9_-]{1,64}$/`）+ 相对路径校验（`relative(workRoot, workDir).startsWith('..')`）；不合法时 **early return 在 try 外**，跳过 mkdir / adapter.run / finally rm（清理逻辑在路径不可信时同样危险）。
-- **读取外部可控配置文件（如目标仓库 `.github/*.yml`）的安全增量**：内容由外部仓库完全控制，「非法 / 超限 / 缺失一律降级回退、不中断主流程」之外还必须做到——① **日志中的错误摘要截断**（YAML 解析错误会携带文件片段）；② **原型链风险键过滤须在 schema 解析之前**（`__proto__` / `constructor` / `prototype`，与 env / CLI 入口共用同一谓词——zod 的 record 会**静默丢弃** own `__proto__` 键，过滤放后面就只剩静默丢弃、没有告警）；③ **未知键检测用 `Object.hasOwn`**（`in` 会命中原型链导致漏报）；④ **必须 `lstat` 拒绝软链 / 非普通文件**（软链指向 `/dev/zero` 时 `size` 为 0，字节上限形同虚设；同步 `readFileSync` 还会阻塞事件循环，连超时 / 取消定时器都无法触发）。完整读取 / 合并 / 降级矩阵以 [dependency-fixer.md §12.7](../design/modules/dependency-fixer-records.md) 为唯一权威。
+- **读取外部可控配置文件（如目标仓库 `.github/*.yml`）的安全增量**：内容由外部仓库完全控制，「非法 / 超限 / 缺失一律降级回退、不中断主流程」之外还必须做到——① **日志中的错误摘要截断**（YAML 解析错误会携带文件片段）；② **原型链风险键过滤须在 schema 解析之前**（`__proto__` / `constructor` / `prototype`，与 env / CLI 入口共用同一谓词——zod 的 record 会**静默丢弃** own `__proto__` 键，过滤放后面就只剩静默丢弃、没有告警）；③ **未知键检测用 `Object.hasOwn`**（`in` 会命中原型链导致漏报）；④ **必须 `lstat` 拒绝软链 / 非普通文件**（软链指向 `/dev/zero` 时 `size` 为 0，字节上限形同虚设；同步 `readFileSync` 还会阻塞事件循环，连超时 / 取消定时器都无法触发）。完整读取 / 合并 / 降级矩阵以 [依赖升级修复器演进分片 §12.7](../design/modules/dependency-fixer-evolution.md#_12-7-目标仓库专属配置-github-dependfix-yml-c85) 为唯一权威。
 
 ### 2.1 SQLite 数据库防护（不可恢复数据事故防线）
 

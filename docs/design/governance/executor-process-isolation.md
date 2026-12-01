@@ -223,7 +223,7 @@ scan-queue.add(jobId = scan-<repositoryId>)   [scan-queue.ts]
 - **证据（2026-10-16 生产批次，39 仓 / 4 小时 41 分）**：
   - 内核日志 `journalctl -k` 在该窗口内 **41 次** `Out of memory: Killed process … (MainThread)`（UID 1000、`anon-rss` 0.70–1.06 GB），时间戳与引擎日志行**同秒对齐**（例：`10:11:57` ↔ 逐包安装日志、`11:30:29` ↔ 修复前基线 `pnpm lint`、`14:41:26` ↔ 基线安装）。
   - `MainThread` 为 Node 主线程名（本机实测 `/proc/self/comm`），即引擎 spawn 的安装 / 构建 / 测试进程。
-  - 63 次「版本化 override 探针」中 **47 次既无成功也无失败留痕**，全部落在环境性安装失败的仓库上（留痕缺口已由 §12.8 同源的 `recordUpgradeFailure` 补齐）。
+  - 63 次「版本化 override 探针」中 **47 次既无成功也无失败留痕**，全部落在环境性安装失败的仓库上（留痕缺口已由 [演进分片 §12.8](../modules/dependency-fixer-evolution.md#_12-8-升级失败取证留痕与安装失败证据-2026-10-16) 同源的 `recordUpgradeFailure` 补齐）。
 - **根因链（三环）**：
   1. 引擎内长命令走**同步**子进程 API → 阻塞平台事件循环 → 执行超时定时器与队列锁续期一起停摆（实测超时定时器比设定值晚约 **9.5 分钟**才触发）；
   2. 执行超时只 `Promise.race`（放弃等待、不中断底层工作）→ 平台清理工作目录后引擎仍在写盘，**僵尸安装进程**继续占用内存；

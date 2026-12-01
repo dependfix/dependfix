@@ -45,7 +45,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M71.1 定时发布启用 | — | 🚧 进行中（`schedule` 已解注释，AC1 / AC2 待 2026-12-05 窗口取证） | — | — | 计划 2-3 commits / 5-7 files / 150-250 行 |
 | M71.2 发布构建复用取证（M68.4 AC2 / AC3） | — | ⏳ 待办（依赖 M71.1 首个窗口） | — | — | 计划 3-4 commits / 4-6 files / 200-350 行 |
-| M71.3 企业私服独立 CDN 域补录 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
+| M71.3 企业私服独立 CDN 域补录 | — | ✅ 已完成 | `6b31257f` → `1ea627fe`（5 commits / 12 files） | Pass（deep，R1 Reject → R2 Reject → R3 Pass） | 实际 5 commits / 12 files / 约 +1,980 行 |
 | M71.4 扫描偏好服务端跨设备默认 | 3（M71.4.1-3） | ⏳ 待办 | — | — | 计划 5-8 commits / 12-18 files / 500-800 行 |
 | M71.5 设计文档与规范体量治理 | — | ✅ 已完成 | `75a9eedf` → `569a9c21`（4 commits / 23 files） | Pass（standard，R1 Reject → R2 Reject → R3 Pass） | 实际 4 commits / 23 files / 239+ 200- 行 |
 | M71.6 `git-signing.ts` 更名为 `git-isolation.ts` | — | ✅ 已完成 | `1ae063cb`（1 commit / 8 files） | Pass（standard，W1 / W2 已落） | 实际 1 commit / 8 files / 12+12 行 |
@@ -95,6 +95,11 @@
 - **依赖**：长期主线 #1（network-audit 默认白名单）；M42.1 注册表域预置与动态发现；`DEPENDFIX_ALLOWED_DOMAINS` 既有显式通道。
 - **交付物**：3-4 commits / 5-8 files / 250-400 行——① 发现 / 观测实现 ② 用例（含反例） ③ 安全与设计文档。
 - **风险与缓解**：自动信任 302 目标域扩大攻击面 → 只接受受信 registry 触发的跨域跳转 + 只读配置面 + 审计留痕；fail-open 掩盖发现失败 → 与既有回退链一致并 warn；跨域 CDN 无固定域 → 保留显式配置通道作为兜底。
+
+> **执行记录（2026-12-02，5 commits / 12 files）**：方案 A（CLI 侧元数据探测补录，用户 2026-12-01 裁定）落地——只探配置面发现的受信 registry 的 `package.json` 直接依赖，取 `dist.tarball` 后 `redirect: 'manual'` 只读 302 Location，仅跨域且通过**两层内网排除**（字符串面 + DNS 面）才补录；补录域仅本次运行生效，审计记 `registry-redirect`（`<registry> -> <host>`，含实际 HEAD/GET），引擎日志同一映射。
+> **容量与拆分依据**：计划 3-4 commits / 5-8 files / 250-400 行，实际 5 commits / 12 files / 约 +1,980 行（实现 1 + 安全修复 2 + 文档 1 + 本轮收口 1）。超出原因是新增独立模块与端到端夹具（真实审计代理 + 本地 registry 302 夹具）本身即约 700 行，安全复审（两轮 Reject）又追加 DNS 面防线与 12 个反向/边界用例；按 `feat / fix / docs` 三段拆分，代码与用例同 commit 保证提交态自洽，不再拆。
+> **审计**：deep 三轮（R1 B1 allowlist poisoning → R2 B2 公共通配 DNS 绕过 → R3 Pass + 4 条 warning/suggest 已在收口 commit 处理）。
+> **已知边界**：平台运行详情只展示补录计数（`networkAudit` 明细不落库，backlog 已登记）；非 302 形态与解析到内网的 CDN 走显式 `DEPENDFIX_ALLOWED_DOMAINS`。
 
 ### M71.4 扫描偏好服务端跨设备默认（P2 🎨）
 

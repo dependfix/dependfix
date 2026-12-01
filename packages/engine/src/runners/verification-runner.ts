@@ -436,7 +436,8 @@ export async function runVerification(params: VerificationParams): Promise<Verif
             console.warn(`[network-audit] tarball 302 补录探测跳过（fail-open）：${redirects.warning}`)
         }
         if (redirects.hosts.length > 0) {
-            console.info(`[network-audit] tarball 302 跨域补录 ${redirects.hosts.length} 个域`)
+            const pairs = redirects.evidence.map((item) => `${item.registry} -> ${item.host}`).join(', ')
+            console.info(`[network-audit] tarball 302 跨域补录 ${redirects.hosts.length} 个域：${pairs}`)
         }
         audit = await startNetworkAudit({
             extraAllowedDomains: [...discovery.hosts, ...redirects.hosts],

@@ -35,8 +35,9 @@ vi.mock('./network-audit', async (importOriginal) => {
     }
 })
 
-const { mockDiscoverRegistryHosts } = vi.hoisted(() => ({
+const { mockDiscoverRegistryHosts, mockDiscoverTarballRedirectHosts } = vi.hoisted(() => ({
     mockDiscoverRegistryHosts: vi.fn(),
+    mockDiscoverTarballRedirectHosts: vi.fn(),
 }))
 
 // registry 动态发现被 mock：真实实现会按 workDir 执行 `pnpm config list`（依赖宿主机环境，不确定）
@@ -44,6 +45,12 @@ const { mockDiscoverRegistryHosts } = vi.hoisted(() => ({
 vi.mock('./registry-discovery', async (importOriginal) => ({
     ...(await importOriginal<typeof import('./registry-discovery')>()),
     discoverRegistryHosts: mockDiscoverRegistryHosts,
+}))
+
+// tarball 302 补录同样 mock：默认不发真实网络请求、不读宿主机文件
+vi.mock('./tarball-redirect-discovery', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./tarball-redirect-discovery')>()),
+    discoverTarballRedirectHosts: mockDiscoverTarballRedirectHosts,
 }))
 
 import {
@@ -224,6 +231,8 @@ describe('runVerification', () => {
         mockSpawn.mockReset()
         mockSpawnSync.mockReset()
         mockDiscoverRegistryHosts.mockReset()
+        mockDiscoverTarballRedirectHosts.mockReset()
+        mockDiscoverTarballRedirectHosts.mockResolvedValue({ hosts: [], evidence: [] })
         capturedAuditOptions.length = 0
         // 运行级取消状态是模块级单例：本 describe 内含 abort 用例，逐用例复位避免跨用例污染
         resetProcessControlState()
@@ -266,6 +275,7 @@ describe('runVerification', () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { /* 静音 */ })
         mockDiscoverRegistryHosts.mockReturnValue({
             hosts: ['mirror.internal.example.com'],
+            endpoints: [{ host: 'mirror.internal.example.com', protocol: 'https:' }],
             source: 'pnpm-config',
             warning: '读取 pnpm 配置失败（ENOENT），回退环境变量与预置白名单',
         })

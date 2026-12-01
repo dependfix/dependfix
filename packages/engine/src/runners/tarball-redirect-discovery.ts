@@ -81,6 +81,11 @@ export interface TarballRedirectDiscoveryOptions {
     fetchImpl?: typeof fetch
     /** package.json 读取（单测注入；默认 fs） */
     readPackageJson?: (path: string) => string
+    /**
+     * 302 目标域判定（单测 / 夹具注入；默认 `isAllowedRedirectTarget`，禁内网目标）。
+     * 仅供测试替换传输面夹具，生产调用不传。
+     */
+    isRedirectTargetAllowed?: (host: string) => boolean
 }
 
 /** 命中缓存的探测结果（同一次运行内多路径复用，避免重复联网） */
@@ -152,49 +157,136 @@ export function redactUrlHostPath(url: string): string {
 }
 
 /**
- * 判定一条响应是否构成「受信 registry 的 302 跨域补录」。
- * - 状态必须是 **302**（其它 3xx 不补录，避免放宽判定面）；
- * - Location 必须可解析为合法 host；
- * - host 必须与 registry **不同域**（同域跳转无需补录）。
- */
-/**
  * 是否值得探测该 registry：内置默认清单已覆盖的域（官方 registry / 常见镜像站）跳过——
  * 其 tarball CDN 域已按「成对登记」原则预置，探测只会白付联网成本。
- * 显式 `DEPENDFIX_ALLOWED_DOMAINS` 追加的域仍会探测（用户可能只配了 registry 域）。
+ * 探测候选只有配置面发现的 registry；`DEPENDFIX_ALLOWED_DOMAINS` 只扩展放行域，不进入探测列表。
  */
 export function shouldProbeRegistryHost(host: string): boolean {
     return !isDomainAllowed(host, DEFAULT_ALLOWED_DOMAINS)
 }
 
-export function isCrossDomain302(status: number, location: string | null | undefined, registryHost: string): string | undefined {
+/** 私网 / 回环 / 链路本地 / CGNAT 的 IPv4 前缀（云元数据地址 169.254.169.254 属链路本地） */
+const BLOCKED_IPV4_PREFIXES = [
+    /^0\./,
+    /^10\./,
+    /^127\./,
+    /^169\.254\./,
+    /^172\.(?:1[6-9]|2\d|3[01])\./,
+    /^192\.168\./,
+    /^100\.(?:6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./,
+]
+
+/**
+ * 302 目标域是否允许写入本次运行的白名单。
+ *
+ * 信任边界校正：信任「registry 主机」不等于信任它**任意指定**的目标。受信 registry 若被攻陷 /
+ * 配置错误，可返回 `Location: http://169.254.169.254/…` / `http://redis:6379/`，让目标仓库的
+ * install script 获得对内网服务的出站能力（云元数据凭据外带）。故补录前必须排除：
+ * - 单标签主机（`localhost` / docker service name）；
+ * - loopback / 私网 / 链路本地 / CGNAT / `0.0.0.0` 段的 IPv4 字面量；
+ * - 非法 host 形态（通配符 / 下划线 / 协议 / 路径等，由 `isValidRegistryHost` 拦截）。
+ *
+ * IPv6 字面量已被 `HOST_PATTERN` 拒绝；域名解析到私网（DNS rebinding）不在 host 判定面内，
+ * 属既有「代理按 host 放行」的同口径残余风险。
+ */
+export function isAllowedRedirectTarget(host: string): boolean {
+    const normalized = host.trim().toLowerCase()
+    if (!isValidRegistryHost(normalized)) {
+        return false
+    }
+    if (!normalized.includes('.')) {
+        return false
+    }
+    if (/^\d+\.\d+\.\d+\.\d+$/.test(normalized)) {
+        return !BLOCKED_IPV4_PREFIXES.some((pattern) => pattern.test(normalized))
+    }
+    return true
+}
+
+/**
+ * 判定一条响应是否构成「受信 registry 的 302 跨域补录」。
+ * - 状态必须是 **302**（其它 3xx 不补录，避免放宽判定面）；
+ * - Location 只接受 http(s)（其它协议对出站代理无意义）；
+ * - host 必须合法、与 registry **不同域**，且通过 `isTargetAllowed`（默认禁内网目标）。
+ */
+export function isCrossDomain302(
+    status: number,
+    location: string | null | undefined,
+    registryHost: string,
+    isTargetAllowed: (host: string) => boolean = isAllowedRedirectTarget,
+): string | undefined {
     if (status !== 302 || !location) {
         return undefined
     }
-    let resolved: string
+    let resolved: URL
     try {
-        resolved = new URL(location, `https://${registryHost}`).href
+        resolved = new URL(location, `https://${registryHost}`)
     } catch {
         return undefined
     }
-    const host = hostOfUrl(resolved)
-    if (!host || !isValidRegistryHost(host) || host === registryHost.trim().toLowerCase()) {
+    if (resolved.protocol !== 'http:' && resolved.protocol !== 'https:') {
         return undefined
     }
-    return host
+    const host = hostOfUrl(resolved.href)
+    if (!host || host === registryHost.trim().toLowerCase()) {
+        return undefined
+    }
+    return isTargetAllowed(host) ? host : undefined
 }
 
+/**
+ * 带超时的 fetch：`AbortSignal.timeout` 覆盖到**响应体读完**（手动 `clearTimeout` 只护到响应头，
+ * 元数据 body 可被慢速滴流拖住数分钟）。
+ */
 async function fetchWithTimeout(
     fetchImpl: typeof fetch,
     url: string,
     init: RequestInit,
     timeoutMs: number,
 ): Promise<Response> {
-    const controller = new AbortController()
-    const timer = setTimeout(() => controller.abort(), timeoutMs)
+    return fetchImpl(url, { ...init, signal: AbortSignal.timeout(timeoutMs) })
+}
+
+/** 元数据响应体上限（正常 registry 元数据远小于此；超限即视为异常，不解析） */
+const MAX_METADATA_BYTES = 256 * 1024
+
+/**
+ * 读取有上限的 JSON 响应体：超过上限即取消并返回 undefined。
+ * 用流式读取而非 `json()`，避免超大 / 无限滴流的 body 打爆内存。
+ */
+async function readJsonLimited(response: Response, maxBytes: number): Promise<unknown> {
+    const declared = Number(response.headers.get('content-length') ?? Number.NaN)
+    if (Number.isFinite(declared) && declared > maxBytes) {
+        await drain(response)
+        return undefined
+    }
+    const reader = response.body?.getReader()
+    if (!reader) {
+        return undefined
+    }
+    const decoder = new TextDecoder()
+    let text = ''
+    let total = 0
     try {
-        return await fetchImpl(url, { ...init, signal: controller.signal })
-    } finally {
-        clearTimeout(timer)
+        for (;;) {
+            const { done, value } = await reader.read()
+            if (done) {
+                break
+            }
+            if (!value) {
+                continue
+            }
+            total += value.byteLength
+            if (total > maxBytes) {
+                await reader.cancel()
+                return undefined
+            }
+            text += decoder.decode(value, { stream: true })
+        }
+        text += decoder.decode()
+        return JSON.parse(text) as unknown
+    } catch {
+        return undefined
     }
 }
 
@@ -207,75 +299,125 @@ async function drain(response: Response): Promise<void> {
     }
 }
 
+/** 单包探测结果：命中证据，或需要聚合进 warning 的失败说明 */
+interface PackageProbeResult {
+    hit?: TarballRedirectEvidence
+    failure?: string
+}
+
 /**
  * 探测单个包的 tarball 302 跨域跳转。
  *
- * @returns 命中时的 registry / tarball / location / host；未命中或异常返回 undefined
+ * @returns 命中时的 registry / tarball / location / host；未命中返回空对象；可归因失败带 failure
  */
 async function probePackage(
     registryHost: string,
     packageName: string,
-    options: { fetchImpl: typeof fetch, timeoutMs: number, endpoint?: RegistryEndpoint },
-): Promise<TarballRedirectEvidence | undefined> {
-    const base = `${options.endpoint?.protocol ?? 'https:'}//${registryHost}${options.endpoint?.port ? `:${options.endpoint.port}` : ''}`
-    let metadata: { versions?: Record<string, { dist?: { tarball?: unknown } }> } | undefined
-    const metadataResponse = await fetchWithTimeout(
-        options.fetchImpl,
-        `${base}/${registryMetadataPath(packageName)}`,
-        { redirect: 'manual', headers: { accept: 'application/json' } },
-        options.timeoutMs,
-    )
-    if (metadataResponse.status !== 200) {
-        await drain(metadataResponse)
-        return undefined
-    }
+    options: {
+        fetchImpl: typeof fetch
+        timeoutMs: number
+        endpoint?: RegistryEndpoint
+        isTargetAllowed: (host: string) => boolean
+    },
+): Promise<PackageProbeResult> {
+    const protocol = options.endpoint?.protocol ?? 'https:'
+    const defaultPort = protocol === 'http:' ? 80 : 443
+    const base = `${protocol}//${registryHost}${options.endpoint?.port ? `:${options.endpoint.port}` : ''}`
+    const metadataUrl = `${base}/${registryMetadataPath(packageName)}`
+    let metadataResponse: Response
     try {
-        metadata = await metadataResponse.json() as typeof metadata
+        metadataResponse = await fetchWithTimeout(
+            options.fetchImpl,
+            metadataUrl,
+            { redirect: 'manual', headers: { accept: 'application/json' } },
+            options.timeoutMs,
+        )
     } catch {
-        return undefined
+        return { failure: `${registryHost}: 元数据请求失败（网络 / 超时）` }
     }
-    const distTags = (metadata as { 'dist-tags'?: { latest?: unknown } } | undefined)?.['dist-tags']
-    const versionKeys = Object.keys(metadata?.versions ?? {})
+    if (metadataResponse.status === 401 || metadataResponse.status === 403) {
+        await drain(metadataResponse)
+        return {
+            failure: `${registryHost}: 元数据 HTTP ${metadataResponse.status}（认证私服需显式 DEPENDFIX_ALLOWED_DOMAINS）`,
+        }
+    }
+    if (metadataResponse.status !== 200) {
+        // 404 = 该包不在这个 registry（多 registry 场景正常），不产生噪声
+        await drain(metadataResponse)
+        return {}
+    }
+    const metadata = await readJsonLimited(metadataResponse, MAX_METADATA_BYTES) as {
+        'dist-tags'?: { latest?: unknown }
+        versions?: Record<string, { dist?: { tarball?: unknown } }>
+    } | undefined
+    if (!metadata) {
+        return { failure: `${registryHost}: 元数据不可解析或超限` }
+    }
+    const distTags = metadata['dist-tags']
+    const versionKeys = Object.keys(metadata.versions ?? {})
     const latestTag = typeof distTags?.latest === 'string' ? distTags.latest : versionKeys.at(-1)
-    const tarball = latestTag ? metadata?.versions?.[latestTag]?.dist?.tarball : undefined
+    const tarball = latestTag ? metadata.versions?.[latestTag]?.dist?.tarball : undefined
     if (typeof tarball !== 'string') {
-        return undefined
+        return {}
     }
     // tarball 必须指回受信 registry：跨域 URL 由元数据直接声明，不属 302 补录面
-    const tarballUrl = new URL(tarball, base)
-    if (hostOfUrl(tarballUrl.href) !== registryHost) {
-        return undefined
+    let tarballUrl: URL
+    try {
+        tarballUrl = new URL(tarball, base)
+    } catch {
+        return {}
     }
-    const headResponse = await fetchWithTimeout(
-        options.fetchImpl,
-        tarballUrl.href,
-        { method: 'HEAD', redirect: 'manual' },
-        options.timeoutMs,
-    )
+    if (hostOfUrl(tarballUrl.href) !== registryHost) {
+        return {}
+    }
+    // 端口必须与 registry 端点一致或为协议默认端口（防元数据把探测引到同 host 的任意端口）
+    const tarballPort = tarballUrl.port ? Number.parseInt(tarballUrl.port, 10) : defaultPort
+    const allowedPorts = new Set([defaultPort, options.endpoint?.port ?? defaultPort])
+    if (!Number.isInteger(tarballPort) || !allowedPorts.has(tarballPort)) {
+        return {}
+    }
+    let headResponse: Response
+    try {
+        headResponse = await fetchWithTimeout(
+            options.fetchImpl,
+            tarballUrl.href,
+            { method: 'HEAD', redirect: 'manual' },
+            options.timeoutMs,
+        )
+    } catch {
+        return { failure: `${registryHost}: tarball 探测失败（网络 / 超时）` }
+    }
     let location = headResponse.headers.get('location')
     let status = headResponse.status
     await drain(headResponse)
-    // 部分 registry 不支持 HEAD：回退 GET 只取响应头（不读响应体）
-    if (status === 405 || status === 501 || status === 403) {
-        const getResponse = await fetchWithTimeout(
-            options.fetchImpl,
-            tarballUrl.href,
-            { method: 'GET', redirect: 'manual' },
-            options.timeoutMs,
-        )
-        status = getResponse.status
-        location = getResponse.headers.get('location')
-        await drain(getResponse)
+    // 部分 registry 不支持 HEAD（405 / 501）：回退 GET 只取响应头。
+    // 403 不在此列——它更可能是鉴权失败，重试只会多付一次无谓请求。
+    if (status === 405 || status === 501) {
+        try {
+            const getResponse = await fetchWithTimeout(
+                options.fetchImpl,
+                tarballUrl.href,
+                { method: 'GET', redirect: 'manual' },
+                options.timeoutMs,
+            )
+            status = getResponse.status
+            location = getResponse.headers.get('location')
+            await drain(getResponse)
+        } catch {
+            return { failure: `${registryHost}: tarball 探测失败（网络 / 超时）` }
+        }
     }
-    const host = isCrossDomain302(status, location, registryHost)
+    const host = isCrossDomain302(status, location, registryHost, options.isTargetAllowed)
     if (!host) {
-        return undefined
+        return {}
     }
     return {
-        registry: registryHost,
-        tarball: redactUrlHostPath(tarballUrl.href),
-        location: location ? redactUrlHostPath(location) : '',
-        host,
+        hit: {
+            registry: registryHost,
+            tarball: redactUrlHostPath(tarballUrl.href),
+            location: location ? redactUrlHostPath(new URL(location, base).href) : '',
+            host,
+        },
     }
 }
 
@@ -337,23 +479,30 @@ async function discoverTarballRedirectHostsUncached(
     if (probeHosts.length === 0) {
         return { hosts: [], evidence: [] }
     }
+    const isTargetAllowed = options.isRedirectTargetAllowed ?? isAllowedRedirectTarget
     const evidence: TarballRedirectEvidence[] = []
+    const failures = new Set<string>()
     for (const registryHost of probeHosts) {
         for (const packageName of packageNames) {
             if (evidence.length >= MAX_EVIDENCE || Date.now() - startedAt >= deadlineMs) {
                 break
             }
             try {
-                const hit = await probePackage(registryHost, packageName, {
+                const result = await probePackage(registryHost, packageName, {
                     fetchImpl,
                     timeoutMs,
                     endpoint: endpointOf.get(registryHost),
+                    isTargetAllowed,
                 })
-                if (hit && !evidence.some((item) => item.host === hit.host)) {
-                    evidence.push(hit)
+                if (result.failure) {
+                    failures.add(result.failure)
+                }
+                if (result.hit && !evidence.some((item) => item.host === result.hit?.host)) {
+                    evidence.push(result.hit)
                 }
             } catch {
-                // 单包探测失败不阻断其余探测（fail-open）
+                // 单包探测的意外异常不阻断其余探测（fail-open）；失败原因已在 probePackage 归因
+                failures.add(`${registryHost}: 探测异常`)
             }
         }
         if (evidence.length >= MAX_EVIDENCE || Date.now() - startedAt >= deadlineMs) {
@@ -363,6 +512,7 @@ async function discoverTarballRedirectHostsUncached(
     return {
         hosts: [...new Set(evidence.map((item) => item.host))],
         evidence,
+        ...(failures.size > 0 ? { warning: [...failures].join('；') } : {}),
     }
 }
 
@@ -378,7 +528,7 @@ export function buildRedirectAuditEntries(
     return evidence.map((item) => ({
         time,
         source: 'registry-redirect',
-        method: 'GET',
+        method: 'HEAD',
         target: `${item.registry} -> ${item.host}`,
     }))
 }

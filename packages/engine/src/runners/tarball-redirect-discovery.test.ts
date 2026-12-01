@@ -4,6 +4,7 @@ import {
     clearTarballRedirectDiscoveryCache,
     discoverTarballRedirectHosts,
     extractDirectDependencyNames,
+    isAllowedRedirectTarget,
     isCrossDomain302,
     redactUrlHostPath,
     registryMetadataPath,
@@ -34,12 +35,13 @@ function urlOf(input: string | URL | Request): string {
 }
 
 function response({ status, headers = {}, json }: FakeResponseInit): Response {
-    return {
+    if (json === undefined) {
+        return new Response(null, { status, headers })
+    }
+    return new Response(JSON.stringify(json), {
         status,
-        headers: new Headers(headers),
-        json: async () => json,
-        body: { cancel: async () => undefined },
-    } as unknown as Response
+        headers: { 'content-type': 'application/json', ...headers },
+    })
 }
 
 /** 构造按 URL 分派的 fetch 桩（记录调用以便断言 redirect: manual） */
@@ -121,6 +123,29 @@ describe('isCrossDomain302', () => {
         expect(isCrossDomain302(200, undefined, REGISTRY)).toBeUndefined()
     })
 
+    it('rejects internal / single-label redirect targets（白名单注入防线）', () => {
+        const internal = [
+            'http://169.254.169.254/latest/meta-data/',
+            'http://10.0.0.5/pkg.tgz',
+            'http://172.16.3.4/pkg.tgz',
+            'http://192.168.1.20/pkg.tgz',
+            'http://127.0.0.1/pkg.tgz',
+            'http://0.0.0.0/pkg.tgz',
+            'http://100.64.1.1/pkg.tgz',
+            'http://redis:6379/pkg.tgz',
+            'http://cdn.corp.example@169.254.169.254/x',
+        ]
+        for (const location of internal) {
+            expect(isCrossDomain302(302, location, REGISTRY)).toBeUndefined()
+        }
+    })
+
+    it('allows public multi-label targets and rejects non-http(s) protocols', () => {
+        expect(isCrossDomain302(302, `https://${CDN}/x`, REGISTRY)).toBe(CDN)
+        expect(isCrossDomain302(302, 'https://203.0.113.5/x', REGISTRY)).toBe('203.0.113.5')
+        expect(isCrossDomain302(302, `ftp://${CDN}/x`, REGISTRY)).toBeUndefined()
+    })
+
     it('rejects same-domain redirects and invalid hosts', () => {
         expect(isCrossDomain302(302, `https://${REGISTRY}/demo/-/demo-1.0.0.tgz`, REGISTRY)).toBeUndefined()
         expect(isCrossDomain302(302, '/demo/-/demo-1.0.0.tgz', REGISTRY)).toBeUndefined()
@@ -133,6 +158,21 @@ describe('redactUrlHostPath', () => {
     it('drops query strings and inline credentials', () => {
         expect(redactUrlHostPath(`https://user:pw@${CDN}/pkg.tgz?token=secret#frag`))
             .toBe(`https://${CDN}/pkg.tgz`)
+    })
+})
+
+describe('isAllowedRedirectTarget', () => {
+    it('accepts public multi-label hosts and public IPv4', () => {
+        expect(isAllowedRedirectTarget(CDN)).toBe(true)
+        expect(isAllowedRedirectTarget('cdn.corp.internal')).toBe(true)
+        expect(isAllowedRedirectTarget('203.0.113.5')).toBe(true)
+    })
+
+    it('rejects loopback / private / link-local / CGNAT / single-label / invalid hosts', () => {
+        for (const host of ['localhost', 'redis', '127.0.0.1', '10.1.2.3', '172.20.0.1', '192.168.9.9',
+            '169.254.169.254', '100.64.0.1', '0.0.0.0', '*.corp.example', 'bad_host!', '[::1]']) {
+            expect(isAllowedRedirectTarget(host)).toBe(false)
+        }
     })
 })
 
@@ -294,7 +334,7 @@ describe('buildRedirectAuditEntries', () => {
         expect(entries).toEqual([{
             time: '2026-12-01T00:00:00.000Z',
             source: 'registry-redirect',
-            method: 'GET',
+            method: 'HEAD',
             target: `${REGISTRY} -> ${CDN}`,
         }])
         expect(JSON.stringify(entries)).not.toContain('token')

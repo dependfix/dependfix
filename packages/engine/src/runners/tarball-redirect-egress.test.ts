@@ -4,7 +4,7 @@ import { startNetworkAudit, type NetworkAudit } from './network-audit'
 import { clearTarballRedirectDiscoveryCache, discoverTarballRedirectHosts } from './tarball-redirect-discovery'
 
 /**
- * 端到端夹具（AC1 / AC3）：本地 HTTP registry 的 tarball 经 302 跳到**不同域**的 CDN。
+ * 端到端夹具：本地 HTTP registry 的 tarball 经 302 跳到**不同域**的 CDN。
  *
  * 域选择：registry = `127.0.0.1`，CDN = `localhost`——两者字符串不同即构成跨域判定，
  * 且都无需外网（`isValidRegistryHost` 接受 IPv4 与单标签主机）。
@@ -115,6 +115,8 @@ describe('受信 registry 的 tarball 302 跨域补录（端到端）', () => {
             registryEndpoints: [{ host: '127.0.0.1', protocol: 'http:', port: registry.port }],
             workDir: '/fixtures/repo',
             readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
+            // 夹具的 CDN 是回环主机（生产默认拒绝内网目标），此处只替换目标域判定以验证传输面
+            isRedirectTargetAllowed: () => true,
         })
 
         // 补录来源可复算（registry + 302 Location）
@@ -174,6 +176,7 @@ describe('受信 registry 的 tarball 302 跨域补录（端到端）', () => {
             registryEndpoints: [{ host: '127.0.0.1', protocol: 'http:', port: registry.port }],
             workDir: '/fixtures/repo',
             readPackageJson: () => JSON.stringify({ dependencies: { demo: '^1.0.0' } }),
+            isRedirectTargetAllowed: () => true,
         })
         expect(discovery.hosts).toEqual([])
         expect(discovery.evidence).toEqual([])

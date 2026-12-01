@@ -58,14 +58,14 @@ dependfix 的核心动作是**升级第三方依赖**，本质是"拉取并执�
 
 ### 2.3 出站白名单的运行时补录（2026-12-01 用户裁定方案 A）
 
-> **D3 结论**：**自动补录 + 显式配置组合**；自动补录**不需要用户逐次确认**，但必须审计留痕（信任锚点 = 用户已配置的 registry 本身）。
+> **D3 结论**：**自动补录 + 显式配置组合**；自动补录**不需要用户逐次确认**（信任锚点 = 用户已配置的 registry 主机），但必须审计留痕，且**补录目标必须通过内网目标排除**。
 
-- **触发面**：仅「受信 registry（`workDir` 配置面发现或显式配置）的 tarball **302** 跨域跳转」。非 302（301 / 307 / 308）、同域跳转、元数据直接声明的跨域 tarball、命令输出里出现的 URL 一律**不**扩白名单。
-- **机制**：读 `workDir/package.json` 直接依赖（≤ 3 个）→ 取元数据 `dist-tags.latest` 的 `dist.tarball` → 对 tarball URL 发 `redirect: 'manual'` 请求 → 只读 302 的 `Location` host（**不跟随跳转、不读响应体**）→ 补入本次运行的出站白名单。单请求 3s、整轮 5s，超时即停。
+- **触发面**：仅「配置面发现的受信 registry（`pnpm config list` / `npm_config_registry`）的 tarball **302** 跨域跳转」。非 302（301 / 307 / 308）、同域跳转、元数据直接声明的跨域 tarball、命令输出里出现的 URL 一律**不**扩白名单。显式 `DEPENDFIX_ALLOWED_DOMAINS` 只扩展放行域，**不进入探测列表**。
+- **机制**：读 `workDir/package.json` 直接依赖（≤ 3 个）→ 取元数据 `dist-tags.latest` 的 `dist.tarball` → 对 tarball URL 发 `redirect: 'manual'` 请求 → 只读 302 的 `Location` host（**不跟随跳转、不读响应体**）→ 补入本次运行的出站白名单。单请求 3s（超时覆盖到响应体读完）、整轮 5s；元数据响应体上限 256 KiB。
 - **为什么不从命令输出 URL 补录**：那是文本而非网络事实，且会被目标仓库构建日志放大攻击面（[安全规范 §5.3.1](../../standards/security.md) 既有禁令）。
-- **信任边界**：补录域与用户已配置的 registry 同信任级；只补 host 粒度、仅本次运行生效、不写默认清单、不持久化；不校验镜像内容真实性（与既有口径一致）。
-- **审计**：补录事件以 `NetworkAuditSource = 'registry-redirect'` 写入运行审计，目标形如 `<registry> -> <host>`，随 `RunResult.networkAudit` 可复算。
-- **fail-open**：registry 不可达 / 超时 / 元数据异常 / 不支持 HEAD（回退 GET 只读头）均只 warn，不阻断执行；未列举域仍 deny-by-default。
+- **信任边界（allowlist poisoning 防线）**：补录目标必须通过 `isAllowedRedirectTarget`——拒绝单标签主机（`localhost` / docker service name）与 loopback / 私网 / 链路本地 / CGNAT / `0.0.0.0` 段的 IPv4 字面量（`169.254.169.254` 等云元数据地址属链路本地）。即「信任 registry 主机」不代表信任它任意指定的内网目标；补录只写 host 粒度、仅本次运行生效、不写默认清单、不持久化。域名解析到私网（DNS rebinding）不在 host 判定面内，属既有「代理按 host 放行」的同口径残余风险；镜像内容真实性同样不校验。
+- **审计**：补录事件以 `NetworkAuditSource = 'registry-redirect'` 写入运行审计，目标形如 `<registry> -> <host>`，随 `RunResult.networkAudit` 可复算；引擎日志同步打印同一映射。**探测流量本身发生在审计代理启动前**，不在代理审计面内（可复算性以 `RunResult.networkAudit` 的合成记录为准）。
+- **fail-open**：registry 不可达 / 超时 / 元数据异常 / 元数据 401·403（认证私服）/ 不支持 HEAD（405·501 回退 GET 只读头）均只 warn（带 registry 与状态，不含 path / 凭据），不阻断执行；未列举域仍 deny-by-default。
 - **边界**：只覆盖元数据可探测的 302；不经 302 的 CDN 声明与其它 3xx 仍需 `DEPENDFIX_ALLOWED_DOMAINS` 显式兜底。
 
 ---

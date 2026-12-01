@@ -154,6 +154,7 @@
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/modules/dependency-fixer-evolution.md` | 记录 / 演进分片（随主文档演进，暂不翻译） |
 | `docs/design/modules/dependency-fixer-records.md` | 记录 / 落地分片（随主文档演进，暂不翻译） |
 | `docs/design/modules/dependency-fixer.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependency-grouping.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

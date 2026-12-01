@@ -118,6 +118,8 @@ Spy 类加 `@internal` JSDoc + 文件级「生产代码禁止导入」；用 esl
 
 `// DEBUG` / `console.log('[debug]', …)` / `debugger` / `alert(…)` / 未跟踪 `// TODO` 一律清理（lint 拦不住浏览器端调试输出，code-auditor 会作 blocker Reject）；ui-validator 视觉验证时自建的截图脚本属同类，`git status` 不应有 untracked 临时文件。
 
+**补充（2026-12-01，自平台规范 §7.1 下沉）**：一次性 smoke 脚本（`tests/e2e/_smoke-xxx.mjs`）用于核验 v-model / ref / callback 的运行时契约时，除 `pageerror` / `console.error` 外还须**过滤已知噪声**（如 preload warnings）再断言关键错误文本——噪声会把真实回归淹没；这种运行时契约核验**比单纯 typecheck 更具说服力**（Vue 对未知 prop / 事件静默忽略，类型声明可能滞后或过宽），验证后清理不留痕。
+
 ### EP-12 覆盖率阈值回归优先在既有测试文件补 case（原 5.1.13）
 
 不新建 test 文件、不临时修改 vitest 阈值；判断标准是 diff 文件数小 + 风险扩散低 + 价值密度高。

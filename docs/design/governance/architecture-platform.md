@@ -244,3 +244,11 @@ POST   /api/repos/[id]/scan
 - [platform-scheduled-batch.md](./platform-scheduled-batch.md) — 定时扫描链路，AI 研判可统一应用
 - [sandbox-security-governance.md](./sandbox-security-governance.md) — AI 研判在供应链防护的角色
 - [experience-archive.md §五十六（M24.1 关键决策 D8）](../../design/governance/experience-archive-§49-§69-recent-investigation.md) — 监测系统 vs 自动合并解耦
+
+## 平台规范决策记录（2026-08-07 人工审查确认）
+
+> 自 [平台规范 §12](../../standards/platform.md#_12-决策记录-2026-08-07-人工审查确认) 迁出（2026-12-01 文档体量治理，语义未变）；规范侧只留指针。
+
+- **多后端时机**：默认 SQLite 交付，`getDateType()` + driver 注入 + `DATABASE_URL` 推断一次性做对，MySQL / PG 真实部署验证延后。—— ✅ 确认
+- **表前缀**：默认 `dependfix_`（`DATABASE_ENTITY_PREFIX` 可配）；**synchronize 策略**：后续统一演进为 `synchronize` / `migrationsRun` 均显式 opt-in（见 [工程实践判例 EP-17](./engineering-practice-notes.md)）。—— ✅ 确认
+- **雪花 ID**：48 位时间戳 + 10 位机器 + 12 位序列（hex 输出），全局统一；**首用户 admin**：首个注册用户自动 `role=admin`；**文件命名**：文件与 Vue 组件统一 kebab-case（已同步 [开发规范 §2](../../standards/development.md)）。—— ✅ 确认

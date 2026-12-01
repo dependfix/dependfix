@@ -270,4 +270,5 @@ parseMajorVersion === -1（无法解析）                             →  isMa
 
 | 分片 | 章节范围 | 主题 |
 |:--|:--|:--|
-| [dependency-fixer-records.md](./dependency-fixer-records.md) | §6 - §12 | 增量与批量口径 / 错误分类 / 测试策略 / 实现文件清单 / 数据流 / 非目标 / 设计演进记录 |
+| [dependency-fixer-records.md](./dependency-fixer-records.md) | §6 - §12（§12.1-§12.8 另见下行） | 增量与批量口径 / 错误分类 / 测试策略 / 实现文件清单 / 数据流 / 非目标 / 设计演进记录 |
+| [dependency-fixer-evolution.md](./dependency-fixer-evolution.md) | §12.1 - §12.8 | 早期设计演进记录（间接依赖判定 / 精确防护 / 多版本共存 / 根直接依赖 / 成员识别 / 跨线授权 / 目标仓库配置 / 升级失败取证） |

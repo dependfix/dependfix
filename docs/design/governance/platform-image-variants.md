@@ -59,6 +59,14 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 - **可持续复核**：由 `scripts/check-runtime-surface.mjs` 每周比对 secdb，新漂移会重新变红（不依赖人工记忆）。
 - **不做什么**：不在此钉死具体包版本（会立刻过期）；不改 Alpine 分支；不在 deps 阶段刷新（该阶段工具链不进运行镜像）。
 
+### 3.2 构建期工具链口径（corepack / node-gyp / registry 前缀）
+
+> 自 [平台规范 §10.1](../../standards/platform.md#_10-1-镜像自足性优先于部署侧-env) 迁出（2026-12-01 文档体量治理，语义未变）；规范侧只留指针。
+
+- **corepack shim**：官方 Node 镜像 24 线及更早默认启用 corepack shim（会覆盖镜像内 pnpm 版本），26 线起不再内置 corepack（pnpm shim 随之消失）——钉定 pnpm 版本前先清理残留。
+- **node-gyp headers**：默认回源 `nodejs.org` 下载 headers，受限网络需 `npm_config_nodedir=/usr/local`。
+- **registry 覆盖前缀**：pnpm 11 的 registry 覆盖使用 `pnpm_config_*` 前缀（`npm_config_registry` 不保证生效），构建期切 registry 时两种前缀同时导出以兼容。
+
 ## 4. 断言与诊断
 
 | 层 | 机制 | 失败语义 |
@@ -130,4 +138,4 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 - **AC4 的 configuration 指南**：`PLATFORM_VARIANT` 是**构建参数**而非运行时 env，`docs/guide/configuration.md`
   无运行时键变更；镜像变体的用户面只在部署指南承载。
 - **文档预算**：部署指南新增变体小节后进入 `check:doc-size` warning 带（>500 行）。细节继续留本设计稿、指南只留
-  指针式说明；把该指南的「运维实测记录（2026-10-31）」历史证据迁出属独立文档治理批次，不在本原子扩大范围。
+  指针式说明；该指南的「运维实测记录（2026-10-31）」历史证据已于 2026-12-01 迁出至 [deployment-ops-drills.md](./deployment-ops-drills.md)。

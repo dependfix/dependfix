@@ -386,6 +386,8 @@ docker compose start platform
 
 ## Operations drill record (2026-10-31)
 
+> **Source note**: the Chinese fact source for this record has moved to [deployment-ops-drills.md](../../../design/governance/deployment-ops-drills.md); this English section is the translated copy kept in place and is updated together with the Chinese source.
+
 > **Purpose**: turn "the docs say it works" into "it was measured" — one recorded drill each for image startup, backup/restore, migration forward/back, and queue restart (1.0 gate G7). The subject is a locally built image (`BUILD_COMMIT` / `BUILD_VERSION` injected); raw logs are not committed (`artifacts/` is gitignored), so this page keeps commands plus key output only. Two blocking defects found during the drills were fixed in the same batch (R7).
 
 ### R1 Image startup and health check

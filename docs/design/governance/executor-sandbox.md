@@ -56,6 +56,18 @@ dependfix 的核心动作是**升级第三方依赖**，本质是"拉取并执�
 >
 > **⚠️ 2026-08-14 评估修正**：M6 四项缓解中的"非 root 运行（镜像 `USER` 降权）"**已修复（C38，2026-08-14）**——entrypoint 降权方案（dependfix 用户 uid 100 + chown 数据卷 + su-exec），本地实证通过；"记录执行期外联日志"未实现——登记 C40。C26 独立沙箱提级为 M7 前置（并发共享容器交叉污染，见 [治理文档 §3 路径 D](./sandbox-security-governance.md)）。**实证补充**：容器内 git/pnpm 工具链从未安装（本文档声称"平台镜像内置 git/node/pnpm"与实际不符，仅 node 存在）——**已修复（C45/T801，2026-08-14）**：git + pnpm 11.18.0 + workspace node_modules 打包，容器内 fix 全链路实证通过。**2026-10-02 更新**：runtime 镜像改为只保留 Nuxt `.output`——Nitro trace 自带 `.output/server/node_modules`（含 better-sqlite3 musl prebuild），`@dependfix/engine` 已打包进 `.output/server/chunks`，故不再复制 workspace `node_modules` / dist；容器内执行（`DependfixApp` 程序化路径）仍完整可用，镜像体积显著下降（对齐 momei / caomei-auth 的 `.output`-only 形态）。
 
+### 2.3 出站白名单的运行时补录（2026-12-01 用户裁定方案 A）
+
+> **D3 结论**：**自动补录 + 显式配置组合**；自动补录**不需要用户逐次确认**，但必须审计留痕（信任锚点 = 用户已配置的 registry 本身）。
+
+- **触发面**：仅「受信 registry（`workDir` 配置面发现或显式配置）的 tarball **302** 跨域跳转」。非 302（301 / 307 / 308）、同域跳转、元数据直接声明的跨域 tarball、命令输出里出现的 URL 一律**不**扩白名单。
+- **机制**：读 `workDir/package.json` 直接依赖（≤ 3 个）→ 取元数据 `dist-tags.latest` 的 `dist.tarball` → 对 tarball URL 发 `redirect: 'manual'` 请求 → 只读 302 的 `Location` host（**不跟随跳转、不读响应体**）→ 补入本次运行的出站白名单。单请求 3s、整轮 5s，超时即停。
+- **为什么不从命令输出 URL 补录**：那是文本而非网络事实，且会被目标仓库构建日志放大攻击面（[安全规范 §5.3.1](../../standards/security.md) 既有禁令）。
+- **信任边界**：补录域与用户已配置的 registry 同信任级；只补 host 粒度、仅本次运行生效、不写默认清单、不持久化；不校验镜像内容真实性（与既有口径一致）。
+- **审计**：补录事件以 `NetworkAuditSource = 'registry-redirect'` 写入运行审计，目标形如 `<registry> -> <host>`，随 `RunResult.networkAudit` 可复算。
+- **fail-open**：registry 不可达 / 超时 / 元数据异常 / 不支持 HEAD（回退 GET 只读头）均只 warn，不阻断执行；未列举域仍 deny-by-default。
+- **边界**：只覆盖元数据可探测的 302；不经 302 的 CDN 声明与其它 3xx 仍需 `DEPENDFIX_ALLOWED_DOMAINS` 显式兜底。
+
 ---
 
 ## 3. Executor 接口契约

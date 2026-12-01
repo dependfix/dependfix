@@ -240,26 +240,51 @@ export function isReservedAddress(address: string): boolean {
     return false
 }
 
-/** 把 IPv6 文本展开为 8 个 16 位组（支持 `::` 压缩）；非法返回 undefined */
+/**
+ * 把 IPv6 文本展开为 8 个 16 位组（支持 `::` 压缩与 RFC 4291 §2.2 的尾组点分十进制
+ * `::ffff:192.168.1.1` 混合记法）；非法返回 undefined。
+ */
 function ipv6Groups(value: string): number[] | undefined {
     const [head, tail] = value.split('::')
-    const headGroups = head ? head.split(':') : []
-    const tailGroups = tail ? tail.split(':') : []
-    if (!value.includes('::')) {
-        if (headGroups.length !== 8) {
+    const headParts = head ? head.split(':') : []
+    const tailParts = tail ? tail.split(':') : []
+    const expandPart = (part: string): string[] | undefined => {
+        if (!part.includes('.')) {
+            return [part]
+        }
+        const octets = part.split('.').map((octet) => Number.parseInt(octet, 10))
+        if (octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) {
             return undefined
         }
-        return headGroups.map((group) => Number.parseInt(group, 16))
+        return [
+            ((octets[0] << 8) | octets[1]).toString(16),
+            ((octets[2] << 8) | octets[3]).toString(16),
+        ]
     }
-    const missing = 8 - headGroups.length - tailGroups.length
-    if (missing < 1) {
+    const expandParts = (parts: string[]): string[] | undefined => {
+        const expanded: string[] = []
+        for (const part of parts) {
+            const groups = expandPart(part)
+            if (!groups) {
+                return undefined
+            }
+            expanded.push(...groups)
+        }
+        return expanded
+    }
+    const headGroups = expandParts(headParts)
+    const tailGroups = expandParts(tailParts)
+    if (!headGroups || !tailGroups) {
         return undefined
     }
-    const all = [...headGroups, ...Array.from({ length: missing }, () => '0'), ...tailGroups]
+    const all = value.includes('::')
+        ? [...headGroups, ...Array.from({ length: 8 - headGroups.length - tailGroups.length }, () => '0'), ...tailGroups]
+        : [...headGroups, ...tailGroups]
     if (all.length !== 8) {
         return undefined
     }
-    return all.map((group) => Number.parseInt(group, 16))
+    const groups = all.map((group) => (/^[0-9a-f]{1,4}$/.test(group) ? Number.parseInt(group, 16) : Number.NaN))
+    return groups.some((group) => !Number.isInteger(group)) ? undefined : groups
 }
 
 /**

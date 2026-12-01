@@ -196,6 +196,21 @@ describe('isReservedAddress', () => {
         }
     })
 
+    it('decodes RFC 4291 mixed notation and hex-embedded IPv4', () => {
+        // 混合记法（尾组点分）：映射 / 兼容 / NAT64 / 6to4
+        expect(isReservedAddress('::ffff:192.168.1.1')).toBe(true)
+        expect(isReservedAddress('::ffff:93.184.216.34')).toBe(false)
+        expect(isReservedAddress('64:ff9b::192.168.1.1')).toBe(true)
+        // 十六进制内嵌
+        expect(isReservedAddress('::ffff:c0a8:101')).toBe(true)
+        expect(isReservedAddress('64:ff9b::c0a8:101')).toBe(true)
+        expect(isReservedAddress('2002:c0a8:101::')).toBe(true)
+        expect(isReservedAddress('2002:5db8:d822::1')).toBe(false)
+        // 废弃站点本地
+        expect(isReservedAddress('fec0::1')).toBe(true)
+        expect(isReservedAddress('2606:4700::1111')).toBe(false)
+    })
+
     it('allows public addresses', () => {
         for (const address of ['93.184.216.34', '8.8.8.8', '2606:2800:220:1:248:1893:25c8:1946']) {
             expect(isReservedAddress(address)).toBe(false)

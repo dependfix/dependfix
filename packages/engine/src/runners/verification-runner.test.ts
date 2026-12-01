@@ -40,7 +40,9 @@ const { mockDiscoverRegistryHosts } = vi.hoisted(() => ({
 }))
 
 // registry 动态发现被 mock：真实实现会按 workDir 执行 `pnpm config list`（依赖宿主机环境，不确定）
-vi.mock('./registry-discovery', () => ({
+// 仅替换发现入口，其余纯函数（host 校验等）保留真实实现——tarball 302 补录模块依赖它们。
+vi.mock('./registry-discovery', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('./registry-discovery')>()),
     discoverRegistryHosts: mockDiscoverRegistryHosts,
 }))
 

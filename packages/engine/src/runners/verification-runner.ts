@@ -20,6 +20,7 @@ import {
 import { sanitizeCommandEnv } from './env-hardening'
 import { sanitizeOutput } from './output-sanitizer'
 import { discoverRegistryHosts } from './registry-discovery'
+import { buildRedirectAuditEntries, discoverTarballRedirectHosts } from './tarball-redirect-discovery'
 
 export { sanitizeOutput } from './output-sanitizer'
 
@@ -424,7 +425,25 @@ export async function runVerification(params: VerificationParams): Promise<Verif
         if (discovery.warning) {
             console.warn(`[network-audit] registry 动态发现降级（fail-open）：${discovery.warning}`)
         }
-        audit = await startNetworkAudit({ extraAllowedDomains: discovery.hosts }).catch(() => undefined)
+        // 受信 registry 的 tarball 302 跨域补录（企业私服独立 CDN 域）：只读 Location、不跟随跳转，
+        // fail-open；补录事件以 `registry-redirect` 记录进同一审计（可复算来源）。
+        const redirects = await discoverTarballRedirectHosts({
+            registryHosts: discovery.hosts,
+            registryEndpoints: discovery.endpoints,
+            workDir: params.workDir,
+        })
+        if (redirects.warning) {
+            console.warn(`[network-audit] tarball 302 补录探测跳过（fail-open）：${redirects.warning}`)
+        }
+        if (redirects.hosts.length > 0) {
+            console.info(`[network-audit] tarball 302 跨域补录 ${redirects.hosts.length} 个域`)
+        }
+        audit = await startNetworkAudit({
+            extraAllowedDomains: [...discovery.hosts, ...redirects.hosts],
+        }).catch(() => undefined)
+        if (audit && redirects.evidence.length > 0) {
+            audit.addEntries(buildRedirectAuditEntries(redirects.evidence))
+        }
         ownsAudit = true
     }
     const hasExistingProxy = Boolean(

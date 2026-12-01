@@ -20,10 +20,20 @@ import { extractHostname } from './network-audit'
 /** 发现来源 */
 export type RegistryDiscoverySource = 'pnpm-config' | 'env' | 'none'
 
+/** 发现到的 registry 端点（host + 探测时使用的协议；仅用于受信 registry 的元数据探测） */
+export interface RegistryEndpoint {
+    host: string
+    protocol: 'http:' | 'https:'
+    /** 显式端口（非默认端口才有值；白名单仍只按 host 匹配） */
+    port?: number
+}
+
 /** 发现结果 */
 export interface RegistryDiscoveryResult {
     /** 发现的 registry 主机名（小写、去重；不含协议 / 路径 / 端口） */
     hosts: string[]
+    /** 与 hosts 对应的端点（含协议；缺省按 https 处理） */
+    endpoints: RegistryEndpoint[]
     /** 命中来源：pnpm-config = 本地 pnpm 配置；env = 环境变量回退；none = 未发现 */
     source: RegistryDiscoverySource
     /** 降级说明（fail-open 到预置清单时给出，供调用方 warn） */
@@ -64,6 +74,55 @@ export function registryHostFromUrl(url: string): string | undefined {
     const withoutUserinfo = url.replace(/\/\/[^/@]*@/, '//')
     const host = extractHostname(withoutUserinfo).trim().toLowerCase()
     return isValidRegistryHost(host) ? host : undefined
+}
+
+/**
+ * 从 registry URL 解析端点（host + 协议）：协议只取 http / https，其余按 https 处理。
+ * 端点是**探测用**信息（受信 registry 的元数据请求），不参与白名单匹配（白名单只认 host）。
+ */
+export function registryEndpointFromUrl(url: string): RegistryEndpoint | undefined {
+    const host = registryHostFromUrl(url)
+    if (!host) {
+        return undefined
+    }
+    let protocol: RegistryEndpoint['protocol'] = 'https:'
+    let port: number | undefined
+    try {
+        const parsed = new URL(url)
+        if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            protocol = parsed.protocol
+        }
+        if (parsed.port) {
+            const parsedPort = Number.parseInt(parsed.port, 10)
+            port = Number.isInteger(parsedPort) && parsedPort > 0 ? parsedPort : undefined
+        }
+    } catch {
+        // 非法 URL：host 已通过，协议回退 https
+    }
+    return { host, protocol, ...(port ? { port } : {}) }
+}
+
+/**
+ * 从 `pnpm config list --json` 的解析结果抽取 registry 端点（host + 协议）。
+ * 仅取键名匹配 `registry` / `@scope:registry` 且值为字符串的项；非法值与重复 host 被丢弃。
+ */
+export function extractRegistryEndpointsFromConfig(config: unknown): RegistryEndpoint[] {
+    if (!config || typeof config !== 'object' || Array.isArray(config)) {
+        return []
+    }
+    const endpoints: RegistryEndpoint[] = []
+    const seen = new Set<string>()
+    for (const [key, value] of Object.entries(config as Record<string, unknown>)) {
+        if (!REGISTRY_KEY_PATTERN.test(key) || typeof value !== 'string') {
+            continue
+        }
+        const endpoint = registryEndpointFromUrl(value)
+        if (endpoint && !seen.has(endpoint.host)) {
+            seen.add(endpoint.host)
+            endpoints.push(endpoint)
+        }
+    }
+    return endpoints
 }
 
 /**
@@ -200,9 +259,10 @@ function discoverRegistryHostsUncached(
     try {
         const raw = runCommand('pnpm', ['config', 'list', '--json'], { cwd: workDir, timeoutMs })
         const parsed = parseConfigJson(raw)
-        const hosts = extractRegistryHostsFromConfig(parsed)
+        const endpoints = extractRegistryEndpointsFromConfig(parsed)
+        const hosts = endpoints.map((endpoint) => endpoint.host)
         if (hosts.length > 0) {
-            return { hosts, source: 'pnpm-config' }
+            return { hosts, endpoints, source: 'pnpm-config' }
         }
         warning = parsed === undefined
             ? 'pnpm 配置输出不可解析，回退环境变量与预置白名单'
@@ -213,7 +273,9 @@ function discoverRegistryHostsUncached(
 
     const envHosts = hostsFromEnv(env)
     if (envHosts.length > 0) {
-        return { hosts: envHosts, source: 'env', ...(warning ? { warning } : {}) }
+        const raw = env.npm_config_registry ?? env.NPM_CONFIG_REGISTRY ?? ''
+        const endpoint = registryEndpointFromUrl(raw) ?? { host: envHosts[0], protocol: 'https:' as const }
+        return { hosts: envHosts, endpoints: [endpoint], source: 'env', ...(warning ? { warning } : {}) }
     }
-    return { hosts: [], source: 'none', ...(warning ? { warning } : {}) }
+    return { hosts: [], endpoints: [], source: 'none', ...(warning ? { warning } : {}) }
 }

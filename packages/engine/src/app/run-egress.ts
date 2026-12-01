@@ -5,11 +5,39 @@
 
 import { redactNetworkTarget, type FixError, type RunResult } from '@dependfix/core'
 import { discoverRegistryHosts } from '../runners/registry-discovery'
-import { isRunEgressAuditDisabled, startRunEgressAudit, stopRunEgressAudit, type RunEgressSnapshot } from '../runners/egress-audit'
+import { buildRedirectAuditEntries, discoverTarballRedirectHosts } from '../runners/tarball-redirect-discovery'
+import {
+    getActiveEgressAudit,
+    isRunEgressAuditDisabled,
+    startRunEgressAudit,
+    stopRunEgressAudit,
+    type RunEgressSnapshot,
+} from '../runners/egress-audit'
 
-/** 启动运行级审计（allowlist 含 workDir 配置面动态发现的 registry host）。 */
+/**
+ * 启动运行级审计（allowlist 含 workDir 配置面动态发现的 registry host）。
+ *
+ * 企业私服 registry 的 tarball 常经 302 跳到独立 CDN 域：配置面发现只给出 registry host，
+ * 故额外做一次「受信 registry 的 302 跨域补录」（只读 Location、不跟随、fail-open），
+ * 把补录域并入白名单，并以 `registry-redirect` 记录留痕。
+ */
 export async function beginRunEgressAudit(workDir: string): Promise<void> {
-    await startRunEgressAudit({ extraAllowedDomains: discoverRegistryHosts(workDir).hosts })
+    const discovery = discoverRegistryHosts(workDir)
+    const redirects = await discoverTarballRedirectHosts({
+        registryHosts: discovery.hosts,
+        registryEndpoints: discovery.endpoints,
+        workDir,
+    })
+    if (redirects.hosts.length > 0) {
+        console.info(`[network-audit] tarball 302 跨域补录 ${redirects.hosts.length} 个域`)
+    }
+    await startRunEgressAudit({
+        extraAllowedDomains: [...discovery.hosts, ...redirects.hosts],
+    })
+    const audit = getActiveEgressAudit()
+    if (audit && redirects.evidence.length > 0) {
+        audit.addEntries(buildRedirectAuditEntries(redirects.evidence))
+    }
 }
 
 /** 停止审计并返回快照（未启动时为 undefined）。 */

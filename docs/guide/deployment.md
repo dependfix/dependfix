@@ -470,7 +470,7 @@ docker compose up -d
 
 ### R6 发布自动化 dry-run
 
-见[发布指南](release.md)「自动发布启用清单」：`pnpm release:plan` + `pnpm release:version --dry-run` 的实际输出与「不执行 publish / tag / push」的边界说明。**未**启用 `schedule` / `push` 触发。
+见[发布指南](release.md)「自动发布启用清单」：`pnpm release:plan` + `pnpm release:version --dry-run` 的实际输出与「不执行 publish / tag / push」的边界说明。**2026-12-01 起 `schedule` 已启用**（首个窗口 2026-12-05）；`push` 触发仍未启用。
 
 ### R7 实测中修复的两处阻断缺陷
 

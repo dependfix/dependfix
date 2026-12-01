@@ -467,7 +467,7 @@ docker compose up -d
 
 ### R6 Release automation dry run
 
-See the [release guide](../../../guide/release.md) "Auto-release enablement checklist": the actual `pnpm release:plan` + `pnpm release:version --dry-run` output and the "no publish / tag / push" boundary. `schedule` / `push` triggers remain **disabled**.
+See the [release guide](../../../guide/release.md) "Auto-release enablement checklist": the actual `pnpm release:plan` + `pnpm release:version --dry-run` output and the "no publish / tag / push" boundary. **Since 2026-12-01 the `schedule` trigger is enabled** (first window 2026-12-05); the `push` trigger remains **disabled**.
 
 ### R7 Two blocking defects fixed during the drills
 

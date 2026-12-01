@@ -56,9 +56,9 @@
 |------|----------|----------|----------|
 | 首次发布 `0.1.0` | 手动（一次性） | npm 账号登录（`npm login`） | `pnpm publish`（本地） |
 | 后续版本 `0.1.1+`（0.x 阶段） | **`workflow_dispatch` 手动触发** | **OIDC Trusted Publishing**（无 `NPM_TOKEN`） | `pnpm release:publish`（CI） |
-| `1.0.0+`（正式版） | **手动 `workflow_dispatch`**；定时自动发布需用户另行授权 | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
+| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用，每周六 UTC+0 12:00）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
 
-> **0.x 阶段仅手动发布**：`release.yml` 未启用 `on.push` / `on.schedule` 自动触发（每次推送触发 release 不符合 0.x 预览期的发布节奏）。定时自动发布配置已按 momei 模式内嵌（每周六 UTC+0 12:00 = UTC+8 20:00），但**1.0.0 发布后仍需用户另行授权**才可取消 `schedule` 注释（M54 明确不启用自动发布；启用前置见「自动发布启用清单」）；发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
+> **定时发布已启用（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 12:00 UTC（20:00 UTC+8）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
 >
 > 发布底层始终是 **`pnpm publish`**（`release:publish` 内部调用它），它会自动把 `workspace:*` 依赖替换为实际版本号，保证发布产物可被消费者正常安装。**不要改用裸 `npm publish`**：npm 不会替换 `workspace:*`，会把字面量发布到 registry。
 
@@ -286,9 +286,9 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 各版本的发布包、tag、发布后复核、镜像与校验和见 [发布记录](release-records.md)：[0.7.0](release-records.md#_0-7-0-发布记录-m54-2-2026-11-02-已执行) / [1.0.0](release-records.md#_1-0-0-发布记录-m54-6-2026-11-07-已执行) / [1.1.0](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) / [1.2.0](release-records.md#_1-2-0-发布记录-2026-11-21-已执行)。
 
-## 定时自动发布（1.0.0+ 可启用，需用户另行授权）
+## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
-`release.yml` 已内嵌 `schedule` 定时发布（每周六 UTC+0 12:00 = UTC+8 20:00，参照 momei），**1.0.0 正式版发布后不会自动启用**——须用户另行授权后再取消 `schedule` 注释（M54.6 明确不启用自动发布；安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
+`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 UTC+0 12:00 = UTC+8 20:00，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
 
 1. `release:plan`（推导计划，无推导结果则跳过）+ `release:version`（消费计划提升版本）+ `pnpm changelog`（生成日志）+ 提交并推送 master（semantic-release 风格提交：`chore(release): x.y.z [skip ci]` + 根 CHANGELOG 版本段全文）——全流程由 `pnpm release:auto-version` 脚本化执行（无变更安全 no-op，见 [scripts/README.md](../../scripts/README.md)；schedule 无变更轮次会在此前被 probe 短路，不会进入本步）；
 2. 随后执行与手动发布相同的完整流程：质量门 → changelog 校验 → `release:publish`（OIDC）→ push tags。
@@ -297,28 +297,28 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（末次复核 2026-11-15）**：`release.yml` 的 `on:` 只有 `workflow_dispatch`；`schedule`（每周六 UTC+0 12:00）与 `push`（master）两段**保留为注释**，0.x 阶段刻意不启用（预览期发布节奏由人控制），1.0.0 发布后也须另行授权。启用前逐项确认下表，**缺一项就不要取消注释**。
+> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 UTC+0 12:00 = UTC+8 20:00）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）。下表 8 项为启用时逐项核对的现状快照，**G3 `pending` 与 G4 豁免按披露口径记录，不写成全绿**；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|
-| 1 | 1.0 门槛 | G1-G8 全绿（见[就绪度台账](../design/governance/release-1.0-readiness.md)） | G2 ✅；G1 · G4 · G5 · G6 · G7 ◐（G7 运维四项已实测，但第 5 项「直推 master」未验证；回滚已 drill 三面、**Docker 面 blocked**；G4 为 1.0 发布豁免，2026-11-02 读数 = 最近 10 次 push 的 Test 9/10、0.6.0 起 30/38）；G3 ❌（待外部资源，1.0 发布豁免）；G8 ◐（2026-11-02 复算：30 PR / 绿率 25/30 · 介入 0% · 误关 0%；发布说明引用后转 ✅） |
-| 2 | 安全告警门禁 | 仓库 secret `GH_PAT` 存在（Dependabot alerts 只读）；`check:release-security` 在 release 流程绿 | 已配置并在 `release.yml` 强制（fail-closed） |
-| 3 | 发布凭据 | 5 个 npm 包的 Trusted Publisher 指向 `release.yml`；`id-token: write` 就位 | 已配置（首次手动发布后） |
-| 4 | Workflow 权限 | `contents: write` / `actions: write` / `security-events: read` | 已就位（`release.yml` permissions） |
-| 5 | 直推 master | 自动版本的 `chore(release): x.y.z [skip ci]` 提交需能直推 master（或改为 PR + 自动合并） | **未验证**：仓库当前无 required status checks，直推可行；若日后开启保护需改流程 |
-| 6 | 版本与日志一致 | `pnpm verify:changelog` 绿；`release:plan` 能推导计划（无变更时自动 no-op） | 已绿（release 前置步骤 + 本地预演见下） |
-| 7 | 回滚预案 | 镜像 tag / npm 版本 / git tag 均可回退；发布后 3 天观察窗口 | 见本文「tag 策略与包版本不同步」与「已知限制与排查」 |
-| 8 | Action 引用 | 用户示例使用具体版本；滚动 tag 可选 | 示例已改 `@v1.1.0`（README / 首页 / quick-start 中英）；**`v1` 于 2026-11-15 补移到 `80883880`（1.1.0）后冻结，不再随发布漂移**（决策：标签漂移不是好事，版本更新交给 Dependabot，见[发布记录](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) 与「Action 引用策略」） |
+| 1 | 1.0 门槛 | G1-G8 全绿（见[就绪度台账](../design/governance/release-1.0-readiness.md)） | **2026-12-01 复核**：G1 ✅（2026-11-05 达标）；G2 ✅；G5 / G6 / G8 ✅（2026-11-07 1.0.0 发布后转正）；G4 ◐（1.0 发布豁免延续，冻结读数 = 2026-11-02 最近 10 次 push 的 Test 9/10、0.6.0 起 30/38）；G7 ◐（运维四项已实测，第 5 项「直推 master」已由本清单第 5 行验证；Docker 回滚面仍 blocked）；**G3 ❌ `pending`**（G3.0-G3.9 实跑待外部资源：OAuth / IdP / staging / 测试仓 / AI Key；1.0 发布豁免延续，不宣称通过） |
+| 2 | 安全告警门禁 | 仓库 secret `GH_PAT` 存在（Dependabot alerts 只读）；`check:release-security` 在 release 流程绿 | **2026-12-01 复核**：`gh secret list` 含 `GH_PAT`（2026-11-07 创建）；门禁在 `release.yml` 强制（预检 + 阻断 + 发布器内三处，fail-closed），1.2.0 发布 run `44909024180` 绿 |
+| 3 | 发布凭据 | 5 个 npm 包的 Trusted Publisher 指向 `release.yml`；`id-token: write` 就位 | **已由实跑证明**：1.2.0 经 `release.yml` 的 OIDC dispatch 发布成功（run `44909024180`，2026-11-21），5 包 Trusted Publisher 与 `id-token: write` 生效 |
+| 4 | Workflow 权限 | `contents: write` / `actions: write` / `security-events: read` | 已就位（**2026-12-01 复核** `release.yml` permissions：`id-token: write` / `contents: write` / `actions: write` / `security-events: read`） |
+| 5 | 直推 master | 自动版本的 `chore(release): x.y.z [skip ci]` 提交需能直推 master（或改为 PR + 自动合并） | **已验证可行（2026-12-01）**：经典 protection API 对 ruleset 不可见（`/branches/master/protection` 返回 404），真实约束来自 active ruleset `19830813`「保护分支规则集」（`include: ~DEFAULT_BRANCH`，rules = `deletion` + `non_fast_forward`，`bypass_actors: []`，**无 PR / required status checks 要求**）→ 普通 fast-forward 直推可行；**force push 与删分支被禁止**（`auto-version` 只用普通 push，相容）。复核命令：`gh api repos/dependfix/dependfix/rulesets`。日后若加 required checks 需改 PR + 自动合并流程 |
+| 6 | 版本与日志一致 | `pnpm verify:changelog` 绿；`release:plan` 能推导计划（无变更时自动 no-op） | 已绿：1.2.0 发布 run 的 `Verify changelog is up to date --fresh` 通过；`release:plan --check` 只读探测（无变更时 `has_changes=false` 短路）已由 M67.3 落地 |
+| 7 | 回滚预案 | 镜像 tag / npm 版本 / git tag 均可回退；发布后 3 天观察窗口 | **2026-12-01 复核**（证据 `artifacts/m71.1/rollback-check.md`，gitignored）：`npm deprecate --dry-run` 无副作用、git / 镜像 tag 回退命令与「注释 `schedule` 恢复手动」步骤成文；发布后 3 天观察窗口沿用 |
+| 8 | Action 引用 | 用户示例使用具体版本；滚动 tag 可选 | 示例已改 `@v1.1.0`（README / 首页 / quick-start 中英）；**`v1` 于 2026-11-15 补移到 `80883880`（1.1.0）后冻结，不再随发布漂移**（**2026-12-01 复核**：`git rev-parse v1^{commit}` = `80883880`，1.2.0 发布未漂移；决策：标签漂移不是好事，版本更新交给 Dependabot，见[发布记录](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) 与「Action 引用策略」） |
 
 > **示例版本同步**：用户可见入口（README / 首页 / quick-start 中英）与设计稿示例的 Action 版本号需随发布更新——发布流程里与 CHANGELOG 同批做（`rg -n "dependfix@v1\.[0-9]+\.[0-9]+" README.md docs/` 逐处核对）。
 
-启用步骤：
+启用步骤（进度以标注为准）：
 
-1. 取消 `on.schedule` 注释 → 合入 master（`workflow_dispatch` 保留为手动入口）。
-2. 观察首个定时窗口：`gh run list --workflow=release.yml --limit 5` 应出现 `schedule` 事件 run；`Auto version & changelog` 步骤产出 `chore(release): x.y.z [skip ci]` 提交，后续步骤走完整质量门与 OIDC 发布。
-3. 确认「无待发布变更」轮次由 probe 在 install 前短路：probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
+1. ✅ **配置已解注释（2026-12-01），待提交并推送 master 后生效**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册——**本 commit 未推送 master 前，首个窗口不会发生**，下方「2026-12-05」表述均以推送为前提。
+2. ⏳ **待首个窗口（2026-12-05 12:00 UTC，前提：本 commit 已推 master）**：观察定时窗口——`gh run list --workflow=release.yml --limit 5` 应出现 `schedule` 事件 run；`Auto version & changelog` 步骤产出 `chore(release): x.y.z [skip ci]` 提交，后续步骤走完整质量门与 OIDC 发布。
+3. ⏳ **待首个窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
-5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。
+5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。
 
 本地 dry-run 预演（2026-10-31，HEAD `05719601`，未推送）：
 
@@ -330,11 +330,11 @@ rm release-plan.md               # 计划文件为 gitignore 临时产物；dry-
 git status --porcelain           # 空（无版本 / 日志副作用）
 ```
 
-> **预演范围说明**：`pnpm release:auto-version` 内含 `git commit` + 直推 master，**本地不执行**（会污染远端）；`publish` / tag / GitHub Release 同样不在预演内。因此上表第 5 项的「直推可行性」仍标注未验证，实测证据由首个定时窗口 run 提供。
+> **预演范围说明**：`pnpm release:auto-version` 内含 `git commit` + 直推 master，**本地不执行**（会污染远端）；`publish` / tag / GitHub Release 同样不在预演内。因此第 5 项的 API 前置（无 PR / required status checks 阻断）已于 2026-12-01 核验，**真实 push 证据仍由首个窗口 run 提供**。
 
 ### CI 发布行为
 
-`release.yml`（`workflow_dispatch` 手动触发；1.0.0 后增加 `schedule` 定时触发）依次执行：
+`release.yml`（`workflow_dispatch` 手动触发 + 2026-12-01 起 `schedule` 定时触发）依次执行：
 
 1. `pnpm audit` 两步（全量信号 `|| true` 不阻断 + prod 阻断 `--ignore-registry-errors` + 显式公共 registry，命令同 `test.yml`）与 `Pre-check release security alerts` 只读预检：都在自动版本提升之前——审计红 / 告警红不得先提升版本并推送 master；
 2. （仅 `schedule` 触发）`Auto version & changelog`：自动版本提升 + CHANGELOG 生成 + 提交推送（`pnpm release:auto-version` 脚本化执行）；

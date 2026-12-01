@@ -58,6 +58,10 @@ overrides:
   "@intlify/shared": ^11.4.14
   "@intlify/message-compiler": ^11.4.14
   seroval: ~1.6.11
+  # 安全补丁（GHSA-ghv9-86vm-4v8m，critical）：cross-spawn <7.1.0 在 Windows 生成批处理文件时
+  # 可被命令注入；消费者为 nuxt > @nuxt/devtools > execa 链。advisory 声明补丁线 >=7.1.0，
+  # 钉 ^7.1.2（同 major，不引入 8.x）。
+  cross-spawn: ^7.1.2
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

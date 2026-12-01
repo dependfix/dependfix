@@ -14,7 +14,7 @@ import {
     truncatedBreakdown,
     formatCiAlignmentSection,
 } from '@dependfix/core'
-import { GIT_PUSH_HOOKS_ISOLATION_ARGS, GIT_PUSH_SIGNING_ISOLATION_ARGS } from './git-signing'
+import { GIT_PUSH_HOOKS_ISOLATION_ARGS, GIT_PUSH_SIGNING_ISOLATION_ARGS } from './git-isolation'
 import { commitStaged, stageScopedChanges, type StageAndCommitOptions, type StageAndCommitResult } from './commit-scope'
 import { buildDraftDeliveryNotice } from './delivery-issue'
 import { formatAttemptMarker, type AttemptMarker } from './fix-fingerprint'
@@ -208,7 +208,7 @@ export async function createFixBranch(branchName: string, workDir: string): Prom
  * 提交集合由 [stageScopedChanges] 判定（固定白名单 ∪ fixer 声明路径，生成物剔除）：
  * 未声明的已跟踪改动抛 `UNEXPECTED_CHANGES`，空集合抛 `NO_CHANGES`——不再通配暂存，
  * 避免把目标仓库的生成物与用户未提交改动带进 PR。author / 签名 / hooks 三条隔离见
- * [commitStaged] 与 ./git-signing.ts。
+ * [commitStaged] 与 ./git-isolation.ts。
  *
  * @param author - 可选 commit author；不传时使用 PAT 默认值（GitHub App 路径传动态 author）
  * @throws {CommitScopeError} 提交集合含未声明改动 / 非法声明路径 / 为空
@@ -241,7 +241,7 @@ async function resolveRemoteBranchTip(branchName: string, workDir: string): Prom
 /**
  * 推送分支到 origin。
  *
- * 隔离（单一事实源见 ./git-signing.ts）：
+ * 隔离（单一事实源见 ./git-isolation.ts）：
  * - **签名**：显式传 `-c push.gpgSign=false`，避免宿主 `push.gpgSign=true` 让 push 带上
  *   `--signed`（服务端不支持时直接 `the receiving end does not support --signed push` 失败）
  * - **hooks**：`push --no-verify` 跳过被修复仓库的 `pre-push`（隔离环境无 `npx` / 目标仓库

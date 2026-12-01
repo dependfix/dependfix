@@ -179,7 +179,7 @@ commit message 应聚焦于"当次提交的改动"+"可供事后复查的信息"
 
 ### 3.8 git 隔离语义：签名 + hooks，commit / push 双向隔离，不提供 opt-in
 
-- **硬约束**：作用对象为被修复仓库的 `git commit` / `git push`（含 `push --delete`）必须复用 `git-signing.ts` 的 4 个隔离常量（`GIT_COMMIT_*` / `GIT_PUSH_*` 的 SIGNING / HOOKS），`--no-verify` 置于对应子命令之后；不得提供签名 / hooks opt-in。
+- **硬约束**：作用对象为被修复仓库的 `git commit` / `git push`（含 `push --delete`）必须复用 `git-isolation.ts` 的 4 个隔离常量（`GIT_COMMIT_*` / `GIT_PUSH_*` 的 SIGNING / HOOKS），`--no-verify` 置于对应子命令之后；不得提供签名 / hooks opt-in。
 - **细节与边界**：隔离参数表、作用对象 4 处 push + commit 侧、`-c` 不写回配置、重开条件、不做边界与取证口径见 [ai-delivery-protocols.md §5](../design/governance/ai-delivery-protocols.md#_5-git-隔离语义与参数)。
 
 ### 3.9 破坏性提交人工审查

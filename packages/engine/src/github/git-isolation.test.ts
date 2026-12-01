@@ -4,11 +4,11 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { GitCommandError } from './git-run'
-import { GIT_COMMIT_HOOKS_ISOLATION_ARGS, GIT_COMMIT_SIGNING_ISOLATION_ARGS, GIT_PUSH_HOOKS_ISOLATION_ARGS, GIT_PUSH_SIGNING_ISOLATION_ARGS } from './git-signing'
+import { GIT_COMMIT_HOOKS_ISOLATION_ARGS, GIT_COMMIT_SIGNING_ISOLATION_ARGS, GIT_PUSH_HOOKS_ISOLATION_ARGS, GIT_PUSH_SIGNING_ISOLATION_ARGS } from './git-isolation'
 import { pushBranch } from './pr-creator'
 
 /**
- * git 签名语义隔离（push 侧隔离 + 「不提供签名 opt-in」策略；口径见 docs/standards/git.md §3.8）。
+ * git 执行语义隔离（签名 + hooks；push / commit 两侧共用同一组常量；口径见 docs/standards/git.md §3.8）。
  *
  * 覆盖两点：
  * 1. 常量契约——commit / push 两个隔离参数是单一事实源（engine 与平台侧共用）

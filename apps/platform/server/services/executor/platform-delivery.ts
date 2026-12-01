@@ -256,7 +256,7 @@ async function resolveRemoteBranchTip(
  *
  * 凭据走 `http.extraheader`（base64 basic auth），不进 URL（argv 内凭据由 `sanitizeString` 脱敏，
  * 防止 execFile 错误回显泄露 token）。
- * 签名隔离：同 push 侧策略（`GIT_PUSH_SIGNING_ISOLATION_ARGS`，见 engine 的 git-signing.ts）——
+ * 签名隔离：同 push 侧策略（`GIT_PUSH_SIGNING_ISOLATION_ARGS`，见 engine 的 git-isolation.ts）——
  * 避免宿主 `push.gpgSign=true` 让 push 带 `--signed` 而在服务端不支持时失败。
  * hooks 隔离：同 push 侧策略（`GIT_PUSH_HOOKS_ISOLATION_ARGS`）——`push --no-verify` 跳过被修复
  * 仓库的 `pre-push`（口径见 docs/standards/git.md §3.8）。

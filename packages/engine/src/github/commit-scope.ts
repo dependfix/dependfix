@@ -15,7 +15,7 @@
 // （code-scanning 单文件），且仅取**成功且非 noOp** 的动作——回滚掉的写盘不应留下声明。
 import { isAbsolute } from 'node:path'
 import type { FixAction } from '@dependfix/core'
-import { GIT_COMMIT_HOOKS_ISOLATION_ARGS, GIT_COMMIT_SIGNING_ISOLATION_ARGS } from './git-signing'
+import { GIT_COMMIT_HOOKS_ISOLATION_ARGS, GIT_COMMIT_SIGNING_ISOLATION_ARGS } from './git-isolation'
 import { runGitOrThrow } from './git-run'
 
 /** 提交集合判定失败的两类信号（写入 `FixError.category`）。 */
@@ -302,7 +302,7 @@ export async function stageScopedChanges(
  * 提交已暂存内容（不动提交集合）。
  *
  * author / 签名 / hooks 三条隔离：显式 `-c user.name` / `-c user.email` 覆盖 host 全局，
- * `-c commit.gpgsign=false` 阻断宿主签名，`--no-verify` 跳过目标仓库钩子（详见 ./git-signing.ts）。
+ * `-c commit.gpgsign=false` 阻断宿主签名，`--no-verify` 跳过目标仓库钩子（详见 ./git-isolation.ts）。
  */
 export async function commitStaged(
     message: string,

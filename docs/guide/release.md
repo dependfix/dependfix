@@ -297,7 +297,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 UTC+0 12:00 = UTC+8 20:00）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）。下表 8 项为启用时逐项核对的现状快照，**G3 `pending` 与 G4 豁免按披露口径记录，不写成全绿**；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。
+> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 UTC+0 12:00 = UTC+8 20:00）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|
@@ -314,7 +314,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 启用步骤（进度以标注为准）：
 
-1. ✅ **配置已解注释（2026-12-01），待提交并推送 master 后生效**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册——**本 commit 未推送 master 前，首个窗口不会发生**，下方「2026-12-05」表述均以推送为前提。
+1. ✅ **配置已解注释（2026-12-01），待推送 master 后生效**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册——**未推送 master 前，首个窗口不会发生**，下方「2026-12-05」表述均以推送为前提。
 2. ⏳ **待首个窗口（2026-12-05 12:00 UTC，前提：本 commit 已推 master）**：观察定时窗口——`gh run list --workflow=release.yml --limit 5` 应出现 `schedule` 事件 run；`Auto version & changelog` 步骤产出 `chore(release): x.y.z [skip ci]` 提交，后续步骤走完整质量门与 OIDC 发布。
 3. ⏳ **待首个窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。

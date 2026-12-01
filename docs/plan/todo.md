@@ -25,7 +25,7 @@
 > **§3.4 交叉核验（三重核验 + 决策前提 / backlog 同步两项补充，2026-11-30 实测；已有实现只列缺口，不重复上收）**：
 > ① 归档扫描：`rg -l "定时发布|构建复用|CDN 域|扫描偏好|git-signing|文档体量" docs/plan/archive/ docs/plan/todo-archive.md`（2026-11-30 实测）命中 M36 / M37 / M42 / M50 / M51 / M54 / M61 / M67 / M68 的 todo 分片、M0-M38 / M61 / M67 / M68 的 roadmap 分片，以及 `archive-log.md` / `index.md`；逐条为设计、启用清单、观测项或残余登记，无六条的原子闭环（`git-signing` 无分片命中）；
 > ② `git log --all --grep`：`release:auto-version` / `M68.4` / `registry-discovery` / `use-scan-preferences` / `git-signing` 近 20 次无同题修复提交；`typescript-eslint` 命中 `e3f5b010` / `343fdb7a`（候选已闭环依据）；
-> ③ 代码 anchor：`.github/workflows/release.yml:8` 的 `on.schedule` 仍为注释（`cron: "0 12 * * 6"`）；`packages/engine/src/runners/registry-discovery.ts` 只发现配置面 registry 键 host（无 302 Location 观测）；`apps/platform/app/composables/use-scan-preferences.ts` 为 localStorage 设备级；`docs/design/modules/dependency-fixer-records.md` 40,557 字符 / 333 行、`docs/guide/deployment.md` 525 行、`docs/standards/platform.md` 25,873 字符 / 208 行（2026-11-30 实测；测量方 = 规划角色；字符用 `node scripts/check-doc-governance.mjs --json`、行数用 `wc -l`）；`packages/engine/src/github/git-signing.ts` 文件名仍只表达签名（已含 4 个 hooks 隔离常量）；
+> ③ 代码 anchor：`.github/workflows/release.yml:8` 的 `on.schedule` 仍为注释（`cron: "0 12 * * 6"`）；`packages/engine/src/runners/registry-discovery.ts` 只发现配置面 registry 键 host（无 302 Location 观测）；`apps/platform/app/composables/use-scan-preferences.ts` 为 localStorage 设备级；`docs/design/modules/dependency-fixer-records.md` 40,557 字符 / 333 行、`docs/guide/deployment.md` 525 行、`docs/standards/platform.md` 25,873 字符 / 208 行（2026-11-30 实测；测量方 = 规划角色；字符用 `node scripts/check-doc-governance.mjs --json`、行数用 `wc -l`）；`packages/engine/src/github/git-signing.ts` 文件名仍只表达签名（已含 4 个 hooks 隔离常量；2026-12-01 已更名为 `git-isolation.ts`）；
 > ④ 决策前提：D1（M71.1）启用时点与 G3 / G4 披露口径记录方式；D2（M71.2）skip 条件实现形态与矩阵输出格式；D3（M71.3）302 自动补录 vs 显式配置；D4（M71.4）偏好载体与默认值语义；D5（M71.5）拆分边界与压缩方式；D6（M71.6）更名兼容策略；
 > ⑤ backlog 同步：移除 2 条待上收 + 3 条候选评估中（CDN 域 / 扫描偏好 / 构建复用），关闭 1 条候选（typescript-eslint），新增 1 条候选（源码与设计稿指针漂移，实测 110 文件 / 198 处）；候选池 9 → 6、待上收 2 → 0。
 >
@@ -48,7 +48,7 @@
 | M71.3 企业私服独立 CDN 域补录 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 5-8 files / 250-400 行 |
 | M71.4 扫描偏好服务端跨设备默认 | 3（M71.4.1-3） | ⏳ 待办 | — | — | 计划 5-8 commits / 12-18 files / 500-800 行 |
 | M71.5 设计文档与规范体量治理 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 8-12 files / 200-400 行 |
-| M71.6 `git-signing.ts` 更名为 `git-isolation.ts` | — | ⏳ 待办 | — | — | 计划 2-3 commits / 6-10 files / 80-150 行 |
+| M71.6 `git-signing.ts` 更名为 `git-isolation.ts` | — | ✅ 已完成 | `1ae063cb`（1 commit / 8 files） | Pass（standard，W1 / W2 已落） | 实际 1 commit / 8 files / 12+12 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身全链 commit 区间与数量（含 docs 登记与审计返工），`审计` 列填 Review Gate 终态结论。
 

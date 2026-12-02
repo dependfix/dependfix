@@ -29,7 +29,7 @@ PR 正文的 `### ✅ Verification` 区块来自 engine 的**本地验证链**�
 - 不解析 matrix / `services` / `secrets` 的完整执行语义，不执行 workflow；
 - 不覆盖 GitHub Actions 之外的 CI（GitLab / Jenkins / CircleCI 等一律「未能读取」）；
 - 不预测、不承诺目标仓库 CI 结果（只描述命令口径）；
-- 不改 exit code、交付判定、PR 创建条件；
+- 不改 exit code、交付判定、PR 创建条件（口径比对本身）；2026-12-02 起健康结论参与既有失败豁免（见 §5「交付归因用途」），属归因收紧而非比对改判；
 - 不在平台 run 详情 UI 新增口径面板（D 阶段按成本裁定：报告与 PR 正文已覆盖诊断面，UI 留待有明确需求时再评估）。
 
 ## 3. 解析边界
@@ -76,6 +76,7 @@ PR 正文的 `### ✅ Verification` 区块来自 engine 的**本地验证链**�
 - 单次请求超时 5 秒（`AbortSignal.timeout`；Octokit 限流重试同受该 signal 约束）；
 - 结论为 `failure` / `timed_out` / `startup_failure` 时才在正文标注「默认分支同 workflow 最近一次失败（非本 PR 引入）」；`success` / `cancelled` / `skipped` 不标注（`startup_failure` 属 workflow 配置错误，同样非本 PR 引入）；
 - API 失败 / 限流 / 超时 / 无凭据 → 只记 `healthUnavailableReason` 与日志 warn，**不标注失败结论**（避免把 API 问题读成仓库问题）。
+- **交付归因用途（2026-12-02）**：健康结论同时是「既有失败豁免」的仓库侧证据（`verify-project.ts`）——全绿否决豁免（CI 绿而沙箱红 = 假红）、`failure` / `timed_out` / `startup_failure` 支持豁免、有客户端但取不到按「未知不算既有」不豁免；无 GitHub 客户端时不参与。健康预检本身仍只读：取不到不写失败结论，但不豁免即不放行（方向为「宁可少交付」）。
 
 ## 6. 数据模型与契约
 
@@ -90,7 +91,7 @@ PR 正文的 `### ✅ Verification` 区块来自 engine 的**本地验证链**�
 | `defaultBranchHealth[]` / `healthUnavailableReason` / `defaultBranch` | 健康预检结果与降级原因 |
 
 - **向后兼容**：字段可选，缺省不渲染；JSON 报告由 `JSON.stringify` 自动透出，Markdown 报告与 PR 正文共用 `@dependfix/core` 的 `describeCiAlignment` / `formatCiAlignmentSection`（单一文案事实源）。
-- **不改既有契约**：`summaryJson` / `errors[]` / exit code / 交付判定 / `DEFAULT_VERIFY_COMMANDS` 顺序均不变。
+- **不改既有契约**：`summaryJson` / `errors[]` 结构 / `DEFAULT_VERIFY_COMMANDS` 顺序均不变；口径比对本身不参与判定。2026-12-02 起健康结论参与既有失败豁免（见 §5「交付归因用途」），这会让「沙箱红而 CI 绿」的仓库由「仅既有失败 → exit 0」改为「判本次失败 → exit 非 0（全仓失败为 2）」，属归因收紧而非口径比对改判。
 - 记录时机为修复后 `verifyProject` 完成处。同一次运行内可能多次验证（跨 major 回退 / 单元回滚后重验），每次只跑到首失败位置，故同一仓库**取命令并集**（按首次出现顺序）表示「本次运行实际执行过的命令」；并集未增长时复用既有记录，健康预检也复用首轮结果（workflow 与默认分支在运行期间不变），避免重复调用 API。
 
 ## 7. 降级矩阵
@@ -103,7 +104,7 @@ PR 正文的 `### ✅ Verification` 区块来自 engine 的**本地验证链**�
 | workflow 是软链 / FIFO / 设备等非普通文件 | `unreadable`（`lstat` 不跟随软链） | 无（防同步无界读取） |
 | workflow 缺少 `jobs`（非 GitHub Actions） | `unreadable` | 无 |
 | 无 GitHub client（本地 / pnpm-audit） | 保留本地比对，`healthUnavailableReason` | 无网络调用 |
-| 健康预检 API 失败 / 限流 / 超时 | 记录保留，不标注失败结论 | 单次调用 5 秒上限，不阻断 |
+| 健康预检 API 失败 / 限流 / 超时 | 记录保留，不标注失败结论 | 单次调用 5 秒上限，不单独阻断；但不豁免即不放行 |
 | 比对自身抛错 | 只 warn，不写记录 | 无 |
 
 ## 8. 已知边界

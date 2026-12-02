@@ -192,7 +192,7 @@ jobs:
 | `retry-failed` | 否 | `false` | 忽略同告警尝试上限并强制再试（仅 fix-and-pr） |
 | `wait-pr-checks` | 否 | `false` | 创建 PR 后等待 check 终态（失败评论摘要，不改变 exit code） |
 | `close-failed-pr` | 否 | `false` | check 失败且归因 self_caused 时关闭 PR 并删除分支（需同时开启 wait-pr-checks） |
-| `on-baseline-red` | 否 | `skip` | 基线红（修复后仍为既有失败）时的交付降级：skip / issue / draft，不改变 exit code |
+| `on-baseline-red` | 否 | `skip` | 基线红（修复后仍为既有失败）时的交付降级：skip / issue / draft，不改变 exit code；安装命令超时 / OOM / 终止未确认不视为既有失败，直接阻断、不走该档位 |
 | `ai` | 否 | `false` | 开启 AI breaking change 研判（需配置 `ai-api-key`；dry-run 不触发、不产生费用） |
 | `ai-api-key` | 否 | `''` | AI API Key（在 workflow 中引用 `secrets.DEEPSEEK_API_KEY` 等 GitHub Secrets 传入；经环境变量传递自动打码） |
 | `ai-provider` | 否 | `openai-compatible` | AI 提供商：`openai-compatible`（默认，DeepSeek 等）/ `anthropic` |

@@ -49,7 +49,7 @@
 - 不自动在目标仓启用 mergify，不做合并后 check 的新采集链路（登记后续候选）。
 - 归因只驱动报告 / 平台 UI / 关闭判定，**不绕过 mergify 的 `check-success` 门禁**。
 - 平台侧创建 PR 后的回环（等待 / 评论 / 关闭）不在本阶段；只覆盖 CLI / Action 路径。
-- 不改 exit code 语义、不改 `PRE_EXISTING_FAILURE` 既有归因口径。
+- 不新增归因类别、不改变出口码**映射规则**（blocking → 非 0 / 跳过类 → 0）；2026-12-02 起豁免证据面收紧（见 [依赖修复记录 §12.9](../modules/dependency-fixer-records.md#_12-9-验证链与既有失败基线-默认链-既有失败归因-零告警按需采样)）会让出口码**结果**变化。
 
 ## 3. 总体模型
 
@@ -128,7 +128,7 @@ alert ──▶ 家族解析（M48.1）──▶ 升级 + 验证（M48.2）─�
 
 ### 5.3 预算与归因
 
-超时沿用 `DEFAULT_COMMAND_TIMEOUT_MS`（10 分钟；env `DEPENDFIX_VERIFY_TIMEOUT_MS` 可覆盖，10s–30min），不引入第二个计时器；mirror 命令经同一 `resolveVerifyCommands` 进入修复前基线与运行级取消面，基线已红 → `preExisting`（不回滚、不改 exit code），非基线失败经验证门禁归因本次改动。
+超时沿用 `DEFAULT_COMMAND_TIMEOUT_MS`（10 分钟；env `DEPENDFIX_VERIFY_TIMEOUT_MS` 可覆盖，10s–30min），不引入第二个计时器；mirror 命令经同一 `resolveVerifyCommands` 进入修复前基线与运行级取消面，基线已红且非环境受限、CI 证据不矛盾 → `preExisting`（不回滚、不改 exit code），非基线失败经验证门禁归因本次改动。
 
 ### 5.4 契约
 
@@ -348,7 +348,7 @@ type CheckAttribution = 'self_caused' | 'pre_existing' | 'external_noise' | 'can
 | override-protect 命中家族成员 | 整族放弃并留痕（noOp + 跳过计数），不产生半族 PR | 否（计 skipped） |
 | CI 脚本解析失败 / 无 workflow / 超解析上限 | 不镜像，记 `unreadableReason`（缺失 workflow 记 info、解析失败 warn；**不进** `mirrorSkipped`） | 否 |
 | 无 package.json / 脚本不存在 / 非单一形态（flag / env 赋值 / 额外参数 / corepack 钉定；install 类命令除外，视为已覆盖）/ 超 3 条 | 跳过该条或整体，记 `mirrorSkipped`（`script-not-found` / `unsupported-command` / `over-limit`） | 否 |
-| mirror 命令基线已红 | `preExisting`，不回滚、不改 exit code | 否 |
+| mirror 命令基线已红（非环境受限、CI 证据不矛盾） | `preExisting`，不回滚、不改 exit code | 否 |
 | mirror 命令基线绿但本次失败 | 按本次改动归因，经验证门禁回滚 | 是（本次修复失败） |
 | 最近关闭 PR 索引失败 / 标记解析失败 | fail-open，视为未命中 | 否 |
 | `git status` 出现未声明改动 / 路径非法 | 失败 `UNEXPECTED_CHANGES`，不开 PR | 是（本次修复失败） |

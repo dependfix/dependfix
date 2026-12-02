@@ -140,7 +140,7 @@ export function extractDirectDependencyNames(raw: string, limit: number): string
 /** npm registry 元数据路径：scoped 包用 `@scope%2Fname`，其余按路径编码 */
 export function registryMetadataPath(packageName: string): string {
     if (packageName.startsWith('@')) {
-        return `@${packageName.slice(1).replace('/', '%2F')}`
+        return `@${packageName.slice(1).replaceAll('/', '%2F')}`
     }
     return encodeURIComponent(packageName)
 }

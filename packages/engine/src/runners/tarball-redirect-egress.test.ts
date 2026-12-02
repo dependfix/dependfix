@@ -78,9 +78,10 @@ afterEach(async () => {
 
 describe('受信 registry 的 tarball 302 跨域补录（端到端）', () => {
     it('补录后经审计代理可直接访问 CDN 域；未补录时仍 deny-by-default', async () => {
-        const cdn = await listen(createServer((req, res) => {
+        // 夹具只被断言状态码（200 / 502），响应体固定为常量，不回显请求路径
+        const cdn = await listen(createServer((_req, res) => {
             res.statusCode = 200
-            res.end(`cdn:${pathOf(req.url ?? '')}`)
+            res.end('cdn')
         }))
         fixtures.push(cdn)
 

@@ -102,6 +102,8 @@ describe('registryMetadataPath', () => {
         expect(registryMetadataPath('@dependfix/core')).toBe('@dependfix%2Fcore')
         expect(registryMetadataPath('lodash')).toBe('lodash')
         expect(registryMetadataPath('@a b/c?d')).toContain('%2F')
+        // 多名斜杠（非法包名）不得残留额外路径段：每个 '/' 都必须转义
+        expect(registryMetadataPath('@a/b/c')).toBe('@a%2Fb%2Fc')
     })
 })
 

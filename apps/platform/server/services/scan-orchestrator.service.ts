@@ -4,7 +4,7 @@ import { resolveScanRunOutcome, resolveScanRunState } from './scan-run-state'
 import { isTerminalScanRunStatus } from './scan-run-status'
 import { applyFailureClassification } from './run-failure-classify'
 import { withRepoLock } from './repo-lock'
-import { resolveCredentialToken } from './credential-auth'
+import { resolveCredentialCommitAuthor, resolveCredentialToken, type CredentialCommitAuthor } from './credential-auth'
 import { ContainerExecutor } from './executor/container-executor'
 import { SandboxExecutor } from './executor/sandbox-executor'
 import { sandboxUnavailableReasonLabel } from './executor/sandbox-self-check'
@@ -219,27 +219,28 @@ const notifyTerminalSafe = (run: ScanRun): void => {
 }
 
 /**
- * 解析本次执行使用的凭据 token（仅执行时内存，用后即弃）。
+ * 解析本次执行使用的凭据（仅执行时内存，用后即弃）：PAT / App installation token + App bot 提交作者。
  *
  * - 凭据配置错误（App 缺 PEM / Installation ID 无效 / PAT 为空）：在创建 run 之前快速失败，不留 running 孤儿；
  * - 交付模式（fix / fix-and-pr）遇环境型失败（网络 / 5xx / 限流）同样快速失败：无 token 会导致 public 仓库
  *   clone 成功却静默不 push / 不建 PR，运行却按 completed 收尾（fail-closed）；
  * - report-only 不交付：环境型失败降级为无 token 继续，运行以认证失败收尾并留下可追溯记录。
  */
-export const resolveScanExecutionToken = async (
+export const resolveScanExecutionCredential = async (
     repository: { credentialId: string | null },
     mode: ScanRequest['mode'],
-): Promise<string | undefined> => {
+): Promise<{ token?: string, commitAuthor?: CredentialCommitAuthor }> => {
     if (!repository.credentialId) {
-        return undefined
+        return {}
     }
     const ds = await ensureDatabaseInitialized()
     const credential = await ds.getRepository(Credential).findOne({ where: { id: repository.credentialId } })
     if (!credential) {
-        return undefined
+        return {}
     }
+    let token: string | undefined
     try {
-        return await resolveCredentialToken(credential)
+        token = await resolveCredentialToken(credential)
     } catch (error) {
         if (error instanceof CredentialConfigurationError) {
             throw error
@@ -248,8 +249,17 @@ export const resolveScanExecutionToken = async (
             throw error
         }
         logger.warn('[scan] 凭据令牌解析失败，按无 token 继续（report-only 运行将以认证失败收尾）', { credentialId: repository.credentialId, error })
-        return undefined
+        return {}
     }
+    // 交付模式才需要 commit 作者；report-only 跳过（不额外调用 GitHub，也不扩大身份信息面）
+    if (mode === 'report-only' || !token) {
+        return { token }
+    }
+    const commitAuthor = await resolveCredentialCommitAuthor(credential, token).catch((error: unknown) => {
+        logger.warn('[scan] 解析 App bot 提交作者失败，回退 PAT 固定作者', { credentialId: repository.credentialId, error })
+        return undefined
+    })
+    return { token, ...(commitAuthor ? { commitAuthor } : {}) }
 }
 
 const runScanInternal = async (
@@ -302,7 +312,7 @@ const runScanInternal = async (
         logger.warn(`[execution-limits] ${repository.owner}/${repository.name}: ${warning}`)
     }
 
-    const token = await resolveScanExecutionToken(repository, request.mode)
+    const { token, commitAuthor } = await resolveScanExecutionCredential(repository, request.mode)
 
     // 预创建/续用 ScanRun（队列模式续用 pending run；同步模式新建 running run——失败时更新为 failed 保持一条记录可追溯）
     let savedRun: ScanRun
@@ -434,6 +444,7 @@ const runScanInternal = async (
             ai: resolvedAi,
         },
         credential: token ? { token } : undefined,
+        ...(commitAuthor ? { commitAuthor } : {}),
         workDir: savedRun.id,
     }
 

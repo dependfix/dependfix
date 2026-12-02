@@ -158,6 +158,7 @@ cleanupBranches
 cleanupBranchesAuto
 githubToken
 githubApp
+commitAuthor
 alertSource
 codeScanningEnabled
 codeQualityEnabled
@@ -205,6 +206,7 @@ DEPENDFIX_CLOSE_FAILED_PR
 DEPENDFIX_CODE_QUALITY
 DEPENDFIX_CODE_SCANNING
 DEPENDFIX_COMMIT
+DEPENDFIX_COMMIT_AUTHOR
 DEPENDFIX_PUSH
 DEPENDFIX_CREATE_PR
 DEPENDFIX_DRY_RUN

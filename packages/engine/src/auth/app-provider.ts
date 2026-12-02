@@ -1,9 +1,10 @@
 import { Octokit } from '@octokit/rest'
 import { createAppAuth } from '@octokit/auth-app'
-import type {
-    AuthProvider,
-    AuthProviderOptions,
-    FromAppParams,
+import {
+    PAT_COMMIT_AUTHOR,
+    type AuthProvider,
+    type AuthProviderOptions,
+    type FromAppParams,
 } from './auth-provider'
 
 // ---------------------------------------------------------------------------
@@ -45,7 +46,7 @@ export function fromApp(
  * - `getGitCredential()` 返回的 `token` 字段为占位符（installation token 不能直接从 AppAuthProvider 获取；
  *   由 [`@octokit/auth-app`](https://github.com/octokit/auth-app.js) 内部管理）；调用方应通过 `getOctokit()`
  *   拿到的 Octokit 实例进行 API 调用
- * - `getCommitAuthor()` 按 GitHub App 协议动态生成 `{app_id}+{bot_login}[bot]@users.noreply.github.com`
+ * - `getCommitAuthor()` 按 GitHub App 协议动态生成 `{bot_user_id}+{bot_login}[bot]@users.noreply.github.com`
  * - Octokit 实例缓存以避免重复构造
  *
  * @see [C22 PAT 无感升级评估 §4.2 AuthProvider 接口设计](../../../../docs/design/governance/c22-pat-backward-compat.md)
@@ -109,19 +110,24 @@ export class AppAuthProvider implements AuthProvider {
     /**
      * 获取 commit author。
      *
-     * 按 GitHub App 协议动态生成 `{app_id}+{bot_login}[bot]@users.noreply.github.com`：
-     * - `name`：`{app_id}[bot]`（GitHub 自动识别 bot 身份）
-     * - `email`：`{app_id}+{bot_login}[bot]@users.noreply.github.com`（GitHub noreply email 格式）
+     * 按 GitHub App 协议动态生成 bot 作者（与 GitHub 网页上安装 bot 的显示一致）：
+     * - `name`：`{bot_login}`（形如 `my-app[bot]`；决定提交列表中的 bot 名称）
+     * - `email`：`{bot_user_id}+{bot_login}@users.noreply.github.com`（GitHub noreply 格式；决定归属到哪个 App bot）
      *
-     * 当 `params.botLogin` 未提供时，使用 `dependfix[bot]` 作为 fallback（保持与 PAT 路径一致的格式）；
-     * 但建议调用方显式提供 `botLogin` 以确保 commit author 真实 bot 身份归属。
+     * 归属关联靠 email 的数字前缀，它必须是 **bot user ID**（GitHub `GET /users/{botLogin}` 的 `id`），
+     * 不是 App ID；未提供 `botUserId` 时无法生成可归属邮箱，回退 PAT 固定作者（不伪造归属）。
      */
     getCommitAuthor(): { name: string, email: string } {
-        const botLogin = this.params.botLogin ?? 'dependfix[bot]'
-        const appId = this.params.appId
+        const botUserId = this.params.botUserId?.trim()
+        if (!botUserId || !/^\d+$/.test(botUserId)) {
+            // 缺 bot user ID：不生成错误归属的邮箱（App ID ≠ bot user ID），回退 PAT 固定作者
+            return { ...PAT_COMMIT_AUTHOR }
+        }
+        const raw = this.params.botLogin?.trim() || 'dependfix[bot]'
+        const botLogin = raw.endsWith('[bot]') ? raw : `${raw}[bot]`
         return {
-            name: `${appId}[bot]`,
-            email: `${appId}+${botLogin}@users.noreply.github.com`,
+            name: botLogin,
+            email: `${botUserId}+${botLogin}@users.noreply.github.com`,
         }
     }
 }

@@ -497,7 +497,12 @@ describe('commitLocalChanges', () => {
     function makeCommitCtx(
         workDir: string,
         allActions: FixAction[] = [],
-        config?: { onBaselineRed: 'skip' | 'issue' | 'draft', dryRun: boolean, deliveryOwner?: 'engine' | 'platform' },
+        config?: {
+            onBaselineRed: 'skip' | 'issue' | 'draft'
+            dryRun: boolean
+            deliveryOwner?: 'engine' | 'platform'
+            commitAuthor?: { name: string, email: string }
+        },
     ) {
         const logger = { info: vi.fn(), warn: vi.fn(), error: vi.fn() }
         const deliverySkips: NonNullable<Parameters<typeof commitLocalChanges>[0]['deliverySkips']> = []
@@ -535,6 +540,43 @@ describe('commitLocalChanges', () => {
         await expect(commitLocalChanges(ctx)).resolves.toBeUndefined()
         expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('不是 git 仓库'))
         expect(logger.info).not.toHaveBeenCalled()
+    })
+
+    it('uses config.commitAuthor when no authProvider (platform App bot identity)', async () => {
+        execSync('git init -q', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
+        execSync('git add . && git commit -qm init', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v2" }\n', 'utf-8')
+
+        const { ctx } = makeCommitCtx(dir, [deliverableAction()], {
+            onBaselineRed: 'skip',
+            dryRun: false,
+            commitAuthor: { name: 'dependfix[bot]', email: '49699333+dependfix[bot]@users.noreply.github.com' },
+        })
+        await commitLocalChanges(ctx)
+
+        expect(execSync('git log -1 --format=%an--%ae', { cwd: dir }).toString().trim())
+            .toBe('dependfix[bot]--49699333+dependfix[bot]@users.noreply.github.com')
+    })
+
+    it('prefers authProvider author over config.commitAuthor', async () => {
+        execSync('git init -q', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
+        execSync('git add . && git commit -qm init', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v2" }\n', 'utf-8')
+
+        const { ctx } = makeCommitCtx(dir, [deliverableAction()], {
+            onBaselineRed: 'skip',
+            dryRun: false,
+            commitAuthor: { name: 'from-config[bot]', email: '1+config[bot]@users.noreply.github.com' },
+        })
+        ;(ctx as { authProvider?: unknown }).authProvider = {
+            getCommitAuthor: () => ({ name: 'from-auth[bot]', email: '2+auth[bot]@users.noreply.github.com' }),
+        }
+        await commitLocalChanges(ctx)
+
+        expect(execSync('git log -1 --format=%an--%ae', { cwd: dir }).toString().trim())
+            .toBe('from-auth[bot]--2+auth[bot]@users.noreply.github.com')
     })
 
     it('skips informational when a git repository has no changes', async () => {

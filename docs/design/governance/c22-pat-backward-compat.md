@@ -142,7 +142,7 @@ export interface AuthProvider {
     /** 获取推送 / clone 用的 Git 凭据（用户名 + token） */
     getGitCredential(): { username: string; token: string }
 
-    /** 获取 commit author 信息（App 路径 = {app_id}+{bot_login}[bot]；PAT 路径 = dependfix[bot]） */
+    /** 获取 commit author 信息（App 路径 name = bot_login、email = {bot_user_id}+{bot_login}@users.noreply.github.com；缺 botUserId 回退 PAT dependfix[bot]） */
     getCommitAuthor(): { name: string; email: string }
 
     /** 认证路径标识（用于审计 + 调试） */

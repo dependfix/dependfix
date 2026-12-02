@@ -37,7 +37,7 @@ export interface AuthProvider {
      * 获取 commit author 信息。
      *
      * - PAT 路径：固定返回 `{ name: 'dependfix[bot]', email: 'dependfix[bot]@users.noreply.github.com' }`（保持现有行为零变化）
-     * - GitHub App 路径：动态生成 `{app_id}+{bot_login}[bot]@users.noreply.github.com`（GitHub App 协议要求）
+     * - GitHub App 路径：动态生成 `{bot_user_id}+{bot_login}[bot]@users.noreply.github.com`（数字前缀是 bot user ID）
      */
     getCommitAuthor(): { name: string, email: string }
 
@@ -68,6 +68,8 @@ export interface FromAppParams {
     installationId: string
     /** Bot 用户名（用于 commit author 动态生成） */
     botLogin?: string
+    /** Bot user ID（GitHub `GET /users/{botLogin}` 的 `id`；noreply 邮箱的数字前缀） */
+    botUserId?: string
 }
 
 // ---------------------------------------------------------------------------

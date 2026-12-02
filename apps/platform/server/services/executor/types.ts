@@ -56,6 +56,8 @@ export interface ScanExecutorContext {
     config: RuntimeConfig
     /** 解密后的凭据（仅本次执行内存中持有，用后即弃） */
     credential?: { token: string }
+    /** commit 作者（仅 App 凭据；把提交归属到安装 bot，无需透传 PEM） */
+    commitAuthor?: { name: string, email: string }
     /** 工作目录：容器执行 = 数据卷下 runs/{runId}/；action 触发 = 不需要 */
     workDir: string
 }

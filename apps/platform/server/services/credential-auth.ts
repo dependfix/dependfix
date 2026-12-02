@@ -53,6 +53,7 @@ export const __resetCredentialAuthCacheForTesting = (): void => {
     installationTokenCache.clear()
     installationTokenInflight.clear()
     negativeCache.clear()
+    commitAuthorCache.clear()
 }
 
 /** 凭据是否为 GitHub App 类型 */
@@ -244,4 +245,114 @@ export const resolveCredentialToken = async (
             installationTokenInflight.delete(cacheKey)
         }
     }
+}
+
+
+/** 平台注入引擎的 commit 作者（关联安装 bot；仅 App 凭据） */
+export interface CredentialCommitAuthor {
+    name: string
+    email: string
+}
+
+const COMMIT_AUTHOR_TTL_MS = 60 * 60 * 1000
+const commitAuthorCache = new Map<string, { author: CredentialCommitAuthor, expiresAt: number }>()
+
+/** 仅测试使用：清空 commit author 缓存 */
+export const __resetCommitAuthorCacheForTesting = (): void => commitAuthorCache.clear()
+
+export interface ResolveCredentialCommitAuthorOptions {
+    /** 显式 bot 身份读取（测试注入；缺省走 `GET /users/{botLogin}`，见下方说明） */
+    fetchBotIdentity?: (credential: Credential, token: string, encryptionKey?: string) => Promise<{ login: string, id: number }>
+    /** 显式密钥（测试注入；JWT 回退需要解密 PEM） */
+    encryptionKey?: string
+}
+
+/** 规范化 bot login：补 `[bot]` 后缀（GitHub 只识别带后缀的 bot 账号） */
+const normalizeBotLogin = (login: string | null | undefined): string | undefined => {
+    const normalized = login?.trim()
+    if (!normalized) {
+        return undefined
+    }
+    return normalized.endsWith('[bot]') ? normalized : `${normalized}[bot]`
+}
+
+/** 未填 botLogin 时用 App JWT 读 `GET /app` 的 slug（installation token 不能调 `GET /app`） */
+const resolveAppBotLogin = async (credential: Credential, encryptionKey?: string): Promise<string> => {
+    const appId = credential.appId?.trim()
+    if (!appId || !credential.encryptedPrivateKey) {
+        throw new CredentialConfigurationError('incomplete')
+    }
+    const privateKey = decryptToken(credential.encryptedPrivateKey, encryptionKey ?? getEncryptionKey())
+    const appAuth = createAppAuth({ appId, privateKey })
+    const { token: jwt } = await appAuth({ type: 'app' }) as { token?: string }
+    if (!jwt) {
+        throw new CredentialConfigurationError('installation-forbidden')
+    }
+    const { Octokit } = await import('@octokit/rest')
+    const appOctokit = new Octokit({ auth: jwt })
+    const { data } = await appOctokit.request('GET /app')
+    const slug = (data as { slug?: string }).slug
+    if (!slug) {
+        throw new CredentialConfigurationError('installation-not-found')
+    }
+    return `${slug}[bot]`
+}
+
+/**
+ * installation token 不能调用 `GET /user`（403 Resource not accessible by integration）；
+ * 正确端点是用 bot login 调 `GET /users/{botLogin}`（该端点对 GitHub App 开放）。
+ * botLogin 未填时先用 App JWT 读 `GET /app` 的 slug 再拼 `{slug}[bot]`。
+ */
+const fetchBotIdentity = async (credential: Credential, token: string, encryptionKey?: string): Promise<{ login: string, id: number }> => {
+    const login = normalizeBotLogin(credential.botLogin) ?? await resolveAppBotLogin(credential, encryptionKey)
+    const { Octokit } = await import('@octokit/rest')
+    const octokit = new Octokit({ auth: token })
+    const { data } = await octokit.users.getByUsername({ username: login })
+    // 只接受 bot 账号：误填真人 login 时不能把提交归属到一个真人
+    if (data.type !== 'Bot') {
+        throw new CredentialConfigurationError('installation-not-found')
+    }
+    return { login: data.login, id: data.id }
+}
+
+/**
+ * 解析 commit 作者（把提交归属到 GitHub App 的 bot 账号）。
+ *
+ * GitHub 只认 noreply 邮箱 `{bot_user_id}+{slug}[bot]@users.noreply.github.com`——
+ * 数字前缀必须是 **bot user ID**（`GET /users/{botLogin}` 的 `id`），不是 App ID。
+ * installation token 不能调 `GET /user`，因此用 `GET /users/{botLogin}`；`botLogin` 缺省时
+ * 先用 App JWT 读 `GET /app` 取 slug（该回退需要 PEM）。
+ *
+ * 身份读取走 `GET /users/{botLogin}`（botLogin 缺省时先经 App JWT `GET /app` 取 slug）；
+ * 非 App 凭据返回 undefined（PAT 路径继续用固定作者）。读取失败按 `undefined` 处理（由调用方 warn），
+ * 不阻断扫描；结果按「凭据 id + updatedAt」缓存 1h。
+ */
+export const resolveCredentialCommitAuthor = async (
+    credential: Credential,
+    token: string,
+    options: ResolveCredentialCommitAuthorOptions = {},
+): Promise<CredentialCommitAuthor | undefined> => {
+    if (!isGitHubAppCredential(credential)) {
+        return undefined
+    }
+    const cacheKey = cacheKeyOf(credential)
+    const now = Date.now()
+    if (cacheKey) {
+        const cached = commitAuthorCache.get(cacheKey)
+        if (cached && cached.expiresAt > now) {
+            return cached.author
+        }
+    }
+    const identity = await (options.fetchBotIdentity ?? fetchBotIdentity)(credential, token, options.encryptionKey)
+    if (!identity.login || !Number.isFinite(identity.id)) {
+        return undefined
+    }
+    const author = {
+        name: identity.login,
+        email: `${identity.id}+${identity.login}@users.noreply.github.com`,
+    }
+    if (cacheKey) {
+        commitAuthorCache.set(cacheKey, { author, expiresAt: now + COMMIT_AUTHOR_TTL_MS })
+    }
+    return author
 }

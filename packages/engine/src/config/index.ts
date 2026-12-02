@@ -22,8 +22,13 @@ export interface GitHubAppConfig {
     privateKey: string
     /** Installation ID */
     installationId: string
-    /** Bot 用户名（用于 commit author 动态生成；缺省 fallback `dependfix[bot]`） */
+    /** Bot 登录名（形如 `my-app[bot]`；用于 commit author 的 name / email） */
     botLogin?: string
+    /**
+     * Bot 用户 ID（GitHub `GET /users/{botLogin}` 的 `id`，不是 App ID）。
+     * noreply 邮箱必须用该 ID 才能把提交归属到 App bot；缺省时回退 PAT 固定作者。
+     */
+    botUserId?: string
 }
 
 /**
@@ -98,6 +103,11 @@ export interface RuntimeConfig {
      * 仅 fix-and-pr / fix 模式下创建 commit 时使用；PAT 路径保持不变。
      */
     githubApp?: GitHubAppConfig
+    /**
+     * 显式 commit 作者（平台用于把 App 提交归属到安装 bot；无需把 PEM 透传执行器）。
+     * 优先级低于 `githubApp` 的 AppAuthProvider，高于 PAT 固定作者。
+     */
+    commitAuthor?: { name: string, email: string }
     /**
      * 告警数据源。默认 `github-dependabot`（GitHub Dependabot alerts API）；
      * `pnpm-audit` 为本地无 token 回退（`pnpm audit --json`），repository 解析
@@ -377,6 +387,8 @@ export interface CliConfigOverrides {
      * 仅 fix / fix-and-pr 模式下创建 commit 时使用；PAT 路径保持不变。
      */
     githubApp?: GitHubAppConfig
+    /** 显式 commit 作者（平台注入；优先级低于 githubApp，高于 PAT 固定作者） */
+    commitAuthor?: { name: string, email: string }
 }
 
 export interface ResolveRuntimeConfigOptions {
@@ -653,6 +665,23 @@ export function readEnvConfig(env: NodeJS.ProcessEnv = process.env): CliConfigOv
         aiApiKey: readEnv(env, 'AI_API_KEY')?.trim() || undefined,
         aiTrigger: readAiTrigger(readEnv(env, 'AI_TRIGGER'), `${ENV_PREFIX}AI_TRIGGER`),
         githubApp: readGitHubAppConfig(readEnv(env, 'GITHUB_APP_CONFIG')),
+        commitAuthor: readCommitAuthorConfig(readEnv(env, 'COMMIT_AUTHOR')),
+    }
+}
+
+/** `DEPENDFIX_COMMIT_AUTHOR`：JSON `{ "name": "...", "email": "..." }`（平台注入，避免透传 PEM） */
+function readCommitAuthorConfig(value: string | undefined): { name: string, email: string } | undefined {
+    if (value === undefined || value.trim() === '') {
+        return undefined
+    }
+    try {
+        const parsed = JSON.parse(value.trim()) as { name?: unknown, email?: unknown }
+        if (typeof parsed.name !== 'string' || !parsed.name.trim() || typeof parsed.email !== 'string' || !parsed.email.trim()) {
+            throw new Error('Missing name / email')
+        }
+        return { name: parsed.name.trim(), email: parsed.email.trim() }
+    } catch {
+        throw new AppError('CONFIG_PARSE_ERROR', 'Invalid COMMIT_AUTHOR: expected JSON with name and email')
     }
 }
 
@@ -683,6 +712,7 @@ interface ParsedGitHubAppConfig {
     privateKey?: unknown
     installationId?: unknown
     botLogin?: unknown
+    botUserId?: unknown
 }
 
 function readGitHubAppConfig(value: string | undefined): GitHubAppConfig | undefined {
@@ -699,9 +729,10 @@ function readGitHubAppConfig(value: string | undefined): GitHubAppConfig | undef
             privateKey: String(parsed.privateKey),
             installationId: String(parsed.installationId),
             botLogin: parsed.botLogin ? String(parsed.botLogin) : undefined,
+            botUserId: parsed.botUserId ? String(parsed.botUserId) : undefined,
         }
     } catch {
-        throw new AppError('CONFIG_PARSE_ERROR', 'Invalid GITHUB_APP_CONFIG: expected JSON with appId, privateKey, installationId, optional botLogin')
+        throw new AppError('CONFIG_PARSE_ERROR', 'Invalid GITHUB_APP_CONFIG: expected JSON with appId, privateKey, installationId, optional botLogin / botUserId')
     }
 }
 
@@ -801,6 +832,7 @@ export function resolveRuntimeConfig(options: ResolveRuntimeConfigOptions = {}):
         cleanupBranchesAuto: resolveCleanupBranchesAuto(cliOverrides, envConfig),
         githubToken: cliOverrides.githubToken ?? envConfig.githubToken ?? '',
         alertsToken: cliOverrides.alertsToken ?? envConfig.alertsToken,
+        commitAuthor: cliOverrides.commitAuthor ?? envConfig.commitAuthor,
         alertSource: cliOverrides.alertSource ?? envConfig.alertSource ?? DEFAULT_RUNTIME_CONFIG.alertSource,
         codeScanningEnabled: cliOverrides.codeScanningEnabled ?? envConfig.codeScanningEnabled ?? DEFAULT_RUNTIME_CONFIG.codeScanningEnabled,
         codeQualityEnabled: cliOverrides.codeQualityEnabled ?? envConfig.codeQualityEnabled ?? DEFAULT_RUNTIME_CONFIG.codeQualityEnabled,

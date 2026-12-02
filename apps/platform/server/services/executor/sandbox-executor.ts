@@ -403,6 +403,8 @@ export class SandboxExecutor implements ScanExecutor {
                     npm_config_registry: this.npmRegistry,
                     NPM_CONFIG_REGISTRY: this.npmRegistry,
                 }),
+                ...(ctx.config.mode !== SANDBOX_REPORT_ONLY && ctx.commitAuthor
+                    && { DEPENDFIX_COMMIT_AUTHOR: JSON.stringify(ctx.commitAuthor) }),
                 // fix 类：把出站策略交给容器内 CLI（其运行级审计代理按此白名单做 deny-by-default）
                 ...(ctx.config.mode !== SANDBOX_REPORT_ONLY && {
                     DEPENDFIX_ALLOWED_DOMAINS: this.egress.allowlist.join(','),

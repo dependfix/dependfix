@@ -4,9 +4,22 @@ import {
     __resetCredentialAuthCacheForTesting,
     CredentialConfigurationError,
     isGitHubAppCredential,
+    resolveCredentialCommitAuthor,
     resolveCredentialToken,
 } from './credential-auth'
 import type { Credential } from '#server/entities/credential'
+
+const { restGetByUsername, restGetAuthenticated, restRequest } = vi.hoisted(() => ({
+    restGetByUsername: vi.fn(),
+    restGetAuthenticated: vi.fn(),
+    restRequest: vi.fn(),
+}))
+vi.mock('@octokit/rest', () => ({
+    Octokit: class {
+        users = { getByUsername: restGetByUsername, getAuthenticated: restGetAuthenticated }
+        request = restRequest
+    },
+}))
 
 const { createAppAuth, mintInstallation } = vi.hoisted(() => {
     const mint = vi.fn()
@@ -258,5 +271,103 @@ describe('resolveCredentialToken', () => {
         expect(isGitHubAppCredential({ type: 'github-app' })).toBe(true)
         expect(isGitHubAppCredential({ type: 'classic-pat' })).toBe(false)
         expect(isGitHubAppCredential({ type: 'fine-grained-pat' })).toBe(false)
+    })
+})
+
+describe('resolveCredentialCommitAuthor（安装 bot 归属）', () => {
+    beforeEach(() => {
+        __resetCredentialAuthCacheForTesting()
+    })
+
+    const fetchBotIdentity = async () => ({ login: 'caomeiyouren-app[bot]', id: 49699333 })
+
+    it('App 凭据 → noreply 邮箱用 bot user ID（不是 App ID）', async () => {
+        const credential = baseCredential({
+            type: 'github-app',
+            appId: '5701598',
+            installationId: '181598934',
+        })
+        await expect(resolveCredentialCommitAuthor(credential, 'ghs_token', { fetchBotIdentity }))
+            .resolves.toEqual({
+                name: 'caomeiyouren-app[bot]',
+                email: '49699333+caomeiyouren-app[bot]@users.noreply.github.com',
+            })
+    })
+
+    it('PAT 凭据 → undefined（继续用固定作者）', async () => {
+        await expect(resolveCredentialCommitAuthor(baseCredential({ type: 'classic-pat' }), 'ghp_token', { fetchBotIdentity }))
+            .resolves.toBeUndefined()
+    })
+
+    it('bot 身份读取失败由调用方处理（这里直接上抛，调用点 catch 后回退）', async () => {
+        const credential = baseCredential({ type: 'github-app' })
+        await expect(resolveCredentialCommitAuthor(credential, 'ghs_token', {
+            fetchBotIdentity: async () => {
+                throw new Error('403')
+            },
+        })).rejects.toThrow('403')
+    })
+
+    it('相同凭据命中缓存（不重复请求 bot 身份）', async () => {
+        __resetCredentialAuthCacheForTesting()
+        let calls = 0
+        const fetch = async () => {
+            calls += 1
+            return { login: 'bot[bot]', id: 7 }
+        }
+        const credential = baseCredential({ type: 'github-app', updatedAt: new Date() })
+        await resolveCredentialCommitAuthor(credential, 't', { fetchBotIdentity: fetch })
+        await resolveCredentialCommitAuthor(credential, 't', { fetchBotIdentity: fetch })
+        expect(calls).toBe(1)
+    })
+})
+
+describe('resolveCredentialCommitAuthor（真实端点契约，离线）', () => {
+    beforeEach(() => {
+        __resetCredentialAuthCacheForTesting()
+        createAppAuth.mockReset()
+        restGetByUsername.mockReset()
+        restGetAuthenticated.mockReset()
+        restRequest.mockReset()
+    })
+
+    it('botLogin 路径：补 [bot] 后调 GET /users/{login}，从不调 GET /user', async () => {
+        restGetByUsername.mockResolvedValue({ data: { login: 'my-app[bot]', id: 42, type: 'Bot' } })
+        const credential = baseCredential({ type: 'github-app', appId: '1', installationId: '2', botLogin: 'my-app' })
+
+        await expect(resolveCredentialCommitAuthor(credential, 'ghs_token')).resolves.toEqual({
+            name: 'my-app[bot]',
+            email: '42+my-app[bot]@users.noreply.github.com',
+        })
+        expect(restGetByUsername).toHaveBeenCalledWith({ username: 'my-app[bot]' })
+        expect(restGetAuthenticated).not.toHaveBeenCalled()
+    })
+
+    it('botLogin 缺省：App JWT 读 GET /app 取 slug → GET /users/{slug}[bot]', async () => {
+        createAppAuth.mockReturnValue((async (options: { type?: string }) => (
+            options.type === 'app' ? { token: 'jwt_token' } : { token: 'inst_token' }
+        )) as never)
+        restRequest.mockResolvedValue({ data: { slug: 'my-app' } })
+        restGetByUsername.mockResolvedValue({ data: { login: 'my-app[bot]', id: 42, type: 'Bot' } })
+        const credential = baseCredential({
+            type: 'github-app',
+            appId: '1',
+            installationId: '2',
+            encryptedPrivateKey: encryptToken('pem', KEY),
+            botLogin: null,
+        })
+
+        await expect(resolveCredentialCommitAuthor(credential, 'ghs_token', { encryptionKey: KEY }))
+            .resolves.toMatchObject({ email: '42+my-app[bot]@users.noreply.github.com' })
+        expect(restRequest).toHaveBeenCalledWith('GET /app')
+        expect(restGetByUsername).toHaveBeenCalledWith({ username: 'my-app[bot]' })
+        expect(restGetAuthenticated).not.toHaveBeenCalled()
+    })
+
+    it('误填真人 login（type != Bot）→ 拒绝归属', async () => {
+        restGetByUsername.mockResolvedValue({ data: { login: 'alice', id: 9, type: 'User' } })
+        const credential = baseCredential({ type: 'github-app', appId: '1', installationId: '2', botLogin: 'alice' })
+        await expect(resolveCredentialCommitAuthor(credential, 'ghs_token'))
+            .rejects.toMatchObject({ name: 'CredentialConfigurationError' })
     })
 })

@@ -565,7 +565,7 @@ export { tryLockfileRepair } from './lockfile-repair-action'
  */
 export async function commitLocalChanges(
     ctx: Pick<AppContext, 'logger' | 'workDir' | 'allActions' | 'authProvider' | 'deliverySkips'>
-        & { config?: Pick<RuntimeConfig, 'onBaselineRed' | 'dryRun' | 'deliveryOwner'> },
+        & { config?: Pick<RuntimeConfig, 'onBaselineRed' | 'dryRun' | 'deliveryOwner' | 'commitAuthor'> },
 ): Promise<void> {
     const { logger, workDir, allActions, authProvider } = ctx
 
@@ -626,7 +626,8 @@ export async function commitLocalChanges(
     ensureGitignore(workDir)
 
     const commitMessage = buildCommitMessage(allActions)
-    const author = authProvider?.getCommitAuthor()
+    // 平台路径：App 身份以显式 commitAuthor 注入（无需透传 PEM）；CLI App 路径走 authProvider
+    const author = authProvider?.getCommitAuthor() ?? ctx.config?.commitAuthor
     // 提交集合 = 固定白名单 ∪ 声明路径；未声明改动 / 空集合由 stageAndCommit 抛
     // CommitScopeError（调用方据此写 UNEXPECTED_CHANGES / NO_CHANGES，而不是笼统的 COMMIT_FAILED）
     const scope = await stageAndCommit(commitMessage, workDir, author, {

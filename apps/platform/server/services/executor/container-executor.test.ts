@@ -205,6 +205,22 @@ describe('ContainerExecutor.execute - report-only mode', () => {
         expect(platformDeliveryMock.deliverFixAndPr).not.toHaveBeenCalled()
         expect(platformDeliveryMock.planFixAndPrDelivery).not.toHaveBeenCalled()
     })
+
+    it('report-only 不注入 commit author（无提交，避免无谓身份面）', async () => {
+        dependfixAppMock.mockImplementation(function (this: { run: ReturnType<typeof vi.fn> }) {
+            this.run = vi.fn().mockResolvedValue(fakeDependfixRunResult(makeRunResult(), 0))
+        } as never)
+
+        const commitAuthor = {
+            name: 'dependfix[bot]',
+            email: '49699333+dependfix[bot]@users.noreply.github.com',
+        }
+        const executor = new ContainerExecutor({ workRoot: tempRoot, timeoutMs: 10_000 })
+        await executor.execute(makeCtx({ config: { ...baseConfig, mode: 'report-only' }, commitAuthor }))
+
+        expect((dependfixAppMock.mock.calls[0]?.[0] as { config: { commitAuthor?: unknown } } | undefined)?.config.commitAuthor)
+            .toBeUndefined()
+    })
 })
 
 // ---------------------------------------------------------------------------

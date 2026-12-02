@@ -447,6 +447,8 @@ export class ContainerExecutor implements ScanExecutor {
                 repositories: [`${owner}/${name}`],
                 githubToken: ctx.credential?.token ?? ctx.config.githubToken,
                 alertsToken: ctx.credential?.token ?? ctx.config.alertsToken,
+                // App 凭据：交付模式把安装 bot 作者透传引擎（无需 PEM；report-only 无提交不注入）
+                ...(ctx.commitAuthor && !isReportOnly ? { commitAuthor: ctx.commitAuthor } : {}),
                 commit: !isReportOnly,
                 createPullRequest: false,
                 // 基线红载体：draft 档让引擎继续提交（平台随后创建草稿 PR）；issue/skip 仍跳过提交

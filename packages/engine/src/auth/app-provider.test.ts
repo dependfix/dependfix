@@ -47,7 +47,7 @@ const _OctokitType: typeof Octokit = Octokit // 保留类型导入用于类型�
  * - authProvider 字段标识为 'github-app'（discriminated union）
  * - getOctokit 返回 Octokit 实例（首次 + 缓存复用）
  * - getGitCredential 返回 username='x-access-token' + 占位 token
- * - getCommitAuthor 按 GitHub App 协议动态生成（{app_id}+{bot_login}[bot]）
+ * - getCommitAuthor 按 GitHub App 协议动态生成（{bot_user_id}+{bot_login}[bot]）
  * - 依赖注入：createAppAuthentication 接受正确参数
  */
 describe('AppAuthProvider', () => {
@@ -56,6 +56,7 @@ describe('AppAuthProvider', () => {
         privateKey: '-----BEGIN RSA PRIVATE KEY-----\nMIIE...\n-----END RSA PRIVATE KEY-----',
         installationId: '7890123',
         botLogin: 'dependfix-bot[bot]',
+        botUserId: '49699333',
     }
 
     beforeEach(() => {
@@ -127,13 +128,13 @@ describe('AppAuthProvider', () => {
         })
     })
 
-    describe('getCommitAuthor (GitHub App 协议动态生成)', () => {
-        it('returns {app_id}+{bot_login}[bot]@users.noreply.github.com (动态格式)', () => {
+    describe('getCommitAuthor (安装 bot 归属)', () => {
+        it('returns {bot_user_id}+{bot_login}[bot]@users.noreply.github.com (动态格式)', () => {
             const auth = new AppAuthProvider(sampleParams)
             const author = auth.getCommitAuthor()
 
-            expect(author.name).toBe('123456[bot]')
-            expect(author.email).toBe('123456+dependfix-bot[bot]@users.noreply.github.com')
+            expect(author.name).toBe('dependfix-bot[bot]')
+            expect(author.email).toBe('49699333+dependfix-bot[bot]@users.noreply.github.com')
         })
 
         it('falls back to dependfix[bot] when botLogin is not provided', () => {
@@ -145,8 +146,8 @@ describe('AppAuthProvider', () => {
             const auth = new AppAuthProvider(paramsWithoutBotLogin)
             const author = auth.getCommitAuthor()
 
-            expect(author.name).toBe('999[bot]')
-            expect(author.email).toBe('999+dependfix[bot]@users.noreply.github.com')
+            expect(author.name).toBe('dependfix[bot]')
+            expect(author.email).toBe('dependfix[bot]@users.noreply.github.com')
         })
 
         it('returns fresh object on each call (no shared reference)', () => {
@@ -158,13 +159,28 @@ describe('AppAuthProvider', () => {
             expect(author1).toEqual(author2)
         })
 
-        it('commit author 格式与 GitHub App 协议一致（M18.0 §4.2 AuthProvider 接口设计）', () => {
-            const auth = new AppAuthProvider({ ...sampleParams, appId: '42', botLogin: 'my-bot[bot]' })
+        it('commit author 用 bot user ID 归属（不是 App ID）', () => {
+            const auth = new AppAuthProvider({ ...sampleParams, appId: '42', botUserId: '49699333', botLogin: 'my-bot[bot]' })
             const author = auth.getCommitAuthor()
 
-            // GitHub noreply email 协议格式：{app_id}+{bot_login}@users.noreply.github.com
-            expect(author.email).toMatch(/^\d+\+.+@users\.noreply\.github\.com$/)
-            expect(author.name).toMatch(/^\d+\[bot\]$/)
+            expect(author.name).toBe('my-bot[bot]')
+            expect(author.email).toBe('49699333+my-bot[bot]@users.noreply.github.com')
+        })
+
+        it('botLogin 漏 [bot] 后缀时自动补齐', () => {
+            const auth = new AppAuthProvider({ ...sampleParams, appId: '42', botUserId: '49699333', botLogin: 'my-bot' })
+            expect(auth.getCommitAuthor()).toEqual({
+                name: 'my-bot[bot]',
+                email: '49699333+my-bot[bot]@users.noreply.github.com',
+            })
+        })
+
+        it('缺 botUserId 时回退 PAT 固定作者（不伪造归属）', () => {
+            const auth = new AppAuthProvider({ ...sampleParams, appId: '42', botLogin: 'my-bot[bot]', botUserId: undefined })
+            expect(auth.getCommitAuthor()).toEqual({
+                name: 'dependfix[bot]',
+                email: 'dependfix[bot]@users.noreply.github.com',
+            })
         })
     })
 

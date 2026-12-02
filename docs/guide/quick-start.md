@@ -442,7 +442,7 @@ dependfix --history your-org/app
    - **App ID**（必填，GitHub App 设置页 General → About → App ID）
    - **Installation ID**（必填，仓库 → Settings → Integrations → GitHub Apps → Configure → Installation ID，URL 末尾数字）
    - **Private Key (PEM)**（必填，粘贴 .pem 文件内容；客户端自动校验格式）
-   - **Bot Login**（可选，如 `your-app-name[bot]`；不填则默认 `dependfix[bot]`，影响 commit author 真实 bot 归属）
+   - **Bot Login**（可选，填 App 的 slug + `[bot]`，如 `your-app-name[bot]`；主要用于 PR 轮询识别。提交归属不依赖该字段：平台执行时用 installation token 查 `GET /users/{botLogin}`（未填则经 App JWT 读取 App slug）解析安装 bot 的 user id 与 login，自动生成 `{botUserId}+{login}@users.noreply.github.com` 作者；不填也能正确关联）。CLI / 自包含执行可改用 `DEPENDFIX_GITHUB_APP_CONFIG` 的 `botUserId`（bot user ID）+ `botLogin` 生成同一作者。
 4. 保存 → 私钥经平台密钥（`NUXT_ENCRYPTION_KEY`）加密存储（AES-256-GCM），永不返回明文
 
 > **App 模式没有 Token 字段**：平台在每次调用 GitHub 前用 App ID + PEM 私钥 + Installation ID 现场换取 1 小时 installation token（进程内缓存：提前 5 分钟刷新、并发合并为一次换取，凭据编辑后自动失效），所以无需、也不应填写 PAT。若 App 未安装到目标账号或 Installation ID 填错，换取会失败并提示「GitHub App 凭据不完整或无效：请检查 App ID、Installation ID 与 PEM 私钥，并确认 App 已安装且授权目标仓库」。

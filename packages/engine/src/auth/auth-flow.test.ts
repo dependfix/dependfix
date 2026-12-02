@@ -93,6 +93,7 @@ describe('Auth flow e2e 全链路', () => {
             privateKey: TEST_PRIVATE_KEY,
             installationId: '7890123',
             botLogin: 'dependfix-bot[bot]',
+            botUserId: '49699333',
         }
 
         /** 通用 helper：mock installation token 端点（每次调用返回新 token，模拟 LRU TTL 行为） */
@@ -198,9 +199,9 @@ describe('Auth flow e2e 全链路', () => {
 
             expect(data.id).toBe(4)
             expect(scope.isDone()).toBe(true)
-            // commit author 动态生成（与 sampleAppParams.appId / botLogin 对齐）
-            expect(author.name).toBe('123456[bot]')
-            expect(author.email).toBe('123456+dependfix-bot[bot]@users.noreply.github.com')
+            // commit author 与安装 bot 身份一致（name = botLogin，email 含 appId）
+            expect(author.name).toBe('dependfix-bot[bot]')
+            expect(author.email).toBe('49699333+dependfix-bot[bot]@users.noreply.github.com')
             // audit 字段：github-app 标识
             expect(auth.authProvider).toBe('github-app')
         })
@@ -233,8 +234,8 @@ describe('Auth flow e2e 全链路', () => {
             await octokit.rest.repos.get({ owner: 'foo', repo: 'bar' })
 
             // fallback 到 dependfix[bot]（保持与 PAT 路径作者格式对齐）
-            expect(author.name).toBe('999[bot]')
-            expect(author.email).toBe('999+dependfix[bot]@users.noreply.github.com')
+            expect(author.name).toBe('dependfix[bot]')
+            expect(author.email).toBe('dependfix[bot]@users.noreply.github.com')
         })
 
         it('App 路径 PR 创建：pulls.create 端到端（installation token 注入 + payload 正确）', async () => {
@@ -313,17 +314,18 @@ describe('Auth flow e2e 全链路', () => {
             expect(auth.authProvider).toBe('pat')
         })
 
-        it('App 路径：getCommitAuthor 动态返回 {app_id}+{bot_login}[bot]', () => {
+        it('App 路径：getCommitAuthor 返回 botLogin + appId noreply email', () => {
             const auth = fromApp({
                 appId: '42',
                 privateKey: 'p',
                 installationId: '99',
                 botLogin: 'custom-bot[bot]',
+                botUserId: '29139614',
             })
             const author = auth.getCommitAuthor()
 
-            expect(author.name).toBe('42[bot]')
-            expect(author.email).toBe('42+custom-bot[bot]@users.noreply.github.com')
+            expect(author.name).toBe('custom-bot[bot]')
+            expect(author.email).toBe('29139614+custom-bot[bot]@users.noreply.github.com')
             expect(auth.authProvider).toBe('github-app')
         })
     })

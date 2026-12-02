@@ -18,15 +18,14 @@ vi.mock('#server/utils/guard', () => ({
 // GitHub API 调用统一 mock（真实网络不可用；vi.hoisted：vi.mock factory 被提升）。
 // octokit.paginate 现在被 importable.get.ts 调用，需要同时 mock paginate 方法。
 // mapFn 模式下 paginate 调一次 endpoint 然后交给 mapFn，mapFn 返回数组被合并。
-// Resource owner 扩展：discoverOwners 调 users.getAuthenticated / orgs.listForAuthenticatedUser / apps.getInstallation
+// Resource owner 扩展：discoverOwners 调 users.getAuthenticated / orgs.listForAuthenticatedUser；App owner 推导取 request('GET /installation/repositories') 首页
 // 批量导入 org 仓库修复：fetchReposByOwner 先用 users.getByUsername 判定主体类型，org 走 repos.listForOrg
-const { listForAuthenticatedUser, listForOrg, getAuthenticated, getByUsername, listForAuthenticatedOrgs, getInstallation, listInstallationRepos, installationAuth, createAppAuth } = vi.hoisted(() => ({
+const { listForAuthenticatedUser, listForOrg, getAuthenticated, getByUsername, listForAuthenticatedOrgs, listInstallationRepos, installationAuth, createAppAuth } = vi.hoisted(() => ({
     listForAuthenticatedUser: vi.fn(),
     listForOrg: vi.fn(),
     getAuthenticated: vi.fn(),
     getByUsername: vi.fn(),
     listForAuthenticatedOrgs: vi.fn(),
-    getInstallation: vi.fn(),
     listInstallationRepos: vi.fn(),
     installationAuth: vi.fn(),
     createAppAuth: vi.fn(),
@@ -37,7 +36,15 @@ vi.mock('@octokit/rest', () => ({
         repos = { listForAuthenticatedUser, listForOrg }
         users = { getAuthenticated, getByUsername }
         orgs = { listForAuthenticatedUser: listForAuthenticatedOrgs }
-        apps = { getInstallation, listReposAccessibleToInstallation: listInstallationRepos }
+        apps = {}
+        // GitHub App 仓库列表：显式翻页（GET /installation/repositories）
+        async request(route: string, params: Record<string, unknown> = {}) {
+            if (route !== 'GET /installation/repositories') {
+                throw new Error(`unexpected request ${route}`)
+            }
+            return { data: await listInstallationRepos({ page: Number(params.page ?? 1), per_page: params.per_page }) }
+        }
+
         // paginate mock：单页（mock 数据无 Link header），mapFn 接收 response 返回 response.data
         async paginate(endpoint: (opts: unknown) => Promise<{ data: unknown[] }>, options: unknown, mapFn?: (response: { data: unknown[] }, done: () => void) => unknown[]) {
             const response = await endpoint(options)
@@ -58,6 +65,7 @@ const call = (url: string) => importableHandler(makeEvent('GET', url))
 interface ImportableResponse {
     repos: Record<string, unknown>[]
     total: number
+    truncated?: boolean
     cachedAt: string
     fromCache: boolean
 }
@@ -128,7 +136,6 @@ describe('GET /api/repos/importable', () => {
         getAuthenticated.mockResolvedValue({ data: { login: 'demo', avatar_url: 'https://example.com/avatar' } })
         listForAuthenticatedOrgs.mockReset()
         listForAuthenticatedOrgs.mockResolvedValue({ data: [] })
-        getInstallation.mockReset()
         listInstallationRepos.mockReset()
         installationAuth.mockReset()
         createAppAuth.mockReset()
@@ -438,7 +445,7 @@ describe('GET /api/repos/importable', () => {
 
         it('用 installation token 列出 owner 与仓库（不再解密空 encryptedToken）', async () => {
             const appCredentialId = await createAppCredential()
-            listInstallationRepos.mockResolvedValue({ data: { repositories: [installationRepo] } })
+            listInstallationRepos.mockResolvedValue({ total_count: 1, repositories: [installationRepo] })
 
             const owners = await call(`/api/repos/importable?credentialId=${appCredentialId}&include=owners`) as { owners: { login: string, type: string }[] }
             expect(owners.owners).toEqual([expect.objectContaining({ login: 'AcmeOrg', type: 'Organization' })])
@@ -468,6 +475,87 @@ describe('GET /api/repos/importable', () => {
 
             const error = await expectError(call(`/api/repos/importable?credentialId=${created.id}`), 400)
             expect(error.data?.code).toBe('CREDENTIAL_TOKEN_EMPTY')
+        })
+
+        it('全量翻页并按 updated_at 倒序（与 PAT 路径一致）', async () => {
+            const appCredentialId = await createAppCredential()
+            const makeRepo = (id: number, name: string, updatedAt: string) => ({
+                id,
+                name,
+                full_name: `AcmeOrg/${name}`,
+                owner: { login: 'AcmeOrg', type: 'Organization' },
+                private: false,
+                fork: false,
+                archived: false,
+                default_branch: 'main',
+                description: null,
+                updated_at: updatedAt,
+            })
+            const page1 = [
+                makeRepo(1, 'oldest', '2026-01-01T00:00:00Z'),
+                makeRepo(2, 'newest', '2026-12-01T00:00:00Z'),
+            ]
+            const page2 = [makeRepo(3, 'middle', '2026-06-01T00:00:00Z')]
+            listInstallationRepos.mockImplementation(async ({ page }: { page: number }) => (
+                page === 1
+                    ? { total_count: 3, repositories: page1 }
+                    : { total_count: 3, repositories: page2 }
+            ))
+
+            const repos = await call(`/api/repos/importable?credentialId=${appCredentialId}&owner=AcmeOrg`) as ImportableResponse
+            expect(repos.repos.map((repo) => repo.name)).toEqual(['newest', 'middle', 'oldest'])
+            expect(repos.total).toBe(3)
+            // 两页都请求过（不止首页 100 条）
+            expect(listInstallationRepos.mock.calls.map(([params]) => params.page)).toEqual([1, 2])
+        })
+
+        it('total_count 缺失时按空页收敛（不无限翻页）', async () => {
+            const appCredentialId = await createAppCredential()
+            const repo = {
+                id: 1,
+                name: 'only',
+                full_name: 'AcmeOrg/only',
+                owner: { login: 'AcmeOrg', type: 'Organization' },
+                private: false,
+                fork: false,
+                archived: false,
+                default_branch: 'main',
+                description: null,
+                updated_at: '2026-01-01T00:00:00Z',
+            }
+            listInstallationRepos.mockImplementation(async ({ page }: { page: number }) => (
+                page === 1 ? { repositories: [repo] } : { repositories: [] }
+            ))
+
+            const repos = await call(`/api/repos/importable?credentialId=${appCredentialId}&owner=AcmeOrg`) as ImportableResponse
+            expect(repos.repos.map((item) => item.name)).toEqual(['only'])
+            expect(listInstallationRepos.mock.calls.map(([params]) => params.page)).toEqual([1, 2])
+        })
+
+        it('超过 MAX_PAGES 时截断且不请求第 21 页（truncated 标记）', async () => {
+            const appCredentialId = await createAppCredential()
+            const pageRepos = (page: number) => Array.from({ length: 100 }, (_, index) => ({
+                id: page * 1000 + index,
+                name: `repo-${page}-${index}`,
+                full_name: `AcmeOrg/repo-${page}-${index}`,
+                owner: { login: 'AcmeOrg', type: 'Organization' },
+                private: false,
+                fork: false,
+                archived: false,
+                default_branch: 'main',
+                description: null,
+                updated_at: '2026-01-01T00:00:00Z',
+            }))
+            listInstallationRepos.mockImplementation(async ({ page }: { page: number }) => ({
+                total_count: 9999,
+                repositories: pageRepos(page),
+            }))
+
+            const repos = await call(`/api/repos/importable?credentialId=${appCredentialId}&owner=AcmeOrg`) as ImportableResponse
+            expect(repos.repos).toHaveLength(2000)
+            expect(repos.truncated).toBe(true)
+            expect(listInstallationRepos.mock.calls.map(([params]) => params.page)).toHaveLength(20)
+            expect(listInstallationRepos.mock.calls.some(([params]) => params.page === 21)).toBe(false)
         })
 
         it('缺 PEM 私钥时返回 400 CREDENTIAL_APP_CONFIG_INVALID（可读提示，不再是密文格式 500）', async () => {

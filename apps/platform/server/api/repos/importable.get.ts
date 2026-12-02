@@ -55,6 +55,7 @@ interface RawRepo {
     archived?: boolean
     disabled?: boolean
     default_branch?: string
+    updated_at?: string | null
     description: string | null
     permissions?: { push?: boolean }
 }
@@ -151,14 +152,14 @@ export default defineEventHandler(async (event) => {
 
     const cacheKey = `repos:${credentialId}:${resolvedOwnerLogin}`
     try {
-        const { value: rawRepos, cachedAt, fromCache } = await cachedFetch(
+        const { value: fetched, cachedAt, fromCache } = await cachedFetch(
             cacheKey,
             CACHE_TTL_MS,
             () => fetchReposByOwner(octokit, resolvedOwnerLogin, isGitHubApp),
             { fresh },
         )
 
-        const repos = rawRepos
+        const repos = fetched.repos
             .filter((repo) => !repo.private || repo.permissions?.push)
             .filter((repo) => !shouldFilterOwner || repo.owner.login.toLowerCase() === expectedOwner)
             .map((repo) => ({
@@ -178,6 +179,7 @@ export default defineEventHandler(async (event) => {
         return {
             repos,
             total: repos.length,
+            truncated: fetched.truncated === true,
             cachedAt: cachedAt.toISOString(),
             fromCache,
         }
@@ -188,22 +190,53 @@ export default defineEventHandler(async (event) => {
 
 /**
  * GitHub App installation 可访问的仓库（`GET /installation/repositories`）。
- * 分页上限与 PAT 路径共用 `MAX_PAGES`，避免超大安装拖垮请求。
+ *
+ * 不使用 `octokit.paginate`：该端点的响应是 `{ total_count, repositories }` 包装对象，
+ * 自定义 mapFn 下分页行为依赖库版本（实测只返回首页）。这里显式按 `page` 翻页直到取满
+ * `total_count`（上限 `MAX_PAGES` × 100，防止超大安装拖垮请求），并按 `updated_at` 倒序，
+ * 与 PAT 路径的 `sort=updated&direction=desc` 保持同一展示顺序。
  */
-async function listInstallationRepos(octokit: Octokit): Promise<RawRepo[]> {
-    let pageCount = 0
-    return await octokit.paginate(
-        octokit.apps.listReposAccessibleToInstallation,
-        { per_page: 100 },
-        (response: { data: { repositories?: RawRepo[] } | RawRepo[] }, done: () => void) => {
-            pageCount++
-            if (pageCount >= MAX_PAGES) {
-                done()
-            }
-            // 端点响应为 { total_count, repositories }；@octokit 的类型视版本可能已归一为数组，两形态都兼容
-            return Array.isArray(response.data) ? response.data : (response.data.repositories ?? [])
-        },
-    )
+async function fetchInstallationRepoPage(octokit: Octokit, page: number): Promise<{ repos: RawRepo[], total?: number }> {
+    const perPage = 100
+    const { data } = await octokit.request('GET /installation/repositories', { per_page: perPage, page })
+    return {
+        repos: (data as { repositories?: RawRepo[] }).repositories ?? [],
+        total: (data as { total_count?: number }).total_count,
+    }
+}
+
+/**
+ * 仅取首页（owner 推导用）：一次安装只对应一个账号，无需全量翻页。
+ * 与仓库列表共用同一端点，但避免「打开导入对话框 = 2 次全量抓取」。
+ */
+async function listInstallationReposFirstPage(octokit: Octokit): Promise<RawRepo[]> {
+    return (await fetchInstallationRepoPage(octokit, 1)).repos
+}
+
+/** installation 仓库全量（按 id 去重，防止翻页期间变动造成跨页重复） */
+async function listInstallationRepos(octokit: Octokit): Promise<{ repos: RawRepo[], truncated: boolean }> {
+    const byId = new Map<number, RawRepo>()
+    let total = Number.POSITIVE_INFINITY
+    let page = 1
+    while (page <= MAX_PAGES && byId.size < total) {
+        const { repos, total: reported } = await fetchInstallationRepoPage(octokit, page)
+        if (typeof reported === 'number') {
+            total = reported
+        }
+        if (repos.length === 0) {
+            break
+        }
+        for (const repo of repos) {
+            byId.set(repo.id, repo)
+        }
+        page += 1
+    }
+    const repos = [...byId.values()].sort((a, b) => {
+        const left = a.updated_at ? Date.parse(a.updated_at) : 0
+        const right = b.updated_at ? Date.parse(b.updated_at) : 0
+        return (Number.isNaN(right) ? 0 : right) - (Number.isNaN(left) ? 0 : left)
+    })
+    return { repos, truncated: page > MAX_PAGES || (Number.isFinite(total) && repos.length < total) }
 }
 
 /**
@@ -217,7 +250,11 @@ async function listInstallationRepos(octokit: Octokit): Promise<RawRepo[]> {
  * User 路径保留 `listForAuthenticatedUser`：`GET /users/{username}/repos` 只返回公开仓库，
  * 会丢失当前用户私有仓库的可见性。
  */
-async function fetchReposByOwner(octokit: Octokit, ownerLogin: string, isGitHubApp = false): Promise<RawRepo[]> {
+async function fetchReposByOwner(
+    octokit: Octokit,
+    ownerLogin: string,
+    isGitHubApp = false,
+): Promise<{ repos: RawRepo[], truncated?: boolean }> {
     // GitHub App：installation token 下按安装范围取仓库（/installation/repositories），
     // 不依赖 /user/repos 与 /orgs/{org}/repos 的 token 类型假设；owner 过滤由调用方完成
     if (isGitHubApp) {
@@ -238,17 +275,21 @@ async function fetchReposByOwner(octokit: Octokit, ownerLogin: string, isGitHubA
     }
 
     if (subject.type === 'Organization') {
-        return await octokit.paginate(
-            octokit.repos.listForOrg,
-            { org: ownerLogin, type: 'all', per_page: 100, sort: 'updated' },
-            collectPage,
-        )
+        return {
+            repos: await octokit.paginate(
+                octokit.repos.listForOrg,
+                { org: ownerLogin, type: 'all', per_page: 100, sort: 'updated' },
+                collectPage,
+            ),
+        }
     }
-    return await octokit.paginate(
-        octokit.repos.listForAuthenticatedUser,
-        { affiliation: 'owner', per_page: 100, sort: 'updated' },
-        collectPage,
-    )
+    return {
+        repos: await octokit.paginate(
+            octokit.repos.listForAuthenticatedUser,
+            { affiliation: 'owner', per_page: 100, sort: 'updated' },
+            collectPage,
+        ),
+    }
 }
 
 /**
@@ -267,7 +308,7 @@ async function discoverOwners(octokit: Octokit, credential: Credential, isGitHub
         // 无仓库可读时回落到凭据上已登记的 ownerLogin。
         const derived = new Map<string, ResourceOwner>()
         try {
-            for (const repo of await listInstallationRepos(octokit)) {
+            for (const repo of await listInstallationReposFirstPage(octokit)) {
                 const login = repo.owner.login
                 if (!login || derived.has(login)) {
                     continue

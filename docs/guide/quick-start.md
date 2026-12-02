@@ -447,7 +447,7 @@ dependfix --history your-org/app
 
 > **App 模式没有 Token 字段**：平台在每次调用 GitHub 前用 App ID + PEM 私钥 + Installation ID 现场换取 1 小时 installation token（进程内缓存：提前 5 分钟刷新、并发合并为一次换取，凭据编辑后自动失效），所以无需、也不应填写 PAT。若 App 未安装到目标账号或 Installation ID 填错，换取会失败并提示「GitHub App 凭据不完整或无效：请检查 App ID、Installation ID 与 PEM 私钥，并确认 App 已安装且授权目标仓库」。
 >
-> **批量导入**：导入对话框的 owner 列表由「installation 可访问仓库」推导（`GET /installation/repositories`），因此导入前必须先在 GitHub 安装 App 并授权目标仓库；installation 下没有可读仓库时列表为空。
+> **批量导入**：导入对话框的 owner 列表由「installation 可访问仓库」推导（`GET /installation/repositories`），因此导入前必须先在 GitHub 安装 App 并授权目标仓库；installation 下没有可读仓库时列表为空；仓库列表自动翻页（上限 2000 个仓库）并按更新时间倒序，与 PAT 路径一致；超过上限时请缩小 App 授权范围。
 
 ### 选择 PAT 还是 GitHub App？
 

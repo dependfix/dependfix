@@ -452,7 +452,7 @@ Report files live in `./dependfix-reports/`.
 
 > **App mode has no token field**: before each GitHub call the platform mints a 1-hour installation token from App ID + PEM private key + Installation ID (cached in-process, refreshed 5 minutes before expiry, concurrent calls share one exchange, invalidated when the credential is edited), so a PAT is neither required nor expected. If the App is not installed on the target account or the Installation ID is wrong, minting fails with "GitHub App credential is incomplete or invalid: check the App ID, Installation ID and PEM key, and make sure the App is installed with access to the target repositories".
 >
-> **Bulk import**: the owner list comes from the repositories the installation can access (`GET /installation/repositories`), so install the App on GitHub and grant it access to the target repositories first; an installation with no readable repositories yields an empty list.
+> **Bulk import**: the owner list comes from the repositories the installation can access (`GET /installation/repositories`), so install the App on GitHub and grant it access to the target repositories first; an installation with no readable repositories yields an empty list; the list is fetched page by page (up to 2000 repositories) and sorted by update time descending, matching the PAT path; narrow the App's repository access if you exceed it.
 
 ### PAT or GitHub App
 

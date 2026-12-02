@@ -201,7 +201,10 @@ describe('verifyProject --mirror-ci-scripts', () => {
 
         const actions = await verifyProject(ctx, 'foo/bar', { ciAlignment: { client: null } })
 
-        expect(actions.map((action) => action.target)).toEqual(['pnpm install --frozen-lockfile', 'pnpm lint'])
+        // 首失败短路：lint 之后的门禁命令未执行，补一条「未验证」失败动作（阻断交付）
+        expect(actions.map((action) => action.target)).toEqual([
+            'pnpm install --frozen-lockfile', 'pnpm lint', 'verification chain',
+        ])
         expect(ctx.ciAlignment[0].commands).toEqual(['pnpm install --frozen-lockfile', 'pnpm lint'])
         expect(ctx.ciAlignment[0].mirrored).toEqual([])
         expect(ctx.ciAlignment[0].mirrorSkipped).toEqual([

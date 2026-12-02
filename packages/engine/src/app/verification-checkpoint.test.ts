@@ -164,6 +164,57 @@ describe('verification checkpoint / selective rollback', () => {
         expect(ctx.allActions.map((item) => item.target)).toEqual(['first'])
     }, 30_000)
 
+    it('验证尝试派生条目（VERIFICATION_INCOMPLETE）不阻断选择性回滚，且恢复时丢弃', async () => {
+        ctx.allActions.push(makeAction('first'))
+        progress.fixed = 1
+        writeFileSync(join(workDir, 'package.json'), 'v2\n')
+        expect(await recordVerificationCheckpoint(ctx, 'foo/bar', progress, 'before-second')).toBeDefined()
+
+        // 首次终验补写的「门禁命令未跑完」条目属验证尝试派生，不是单元失败审计
+        ctx.allErrors.push({
+            repository: 'foo/bar',
+            target: 'verification chain',
+            stage: 'verify',
+            category: 'VERIFICATION_INCOMPLETE',
+            message: 'Gate command(s) not run after the first failure: pnpm test',
+        })
+        writeFileSync(join(workDir, 'package.json'), 'v3\n')
+
+        const outcome = await attemptSelectiveUnitRollback(ctx, 'foo/bar', progress, async () => [{
+            type: 'verification',
+            repository: 'foo/bar',
+            target: 'pnpm test',
+            success: true,
+        }])
+
+        expect(outcome).toMatchObject({ applied: true, blocking: false })
+        expect(readFileSync(join(workDir, 'package.json'), 'utf-8')).toBe('v2\n')
+        // 恢复时丢弃（描述被回退的那次尝试），不得保留成陈旧条目
+        expect(ctx.allErrors.some((error) => error.category === 'VERIFICATION_INCOMPLETE')).toBe(false)
+    })
+
+    it('checkpoint 后的实质性错误仍触发降级（排除边界不会被放宽）', async () => {
+        ctx.allActions.push(makeAction('first'))
+        progress.fixed = 1
+        writeFileSync(join(workDir, 'package.json'), 'v2\n')
+        expect(await recordVerificationCheckpoint(ctx, 'foo/bar', progress, 'before-second')).toBeDefined()
+
+        // 非「审计降级 / 验证尝试派生」类别的错误必须仍进入守卫判定
+        ctx.allErrors.push({
+            repository: 'foo/bar',
+            stage: 'fix',
+            category: 'PROCESS_FAILED',
+            message: 'boom',
+        })
+        const outcome = await attemptSelectiveUnitRollback(ctx, 'foo/bar', progress, async () => [])
+
+        expect(outcome).toMatchObject({ applied: false, blocking: true })
+        expect(ctx.allErrors).toEqual([
+            expect.objectContaining({ category: 'PROCESS_FAILED' }),
+            expect.objectContaining({ category: 'ROLLBACK_GRANULARITY_DEGRADED' }),
+        ])
+    })
+
     it('degrades without restoring when later failed unit outcomes exist', async () => {
         ctx.allActions.push(makeAction('first'))
         progress.fixed = 1

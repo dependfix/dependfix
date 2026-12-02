@@ -6,7 +6,14 @@
 // 归因口径（既有失败基线判定）：修复前在 pristine 工作区**按需**采样基线（首个有工作的仓库处采样；
 // 零告警仓库不采样，改由 `noChanges` 选项做等价豁免）；修复后仍失败、且**同一命令**在基线下也失败
 // → 标记 `preExisting`（既有失败，不归因本次改动）；基线中缺失的命令保守归因本次（未知不算既有）。
-// 详见 docs/design/modules/dependency-fixer-records.md §12.9。
+//
+// 基线红**不单独构成**豁免证据（2026-12-02）：沙箱基线只能证明「同一命令在本次执行环境里也红」，
+// 无法区分「目标仓库本就红」与「环境受限导致的假红」。因此：
+// - 命令级环境受限（超时 / OOM / 终止未确认）一律不豁免，按本次失败阻断交付；
+// - 默认分支 CI 健康可取得且**全绿**时否决豁免（CI 绿而沙箱红 = 假红）；
+// - 有 CI 证据源但取不到（API 失败 / 无可解析 workflow）按未知处理，不豁免；
+// - 修复后验证链首失败即停，未执行的门禁命令视为「未验证」，同样阻断交付（不得只凭已执行前缀交付）。
+// 详见 docs/design/modules/dependency-fixer-records.md §12.9 / §12.12。
 import {
     formatBaselineSkipReason,
     INSTALL_BASELINE_FAILED_REASON,
@@ -261,8 +268,16 @@ export async function sampleVerificationBaseline(
         }
         for (const cr of result.commandResults) {
             if (cr.exitCode !== 0) {
+                // 环境受限（超时 / OOM / 终止未确认）不构成豁免证据，日志必须与归因口径一致，
+                // 否则「不会归因本次」的旧文案会误导排障（见 §12.9「交付前验证证据收紧」）
+                if (isEnvironmentLimited(cr)) {
+                    logger.warn(
+                        `[baseline] "${cr.command}" environment-limited (${describeEnvironmentLimit(cr)}) — not eligible as pre-existing evidence`,
+                    )
+                    continue
+                }
                 logger.warn(
-                    `[baseline] "${cr.command}" already failing before this run (${cr.timedOut ? 'timed out' : `exit code ${cr.exitCode}`}) — failures of this command will not be attributed to this change`,
+                    `[baseline] "${cr.command}" already failing before this run (exit code ${cr.exitCode}) — exemption still requires repo-side CI evidence`,
                 )
             }
         }
@@ -306,8 +321,10 @@ export function findInstallBaselineFailure(baseline?: CommandResult[]): CommandR
 /** `verifyProject` 可选参数：修复前基线（`sampleVerificationBaseline` 产物）。 */
 export interface VerifyProjectOptions {
     /**
-     * 提供时：修复后仍失败、且**同一命令**在基线下也失败 → 标记 `preExisting`
+     * 提供时：修复后仍失败、且**同一命令**在基线下也失败（基线结果本身非环境受限，
+     * 且仓库侧 CI 健康不矛盾）→ 标记 `preExisting`
      * （不归因本次改动，门禁不据此回滚；报告记 `PRE_EXISTING_FAILURE`）。
+     * 环境受限（超时 / OOM / 终止未确认）与「CI 全绿而沙箱红」均不适用豁免。
      */
     baseline?: CommandResult[]
     /**
@@ -323,8 +340,9 @@ export interface VerifyProjectOptions {
      * CI 口径比对上下文（提供时把本次实际执行的命令集与目标仓库默认分支 workflow
      * 做可识别命令类别比对，写入 `ctx.ciAlignment`）。
      *
-     * 比对与默认分支健康预检均为**只读 + 不阻断**：解析失败 / API 限流 / 超时只降级留痕，
-     * 不影响验证结论、exit code 与交付判定。
+     * 比对本身只读、不改判定；**默认分支健康预检结果同时参与既有失败豁免**（2026-12-02）：
+     * CI 全绿否决豁免、CI 红支持豁免、有客户端但取不到按未知不豁免、无客户端不参与。
+     * 解析失败 / API 限流 / 超时只降级留痕，不单独写失败结论。
      */
     ciAlignment?: CiAlignmentContext
     /**
@@ -438,21 +456,115 @@ async function recordCiAlignment(
 }
 
 /**
+ * 命令级环境受限（超时 / OOM / 终止未确认）：不构成既有失败豁免证据。
+ *
+ * 这类结果只说明「本次执行环境跑不完 / 跑爆了」，目标仓库 CI 未必同因失败；把它当成
+ * 既有失败会静默放过未验证改动（momei lint 堆 OOM、rss-impact-server test 超时均为该形态）。
+ */
+function isEnvironmentLimited(cr: CommandResult): boolean {
+    return cr.timedOut === true || cr.oomKilled === true || cr.terminationUnconfirmed === true
+}
+
+/** 环境受限原因的短标签（日志用，避免三元嵌套）。 */
+function describeEnvironmentLimit(cr: CommandResult): string {
+    if (cr.timedOut === true) {
+        return 'timed out'
+    }
+    if (cr.oomKilled === true) {
+        return 'OOM'
+    }
+    return 'termination unconfirmed'
+}
+
+/**
+ * 默认分支 CI 健康结论中可视为「仓库侧确实红」的结论（与报告标注口径同源）。
+ *
+ * `cancelled` / `skipped` / `action_required` 不代表仓库本身红（见
+ * docs/design/governance/verification-ci-alignment.md §5），归入 `unknown`。
+ */
+const CI_RED_CONCLUSIONS = new Set(['failure', 'timed_out', 'startup_failure'])
+
+/** 既有失败豁免可用的仓库侧 CI 证据（`undefined` = 无证据源，维持既有基线口径）。 */
+type CiHealthEvidence = 'green' | 'red' | 'unknown'
+
+/**
+ * 解析仓库侧 CI 证据：默认分支上「口径依据 workflow」的最近一次运行结论。
+ *
+ * 证据只用于**裁决**基线豁免是否成立，不单独产生豁免（无基线红的命令不会被它变成豁免）：
+ * - `green`：CI 全绿而沙箱红 → 沙箱失败不成立，判本次失败（阻断交付）
+ * - `red`：CI 有失败 → 仓库侧证据支持既有失败，按基线豁免
+ * - `unknown`：有 GitHub 客户端但取不到健康（API 失败 / 无可解析 workflow）→ 未知不算既有
+ * - `undefined`：无 GitHub 客户端（本地 / pnpm-audit 运行）→ 无证据源，维持既有口径
+ *
+ * `green` 的口径是「所有**有运行记录**的 basis workflow 全绿」：没有运行记录的 workflow 不参与，
+ * 因此它不等于「覆盖了目标仓库全部 CI」。
+ */
+function resolveCiHealthEvidence(
+    ctx: Pick<AppContext, 'ciAlignment'>,
+    repo: string,
+    ci: CiAlignmentContext | undefined,
+): CiHealthEvidence | undefined {
+    if (!ci?.client) {
+        return undefined
+    }
+    const record = ctx.ciAlignment?.find((item) => item.repository === repo)
+    if (!record || record.healthUnavailableReason) {
+        return 'unknown'
+    }
+    const health = record.defaultBranchHealth
+    if (!health || health.length === 0) {
+        return 'unknown'
+    }
+    if (health.some((item) => CI_RED_CONCLUSIONS.has(item.conclusion))) {
+        return 'red'
+    }
+    return health.every((item) => item.conclusion === 'success') ? 'green' : 'unknown'
+}
+
+/**
  * 解析「失败不可归因本次改动」的原因文案（返回 `undefined` ⇒ 归因本次改动）。
- * 两条来源：① 同一命令在修复前基线中也失败；② 本次运行对该仓库无任何写操作（未采样基线）。
+ *
+ * 来源与优先级：① 同一命令在修复前基线中也失败（且非环境受限、仓库侧 CI 不矛盾）；
+ * ② 本次运行对该仓库无任何写操作（未采样基线）。`noChanges` 语义是「没有可归因对象」，
+ * 因此不受环境受限 / CI 证据影响（零告警仓库的出口码不变量由它承载）。
  */
 function resolvePreExistingReason(
     command: string,
     options: VerifyProjectOptions,
     baselineFailedCommands: Set<string>,
+    context: { environmental: boolean, ciHealth: CiHealthEvidence | undefined },
 ): string | undefined {
-    if (baselineFailedCommands.has(command)) {
+    if (baselineFailedCommands.has(command) && !context.environmental) {
+        // 安装命令走专属交付通道（`on-baseline-red`: skip / issue / draft），CI 证据不参与其归因
+        if (!isInstallCommand(command)) {
+            // 仓库侧证据否决沙箱假红：CI 全绿 ⇒ 沙箱红不成立；有证据源但取不到 ⇒ 未知不算既有
+            if (context.ciHealth === 'green' || context.ciHealth === 'unknown') {
+                return undefined
+            }
+        }
         return 'already failing before this run'
     }
     if (options.noChanges === true) {
         return 'no alerts or pending fixes for this repository in this run'
     }
     return undefined
+}
+
+/**
+ * 清除本仓库上一轮终验写入的未验证条目。
+ *
+ * 同一运行内可能多次验证（跨 major 探针 / 单元回滚后重验）：后一轮才是当前事实。
+ * 不清除会让「探针短路 + 整链重验通过」把陈旧条目留在报告里（平台 `engineCategories`
+ * 也会带上该类别），与「报告即证据」冲突。恢复 checkpoint 时按 `errorsLength` 截断，
+ * 本类别不保留（见 `verification-checkpoint.ts`）。
+ */
+function clearIncompleteChainEntries(ctx: Pick<AppContext, 'allErrors'>, repo: string): void {
+    const errors = ctx.allErrors
+    for (let i = errors.length - 1; i >= 0; i--) {
+        if (errors[i]?.repository === repo && errors[i]?.category === 'VERIFICATION_INCOMPLETE') {
+            errors.splice(i, 1)
+        }
+    }
 }
 
 export async function verifyProject(
@@ -476,8 +588,11 @@ export async function verifyProject(
 
     // 修复前即失败的命令集合（命令级基线：只豁免「同命令在基线中也失败」的失败）
     // 基线走只读链时命令名是 `pnpm lint:check`：按别名等价处理，否则既有失败豁免会失配
+    // 环境受限的基线结果（超时 / OOM / 终止未确认）不构成豁免证据：未知不算既有
     const baselineFailedCommands = expandLintCommandAliases(
-        (options.baseline ?? []).filter((cr) => cr.exitCode !== 0).map((cr) => cr.command),
+        (options.baseline ?? [])
+            .filter((cr) => cr.exitCode !== 0 && !isEnvironmentLimited(cr))
+            .map((cr) => cr.command),
     )
 
     try {
@@ -505,13 +620,30 @@ export async function verifyProject(
             logger.error(`[network-audit] ${repo}: outbound blocked (network_violation): ${violation.method} ${redacted}`)
         }
 
+        // CI 口径比对只记**实际执行**的命令（首失败短路时尾部命令未 spawn，
+        // 不得让正文断言「本次已验证」某条未跑到的命令）
+        const executedCommands = result.commandResults.map((cr) => cr.command)
+        const executed = new Set(executedCommands)
+        // 镜像命令同样只记实际执行集（默认链首失败短路时 mirror 尚未 spawn）
+        const mirror: MirrorExecution | undefined = plan.mirror
+            ? {
+                mirrored: plan.mirror.planned.filter((cmd) => executed.has(cmd)),
+                skipped: plan.mirror.skipped,
+            }
+            : undefined
+        // 先写下口径记录再判定归因：默认分支健康预检结果（CI 证据）参与既有失败豁免判定
+        await recordCiAlignment(ctx, repo, executedCommands, options.ciAlignment, mirror)
+        const ciHealth = resolveCiHealthEvidence(ctx, repo, options.ciAlignment)
+
         const actions = result.commandResults.map((cr) => {
             // 失败时附 stdout/stderr 摘要（已脱敏截断）供日志/报告定位失败原因（run 31552922137 教训：仅 "exit code 1" 无法定位）
             const failed = cr.exitCode !== 0
             const error = failed ? formatVerificationError(cr) : undefined
-            // 既有失败两条来源：① 基线中同命令也失败；② 本次运行对该仓库无任何写操作（未采样基线）
+            const environmental = failed && isEnvironmentLimited(cr)
+            // 既有失败两条来源：① 基线同命令也失败（且非环境受限、CI 证据不矛盾）；
+            // ② 本次运行对该仓库无任何写操作（未采样基线）
             const preExistingReason = failed
-                ? resolvePreExistingReason(cr.command, options, baselineFailedCommands)
+                ? resolvePreExistingReason(cr.command, options, baselineFailedCommands, { environmental, ciHealth })
                 : undefined
             const preExisting = preExistingReason !== undefined
             if (preExisting) {
@@ -535,6 +667,12 @@ export async function verifyProject(
                         message: `Pre-existing failure (${preExistingReason}; not caused by this change): ${cr.command} — ${error}`,
                     })
                 }
+            } else if (environmental) {
+                // 环境受限 ≠ 目标仓库红：不能豁免（否则未验证改动被静默交付）
+                logger.warn(
+                    `Verification failed for ${repo}: ${cr.command} — environment-limited (timeout / OOM / unconfirmed termination); `
+                    + 'not eligible for pre-existing exemption — delivery will be blocked',
+                )
             } else if (failed) {
                 logger.error(`Verification failed for ${repo}: ${cr.command} — ${error}`)
             }
@@ -553,17 +691,44 @@ export async function verifyProject(
             }
         })
 
-        // CI 口径比对（只读 + 不阻断）：只记**实际执行**的命令（首失败短路时尾部命令未 spawn，
-        // 不得让正文断言「本次已验证」某条未跑到的命令）
-        const executedCommands = result.commandResults.map((cr) => cr.command)
-        // 镜像命令同样只记实际执行集（默认链首失败短路时 mirror 尚未 spawn）
-        const mirror: MirrorExecution | undefined = plan.mirror
-            ? {
-                mirrored: plan.mirror.planned.filter((cmd) => executedCommands.includes(cmd)),
-                skipped: plan.mirror.skipped,
-            }
-            : undefined
-        await recordCiAlignment(ctx, repo, executedCommands, options.ciAlignment, mirror)
+        // 首失败短路后仍未执行的门禁命令 = 未验证：只凭已执行前缀不得交付（报告已如实披露
+        // 「CI 运行 / 本次未执行」，但披露不等于放行）。`noChanges` 仓库不适用：本次没有写操作，
+        // 也没有可交付内容，其出口码不变量由该口径承载；未发生失败（取消 / 空结果）不在此判定，
+        // 交付层另有 `abortBlocksDelivery` 守卫。
+        const unrun = plan.commands.filter((command) => !executed.has(command))
+        const firstFailed = result.commandResults.find((cr) => cr.exitCode !== 0)
+        const stoppedOnFailure = firstFailed !== undefined
+        // 安装命令失败有专属交付通道（`on-baseline-red`: skip / issue / draft），不在此重复阻断；
+        // 但未执行的门禁命令仍要留一条 warn，避免报告只有安装失败、看不到「后续全都没跑」
+        const stoppedAtInstall = firstFailed !== undefined && isInstallCommand(firstFailed.command)
+        if (stoppedAtInstall && unrun.length > 0) {
+            logger.warn(
+                `Verification chain for ${repo} stopped at install: ${unrun.length} gate command(s) not run `
+                + `(${unrun.join(', ')}) — delivery is handled by the baseline-red channel`,
+            )
+        }
+        // 先清掉本仓库上一轮的未验证条目：同一运行内可能多次验证（跨 major 探针 / 单元回滚后重验），
+        // 后一轮才是当前事实；否则「探针短路 + 整链重验通过」会把陈旧条目留在报告里。
+        clearIncompleteChainEntries(ctx, repo)
+        if (stoppedOnFailure && !stoppedAtInstall && unrun.length > 0 && options.noChanges !== true) {
+            const message = `Gate command(s) not run after the first failure: ${unrun.join(', ')} — unverified commands block delivery`
+            logger.error(`Verification incomplete for ${repo}: ${message}`)
+            allErrors.push({
+                repository: repo,
+                target: 'verification chain',
+                stage: 'verify',
+                category: 'VERIFICATION_INCOMPLETE',
+                message,
+            })
+            actions.push({
+                type: 'verification',
+                repository: repo,
+                target: 'verification chain',
+                success: false,
+                error: `Not run: ${unrun.join(', ')}`,
+                durationMs: 0,
+            })
+        }
 
         return actions
     } catch (error: unknown) {

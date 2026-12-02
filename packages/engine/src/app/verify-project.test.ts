@@ -363,9 +363,15 @@ describe('verifyProject', () => {
         const typecheckAction = actions.find((a) => a.target === 'pnpm typecheck')
         expect(typecheckAction?.success).toBe(false)
         expect(typecheckAction?.preExisting).toBe(true)
-        expect(ctx.allErrors).toEqual([expect.objectContaining({
-            repository: 'foo/bar', stage: 'verify', category: 'PRE_EXISTING_FAILURE', target: 'pnpm typecheck',
-        })])
+        expect(ctx.allErrors).toEqual([
+            expect.objectContaining({
+                repository: 'foo/bar', stage: 'verify', category: 'PRE_EXISTING_FAILURE', target: 'pnpm typecheck',
+            }),
+            // 短路后 test 未执行 → 视为未验证（只凭已执行前缀不得交付）
+            expect.objectContaining({
+                repository: 'foo/bar', stage: 'verify', category: 'VERIFICATION_INCOMPLETE', target: 'verification chain',
+            }),
+        ])
     })
 
     // 回归：pristine 安装失败会在收尾阶段（recordInstallBaselineFailure）先写一条审计；

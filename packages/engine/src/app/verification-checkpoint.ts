@@ -173,8 +173,19 @@ const captureCheckpointEvidence = async (ctx: RepoFixCtx): Promise<{ status: str
 const isAuditOnlyError = (error: { category?: string }): boolean =>
     error.category === 'ROLLBACK_GRANULARITY_DEGRADED'
 
+/**
+ * 验证尝试派生条目：由终验自身写入，只描述本次尝试的完成度（链路未跑完），
+ * 不属于「单元失败审计」。
+ *
+ * 选择性回滚守卫必须忽略它：否则首次终验补写的未验证条目会让 unit 回滚退化为整仓回滚
+ * （丢了更早已通过 probe 的合法单元）。但恢复时**不保留**——它描述的是被回退的那次尝试，
+ * 保留会成为陈旧条目（见 `restoreProgressAndActions` 的截断逻辑）。
+ */
+const isVerificationAttemptError = (error: { category?: string }): boolean =>
+    error.category === 'VERIFICATION_INCOMPLETE'
+
 const countSubstantiveErrors = (errors: Array<{ category?: string }>): number =>
-    errors.filter((error) => !isAuditOnlyError(error)).length
+    errors.filter((error) => !isAuditOnlyError(error) && !isVerificationAttemptError(error)).length
 
 /** checkpoint 保存的可恢复状态（只含依赖修复单元会改动的字段）。 */
 export interface VerificationCheckpoint {

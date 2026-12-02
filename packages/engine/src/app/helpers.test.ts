@@ -544,6 +544,8 @@ describe('commitLocalChanges', () => {
 
     it('uses config.commitAuthor when no authProvider (platform App bot identity)', async () => {
         execSync('git init -q', { cwd: dir })
+        execSync('git config user.name test', { cwd: dir })
+        execSync('git config user.email test@test', { cwd: dir })
         writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
         execSync('git add . && git commit -qm init', { cwd: dir })
         writeFileSync(join(dir, 'package.json'), '{ "name": "v2" }\n', 'utf-8')
@@ -561,6 +563,8 @@ describe('commitLocalChanges', () => {
 
     it('prefers authProvider author over config.commitAuthor', async () => {
         execSync('git init -q', { cwd: dir })
+        execSync('git config user.name test', { cwd: dir })
+        execSync('git config user.email test@test', { cwd: dir })
         writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
         execSync('git add . && git commit -qm init', { cwd: dir })
         writeFileSync(join(dir, 'package.json'), '{ "name": "v2" }\n', 'utf-8')

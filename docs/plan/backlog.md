@@ -82,7 +82,17 @@
 
 > 本节为「评估完成、等待用户决策」候选的暂存区；候选**不含 `M\d+` 阶段编号**（[规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）。
 >
-> **当前无待上收候选（2026-11-30 M71 规划后清零）**：原 2 条已上收——`git-signing.ts` 更名（M71.6）、定时发布启用（M71.1，观察窗 2026-11-29 到期）。
+> **2026-11-30 原候选清零**（2 条已上收——`git-signing.ts` 更名、定时发布启用）；2026-12-02 新增 1 条（见下）。
+
+- **pnpm overrides 生命周期与冗余清理**（P2 🛠️，2026-12-02 用户提出并完成评估，等待上收决策）
+  - **背景**：dependfix 只增不删 override（[dependency-fixer-evolution.md §12.3](../design/modules/dependency-fixer-evolution.md) 明确「已有条目不删除」），长期累积后 `pnpm-workspace.yaml` 的 overrides 会掩盖真实声明版本、阻断上游依赖升级。**现状读数（momei master 2026-12-02）**：181 行 / 89 条 overrides，其中 19 条父级定向、10 条带 selector、10 条精确 pin、77 条 caret；仅 10 条带 GHSA 注释——**provenance 已大量丢失**，无法从文件本身判断用途。
+  - **目标**：给安全驱动的 override 建立可验证的生命周期——父级已升到安全线后，自动产出「移除冗余 override」的候选 PR；默认关闭、只产 PR 不改默认分支。
+  - **问题拆分**：① 真冗余（父级已升到安全线 / 直接依赖范围已允许安全版本）；② 零效果（selector 对应 major 线已不存在、父级已不再依赖该 child）；③ 过度宽覆盖（裸名钉死全树，建议写侧改为 `pkg@major` / `parent>child`）；④ 功能性 pin（如 `@nuxt/kit` 精确锁定、`vite` 版本对齐）**不得参与过期判定**。
+  - **判据分级**：L0 零效果（仅读 lockfile，可安全删）→ L1 父范围静态分析（仅作候选，不证明 pnpm 会选安全版）→ L2 实证移除（删条目 → install → 回读全实例 ≥ patched → 前后告警快照无新增 → 跑完整验证链，任一不满足即回滚）。
+  - **范围**：引擎新增冗余检测 + 批量试删/回滚 + 报告段；配置开关默认 `false`（复用 fix-and-pr 管道与既有验证门禁）；写侧记录 provenance（sidecar `.dependfix/overrides.json` 或结构化注释）供后续判定；平台仓库级开关与 UI 展示视上收批次再定。**不做**：不按「告警已关闭」直接删（告警关闭常是 override 生效的结果）；不动无 provenance 的功能性 pin；不在默认分支直接提交。
+  - **验收标准**：① L0 判据零误删（lockfile diff 空）；② L2 每批「删前告警快照与删后一致且目标 advisory 未复现」才进 PR，失败即整批回滚；③ 父级/直接依赖已达安全线的 override 能被识别并给出移除理由；④ 默认关闭且报告可复现（逐条 removed / kept + 原因）；⑤ 跨 major API 兼容（minimatch 11 / brace-expansion 5 类）由完整验证链兜底，不允许只跑 audit 就放行。
+  - **风险与依赖**：`minimumReleaseAge` 可能阻止解析到刚发布的 patched 版本 → 保留 override 并说明，不判失败；删除 → 告警复现 → 下次再加的抖动必须由前后快照阻断；YAML 注释归属（只删 key、报告列待人工清理注释）；依赖既有 override 写入/生效校验、lockfile 版本读取、告警快照与验证门禁。可先上收 P3 增量「零效果 override 清理」（L0，低风险）。
+  - **交付物（评估量级）**：P2 约 4-6 files / 500-800 行 / 3-4 commits；P3 增量 1-2 files / 150-250 行。
 
 ### 延期 / 暂缓项
 

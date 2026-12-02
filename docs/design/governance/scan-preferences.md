@@ -2,9 +2,9 @@
 
 > 状态：✅ 已落地（设备级 2026-10-07 M37.2；账号跨设备默认 2026-12-02 M71.4）
 > 提出：2026-10-05（用户诉求 —— 单仓库 / 批量扫描每次都要重选 `mode` / `severity`，重复操作多）
-> 来源：[issue #136](https://github.com/dependfix/dependfix/issues/136)（2026-10-15 已关闭 —— 设备级「记住上次选择 + 自定义默认」随 M37.2 交付；跨设备默认已于 2026-11-30 上收 [todo.md](../../plan/todo.md) §M71.4 并由该原子交付，组织级默认未上收〔依赖 backlog 的 D3 多租户 / D1 仓库级权限〕）
+> 来源：[issue #136](https://github.com/dependfix/dependfix/issues/136)（2026-10-15 已关闭 —— 设备级「记住上次选择 + 自定义默认」随 M37.2 交付；跨设备默认已于 2026-11-30 上收并由 M71.4 交付（归档见 [M71 分片](../../plan/archive/todo-archive-phases-m71.md)），组织级默认未上收〔依赖 backlog 的 D3 多租户 / D1 仓库级权限〕）
 > 范围：`apps/platform` 前端（composable + 单仓库 / 批量弹窗接线 + 设置页卡片）与**用户级偏好服务端**（新实体 / 迁移 / `/api/scan-preferences`）；**不改**扫描触发 API 契约
-> 关联：[M37](../../plan/archive/todo-archive-phases-m37.md#m37-运行可观测性与体验记忆-m37-1-m37-6-全部已闭环-2026-10-08-归档)（M37.2 已闭环归档）、[roadmap.md §M37](../../plan/archive/roadmap-phases-m0-m38.md#m37-运行可观测性与体验记忆-2026-10-06-用户决策方案-b-2026-10-08-已闭环-归档)、[platform.md §7.3](../../standards/platform.md#_7-3-utility-抽取与跨组件共享)、[todo.md](../../plan/todo.md) §M71.4（服务端跨设备默认，2026-11-30 上收）
+> 关联：[M37](../../plan/archive/todo-archive-phases-m37.md#m37-运行可观测性与体验记忆-m37-1-m37-6-全部已闭环-2026-10-08-归档)（M37.2 已闭环归档）、[roadmap.md §M37](../../plan/archive/roadmap-phases-m0-m38.md#m37-运行可观测性与体验记忆-2026-10-06-用户决策方案-b-2026-10-08-已闭环-归档)、[platform.md §7.3](../../standards/platform.md#_7-3-utility-抽取与跨组件共享)、[M71 归档分片](../../plan/archive/todo-archive-phases-m71.md)（M71.4 服务端跨设备默认，2026-11-30 上收）
 
 ## 1. 背景与问题
 
@@ -24,7 +24,7 @@
 - 不改 `/api/repos/{id}/scan` 与 `/api/repos/batch-scan` 契约。
 - 不改仓库级 `aiEnabled` / `aiTrigger` 继承语义。
 - **不**将偏好沿用至计划（schedule）默认——计划表单有自己的默认值。
-- 不做组织级统一默认（依赖 D3 多租户 / D1 仓库级角色，二者均在 backlog；组织级默认本身未上收）；账号跨设备默认已于 2026-11-30 上收 [todo.md](../../plan/todo.md) §M71.4 并交付。
+- 不做组织级统一默认（依赖 D3 多租户 / D1 仓库级角色，二者均在 backlog；组织级默认本身未上收）；账号跨设备默认已于 2026-11-30 上收（M71.4）并交付，见 [M71 归档分片](../../plan/archive/todo-archive-phases-m71.md)。
 - 服务端默认不是强制策略：扫描弹窗仍可逐次改选，本设备设置始终优先。
 
 ## 3. 方案（方案 C 混合）
@@ -130,4 +130,4 @@
 
 - [platform.md §7.3 Utility 抽取与跨组件共享](../../standards/platform.md#_7-3-utility-抽取与跨组件共享)（有状态 composable 的 SSR 与可测性约定）
 - [platform.md §7.4 caomei-ui 接线约定](../../standards/platform.md#_7-4-caomei-ui-接线约定)（`SelectItem` 不接受空串 `value`）
-- [todo.md](../../plan/todo.md) §M71.4（服务端跨设备默认，2026-11-30 上收）
+- [M71 归档分片](../../plan/archive/todo-archive-phases-m71.md)（M71.4 服务端跨设备默认，2026-11-30 上收）

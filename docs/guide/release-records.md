@@ -230,5 +230,5 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 **首个窗口预期与待取证项**
 
 - 2026-12-01 探测：`node scripts/create-release-plan.mjs --check` → `has_changes=true`（platform / engine / core minor、mcp patch），故 **2026-12-05 预计为「有变更轮次」**：将产出 `chore(release): 1.3.0 [skip ci]` 并走完整质量门 + OIDC 发布（AC2 路径）。
-- **待回填**：AC1（`schedule` 事件 run 出现、无变更轮 `probe` 在 install 前短路）与 AC2（run id / 版本 / tag）须以真实窗口 run 取证；无变更轮次需等无新提交的窗口，最多等 2 个窗口，之后按 M71.2 的 dry-run 方案处置。回填点：[发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
-- M71.2（构建复用取证）依赖本轮窗口，取证读数在其原子内回填。
+- **待回填**：AC1（`schedule` 事件 run 出现、无变更轮 `probe` 在 install 前短路）与 AC2（run id / 版本 / tag）须以真实窗口 run 取证；无变更轮次需等无新提交的窗口，最多等 2 个窗口，之后按 backlog「发布构建复用取证与发布提交 skip 条件」的 dry-run 方案处置。回填点：[发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖本轮窗口，已登记 [backlog 延期项](../plan/backlog.md#延期-暂缓项)，读数在该项内回填。

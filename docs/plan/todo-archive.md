@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M71 | 发布窗口启用与文档债收口 | [M71](archive/todo-archive-phases-m71.md) | 2026-12-03 |
 | M70 | 交付回环与候选池治理 | [M70](archive/todo-archive-phases-m70.md) | 2026-11-30 |
 | M69 | 执行链与并发正确性收口 | [M69](archive/todo-archive-phases-m69.md) | 2026-11-28 |
 | M68 | 运行面安全与镜像供应链 | [M68](archive/todo-archive-phases-m68.md) | 2026-11-28 |

@@ -76,37 +76,34 @@
 | M65: 平台可观测性与健康 | Sentry 错误 / 性能 / 日志接入 + 健康检查与外部 uptime 接入 + 邮件传输超时与周报节拍约束 + PR Check provider 原生日志富化 + 可观测性门禁与脱敏矩阵（用户 2026-11-21 选主题 B） | P1-P2 | 已归档（2026-11-21 规划 / 2026-11-23 归档；5 原子，容器健康探针已实测，见 [M65 详情分片](archive/roadmap-phases-m65.md) + [M65 归档分片](archive/todo-archive-phases-m65.md)） |
 | M66: 执行结果可信与失败归因 | peer-only 同 major 回退 + checkpoint `unknown` 重试 + PR 分支清理与 `push_failed` 细分 + 验证跳过交付可观测性 + 门户亚像素 + API 密钥管理入口 + pnpm store 治理与 API 安全审计临时批（插队；原「无补丁版本告警的稳定结论」已于 2026-11-24 再平衡移出 backlog）（用户 2026-11-23 选主题 A） | P2-P3 | 已归档（2026-11-23 规划 / 2026-11-25 归档；6 原子 + 2 临时批，见 [详情](archive/roadmap-phases-m66.md) + [归档](archive/todo-archive-phases-m66.md)） |
 | M67: 交付与发布链可信残余 | 无补丁版本告警稳定结论 + 平台基线红交付载体与仓库级配置 + 发布工作流无变更周空跑短路 + 破坏性提交机检 + 备份 `.tmp` 清扫年龄门槛（用户 2026-11-25 选主题 A） | P2-P3 | 已归档（2026-11-25 规划 / 2026-11-26 归档；5 原子，见 [M67 详情分片](archive/roadmap-phases-m67.md) + [M67 归档分片](archive/todo-archive-phases-m67.md)） |
-| M68: 运行面安全与镜像供应链 | 独立 installer 容器与 runtime 工具链移出 + 运行面漏洞检测最小周检 + 沙箱镜像双架构自包含冒烟与安全姿态 + 镜像构建去重与发布构建复用 + 发布安全输出采集时点（用户 2026-11-26 选主题 A） | P2-P3 | 已归档（2026-11-26 规划 / 2026-11-28 归档；M68.1 / M68.2 / M68.3 / M68.5 四原子 + M68.4 第一期 AC1 闭环 + 1 临时批（批次通知死链 / 孤儿运行可观测性）；AC2 / AC3 已于 2026-11-30 上收 M71.2，PR #279（typescript-eslint）已事实闭环，见 [M68 详情分片](archive/roadmap-phases-m68.md) + [M68 归档分片](archive/todo-archive-phases-m68.md)） |
+| M68: 运行面安全与镜像供应链 | 独立 installer 容器与 runtime 工具链移出 + 运行面漏洞检测最小周检 + 沙箱镜像双架构自包含冒烟与安全姿态 + 镜像构建去重与发布构建复用 + 发布安全输出采集时点（用户 2026-11-26 选主题 A） | P2-P3 | 已归档（2026-11-26 规划 / 2026-11-28 归档；M68.1 / M68.2 / M68.3 / M68.5 四原子 + M68.4 第一期 AC1 闭环 + 1 临时批（批次通知死链 / 孤儿运行可观测性）；AC2 / AC3 已于 2026-11-30 上收、2026-12-03 移出至 backlog 延期项（等发布窗口），PR #279（typescript-eslint）已事实闭环，见 [M68 详情分片](archive/roadmap-phases-m68.md) + [M68 归档分片](archive/todo-archive-phases-m68.md)） |
 | M69: 执行链与并发正确性收口 | `pnpm_audit` 无 token 回退恢复 + Nuxt / 框架类默认验证链 `prepare` 前置 + 批次续跑并发原子性 + 契约抽取器嵌入列与 env 解构覆盖（2026-11-28 从 backlog 按 P2 / P3 优先级上收，用户指令立项） | P2-P3 | 已归档（2026-11-28 规划 / 同日归档；4 原子闭环，见 [M69 详情分片](archive/roadmap-phases-m69.md) + [M69 归档分片](archive/todo-archive-phases-m69.md)） |
 | M70: 交付回环与候选池治理 | 升级探针合批与门禁回滚粒度联动 + PR 回环有界重试 + backlog 候选池双轴评分 + backlog 容量治理（2026-11-28 从 backlog 按 P2 / P2 / P2 / P3 优先级上收，用户指令立项） | P2-P3 | 已归档（2026-11-28 规划 / 2026-11-30 归档；4 原子闭环，见 [M70 详情分片](archive/roadmap-phases-m70.md) + [M70 归档分片](archive/todo-archive-phases-m70.md)） |
-| M71: 发布窗口启用与文档债收口 | 定时发布启用 + 发布构建复用取证（M68.4 AC2 / AC3）+ 企业私服独立 CDN 域补录 + 扫描偏好服务端跨设备默认 + 设计文档与规范体量治理 + `git-signing` 更名（用户 2026-11-30 选方案 A+B+C 并集） | P2-P3 | 进行中（2026-11-30 规划；6 原子，见 [todo.md](todo.md)） |
+| M71: 发布窗口启用与文档债收口 | 定时发布启用 + 发布构建复用取证 + 企业私服 CDN 域补录 + 扫描偏好跨设备默认 + 文档体量治理 + `git-signing` 更名 | P2-P3 | 已归档（2026-12-03；4 原子闭环，2 原子移出至 backlog 延期项；见 [roadmap 分片](archive/roadmap-phases-m71.md) / [todo 分片](archive/todo-archive-phases-m71.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
-> **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；主文档保留概述表与最近阶段）。
+> **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
+> 主文档保留概述表与最近阶段）。
 
-> **M39-M70 阶段详情已迁出**：M39-M48 见 [archive/roadmap-phases-m39-m48.md](archive/roadmap-phases-m39-m48.md)（2026-10-26 文档治理批次迁出）；M49 见 [archive/roadmap-phases-m49.md](archive/roadmap-phases-m49.md)（2026-10-29 归档批次迁出）；M50 见 [archive/roadmap-phases-m50.md](archive/roadmap-phases-m50.md)（2026-10-30 归档批次迁出）；M51 见 [archive/roadmap-phases-m51.md](archive/roadmap-phases-m51.md)（2026-10-30 归档批次迁出）；M52 见 [archive/roadmap-phases-m52.md](archive/roadmap-phases-m52.md)（2026-10-31 归档批次迁出）；M53 见 [archive/roadmap-phases-m53.md](archive/roadmap-phases-m53.md)（2026-11-01 归档批次迁出）；M54 见 [archive/roadmap-phases-m54.md](archive/roadmap-phases-m54.md)（2026-11-07 归档批次迁出）；M55 见 [archive/roadmap-phases-m55.md](archive/roadmap-phases-m55.md)（2026-11-08 归档批次迁出）；M56 见 [archive/roadmap-phases-m56.md](archive/roadmap-phases-m56.md)（2026-11-09 归档批次迁出）；M57 见 [archive/roadmap-phases-m57.md](archive/roadmap-phases-m57.md)（2026-11-10 归档批次迁出）。
+> **M39-M70 阶段详情已迁出**：M39-M48 见 [archive/roadmap-phases-m39-m48.md](archive/roadmap-phases-m39-m48.md)（2026-10-26 文档治理批次迁出）；
+> M49 见 [archive/roadmap-phases-m49.md](archive/roadmap-phases-m49.md)（2026-10-29 归档批次迁出）；M50 见 [archive/roadmap-phases-m50.md](archive/roadmap-phases-m50.md)（2026-10-30 归档批次迁出）；M51 见 [archive/roadmap-phases-m51.md](archive/roadmap-phases-m51.md)（2026-10-30 归档批次迁出）；M52 见 [archive/roadmap-phases-m52.md](archive/roadmap-phases-m52.md)（2026-10-31 归档批次迁出）；M53 见 [archive/roadmap-phases-m53.md](archive/roadmap-phases-m53.md)（2026-11-01 归档批次迁出）；M54 见 [archive/roadmap-phases-m54.md](archive/roadmap-phases-m54.md)（2026-11-07 归档批次迁出）；
+> M55 见 [archive/roadmap-phases-m55.md](archive/roadmap-phases-m55.md)（2026-11-08 归档批次迁出）；M56 见 [archive/roadmap-phases-m56.md](archive/roadmap-phases-m56.md)（2026-11-09 归档批次迁出）；M57 见 [archive/roadmap-phases-m57.md](archive/roadmap-phases-m57.md)（2026-11-10 归档批次迁出）。
 > M58 见 [archive/roadmap-phases-m58.md](archive/roadmap-phases-m58.md)（2026-11-12 归档批次迁出）；M59 见 [archive/roadmap-phases-m59.md](archive/roadmap-phases-m59.md)（2026-11-14 归档批次迁出）；M60 见 [archive/roadmap-phases-m60.md](archive/roadmap-phases-m60.md)（2026-11-15 归档批次迁出）；M61 见 [roadmap-phases-m61.md](archive/roadmap-phases-m61.md)（2026-11-16 归档批次迁出）。
 > M62 见 [roadmap-phases-m62.md](archive/roadmap-phases-m62.md)（2026-11-19 归档批次迁出）；M63 见 [roadmap-phases-m63.md](archive/roadmap-phases-m63.md)（2026-11-20 归档批次迁出）。
 > M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（2026-11-21 归档批次迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（2026-11-23 归档批次迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（2026-11-25 归档批次迁出）；
-> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）。主文档保留里程碑概述表与当前阶段 M71。
+> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出）。主文档保留里程碑概述表；当前无活跃阶段。
 
 ## 当前阶段
 
-M71「发布窗口启用与文档债收口」（2026-11-30 规划，6 原子）：定时发布启用（🚀）+ 发布构建复用取证（🚀，M68.4 AC2 / AC3 恢复取证）+ 企业私服独立 CDN 域补录（🛠️）+ 扫描偏好服务端跨设备默认（🎨）+ 设计文档与规范体量治理（📚）+ `git-signing` 更名（🛡️）。
-
-用户 2026-11-30 决策：在方案 A（发布与文档债收口）基础上并入方案 B（补 UX 的跨设备偏好）与方案 C（发布窗口专项的构建复用取证），故阶段容量高于既往单主题阶段（18-26 commits / 40-61 files / 1,380-2,350 行，逐原子求和）；
-执行期触再平衡阈值时按「重要度最低优先移出」处置（首选 M71.5 / M71.6 后置）。
-
-逐原子任务与验收标准见 [todo.md](todo.md)；
-候选池同步（9 → 6、待上收 2 → 0、新增指针漂移候选）见 [backlog.md](backlog.md)。
+**无活跃阶段**（M71 已于 2026-12-03 归档）。下一阶段由 [backlog.md](backlog.md) 候选池重新评估后立项（需用户决策）；「定时发布启用」「发布构建复用取证」两项与其余延期项保持 backlog 登记，不占阶段编号。
 
 ---
 
 ## 详细任务
 
-- 当前阶段任务：M71 发布窗口启用与文档债收口（6 原子，见 [todo.md](todo.md)）
-- 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M70 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 下一阶段（未规划）：按候选池重新评估（6 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
+- 当前阶段任务：无活跃阶段（M71 已于 2026-12-03 归档，见 [M71 详情分片](archive/roadmap-phases-m71.md)；下一阶段待规划）
+- 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M71 已归档；分片治理见 [archive/index.md](archive/index.md)）
+- 下一阶段（未规划）：按候选池重新评估（6 条候选 + 1 条待上收〔等待决策〕，见 [backlog.md](backlog.md)）
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

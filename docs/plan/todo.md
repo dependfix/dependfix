@@ -219,8 +219,24 @@
 
 #### GitHub App 凭据导入与扫描认证修复（2026-12-02，用户报告 500）
 
+> **状态**：✅ 已完成（2026-12-02/03，`f187433a` 代码 + `2e2258d1` 文档）
+
 - **目标**：修复 GitHub App 凭据在批量导入 / 扫描触发 / PR 轮询上的认证缺口——App 凭据的 `encryptedToken` 按设计恒为空，旧代码对所有凭据直接解密，导致「密文格式非法」500（`/api/repos/importable`），且扫描触发时 App 凭据拿不到 token。
 - **范围**：`apps/platform/server/services/credential-auth.ts`（新增 PAT / App 统一令牌解析：installation token 5 分钟提前刷新、并发合并、配置失败负缓存、条目上界）、`api/repos/importable.get.ts`（App 走 `/installation/repositories` 推导 owner / 仓库）、`scan-orchestrator.service.ts`（配置错误快速失败；交付模式 fail-closed）、`scheduler.service.ts` + `monitor/polling-source.ts`（App token + botLogin 过滤）、`app/pages/credentials.vue`（App 隐藏 Token 字段 + 配置说明）、定向单测（含真实 `@octokit/auth-app` 冒烟）与 e2e、`docs/guide/quick-start.md`（zh/en 权限清单）、`docs/standards/platform.md §5`、检查点矩阵。**不做**：Manifest flow；不把 engine 的 App 认证下沉复用（登记残余）。
 - **验收标准**：① App 凭据导入能取 owner / 仓库（不再解密空 token）；② 缺 PEM / Installation ID 错 / PAT 为空映射 4xx 可读文案（不是 500）；③ App 扫描与 PR 轮询可用（自定义 `botLogin` 参与作者过滤，漏 `[bot]` 后缀也命中）；④ token 按「凭据 id + updatedAt」缓存、剩 5 分钟刷新、并发合并一次换取、配置失败 60s 负缓存、条目上界；⑤ `pnpm i --frozen-lockfile` / lint / typecheck / 单测 / e2e / build 通过。
 - **风险与边界**：installation token 有效期 1h，单次运行应低于 ~55 分钟（执行上限约束）；多进程各自缓存一份（HTTP / worker），凭据编辑后其它进程旧 token 仍可用至过期；`fix` / `fix-and-pr` 无 token 已 fail-closed。
 - **容量**：2 commits（代码 + 文档）／约 20 文件；依赖新增 `@octokit/auth-app`（与 workspace override / engine 同版本 8.3.0）。
+
+> **执行记录**：`credential-auth` 统一 PAT / App 令牌解析（installation token 按「凭据 id + updatedAt」缓存、剩 5 分钟刷新、
+> 并发合并一次换取、配置失败 60s 负缓存、条目上界 200）；批量导入 App 改走 `GET /installation/repositories` 推导 owner 与仓库，
+> 不再解密恒为空的 `encryptedToken`；orchestrator 令牌解析抽为 `resolveScanExecutionToken`（配置错误快速失败，交付模式 fail-closed，
+> report-only 降级无 token）；错误按 reason 映射 `CREDENTIAL_APP_CONFIG_INVALID` / `CREDENTIAL_TOKEN_EMPTY`（403 先排除限流，
+> 5xx / 429 原样上抛）；scheduler 支持 App token，PR 轮询按 `botLogin` 过滤（漏 `[bot]` 后缀亦命中）；凭据页 App 隐藏 Token 字段。
+> **审计**：standard R1 Reject（`@octokit/auth-app` specifier 与 workspace override 不一致导致 frozen-lockfile 失败等）→
+> R2 Pass（补缓存边界 / 错误分类 / 真实 auth-app 冒烟 / botLogin / 文档事实）→ R3 Pass（补模式矩阵用例）。
+> **证据**：平台单测 3084 passed / 10 skipped；credential-auth 单测 20 + 真实 auth-app 冒烟 3；importable 24；scan-execution-token 5；
+> credentials e2e 27；`pnpm i --frozen-lockfile` 通过；`lint:check` 0 error；`typecheck` 7 项目；`gates:docs` 22 项；platform build 成功；
+> push `2e2258d1` 的 6 个 workflow 全绿。
+> **残余**：installation token 1h，单次运行应低于 ~55 分钟；多进程（HTTP / worker）各缓存一份，凭据编辑后其它进程旧 token 可用至过期；
+> App 认证实现与 engine 重复，可下沉复用（未做）。
+

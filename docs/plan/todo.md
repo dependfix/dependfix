@@ -195,11 +195,27 @@
 
 #### 交付前验证证据收紧（2026-12-02，用户报告 + 明确授权）
 
+> **状态**：✅ 已完成（2026-12-02，3 commits：`08b686ee` / `05267b9f` / `49841463`）
+
 - **目标**：阻止「验证未全绿」的 dependfix PR 被创建。用户报告 `CaoMeiYouRen/momei#1136`、`caomei-ui#105`、`rss-impact-server#1207` 均在沙箱验证未通过（lint 堆 OOM / test 11 例失败 / test 600s 超时）时被提为普通 PR；根因是既有失败豁免以「dependfix 自己沙箱再红一次」为判据，环境受限假红被误判成目标仓库既有失败，且首失败短路后未执行的门禁命令不参与交付判定。
 - **范围**：`packages/engine/src/app/verify-project.ts`（环境受限排除、CI 健康证据、`VERIFICATION_INCOMPLETE`）与定向用例；`docs/design/modules/dependency-fixer-records.md §12.9/§12.12`、`docs/design/governance/verification-ci-alignment.md §5/§6` 口径同步。**不做**：不改命令链顺序 / 默认链内容；不改安装基线红的 `on-baseline-red` 三档降级；不做命令 ↔ CI job 精确映射；不动 `--wait-pr-checks` 默认值。
 - **验收标准**：① 环境受限结果（`timedOut` / `oomKilled` / `terminationUnconfirmed`）在基线与修复后两侧均不豁免；② CI 全绿否决豁免、CI 红支持豁免、有客户端但取不到健康不豁免、无客户端维持原口径；③ 非安装命令首失败短路后补 `verification chain` 失败动作 + `VERIFICATION_INCOMPLETE` 审计，`noChanges` 与安装短路不补；④ engine 定向用例与全量测试通过，`lint:check` / `typecheck` 0 error；⑤ 文档口径与实现一致（`check:docs` 通过）。
 - **风险与依赖**：长测试仓（>10 分钟）与无 CI workflow 的仓库会更常被判定「未验证 → 不交付」，属「宁可少交付」方向；CI 未覆盖的命令类别（`typecheck` / `nuxt prepare` 等）在 CI 全绿时同样会被否决豁免；缓解 = 目标仓提高 `DEPENDFIX_VERIFY_TIMEOUT_MS` / 补 CI workflow；修复需发版并更新各仓 workflow 钉的 `dependfix/dependfix` tag 才对历史仓生效。依赖 M34.6 既有失败基线、M47.1 CI 口径与健康预检、M67.2 基线红载体。**阶段容量**：本条约 650 行 ≈ M71 基线（1,380–2,350 行）的 28%、3 commits，未触发阶段容量再平衡阈值。
 - **交付物**：3 commits / 14 files / 约 650 行——① 引擎判定 + 用例（含选择性回滚守卫与 CHECKPOINT 用例）② 平台失败分类映射 ③ 设计 / 指南 / 计划文档同步（含 en 镜像）；跨 engine + platform 两模块，按治理阈值以 deep R2 复审修复点。
+
+> **执行记录（2026-12-02，3 commits / 15 files）**：
+> ① `fix(engine)`：环境受限（`timedOut` / `oomKilled` / `terminationUnconfirmed`）在基线与修复后两侧都排除出豁免集合；
+> 默认分支 CI 健康参与归因（全绿否决 / 红支持 / 取不到按未知不豁免 / 无客户端维持原口径）；首失败短路后未执行的门禁命令补
+> `verification chain` 失败动作与 `VERIFICATION_INCOMPLETE` 审计（`noChanges` 与安装短路不补，按仓库先清后写）；
+> 选择性回滚守卫忽略验证尝试派生条目（`verification-checkpoint`）。
+> ② `fix(platform)`：`VERIFICATION_INCOMPLETE` 映射为 `verify / deterministic`，避免平台失败聚合落到 `unknown`。
+> ③ `docs`：`dependency-fixer-records.md §12.9/§12.12/§12.13/§12.14`、`verification-ci-alignment.md §5/§6`、
+> `pr-delivery-closure.md` 与指南（zh/en）同步证据约束与 `on-baseline-red` 的环境受限边界。
+> **验收对照**：①-③ 由 `verify-project-delivery-evidence.test.ts`（OOM / 超时 / 终止未确认、CI 全绿否决 / CI 红支持 /
+> 未知不豁免 / 无客户端、首失败短路补未验证、`noChanges` 与安装短路不补）与 `verification-checkpoint.test.ts` 覆盖；
+> ④ engine 定向 4 文件 70 passed，`lint:check` 0 error、`typecheck` 全绿；⑤ `gates:docs` 22 项通过。
+> **残余**：需发版并更新各仓 workflow 钉的 `dependfix/dependfix` tag 才对历史仓生效；CI 未覆盖的命令类别（`typecheck` / `nuxt prepare` 等）
+> 在 CI 全绿时同样否决豁免（「宁可少交付」方向）；长测试仓可提高 `DEPENDFIX_VERIFY_TIMEOUT_MS` 或补 CI workflow。
 
 #### GitHub App 凭据导入与扫描认证修复（2026-12-02，用户报告 500）
 

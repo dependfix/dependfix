@@ -38,6 +38,7 @@ import { CreateApiKeyTables3300000000000 } from './migrations/3300000000000-Crea
 import { AddBatchRunResume3400000000000 } from './migrations/3400000000000-AddBatchRunResume'
 import { AddProviderLogTargets3500000000000 } from './migrations/3500000000000-AddProviderLogTargets'
 import { AddRepositoryBaselineRedCarrier3600000000000 } from './migrations/3600000000000-AddRepositoryBaselineRedCarrier'
+import { CreateScanPreference3700000000000 } from './migrations/3700000000000-CreateScanPreference'
 import { runStartupBackup } from './backup'
 import { isQueueWorkerProcess } from '#server/utils/process-role'
 import { Account } from '#server/entities/account'
@@ -57,6 +58,7 @@ import { NotificationPreference } from '#server/entities/notification-preference
 import { NotificationLog } from '#server/entities/notification-log'
 import { ApiKey } from '#server/entities/api-key'
 import { ApiRequestLog } from '#server/entities/api-request-log'
+import { ScanPreference } from '#server/entities/scan-preference'
 
 /**
  * TypeORM DataSource 单例（多后端：SQLite 默认 / MySQL / PostgreSQL）。
@@ -106,6 +108,7 @@ export const createDataSourceOptions = (): DataSourceOptions => {
             NotificationLog,
             ApiKey,
             ApiRequestLog,
+            ScanPreference,
         ],
         migrations: [
             CreateInitialSchema1600000000000,
@@ -136,6 +139,7 @@ export const createDataSourceOptions = (): DataSourceOptions => {
             AddBatchRunResume3400000000000,
             AddProviderLogTargets3500000000000,
             AddRepositoryBaselineRedCarrier3600000000000,
+            CreateScanPreference3700000000000,
         ],
         migrationsRun,
         synchronize,

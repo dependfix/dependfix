@@ -1454,6 +1454,10 @@
         "UNKNOWN": {
             "zh-CN": "未知错误",
             "en": "Unknown error"
+        },
+        "SCAN_PREFERENCE_VALIDATION_FAILED": {
+            "zh-CN": "扫描偏好参数无效",
+            "en": "Invalid scan preference payload"
         }
     },
     "ai": {

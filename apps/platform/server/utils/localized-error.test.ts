@@ -198,6 +198,7 @@ describe('createLocalizedError', () => {
         NOTIFICATION_QUERY_INVALID: true,
         NOTIFICATION_SETTINGS_VALIDATION_FAILED: true,
         NOTIFICATION_TEST_FAILED: true,
+        SCAN_PREFERENCE_VALIDATION_FAILED: true,
         UNKNOWN: true,
     } satisfies Record<ServerErrorCode, true>) as ServerErrorCode[]
 

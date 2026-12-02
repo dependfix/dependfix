@@ -77,6 +77,7 @@ export type ServerErrorCode =
     | 'NOTIFICATION_QUERY_INVALID'
     | 'NOTIFICATION_SETTINGS_VALIDATION_FAILED'
     | 'NOTIFICATION_TEST_FAILED'
+    | 'SCAN_PREFERENCE_VALIDATION_FAILED'
     | 'UNKNOWN'
 
 /** locale 标记（与 apps/platform/i18n/nuxt-i18n-config.ts locales.code 对齐） */

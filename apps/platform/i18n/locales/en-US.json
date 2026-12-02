@@ -855,7 +855,7 @@
         "createTitle": "Create API key",
         "nameLabel": "Name",
         "namePlaceholder": "e.g. mcp / ci",
-        "createHint": "The plaintext key is shown once. It is bound to the current organization, scope read, expires in 90 days.",
+        "createHint": "The plaintext is shown once; the key is bound to this organization. With \"Never\", rotate it yourself periodically.",
         "createdTitle": "API key created",
         "createdHint": "Copy it now; it cannot be viewed again after closing.",
         "copy": "Copy",
@@ -871,7 +871,21 @@
             "revokeFailed": "Failed to revoke: {message}",
             "forbidden": "This account cannot manage API keys (admin / org_admin required)",
             "copyFailed": "Copy failed, select the text manually"
-        }
+        },
+        "colScopes": "Scope",
+        "scopeLabel": "Permission scope",
+        "scopeRead": "Read-only (all, incl. logs)",
+        "scopeLogs": "Logs only",
+        "scopeHint": "\"Logs only\" cannot read repository or alert lists; use it for systems that consume run logs only.",
+        "expiryLabel": "Expires in",
+        "expiry30": "30 days",
+        "expiry90": "90 days",
+        "expiry180": "180 days",
+        "expiry365": "365 days",
+        "expiryNever": "Never",
+        "expiryHint": "The key stops working at expiry; create and swap a new key before then.",
+        "noExpiry": "Never expires",
+        "scopeUnknown": "Unknown scope"
     },
     "credentials": {
         "title": "Credentials",

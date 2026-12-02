@@ -186,6 +186,16 @@ describe('api-key guard', () => {
         warn.mockRestore()
     })
 
+    it('any-of scope：logs key 可通过 [read, logs]，但不能通过仅 read', async () => {
+        const created = await createKey(['logs'], 'logs-only')
+        const logsEvent = makeEvent('GET', '/api/v1/runs/r1/logs', undefined, { authorization: `Bearer ${created.key}` })
+        await expect(requireV1Auth(logsEvent, { requireScope: ['read', 'logs'], rateLimitClass: 'log' }))
+            .resolves.toMatchObject({ scopes: ['logs'] })
+
+        const reposEvent = makeEvent('GET', '/api/v1/repos', undefined, { authorization: `Bearer ${created.key}` })
+        await expect(requireV1Auth(reposEvent, { requireScope: 'read' })).rejects.toMatchObject({ statusCode: 403 })
+    })
+
     it('rejects a revoked key immediately', async () => {
         const created = await createKey(['read'], 'revoked')
         const ds = await ensureDatabaseInitialized()

@@ -95,6 +95,45 @@ describe('/api/v1/keys key 管理', () => {
         expect(created.payloadJson).not.toContain(stored.key)
     })
 
+    it('创建可指定 scope=logs 与 expiresInDays=30', async () => {
+        const body = await createHandler(makeEvent('POST', '/api/v1/keys', {
+            name: 'logs-only',
+            scope: 'logs',
+            expiresInDays: 30,
+        })) as { id: string, expiresAt: Date, scopes: string[] }
+        expect(body.scopes).toEqual(['logs'])
+        const ttlDays = (body.expiresAt.getTime() - Date.now()) / (24 * 60 * 60 * 1000)
+        expect(ttlDays).toBeGreaterThan(29)
+        expect(ttlDays).toBeLessThan(31)
+
+        const ds = await ensureDatabaseInitialized()
+        const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: body.id } })
+        expect(readApiKeyScopes(stored.metadata)).toEqual(['logs'])
+        // 审计 payload 记录新维度（仍不含明文 / 哈希）
+        const audit = await ds.getRepository(AuditEvent).find({ where: { type: 'api_key_created' } })
+        const payload = JSON.parse(audit.find((event) => (event.payloadJson ?? '').includes(body.id))!.payloadJson!) as Record<string, unknown>
+        expect(payload).toMatchObject({ scopes: ['logs'] })
+        expect(typeof payload.expiresAt).toBe('string')
+    })
+
+    it('expiresInDays=null 创建永不过期 key', async () => {
+        const body = await createHandler(makeEvent('POST', '/api/v1/keys', {
+            name: 'never-expire',
+            expiresInDays: null,
+        })) as { id: string, expiresAt: Date | null }
+        expect(body.expiresAt).toBeNull()
+        const ds = await ensureDatabaseInitialized()
+        const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: body.id } })
+        expect(stored.expiresAt).toBeNull()
+    })
+
+    it('非法 scope / expiresInDays 返回 400', async () => {
+        await expect(createHandler(makeEvent('POST', '/api/v1/keys', { name: 'x', scope: 'write' })))
+            .rejects.toMatchObject({ statusCode: 400 })
+        await expect(createHandler(makeEvent('POST', '/api/v1/keys', { name: 'x', expiresInDays: 7 })))
+            .rejects.toMatchObject({ statusCode: 400 })
+    })
+
     it('创建接口限流：超限返回 429 且写访问日志', async () => {
         vi.stubEnv('API_KEY_CREATE_RATE_LIMIT_MAX', '1')
         await createHandler(makeEvent('POST', '/api/v1/keys', { name: 'rate-1' }))

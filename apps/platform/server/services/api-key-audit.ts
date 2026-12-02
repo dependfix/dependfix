@@ -10,7 +10,7 @@ import { AuditEvent, type AuditEventType } from '#server/entities/audit-event'
  * 设计要点：
  * - 与 credential-audit / repository-audit 同策略：**审计失败仅日志，不抛错**，避免 key 已落库但接口 500
  * - severity 固定 info（正常运维配置变更）
- * - payload 只含 `action` / `keyId` / `keyName` / `keyPrefix`：**不得包含明文、哈希或完整 key**
+ * - payload 只含 `action` / `keyId` / `keyName` / `keyPrefix`，创建时另含 `scopes` / `expiresAt`：**不得包含明文、哈希或完整 key**
  */
 
 export type ApiKeyAuditAction = 'created' | 'deleted'
@@ -25,6 +25,10 @@ export interface ApiKeyAuditParams {
     keyId: string
     keyName: string
     keyPrefix: string
+    /** 创建时的权限范围（吊销时缺省） */
+    scopes?: string[]
+    /** 创建时的有效期；`null` = 永不过期（吊销时缺省） */
+    expiresAt?: string | null
 }
 
 export const recordApiKeyAudit = async (ds: DataSource, params: ApiKeyAuditParams): Promise<void> => {
@@ -40,6 +44,8 @@ export const recordApiKeyAudit = async (ds: DataSource, params: ApiKeyAuditParam
                 keyId: params.keyId,
                 keyName: params.keyName,
                 keyPrefix: params.keyPrefix,
+                ...(params.scopes ? { scopes: params.scopes } : {}),
+                ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
             }),
             notified: false,
             notifiedVia: null,

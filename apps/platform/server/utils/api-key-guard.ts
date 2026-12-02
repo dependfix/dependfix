@@ -13,7 +13,7 @@ import { ApiRequestLog } from '#server/entities/api-request-log'
  * v1 只读面鉴权：API key（`Authorization: Bearer dfk_...`）优先，无 key 时回退会话 Cookie。
  *
  * - key 采用自建存储：SHA-256 摘要查库 + 常量时间比较；`referenceId` = 组织 id，过期 / 禁用 / 吊销一律 401
- * - 本期 scope 只有 `read`：key 的 `metadata.scopes` 不含 read → 403，并写访问日志
+ * - scope：数据端点需 `read`；日志端点接受 `read` 或 `logs`（任一命中），不满足 → 403 并写访问日志
  * - 限流按端点档位：常规 600 次 / 5 分钟、日志 60 次 / 5 分钟（进程内 LRU；多实例需切 Redis，边界见设计稿 §5.4）
  * - 会话访问按会话授权且不注入 scopes（浏览器路径零回归）
  */
@@ -161,11 +161,11 @@ const consumeRateLimit = (event: Parameters<typeof setHeader>[0], keyId: string,
  * 解析 v1 请求身份：API key 或会话。未通过时抛本地化错误并写访问日志。
  *
  * @param options.rateLimitClass 端点档位（日志端点传 `log`；默认 `regular`）
- * @param options.requireScope 需要的 scope（数据端点传 `read`；本期仅 read）
+ * @param options.requireScope 需要的 scope（数据端点传 `read`；日志端点传 `['read','logs']`，任一命中即可）
  */
 export const requireV1Auth = async (
     event: Parameters<typeof requireAuth>[0],
-    options: { rateLimitClass?: 'regular' | 'log', requireScope?: string } = {},
+    options: { rateLimitClass?: 'regular' | 'log', requireScope?: string | string[] } = {},
 ): Promise<V1AuthContext> => {
     const authorization = event.headers.get('authorization') ?? ''
     const bearer = /^Bearer\s+(dfk_\S+)$/i.exec(authorization)
@@ -205,7 +205,11 @@ export const requireV1Auth = async (
         throw createLocalizedError(event, { statusCode: 401, code: 'UNAUTHORIZED' })
     }
     const scopes = readApiKeyScopes(key.metadata)
-    if (options.requireScope && !scopes.includes(options.requireScope)) {
+    let requiredScopes: string[] = []
+    if (options.requireScope) {
+        requiredScopes = Array.isArray(options.requireScope) ? options.requireScope : [options.requireScope]
+    }
+    if (requiredScopes.length > 0 && !requiredScopes.some((scope) => scopes.includes(scope))) {
         await recordApiAccess(event, { keyId: key.id, organizationId: key.referenceId, statusCode: 403 })
         throw createLocalizedError(event, { statusCode: 403, code: 'FORBIDDEN' })
     }

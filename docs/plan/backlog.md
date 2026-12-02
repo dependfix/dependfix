@@ -80,6 +80,8 @@
 
 ### 待上收候选（评估完成，等待用户决策）
 
+- **v1 鉴权 scope 必填化（P3 🛡️，2026-12-03 API 密钥审计衍生；重要 2 / 紧急 1 / 建议：暂缓）** —— 背景：`requireV1Auth` 的 `requireScope` 仍是可选参数，现存 8 个 v1 业务端点均显式传参（`rg 'requireScope' apps/platform/server/api/v1` 实测），但未来新增端点漏传即 fail-open。**目标**：把 scope 声明改为端点级必填（类型 + 运行时断言），空数组视为拒绝。**验收**：① 新增端点未声明 scope 时类型/测试失败；② 现有 8 端点行为零变化；③ 补一条「漏传即拒绝」负例。**可复算依据**：`api-key-guard.ts:168` 可选参数；8 处调用均显式传 `requireScope`。**不做**：不改 scope 模型与限流。
+
 > 本节为「评估完成、等待用户决策」候选的暂存区；候选**不含 `M\d+` 阶段编号**（[规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）。
 >
 > **2026-11-30 原候选清零**（2 条已上收——`git-signing.ts` 更名、定时发布启用）；2026-12-02 新增 1 条（见下）。
@@ -95,6 +97,8 @@
   - **交付物（评估量级）**：P2 约 4-6 files / 500-800 行 / 3-4 commits；P3 增量 1-2 files / 150-250 行。
 
 ### 延期 / 暂缓项
+
+- **API 密钥轮换机制（P2 🛡️，2026-12-03 用户提出；重要 3 / 紧急 2 / 建议：暂缓）** —— 背景：创建时可选择权限范围（`read` / `logs`）与有效期（30 / 90 / 180 / 365 天或永不过期）已交付；「到期怎么换」仍靠人工。**目标**：到期前提醒 + 重叠期双 key + 一键轮换，避免静默失效或长窗口双活。**范围**：`apikey.metadata` 增加 `rotatedFrom` / `expiresSoonNotifiedAt`；平台 `GET /api/v1/keys` 增加到期状态；页面「即将过期」提示与「轮换」按钮（生成新 key + 旧 key 保留 N 天宽限后自动禁用）；通知走既有邮件通道。**验收**：① 到期前 7 天提示一次（同 key 去重）；② 轮换后旧 key 在宽限期仍可用、到期自动禁用；③ 审计记录 `api_key_rotated`（不含明文 / 哈希）。**不做**：不做自动无限续期；不改 scope 模型。**可复算依据（2026-12-03 实测）**：`GET /api/v1/keys` 仅返回 `expiresAt`，无到期状态 / 轮换来源；`api-key-audit.ts:16` 仅 `created` / `deleted` 两种动作；`keys/index.get.ts:28-32` 仅返回原始 `expiresAt`，无到期状态。**依赖**：既有 `ApiKey` / 审计 / 通知；宽限期默认 7 天可配。
 
 - **定时发布启用与首窗口取证（P2 🚀，2026-12-03 自发布窗口阶段移出；重要 4 / 紧急 2 / 建议：计划——受发布窗口阻塞）** —— 背景：`.github/workflows/release.yml` 的 `on.schedule` 已解注释（首个窗口 2026-12-05 12:00 UTC），启用清单 8 项与回滚口径已于 2026-12-01 复核成文；剩余为**窗口取证**：① `schedule` 事件 run 出现且无变更轮 `probe` 在 install 前短路（`has_changes=false`、release job skipped、run 绿）；② 有变更轮产出 `chore(release): x.y.z [skip ci]` 并走完整质量门与 OIDC 发布（记录 run id / 版本 / tag）。**移出原因**：取证只能等真实发布窗口，留在阶段内会阻塞归档。**恢复条件**：2026-12-05 首个窗口结束后；若无变更最多等 2 个窗口，之后改用用户已批准的「只冒烟不发布 + manifest-only dry-run」。**不做**：不启用 `on.push` 自动发布；不做破坏性回滚（删 tag / unpublish）。
 

@@ -104,6 +104,11 @@ test.describe('API 密钥管理页面', () => {
         await page.locator('button:has-text("创建密钥")').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('创建 API 密钥', { timeout: 15000 })
         await page.locator('input#api-key-name').fill(name)
+        // 权限范围：仅日志；有效期：30 天
+        await page.locator('#api-key-scope').click()
+        await page.locator('.caomei-select__content .caomei-select__item:has-text("仅日志")').click()
+        await page.locator('#api-key-expiry').click()
+        await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: /^\s*30 天\s*$/ }).click()
         await page.locator('.caomei-dialog__content button:has-text("新建")').click()
 
         await expect(page.locator('.caomei-dialog__header')).toContainText('密钥已创建', { timeout: 15000 })
@@ -126,8 +131,10 @@ test.describe('API 密钥管理页面', () => {
         }))
         expect(storage).not.toContain(secret)
 
-        // 列表可见新 key（只显示前缀 / 名称）
+        // 列表可见新 key（只显示前缀 / 名称 / 权限），并展示所选 scope
         await expect(page.locator('.caomei-data-table')).toContainText(name, { timeout: 15000 })
+        const createdRow = page.locator('.caomei-data-table__row', { hasText: name })
+        await expect(createdRow).toContainText('仅日志')
 
         // 吊销：二次确认后从列表消失
         const row = page.locator('.caomei-data-table__row', { hasText: name })

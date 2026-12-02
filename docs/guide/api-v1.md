@@ -7,13 +7,13 @@
 
 | 方式 | 说明 |
 |:--|:--|
-| API key | `Authorization: Bearer dfk_...`；key 绑定组织，scope `read`，默认 90 天 TTL |
+| API key | `Authorization: Bearer dfk_...`；key 绑定组织，scope 可选 `read`（全部只读）/ `logs`（仅日志），有效期可选 30 / 90 / 180 / 365 天或永不过期（缺省 90 天） |
 | 会话 Cookie | 浏览器 / 运维已登录场景；按会话授权，不注入 scopes；按用户 + 端点档位限流（与 key 同级窗口），不写 `api_request_log` |
 
 **获取 key**：平台「API 密钥」页（`/api-keys`）创建；入口仅对 admin / org_admin 可见，viewer 直访显示 403 提示；明文只显示一次，列表只保留前缀。也可直接调 `POST /api/v1/keys`（同一会话 + 角色要求），但不建议手写 curl 传 Cookie。
 
 `/api/v1/health` 免认证；其余端点无 key 且无会话返回 401 `UNAUTHORIZED`。无效 / 过期 key 的 401 尝试按 IP 限速写入进程日志（每 IP 每分钟最多 5 条；含 `dfk_` 后 4 位提示与路径，不含完整 key），不进入 `api_request_log`（该表要求组织归属）。
-key 缺失 `read` scope 返回 403 `FORBIDDEN`；跨组织资源返回 403 `RESOURCE_NOT_IN_ORG`。
+key 缺失访问该端点所需 scope 返回 403 `FORBIDDEN`（数据端点需 `read`；日志端点 `read` 或 `logs` 任一）；跨组织资源返回 403 `RESOURCE_NOT_IN_ORG`。
 响应不设置 `Access-Control-Allow-Origin`，仅服务端到服务端调用。
 
 ## 2. 端点
@@ -30,7 +30,7 @@ key 缺失 `read` scope 返回 403 `FORBIDDEN`；跨组织资源返回 403 `RESO
 | `GET /api/v1/pr-checks` | PR Check 列表；`repositoryId` / `conclusion` / `alertFiring` | 默认 100 / 最大 500 |
 | `GET /api/v1/dashboard/stats` | 仪表板汇总 | — |
 | `GET /api/v1/keys` | key 列表（会话 + admin / org_admin） | — |
-| `POST /api/v1/keys` | 创建 key，明文仅返回一次（90 天 TTL，每组织 10 把） | — |
+| `POST /api/v1/keys` | 创建 key，明文仅返回一次（可选 `scope` / `expiresInDays`，缺省 `read` + 90 天；每组织 10 把） | — |
 | `DELETE /api/v1/keys/{id}` | 吊销 key（硬删除，立即失效） | — |
 
 ## 3. 响应与错误

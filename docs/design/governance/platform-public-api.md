@@ -85,11 +85,12 @@
 
 | scope | 本期 | 覆盖端点 |
 |:--|:--:|:--|
-| `read` | ✅ 发放 | §6 全部只读端点 |
+| `read` | ✅ 发放 | §6 全部只读端点（含日志） |
+| `logs` | ✅ 发放 | 仅 `GET /api/v1/runs/{id}/logs`（最小权限） |
 | `trigger` | ❌ 期 3 | 扫描 / 批量 / 调度触发 |
 | `delivery` | ❌ 期 4 | PR 创建与关闭 |
 
-一个 key 可持多个 scope，本期只发放 `read`；scope 未命中返回 403 并记访问日志。
+新增 v1 数据端点必须显式声明 `requireScope`（缺省不视为放行授权；必填化跟踪见 backlog）。一个 key 当前单持一个 scope（`read` / `logs`）：`read` 为既有默认与全量只读；`logs` 供只需日志的系统使用，访问其它只读端点返回 403 并记访问日志。日志端点接受 `read` 或 `logs`（任一命中）。
 
 ### 5.3 组织隔离
 
@@ -107,7 +108,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 ### 5.5 残余风险
 
-只读不等于零风险：`read` 能读到全部仓库的告警清单与扫描结论，属**供应链情报**。缓解：字段白名单（§6.2）、体积上限（§6.2）、短 TTL（默认 90 天）、key 数量上限（默认每组织 10 个）、可随时吊销、访问日志留痕。
+只读不等于零风险：`read` 能读到全部仓库的告警清单与扫描结论，属**供应链情报**。缓解：字段白名单（§6.2）、体积上限（§6.2）、可选 TTL（30 / 90 / 180 / 365 天或永不过期，缺省 90 天）、key 数量上限（默认每组织 10 个）、可随时吊销、访问日志留痕；需要最小权限时发放 `logs`。
 
 ### 5.6 CORS
 
@@ -115,7 +116,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 ### 5.7 Key 管理接口
 
-`/api/v1/keys` 提供 `GET`（列表，仅前缀与元数据）/ `POST`（创建，明文 key 只返回一次）/ `DELETE /api/v1/keys/{id}`（吊销）。认证走**会话 + admin / org_admin**，**不受 `read` scope 约束**——否则第一把 key 无法创建。创建接口需限流（防批量刷 key）并写访问日志；创建 / 吊销同时写 `AuditEvent`（`api_key_created` / `api_key_deleted`，payload 不含明文 / 哈希）。Web UI 入口为 `/api-keys`（2026-11-23 可用性修复）。
+`/api/v1/keys` 提供 `GET`（列表，仅前缀与元数据）/ `POST`（创建，明文 key 只返回一次；body 可选 `scope` = `read` / `logs`、`expiresInDays` = 30 / 90 / 180 / 365 / `null`，缺省 `read` + 90 天）/ `DELETE /api/v1/keys/{id}`（吊销）。轮换机制（重叠期双 key、到期提醒、一键轮换）登记在 backlog 待排期。认证走**会话 + admin / org_admin**，**不受 `read` scope 约束**——否则第一把 key 无法创建。创建接口需限流（防批量刷 key）并写访问日志；创建 / 吊销同时写 `AuditEvent`（`api_key_created` / `api_key_deleted`，payload 不含明文 / 哈希）。Web UI 入口为 `/api-keys`（2026-11-23 可用性修复）。
 
 ## 6. v1 只读契约
 
@@ -299,7 +300,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 7. `alerts` / `repos` / `pr-checks` 有上限，超限不返回全量
 8. v1 响应无 `Access-Control-Allow-Origin`（或仅为白名单 origin）
 9. `dfk_` 前缀进入脱敏规则并有测试
-10. key 管理接口：创建响应返回一次性明文、列表只出前缀与元数据、吊销后立即失效、每组织 10 把上限、90 天 TTL、创建接口自身受限流
+10. key 管理接口：创建响应返回一次性明文、列表只出前缀与元数据、吊销后立即失效、每组织 10 把上限、有效期可选（30/90/180/365 天或永不过期，缺省 90 天）、创建接口自身受限流
 11. `runs/{id}/logs` 的 `grouped` / `raw` 两视图各有断言；grouped 结果与 Web UI 复制结果由同一 `digestLogEntries` 产出（同源断言）
 12. 浏览器路径零回归（全量单测 + e2e）；A 阶段安全面深度审计 Pass
 

@@ -855,7 +855,7 @@
         "createTitle": "创建 API 密钥",
         "nameLabel": "名称",
         "namePlaceholder": "例如 mcp / ci",
-        "createHint": "创建后仅显示一次明文；key 绑定当前组织，scope 为 read，90 天后过期。",
+        "createHint": "创建后仅显示一次明文；key 绑定当前组织，选择永不过期时需自行定期轮换。",
         "createdTitle": "密钥已创建",
         "createdHint": "请立即复制保存；关闭后将无法再次查看。",
         "copy": "复制",
@@ -871,7 +871,21 @@
             "revokeFailed": "吊销失败：{message}",
             "forbidden": "当前账号无 API 密钥管理权限（需 admin / org_admin）",
             "copyFailed": "复制失败，请手动选择文本复制"
-        }
+        },
+        "colScopes": "权限",
+        "scopeLabel": "权限范围",
+        "scopeRead": "全部只读（含日志）",
+        "scopeLogs": "仅日志",
+        "scopeHint": "「仅日志」不能读取仓库 / 告警列表，适合只消费运行日志的系统。",
+        "expiryLabel": "有效期",
+        "expiry30": "30 天",
+        "expiry90": "90 天",
+        "expiry180": "180 天",
+        "expiry365": "365 天",
+        "expiryNever": "永不过期",
+        "expiryHint": "到期后 key 自动失效；到期前请创建新 key 并替换。",
+        "noExpiry": "永不过期",
+        "scopeUnknown": "未知权限"
     },
     "credentials": {
         "title": "凭据管理",

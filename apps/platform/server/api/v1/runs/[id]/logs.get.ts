@@ -7,7 +7,7 @@ import { parseLogEntries } from '#server/utils/memory-logger'
 import { digestLogEntries, paginateDigest, prepareRawLogEntries } from '#shared/log-digest'
 
 /**
- * GET /api/v1/runs/{id}/logs：运行日志（只读，read scope）。
+ * GET /api/v1/runs/{id}/logs：运行日志（只读；`read` 或 `logs` scope 任一）。
  *
  * - `view=grouped`（默认）按模板聚合，分页单位 = 组；`view=raw` 按条目分页
  * - 两种视图共用 `shared/log-digest` 的清洗通道（与 Web UI 聚合档同源）
@@ -23,7 +23,7 @@ const querySchema = z.object({
 })
 
 export default defineEventHandler(async (event) => {
-    const auth = await requireV1Auth(event, { requireScope: 'read', rateLimitClass: 'log' })
+    const auth = await requireV1Auth(event, { requireScope: ['read', 'logs'], rateLimitClass: 'log' })
     const id = getRouterParam(event, 'id') as string
     if (!id) {
         throw createLocalizedError(event, { statusCode: 400, code: 'RUN_ID_MISSING' })

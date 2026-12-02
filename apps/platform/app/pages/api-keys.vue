@@ -29,6 +29,10 @@ const secretError = ref('')
 
 const createOpen = ref(false)
 const name = ref('')
+/** 权限范围：read = 全部只读（含日志）；logs = 仅日志 */
+const scope = ref<'read' | 'logs'>('read')
+/** 有效期（天）；'never' = 永不过期 */
+const expiryDays = ref<'30' | '90' | '180' | '365' | 'never'>('90')
 const createdKey = ref<string | null>(null)
 const secretOpen = computed({
     get: () => createdKey.value !== null,
@@ -62,14 +66,28 @@ onMounted(fetchData)
 const columns = computed<DataTableColumn<ApiKeyView>[]>(() => [
     { key: 'name', header: t('apiKeys.colName'), sortable: true },
     { key: 'prefix', header: t('apiKeys.colPrefix') },
+    { key: 'scopes', header: t('apiKeys.colScopes') },
     { key: 'createdAt', header: t('apiKeys.colCreatedAt'), sortable: true },
     { key: 'expiresAt', header: t('apiKeys.colExpiresAt') },
     { key: 'lastRequest', header: t('apiKeys.colLastRequest') },
     { key: 'actions', header: t('apiKeys.colActions'), width: '120px' },
 ])
 
+const onScopeChange = (value: string | number | null | undefined) => {
+    if (value === 'read' || value === 'logs') {
+        scope.value = value
+    }
+}
+const onExpiryChange = (value: string | number | null | undefined) => {
+    if (value === '30' || value === '90' || value === '180' || value === '365' || value === 'never') {
+        expiryDays.value = value
+    }
+}
+
 const openCreate = () => {
     name.value = ''
+    scope.value = 'read'
+    expiryDays.value = '90'
     createError.value = ''
     error.value = ''
     createOpen.value = true
@@ -85,7 +103,11 @@ const submit = async () => {
     try {
         const res = await $fetch<{ key: string }>('/api/v1/keys', {
             method: 'POST',
-            body: { name: name.value.trim() },
+            body: {
+                name: name.value.trim(),
+                scope: scope.value,
+                expiresInDays: expiryDays.value === 'never' ? null : Number(expiryDays.value),
+            },
         })
         createdKey.value = res.key
         secretError.value = ''
@@ -135,6 +157,17 @@ const copyKey = async () => {
     } catch {
         secretError.value = t('apiKeys.errors.copyFailed')
     }
+}
+
+/** scope 展示：read 视为全量只读；仅 logs → 仅日志；其余（空 / 未知）如实标注 */
+const scopeLabel = (scopes: string[]): string => {
+    if (scopes.includes('read')) {
+        return t('apiKeys.scopeRead')
+    }
+    if (scopes.includes('logs')) {
+        return t('apiKeys.scopeLogs')
+    }
+    return t('apiKeys.scopeUnknown')
 }
 
 const emptyText = computed(() => (canManage.value ? t('apiKeys.empty') : t('apiKeys.viewerHint')))
@@ -195,11 +228,16 @@ watch(toastMessage, (value) => {
                 <template #cell-prefix="{row}">
                     <code>{{ row.start || row.prefix }}</code>
                 </template>
+                <template #cell-scopes="{row}">
+                    <CaomeiTag tone="neutral">
+                        {{ scopeLabel(row.scopes) }}
+                    </CaomeiTag>
+                </template>
                 <template #cell-createdAt="{row}">
                     {{ d(new Date(row.createdAt), 'long') }}
                 </template>
                 <template #cell-expiresAt="{row}">
-                    {{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : '—' }}
+                    {{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : t('apiKeys.noExpiry') }}
                 </template>
                 <template #cell-lastRequest="{row}">
                     {{ row.lastRequest ? d(new Date(row.lastRequest), 'long') : t('apiKeys.neverUsed') }}
@@ -249,6 +287,39 @@ watch(toastMessage, (value) => {
                         maxlength="32"
                         required
                     />
+                </div>
+                <div class="api-keys__field">
+                    <label for="api-key-scope">{{ t('apiKeys.scopeLabel') }}</label>
+                    <CaomeiSelect
+                        id="api-key-scope"
+                        :model-value="scope"
+                        :options="[
+                            {label: t('apiKeys.scopeRead'), value: 'read'},
+                            {label: t('apiKeys.scopeLogs'), value: 'logs'}
+                        ]"
+                        option-label="label"
+                        option-value="value"
+                        @update:model-value="onScopeChange"
+                    />
+                    <small class="text-muted">{{ t('apiKeys.scopeHint') }}</small>
+                </div>
+                <div class="api-keys__field">
+                    <label for="api-key-expiry">{{ t('apiKeys.expiryLabel') }}</label>
+                    <CaomeiSelect
+                        id="api-key-expiry"
+                        :model-value="expiryDays"
+                        :options="[
+                            {label: t('apiKeys.expiry30'), value: '30'},
+                            {label: t('apiKeys.expiry90'), value: '90'},
+                            {label: t('apiKeys.expiry180'), value: '180'},
+                            {label: t('apiKeys.expiry365'), value: '365'},
+                            {label: t('apiKeys.expiryNever'), value: 'never'}
+                        ]"
+                        option-label="label"
+                        option-value="value"
+                        @update:model-value="onExpiryChange"
+                    />
+                    <small class="text-muted">{{ t('apiKeys.expiryHint') }}</small>
                 </div>
                 <small class="text-muted">{{ t('apiKeys.createHint') }}</small>
                 <div class="api-keys__actions">

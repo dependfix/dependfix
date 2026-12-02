@@ -5,7 +5,7 @@ import { requireRole } from '#server/utils/guard'
 import { resolveOrganizationId } from '#server/utils/organization'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { ApiKey } from '#server/entities/api-key'
-import { API_KEY_PREFIX, API_KEY_SCOPE_READ, generateApiKey, hashApiKey } from '#server/utils/api-key'
+import { API_KEY_EXPIRES_IN_DAYS, API_KEY_PREFIX, API_KEY_SCOPES, API_KEY_SCOPE_READ, generateApiKey, hashApiKey } from '#server/utils/api-key'
 import { recordApiAccess } from '#server/utils/api-key-guard'
 import { recordApiKeyAudit } from '#server/services/api-key-audit'
 
@@ -13,16 +13,26 @@ import { recordApiKeyAudit } from '#server/services/api-key-audit'
  * POST /api/v1/keys：创建当前组织的只读 API key（会话 + admin / org_admin）。
  *
  * - 每组织最多 10 把，超出 409
- * - 90 天 TTL 由服务端固定，不接受客户端自定义
+ * - 有效期由客户端选择（30 / 90 / 180 / 365 天或永不过期；缺省 90 天，null = 永不过期）
+ * - 权限范围单选：`read`（全部只读，含日志）/ `logs`（仅日志）；缺省 `read`
  * - 返回一次性明文 `key`；后续列表只出前缀
  * - 创建接口自身限流：10 次 / 5 分钟（按组织）
  */
 const bodySchema = z.object({
     name: z.string().trim().min(1).max(32),
+    scope: z.enum(API_KEY_SCOPES).optional(),
+    expiresInDays: z.union([
+        z.literal(API_KEY_EXPIRES_IN_DAYS[0]),
+        z.literal(API_KEY_EXPIRES_IN_DAYS[1]),
+        z.literal(API_KEY_EXPIRES_IN_DAYS[2]),
+        z.literal(API_KEY_EXPIRES_IN_DAYS[3]),
+        z.null(),
+    ]).optional(),
 })
 
 const API_KEY_LIMIT = 10
-const API_KEY_TTL_MS = 90 * 24 * 60 * 60 * 1000
+const DEFAULT_TTL_DAYS = 90
+const DAY_MS = 24 * 60 * 60 * 1000
 const createLimit = new LRUCache<string, { count: number, resetAt: number }>({ max: 1000 })
 
 /** 测试辅助：清空创建限流计数 */
@@ -62,6 +72,8 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 409, code: 'API_KEY_LIMIT_REACHED' })
     }
 
+    const scope = parsed.data.scope ?? API_KEY_SCOPE_READ
+    const ttlDays = parsed.data.expiresInDays === undefined ? DEFAULT_TTL_DAYS : parsed.data.expiresInDays
     const plaintext = generateApiKey()
     const saved = await repo.save(repo.create({
         name: parsed.data.name,
@@ -71,8 +83,8 @@ export default defineEventHandler(async (event) => {
         key: hashApiKey(plaintext),
         enabled: true,
         requestCount: 0,
-        expiresAt: new Date(now + API_KEY_TTL_MS),
-        metadata: JSON.stringify({ scopes: [API_KEY_SCOPE_READ] }),
+        expiresAt: ttlDays === null ? null : new Date(now + ttlDays * DAY_MS),
+        metadata: JSON.stringify({ scopes: [scope] }),
     }))
 
     await recordApiKeyAudit(ds, {
@@ -80,6 +92,8 @@ export default defineEventHandler(async (event) => {
         keyId: saved.id,
         keyName: saved.name ?? '',
         keyPrefix: saved.start ?? '',
+        scopes: [scope],
+        expiresAt: saved.expiresAt ? saved.expiresAt.toISOString() : null,
     })
     await recordApiAccess(event, { keyId: saved.id, organizationId, statusCode: 200 })
 
@@ -90,6 +104,7 @@ export default defineEventHandler(async (event) => {
         start: saved.start,
         createdAt: saved.createdAt,
         expiresAt: saved.expiresAt,
+        scopes: [scope],
         key: plaintext,
     }
 })

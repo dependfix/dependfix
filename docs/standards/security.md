@@ -98,12 +98,12 @@
 - **配置位置**：`pnpm-workspace.yaml` 顶层 `audit.ignore`（GHSA 列表）；脚本命令见 [§5.6](#_5-6-依赖审计阻断语义-信号级-→-阻断的转正条件-2026-09-30-用户决策方案-c)（2026-10-27 起随 prod 阻断转正）。
 - **禁止用 `--ignore` / `--ignore-unfixable` 进脚本**：pnpm 的 `--ignore` 是「一次性配置写入器」——只把编号写回配置并直接 exit 0（不执行审计），写进 CI 或 npm script 会使审计步骤恒为 exit 0、门禁彻底失效；`--ignore-unfixable` 还依赖 advisory 的 patched 元数据，对「声明了 patched 版本但未发布」的条目判为可修复、实际不写入任何编号。
 - **保留阻断强度**：`audit.ignore` 仅过滤列表内编号，未列入的新漏洞仍使 `pnpm audit` exit 1。
-- **对 §5.6 阻断判据的影响（2026-10-27 起）**：`audit.ignore` 在册时日志通常为两行（`N vulnerabilities found` + `Severity: ... (N ignored)`），不再依赖 `No known vulnerabilities found` 字面串；§5.6 判据已修订为「阻断步骤 exit 0 **且日志含审计结果行**（ignored 不参与阻断）」。node-forge 已于 1.4.2 修复并移除豁免、glob 已通过 override 升到 14.0.3 修复（2026-10-31）；当前在册仅 minimatch，上游发布兼容修复版本后按上表移除并复跑。
+- **对 §5.6 阻断判据的影响（2026-10-27 起）**：`audit.ignore` 在册时日志通常为两行（`N vulnerabilities found` + `Severity: ... (N ignored)`），不再依赖 `No known vulnerabilities found` 字面串；§5.6 判据已修订为「阻断步骤 exit 0 **且日志含审计结果行**（ignored 不参与阻断）」。node-forge 已于 1.4.2 修复并移除豁免、glob 已通过 override 修复（2026-10-31 升到 `^14.0.3`，2026-12-02 上提到 `^14.0.6` 闭合 `GHSA-qxr8-q827-836c`）；当前在册仅 minimatch，上游发布兼容修复版本后按上表移除并复跑。
 - **当前豁免清单与依据**（每条必须登记 GHSA + 依赖路径 + 复核条件，禁止只写编号）：
 
 | GHSA | 包 / 受影响范围 | 依赖路径 | 复核条件（满足即移除） |
 |:--|:--|:--|:--|
-| GHSA-g3hv-75wg-m249 | minimatch < 11.0.1 | `@nuxtjs/i18n > @intlify/unplugin-vue-i18n > eslint`（3.1.5）；`nuxt > nitropack > archiver > readdir-glob`（5.1.9）；`@typescript-eslint/typescript-estree`（10.2.4） | 消费者上游改用 minimatch ≥ 11.0.1（eslint / readdir-glob / typescript-estree 放弃 v3/v5/v10 API）；当前仅构建期工具链路径 |
+| GHSA-g3hv-75wg-m249 | minimatch < 11.0.1 | `@nuxtjs/i18n > @intlify/unplugin-vue-i18n > eslint`（3.1.5）；`nuxt > nitropack > archiver > readdir-glob`（10.2.6）；`@typescript-eslint/typescript-estree`（10.2.6） | 消费者上游改用 minimatch ≥ 11.0.1（eslint / readdir-glob / typescript-estree 放弃 v3/v5/v10 API）；当前仅构建期工具链路径 |
 
 > 原 `GHSA-vfj7-8cjw-p6xm`（braces ≤ 3.0.3）因 advisory 于 2026-10-23 撤回而移除；原 `GHSA-86w9-cpqp-85rv`（node-forge ≤ 1.4.0）因上游 1.4.2 发布、原 `GHSA-3g3m-2fjr-6pw4`（glob ≥ 9.0.0、≤ 14.0.1）因 `overrides.glob` 升到 `^14.0.3` 验证通过，均于 2026-10-31 移除（复核记录见 [backlog.md](../plan/backlog.md)）。本表当前条目为 **moderate**，按 §5.9 不入发布豁免台账；若升级为 high 须按 `hard-fix` 登记。
 

@@ -297,6 +297,7 @@
 
 - **背景**：2026-10-14 M44.4 批次② 的一次全量 `pnpm test` 出现失败，但输出被调用方截断、失败明细未捕获；随后同一工作区（仅文档与注释变更）连续多次复跑均全绿，未能复现（按 [AI 协作规范 §4.7](../standards/ai-collaboration.md) 阶段 3 登记根因观察项）。
 - **持续观察项**：① 再次出现时须捕获完整失败明细后定位（首要假设：vitest worker 并发 / 资源竞争；其次：既有时序敏感用例）；② 长期不复现则维持观察。
+- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。
 - **触发条件**：再次出现同形失败（本地或 CI）。
 
 ### 平台 e2e 偶发等待超时（scan-config / repos-crud，持续观察）
@@ -323,6 +324,7 @@
 - **发布门禁关联**：§5.9 台账当前为空（node-forge 已修复）；在册 minimatch 为 moderate，按 §5.9 不入台账。若该条升级为 high，须以 `hard-fix` 登记 [`.github/release-security-exemptions.json`](../../.github/release-security-exemptions.json) 并同步本节。
 - **触发条件**：每周回归 / 依赖升级 / 上游发布修复版本时复查。
 - **复核记录（2026-10-31，Test run 41160837415 修复）**：node-forge 1.4.2 发布（2026-10-27）→ 升 `node-forge: ^1.4.2` 并移除 `GHSA-86w9-cpqp-85rv`（§5.7 行与 §5.9 台账同步清空）；`nuxt` 4.6.2 → 4.6.3 修复 `@nuxt/vite-builder` / `@nuxt/nitro-server` / `nuxt` 三条 moderate；glob 通过 `overrides.glob: ^14.0.3`（build / e2e / 视觉验证通过）移除 `GHSA-3g3m-2fjr-6pw4`，未挂豁免；仅保留 `GHSA-g3hv-75wg-m249`（minimatch，消费者仍用 v3/v5/v10 API）。另观察 `deepmerge` 4.3.1 low（advisory patched 4.3.2 尚未发布，不阻断、不入台账）。
+- **复核记录（2026-12-02，Dependabot Updates run 46725287536 修复）**：`overrides.glob` 由 `^14.0.3` 上提到 `^14.0.6`（锁 14.0.6），一次性闭合两条新告警——`GHSA-qxr8-q827-836c`（glob `>=13.0.5 <=14.0.5`，moderate，Dependabot #130）与 `GHSA-cf2h-pxjq-68xw`（minimatch `>=11.0.0 <=11.0.6`，**high**，Dependabot #133，来自 glob@14.0.3 携带的 minimatch 11.0.3）。锁文件只删不增（`@isaacs/nonrecursive-glob-match@1.0.3` / `brace-expansion@5.0.12` / `glob@14.0.3` / `minimatch@11.0.3` 四项出栈），glob 仍为 14.x，未新增 `audit.ignore` 条目。`GHSA-g3hv-75wg-m249`（minimatch v3/v5/v10 消费者）保持豁免不变。
 - **可选增强**：以调度任务自动比对 `npm view <pkg> version` 探测上游修复发布，避免豁免长期挂账（暂未实现）。
 
 ### 依赖审计豁免复核（picomatch，持续观察）
@@ -332,6 +334,14 @@
 - **复核条件**：picomatch `>=4.0.8` 发布后加 `overrides.picomatch` 升到该线 → 复跑 `pnpm audit --prod --audit-level=moderate --registry=https://registry.npmjs.org` 通过 → 移除 `audit.ignore` 条目与 §5.9 台账条目并回填本节复核记录。
 - **现状说明（2026-11-18）**：`check:release-security` 实跑 PASS（critical 0 / high 0），台账条目暂为 **stale warning**——仓库 Dependabot 尚未生成该 advisory 的告警行（advisory 已发布、告警未同步）；待告警生成后自动匹配，stale 警告消失。
 - **触发条件**：每周回归 / 依赖升级 / `npm view picomatch version` 变化时复查。
+
+### 依赖审计新增告警（tar / ws / minimatch，2026-12-02 评估待决策）
+
+- **背景（2026-12-02）**：`pnpm run security:audit-deps` 在 `master`（`9bd0262`）转为红——`17 high + 3 moderate`（摘要计数含 1 条已 `audit.ignore` 的 `GHSA-g3hv-75wg-m249`，其不参与阻断），阻断项为 17 high + 1 moderate，全部落在 prod 图的构建期 / 工具链传递依赖：`tar`（16 high + 1 moderate，路径 `apps/platform > nuxt > @nuxt/nitro-server > nitropack > @vercel/nft > @mapbox/node-pre-gyp > tar@7.5.24`，advisory 声明 patched `>=8.0.0`，其中 `GHSA-7c32-79xj-j3jp` 为 `>=8.0.2`）、`ws`（1 high，路径 `apps/platform > nuxt > @nuxt/devtools-onboard > @nuxt/devtools > ws@8.22.1`，patched `>=8.23.0`）、`minimatch`（1 moderate `GHSA-c859-jr93-m5j4`，路径 `apps/platform > nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob@3.0.0 > minimatch@10.2.6`，patched `>=11.0.8`）。
+- **时序（为什么此前 CI 是绿的）**：相关 advisory 在 2026-12-01T18:00Z 至 2026-12-02T01:10Z 之间集中发布（`GHSA-37g9` ws 18:12、`GHSA-c859` minimatch 18:06、`GHSA-cf2h` minimatch 18:00、`GHSA-25mm` tar 19:27、`GHSA-mhqm` tar 次日 01:10），最后一次 Test run（`46723984046`，12-01T19:14Z）早于 tar 批次。**下一次任意 push 的 Test job 会在 prod 阻断审计步失败**，周六发布窗口同样会失败。
+- **为什么未随本轮巡检修复**：`ws` 是同 major 补丁线（`overrides.ws: ^8.23.1`）可低风险覆盖；`tar` 的 patched 线是 8.x，而 node-tar 8.0.0 **重写 API**（移除回调与 Node 流、移除 `sync` 选项），直接消费方 `@mapbox/node-pre-gyp@2.0.3` 声明 `tar: ^7.4.0`，覆盖会破坏其解包路径；`minimatch` 的 patched 线是 11.x，而 minimatch 11 移除 `makeRe()` / `Minimatch#regexp` / `AST`，直接消费方 `readdir-glob@3.0.0` 声明 `minimatch: ^10.2.2`（`readdir-glob@4` 才改用 `^11.0.1`）。两者均属跨 major breaking 面，按 [development §5.1.56](../standards/development.md) 与 [security.md §5.7](../standards/security.md) 需先评估，且 high 豁免须走 §5.9 台账并经维护者批准，不在无人值守巡检内自行决定。
+- **处置选项**：① `ws` 直接加 `overrides.ws: ^8.23.1`（同 major，无 breaking 面）；② `readdir-glob` 评估升到 4.x（API 为单一函数导出，archiver 侧按 `pnpm why` 复核）后随 `pnpm update` 收敛 `GHSA-c859`，不可行则按 §5.7 以「仅跨大版本修复」登记 `audit.ignore`（moderate 无需台账）并写明复核条件 `minimatch ≥ 11.0.8`；③ `tar` 等待 `@vercel/nft` / `node-pre-gyp` 换代（当前最新 `@vercel/nft@1.11.18` 仍间接要求 tar 7.x），在此之前由维护者按 §5.9 决定是否以 `hard-fix` 登记 16 条 high 台账后放行发布。
+- **触发条件**：下一次发布窗口 / 周回归 / 任意 push 前必须由用户决策。
 
 ### 依赖安全补丁的 overrides 钉定（vue-i18n 家族 / seroval，持续观察）
 

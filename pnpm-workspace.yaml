@@ -19,7 +19,7 @@ overrides:
   "@octokit/request": ^9.2.1
   "@octokit/request-error": ^5.1.1
   tmp: ^0.2.4
-  glob: ^14.0.3
+  glob: ^14.0.6
   flatted: 3.4.2
   brace-expansion@1: ^1.1.21
   brace-expansion@2: ^2.1.7
@@ -71,8 +71,10 @@ audit:
     # - @nuxtjs/i18n > @intlify/unplugin-vue-i18n > eslint 链（minimatch 3.1.5）
     # - nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob（minimatch 5.1.9）
     # - @typescript-eslint/typescript-estree（minimatch 10.2.4）
-    # 注：glob 已跨大版本覆盖到 14.0.3 —— 14 仍导出 glob / globSync / hasMagic，且仅用于构建期（@vercel/nft / archiver-utils），
-    # 已由 build / lint-md / e2e / 视觉验证；minimatch 的消费者（eslint / readdir-glob / typescript-estree）无此兼容性，故保留豁免。
+    # 注：glob 已跨大版本覆盖到 14.0.6（2026-12-02 由 14.0.3 上提，修复 GHSA-qxr8-q827-836c 及其携带的 minimatch 11.0.3 → GHSA-cf2h-pxjq-68xw）——
+    # 14 仍导出 glob / globSync / hasMagic，且仅用于构建期（@vercel/nft / @sentry/bundler-plugins / @intlify/eslint-plugin-vue-i18n / @lint-md/cli / commitizen / rimraf）。
+    # 14.0.3 轮已由 build / lint-md / e2e / 视觉验证；2026-12-02 上提后复验 build / lint-md / 全量 test，未复跑 e2e / 视觉（此依赖只走构建期）。
+    # minimatch 的消费者（eslint / readdir-glob / typescript-estree）无此兼容性（v11 移除 makeRe / regexp / AST），故保留豁免。
     # 跨大版本覆盖会破坏 v3/v5/v10 API；仅构建期工具链，不进入请求处理路径。
     # 复核：消费者上游改用 minimatch >=11（或 eslint / archiver 放弃旧 API）后移除。
     - GHSA-g3hv-75wg-m249

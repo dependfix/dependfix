@@ -4,12 +4,13 @@ import { Check, CircleCheck, CircleX, Pencil, Plus, Trash, Upload } from '@lucid
 import type { DataTableColumn } from 'caomei-ui'
 import type { CredentialView } from '~/types/platform'
 import { computePemFingerprint, validateGithubAppId, validatePemSize, type PemParseResult } from '~/utils/pem'
+import { githubAppDocsUrl } from '~/utils/github-app-docs'
 
 definePageMeta({
     middleware: 'auth',
 })
 
-const { t, d } = useI18n()
+const { t, d, locale } = useI18n()
 
 // GitHub App 路径：PEM 文件上传 input
 const pemFileInputRef = ref<HTMLInputElement | null>(null)
@@ -82,6 +83,14 @@ const typeLabel = (type: string) => ({
 
 /** provider 日志富化凭据：只读用途，token 提示不含 GitHub PAT 链接 */
 const isProviderLogType = computed(() => form.value.type === 'vercel-token' || form.value.type === 'cloudflare-token')
+
+/** GitHub App 创建官方文档（随界面语言切换 zh / en 版本；映射与单测见 utils/github-app-docs） */
+const githubAppDocsHref = computed(() => githubAppDocsUrl(locale.value))
+
+/** GitHub PAT 官方文档（与 App 文档同一语言切换口径） */
+const githubPatDocsHref = computed(() => (locale.value === 'zh-CN'
+    ? 'https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens'
+    : 'https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens'))
 
 /** provider 只读 token 的官方获取文档（与 GitHub 路径的文档链接同形态） */
 const providerDocs = computed(() => {
@@ -427,7 +436,7 @@ watch(toastMessage, (v) => {
                         <template v-else>
                             {{ t('credentials.howToGet') }}
                             <a
-                                href="https://docs.github.com/zh/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens"
+                                :href="githubPatDocsHref"
                                 target="_blank"
                                 rel="noopener noreferrer"
                             >
@@ -439,7 +448,18 @@ watch(toastMessage, (v) => {
 
                 <!-- GitHub App 路径专属字段（App 模式无需 Token，token 必须由 App ID + PEM + Installation ID 现场换取） -->
                 <template v-if="form.type === 'github-app'">
-                    <small class="text-muted">{{ t('credentials.githubAppHint') }}</small>
+                    <small class="text-muted">
+                        {{ t('credentials.githubAppHint') }}
+                        <br>
+                        {{ t('credentials.howToGet') }}
+                        <a
+                            :href="githubAppDocsHref"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {{ t('credentials.githubAppDocs') }}
+                        </a>
+                    </small>
                     <div class="credential-form__field">
                         <label for="appId">{{ t('credentials.fieldAppId') }}</label>
                         <CaomeiInput
@@ -520,16 +540,6 @@ watch(toastMessage, (v) => {
                             :placeholder="t('credentials.fieldBotLoginPlaceholder')"
                         />
                     </div>
-                    <small class="text-muted">
-                        {{ t('credentials.githubAppDocs') }}
-                        <a
-                            href="https://docs.github.com/apps/creating-github-apps"
-                            target="_blank"
-                            rel="noopener noreferrer"
-                        >
-                            {{ t('credentials.githubDocs') }}
-                        </a>
-                    </small>
                 </template>
 
                 <div class="credential-form__field">

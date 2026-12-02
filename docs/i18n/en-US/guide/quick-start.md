@@ -424,7 +424,7 @@ Report files live in `./dependfix-reports/`.
 
 ### Creating a GitHub App
 
-1. Open the GitHub user or org settings → **Developer settings** → **GitHub Apps** → **New GitHub App**
+1. Open the GitHub user or org settings → **Developer settings** → **GitHub Apps** → **New GitHub App** (official steps: [Creating a GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app))
 2. Fill in the basic information (App name / Homepage URL / Callback URL may be left empty)
 3. **Repository permissions** recommended configuration:
    - `Contents: Read & write` (auto-fix commit + push branch)

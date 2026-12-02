@@ -108,6 +108,7 @@ pnpm check:real-env --require-all          # 十条全部 passed（1.0 发布前
   ```
 - **证据字段**：run id、状态流转（pending → running → completed）、队列消费日志、批量运行聚合进度、定时触发记录。
 - **验收判据**：单仓与批量各跑通一次；定时触发一次；`running` 中被杀后收敛为 `orphan_run`。
+- **已通过子路径（2026-12-03，用户真实环境实测）**：GitHub App 凭据的批量导入（owner / 仓库列表）与单仓扫描（`fix`）可用；其余 staging 证据（run id、队列日志、定时触发、孤儿收敛）仍待补，路径整体维持未通过。
 
 ### G3.5 平台：PR Check / 通知
 
@@ -186,6 +187,8 @@ pnpm check:real-env --require-all          # 十条全部 passed（1.0 发布前
 | Docker registry 读权限（`read:packages`） | G3.8 | GHCR / Docker Hub token | 未提供 |
 
 > 未提供的资源对应路径一律保持 `pending` / `blocked`，**不影响**其他路径的实跑与回填。
+>
+> **例外（子路径）**：G3.4 的「GitHub App 凭据导入 + 单仓扫描」子路径已于 2026-12-03 在用户自有部署实测通过（见 §G3.4），不代表 G3.4 整体通过；staging + Redis 的完整证据仍按本表「未提供」处理。
 
 ## 5. G3.8 本地预演证据（2026-11-01，`partial`）
 

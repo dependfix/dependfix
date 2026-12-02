@@ -913,7 +913,7 @@
         "pemUpload": "上传 .pem 文件",
         "pemValid": "PEM 合法",
         "pemInvalid": "PEM 非法",
-        "githubAppDocs": "如何创建 GitHub App",
+        "githubAppDocs": "GitHub 官方文档：创建 GitHub App",
         "fieldNote": "备注",
         "success": {
             "updated": "凭据已更新",

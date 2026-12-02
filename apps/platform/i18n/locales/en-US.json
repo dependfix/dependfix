@@ -913,7 +913,7 @@
         "pemUpload": "Upload .pem file",
         "pemValid": "Valid PEM",
         "pemInvalid": "Invalid PEM",
-        "githubAppDocs": "How to create a GitHub App",
+        "githubAppDocs": "GitHub docs: creating a GitHub App",
         "fieldNote": "Note",
         "success": {
             "updated": "Credential updated",

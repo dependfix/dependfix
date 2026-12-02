@@ -419,7 +419,7 @@ dependfix --history your-org/app
 
 ### 创建 GitHub App
 
-1. 访问 GitHub 用户或 org 设置 → **Developer settings** → **GitHub Apps** → **New GitHub App**
+1. 访问 GitHub 用户或 org 设置 → **Developer settings** → **GitHub Apps** → **New GitHub App**（官方步骤：[创建 GitHub App](https://docs.github.com/zh/apps/creating-github-apps/registering-a-github-app/registering-a-github-app)）
 2. 填写基本信息（App name / Homepage URL / Callback URL 可留空）
 3. **Repository permissions** 推荐配置：
    - `Contents: Read & write`（自动修复 commit + push 分支）

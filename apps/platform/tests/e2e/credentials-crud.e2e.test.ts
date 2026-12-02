@@ -83,6 +83,9 @@ test.describe('凭据管理 CRUD', () => {
         await expect(page.locator('#privateKey')).toBeVisible()
         // 配置说明（安装 + 权限）可见，回答「App 模式该怎么配」
         await expect(page.locator('.caomei-dialog__content')).toContainText('请先在 GitHub 安装该 App')
+        // 官方创建文档链接（zh 界面指向中文文档）
+        await expect(page.getByRole('link', { name: 'GitHub 官方文档：创建 GitHub App' }))
+            .toHaveAttribute('href', 'https://docs.github.com/zh/apps/creating-github-apps/registering-a-github-app/registering-a-github-app')
     })
 
     test('编辑凭据：token 留空不修改', async ({ page }) => {

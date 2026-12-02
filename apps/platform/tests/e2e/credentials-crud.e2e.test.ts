@@ -67,6 +67,24 @@ test.describe('凭据管理 CRUD', () => {
         await expect(page.locator('.caomei-data-table')).toContainText(name)
     })
 
+    test('GitHub App 类型：隐藏 Token 字段，展示 App ID / Installation ID / PEM 与连接说明', async ({ page }) => {
+        await page.goto('/credentials')
+        await waitForHydration(page)
+        await page.locator('button:has-text("添加凭据")').click()
+        await expect(page.locator('.caomei-dialog__header')).toContainText('添加凭据', { timeout: 15000 })
+
+        await page.locator('#type').click()
+        await page.locator('.caomei-select__content .caomei-select__item:has-text("GitHub App")').click()
+
+        // App 模式没有 Token（token 由 App ID + PEM + Installation ID 现场换取）
+        await expect(page.locator('input#token')).toHaveCount(0)
+        await expect(page.locator('#appId')).toBeVisible()
+        await expect(page.locator('#installationId')).toBeVisible()
+        await expect(page.locator('#privateKey')).toBeVisible()
+        // 配置说明（安装 + 权限）可见，回答「App 模式该怎么配」
+        await expect(page.locator('.caomei-dialog__content')).toContainText('请先在 GitHub 安装该 App')
+    })
+
     test('编辑凭据：token 留空不修改', async ({ page }) => {
         const stamp = Date.now()
         const name = `cred-edit-${stamp}`

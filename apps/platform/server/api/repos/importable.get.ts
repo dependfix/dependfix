@@ -3,7 +3,8 @@ import { Octokit } from '@octokit/rest'
 import { Credential } from '#server/entities/credential'
 import { Repository } from '#server/entities/repository'
 import { ensureDatabaseInitialized } from '#server/database'
-import { decryptToken, getEncryptionKey } from '#server/services/credential.service'
+import { isGitHubAppCredential, resolveCredentialToken } from '#server/services/credential-auth'
+import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { requireRole, requireOrgResource } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { cachedFetch } from '#server/utils/repos-cache'
@@ -47,7 +48,7 @@ interface RawRepo {
     id: number
     name: string
     full_name: string
-    owner: { login: string }
+    owner: { login: string, type?: string, avatar_url?: string }
     private: boolean
     fork: boolean
     /** archived / disabled 在 minimal-repository 响应中为可选字段，统一归一为布尔 */
@@ -84,9 +85,19 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 404, code: 'CREDENTIAL_NOT_FOUND' })
     }
     await requireOrgResource(event, credential.organizationId)
-    const token = decryptToken(credential.encryptedToken, getEncryptionKey())
+    // PAT 解密 / GitHub App 换取 installation token（App 凭据的 encrypted_token 恒为空，不能直接解密）
+    const token = await resolveCredentialToken(credential).catch((error: unknown) => {
+        if (error instanceof CredentialConfigurationError) {
+            throw createLocalizedError(event, {
+                statusCode: 400,
+                code: error.reason === 'empty-token' ? 'CREDENTIAL_TOKEN_EMPTY' : 'CREDENTIAL_APP_CONFIG_INVALID',
+            })
+        }
+        throw error
+    })
 
     const octokit = new Octokit({ auth: token })
+    const isGitHubApp = isGitHubAppCredential(credential)
 
     if (include === 'owners') {
         // 路由 1：返回 Resource owner 列表（personal + organizations）
@@ -95,7 +106,7 @@ export default defineEventHandler(async (event) => {
             const { value: owners, cachedAt: ownersCachedAt, fromCache: ownersFromCache } = await cachedFetch<ResourceOwner[]>(
                 cacheKey,
                 CACHE_TTL_MS,
-                () => discoverOwners(octokit, credential),
+                () => discoverOwners(octokit, credential, isGitHubApp),
                 { fresh },
             )
             return {
@@ -115,7 +126,7 @@ export default defineEventHandler(async (event) => {
     if (!ownerLogin) {
         // 向后兼容：旧 affiliation 参数（默认 'owner' 行为）走 discoverOwners 取第一个 owner（personal）
         try {
-            const owners = await discoverOwners(octokit, credential)
+            const owners = await discoverOwners(octokit, credential, isGitHubApp)
             ownerLogin = owners[0]?.login
         } catch {
             ownerLogin = undefined
@@ -131,6 +142,10 @@ export default defineEventHandler(async (event) => {
     // 收敛为 const：闭包（cachedFetch loader）内不再受 let 重赋值影响，保持类型收窄
     const resolvedOwnerLogin = ownerLogin
 
+    // App 安装对应单个账号：始终按解析出的 owner 过滤，保证返回集合与缓存键（owner）语义一致
+    const shouldFilterOwner = Boolean(ownerFromQuery) || isGitHubApp
+    const expectedOwner = resolvedOwnerLogin.toLowerCase()
+
     const existing = await repoRepo.find()
     const existingKeys = new Set(existing.map((r) => `${r.owner}/${r.name}`))
 
@@ -139,13 +154,13 @@ export default defineEventHandler(async (event) => {
         const { value: rawRepos, cachedAt, fromCache } = await cachedFetch(
             cacheKey,
             CACHE_TTL_MS,
-            () => fetchReposByOwner(octokit, resolvedOwnerLogin),
+            () => fetchReposByOwner(octokit, resolvedOwnerLogin, isGitHubApp),
             { fresh },
         )
 
         const repos = rawRepos
             .filter((repo) => !repo.private || repo.permissions?.push)
-            .filter((repo) => !ownerFromQuery || repo.owner.login === ownerFromQuery)
+            .filter((repo) => !shouldFilterOwner || repo.owner.login.toLowerCase() === expectedOwner)
             .map((repo) => ({
                 id: repo.id,
                 name: repo.name,
@@ -172,6 +187,26 @@ export default defineEventHandler(async (event) => {
 })
 
 /**
+ * GitHub App installation 可访问的仓库（`GET /installation/repositories`）。
+ * 分页上限与 PAT 路径共用 `MAX_PAGES`，避免超大安装拖垮请求。
+ */
+async function listInstallationRepos(octokit: Octokit): Promise<RawRepo[]> {
+    let pageCount = 0
+    return await octokit.paginate(
+        octokit.apps.listReposAccessibleToInstallation,
+        { per_page: 100 },
+        (response: { data: { repositories?: RawRepo[] } | RawRepo[] }, done: () => void) => {
+            pageCount++
+            if (pageCount >= MAX_PAGES) {
+                done()
+            }
+            // 端点响应为 { total_count, repositories }；@octokit 的类型视版本可能已归一为数组，两形态都兼容
+            return Array.isArray(response.data) ? response.data : (response.data.repositories ?? [])
+        },
+    )
+}
+
+/**
  * 按 owner 类型拉取该 owner 名下的全部仓库。
  *
  * 关键约束：`GET /user/repos?affiliation=owner` 的 `owner` 语义是
@@ -182,7 +217,13 @@ export default defineEventHandler(async (event) => {
  * User 路径保留 `listForAuthenticatedUser`：`GET /users/{username}/repos` 只返回公开仓库，
  * 会丢失当前用户私有仓库的可见性。
  */
-async function fetchReposByOwner(octokit: Octokit, ownerLogin: string): Promise<RawRepo[]> {
+async function fetchReposByOwner(octokit: Octokit, ownerLogin: string, isGitHubApp = false): Promise<RawRepo[]> {
+    // GitHub App：installation token 下按安装范围取仓库（/installation/repositories），
+    // 不依赖 /user/repos 与 /orgs/{org}/repos 的 token 类型假设；owner 过滤由调用方完成
+    if (isGitHubApp) {
+        return await listInstallationRepos(octokit)
+    }
+
     // 先判定主体类型（GET /users/{owner} 对 token 权限要求最低），再选择分页端点，避免试探性调用
     const { data: subject } = await octokit.users.getByUsername({ username: ownerLogin })
 
@@ -217,35 +258,33 @@ async function fetchReposByOwner(octokit: Octokit, ownerLogin: string): Promise<
  * - Fine-grained PAT org-bound：依赖凭据 ownerLogin 字段（运行时无法发现 → 仅返回该 owner 单值）
  * - GitHub App：installation.account 字段直接读取（无需运行时发现）
  */
-async function discoverOwners(octokit: Octokit, credential: Credential): Promise<ResourceOwner[]> {
+async function discoverOwners(octokit: Octokit, credential: Credential, isGitHubApp = false): Promise<ResourceOwner[]> {
     const owners: ResourceOwner[] = []
 
-    if (credential.type === 'github-app') {
-        // GitHub App：直接从 installationId 读取 installation.account
-        if (credential.installationId) {
-            try {
-                const installation = await octokit.apps.getInstallation({
-                    installation_id: Number(credential.installationId),
-                })
-                const account = installation.data.account
-                if (account) {
-                    // GitHub App installation.account 是 user 或 organization（union 类型）
-                    // User: login + avatar_url；Organization: slug + avatar_url（GitHub API 字段差异）
-                    const isOrg = 'type' in account && account.type === 'Organization'
-                    const login = isOrg
-                        ? (account as unknown as { slug: string }).slug
-                        : (account as unknown as { login: string }).login
-                    owners.push({
-                        login,
-                        type: isOrg ? 'Organization' : 'User',
-                        avatarUrl: account.avatar_url,
-                    })
+    if (isGitHubApp) {
+        // GitHub App：`GET /app/installations/{id}` 需要 App JWT（installation token 不可用），
+        // 故安装归属从「installation 可访问仓库」的 owner 推导（一次安装对应一个账号）；
+        // 无仓库可读时回落到凭据上已登记的 ownerLogin。
+        const derived = new Map<string, ResourceOwner>()
+        try {
+            for (const repo of await listInstallationRepos(octokit)) {
+                const login = repo.owner.login
+                if (!login || derived.has(login)) {
+                    continue
                 }
-            } catch {
-                // installationId 无效 / 无权限 → 降级返回空列表（前端按空状态提示）
+                derived.set(login, {
+                    login,
+                    type: repo.owner.type === 'Organization' ? 'Organization' : 'User',
+                    avatarUrl: repo.owner.avatar_url,
+                })
             }
+        } catch {
+            // 权限不足 / 网络失败 → 回落 ownerLogin，前端按空状态提示
         }
-        return owners
+        if (derived.size === 0 && credential.ownerLogin) {
+            derived.set(credential.ownerLogin, { login: credential.ownerLogin, type: 'Organization' })
+        }
+        return [...derived.values()]
     }
 
     // PAT 路径：先尝试 GET /user 拿 personal

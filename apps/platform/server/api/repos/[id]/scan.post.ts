@@ -2,6 +2,7 @@ import { scanRequestSchema } from '#server/schemas/scan'
 import { ScanRun } from '#server/entities/scan-run'
 import { Repository } from '#server/entities/repository'
 import { ensureDatabaseInitialized } from '#server/database'
+import { CredentialConfigurationError } from '#server/utils/credential-error'
 import {
     ScanAlreadyCompletedError,
     serializeScanRun,
@@ -81,6 +82,13 @@ export default defineEventHandler(async (event) => {
         if (error instanceof ScanAlreadyCompletedError) {
             // 终态冲突（入队半成功且 worker 已抢先完成）：409 提示而非 500 裸错误
             throw createLocalizedError(event, { statusCode: 409, code: 'SCAN_ALREADY_COMPLETED' })
+        }
+        // 凭据配置错误（App 缺 PEM / Installation ID 错误 / PAT 为空）：400 可读提示，而不是 500
+        if (error instanceof CredentialConfigurationError) {
+            throw createLocalizedError(event, {
+                statusCode: 400,
+                code: error.reason === 'empty-token' ? 'CREDENTIAL_TOKEN_EMPTY' : 'CREDENTIAL_APP_CONFIG_INVALID',
+            })
         }
         throw error
     }

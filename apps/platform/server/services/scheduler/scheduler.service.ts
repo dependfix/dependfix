@@ -20,7 +20,7 @@ import { executeBatchRun } from '../batch/batch-executor'
 import { ActionStatusMonitor } from '../monitor/action-status-monitor'
 import { PollingSource } from '../monitor/polling-source'
 import { runPrFeedbackForRepository } from '../pr-feedback/service'
-import { decryptToken, getEncryptionKey } from '../credential.service'
+import { resolveCredentialToken } from '../credential-auth'
 import { resolveRepositoryIds, type ScheduleSelectorData } from './selector'
 import { Credential } from '#server/entities/credential'
 import { Repository } from '#server/entities/repository'
@@ -244,7 +244,6 @@ export const runPrCheckPoll = async (
 
     let totalProcessed = 0
     let totalErrors = 0
-    const encryptionKey = getEncryptionKey()
 
     for (const [credentialId, ids] of credentialToRepoIds) {
         const credential = await ds.getRepository(Credential).findOne({ where: { id: credentialId } })
@@ -254,20 +253,20 @@ export const runPrCheckPoll = async (
             continue
         }
 
-        // 仅 PAT 路径；GitHub App 路径留作后续阶段
-        if (credential.type !== 'classic-pat' && credential.type !== 'fine-grained-pat') {
-            console.warn(
-                `[scheduler] credential ${credentialId} 类型 ${credential.type} 在 M24.1 Phase 2 不支持，仅 classic-pat / fine-grained-pat；`
-                + 'GitHub App 路径留作后续阶段。',
-            )
+        // PAT 直接解密；GitHub App 现场换取 installation token（带缓存），凭据不可用时整批跳过
+        let token: string
+        try {
+            token = await resolveCredentialToken(credential)
+        } catch (error) {
+            console.warn(`[scheduler] credential ${credentialId} 令牌不可用，跳过该批仓库 polling：`, error)
             totalErrors += ids.length
             continue
         }
-
-        const token = decryptToken(credential.encryptedToken, encryptionKey)
+        // 轮询只做 REST 读取：installation token 复用 fromPat 的 Bearer 语义即可（commit author 不参与轮询）
         const auth = fromPat(token)
         const octokit = createGitHubClient({ auth })
-        const pollingSource = new PollingSource(octokit)
+        // 自定义命名的 GitHub App（botLogin 非 dependfix）开出的 PR 也要被轮询到
+        const pollingSource = new PollingSource(octokit, credential.botLogin ? [credential.botLogin] : [])
         const monitor = new ActionStatusMonitor(ds, pollingSource)
 
         const result = await monitor.pollOnce({

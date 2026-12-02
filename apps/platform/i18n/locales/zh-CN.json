@@ -934,7 +934,8 @@
         "cloudflareDocs": "Cloudflare 官方文档：创建 API Token",
         "fieldTokenSwitchRequired": "Token（切换类型必填）",
         "fieldPrivateKeySwitchRequired": "PEM 私钥（切换类型必填）",
-        "switchTypeHint": "切换凭据类型后旧凭据不会沿用，必须重新填写。"
+        "switchTypeHint": "切换凭据类型后旧凭据不会沿用，必须重新填写。",
+        "githubAppHint": "请先在 GitHub 安装该 App 并授权目标仓库；权限至少包含 Contents、Pull requests、Issues（只读告警需 Security events / Dependabot alerts）。App 模式无需填写 Token。"
     },
     "batchRuns": {
         "title": "批量运行",
@@ -1473,6 +1474,14 @@
         "SCAN_PREFERENCE_VALIDATION_FAILED": {
             "zh-CN": "扫描偏好参数无效",
             "en": "Invalid scan preference payload"
+        },
+        "CREDENTIAL_APP_CONFIG_INVALID": {
+            "zh-CN": "GitHub App 凭据不完整或无效：请检查 App ID、Installation ID 与 PEM 私钥，并确认 App 已安装且授权目标仓库",
+            "en": "GitHub App credential is incomplete or invalid: check the App ID, Installation ID and PEM key, and make sure the App is installed with access to the target repositories"
+        },
+        "CREDENTIAL_TOKEN_EMPTY": {
+            "zh-CN": "凭据 token 为空，请在编辑页重新填写",
+            "en": "Credential token is empty; please fill it in on the edit page"
         }
     },
     "ai": {

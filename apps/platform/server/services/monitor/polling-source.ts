@@ -59,7 +59,14 @@ interface DeploymentStatusInput {
  * （详见 packages/engine/src/github/client.ts §applyRetryPolicy）；节流（窗口 + 终态跳过）进一步降频。
  */
 export class PollingSource implements PRCheckSyncSource {
-    constructor(private readonly octokit: Octokit) {}
+    /**
+     * @param targetBotLogins 额外视为「我方 bot」的 login（凭据上登记的 `botLogin`；GitHub App 自定义名称时必需）。
+     *   未提供时退回旧的「login 含 dependfix」启发式。
+     */
+    constructor(
+        private readonly octokit: Octokit,
+        private readonly targetBotLogins: readonly string[] = [],
+    ) {}
 
     async fetchSnapshots(input: PRCheckSyncInput): Promise<PRCheckSnapshot[]> {
         const { owner, repo, repositoryId, knownTerminalHeads } = input
@@ -78,7 +85,7 @@ export class PollingSource implements PRCheckSyncSource {
         const snapshots: PRCheckSnapshot[] = []
         for (const pr of pulls) {
             const authorLogin = pr.user?.login
-            if (!authorLogin || !isTargetAuthor(authorLogin)) {
+            if (!authorLogin || !isTargetAuthor(authorLogin, this.targetBotLogins)) {
                 continue
             }
 
@@ -334,9 +341,23 @@ export const MAX_LIFECYCLE_GETS_PER_ROUND = 50
  *
  * 不匹配的 PR（如人工创建的 PR）一律忽略，避免 alerts 噪声。
  */
-const isTargetAuthor = (login: string): boolean => {
+const normalizeBotLogins = (extraBotLogins: readonly string[]): string[] =>
+    extraBotLogins.flatMap((botLogin) => {
+        const normalized = botLogin.trim().toLowerCase()
+        if (!normalized) {
+            return []
+        }
+        // 用户常只填 App slug（`my-app`）：同时接受带 `[bot]` 后缀的真实 login
+        return normalized.endsWith('[bot]') ? [normalized] : [normalized, `${normalized}[bot]`]
+    })
+
+const isTargetAuthor = (login: string, extraBotLogins: readonly string[] = []): boolean => {
     const lower = login.toLowerCase()
     if (lower === 'dependabot[bot]') {
+        return true
+    }
+    // 凭据登记的 botLogin（GitHub App 自定义名，如 `acme-security[bot]`）优先于名称启发式
+    if (normalizeBotLogins(extraBotLogins).includes(lower)) {
         return true
     }
     if (lower.endsWith('[bot]') && lower.includes('dependfix')) {

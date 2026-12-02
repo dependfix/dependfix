@@ -199,6 +199,8 @@ describe('createLocalizedError', () => {
         NOTIFICATION_SETTINGS_VALIDATION_FAILED: true,
         NOTIFICATION_TEST_FAILED: true,
         SCAN_PREFERENCE_VALIDATION_FAILED: true,
+        CREDENTIAL_APP_CONFIG_INVALID: true,
+        CREDENTIAL_TOKEN_EMPTY: true,
         UNKNOWN: true,
     } satisfies Record<ServerErrorCode, true>) as ServerErrorCode[]
 

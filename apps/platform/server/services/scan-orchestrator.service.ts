@@ -4,7 +4,7 @@ import { resolveScanRunOutcome, resolveScanRunState } from './scan-run-state'
 import { isTerminalScanRunStatus } from './scan-run-status'
 import { applyFailureClassification } from './run-failure-classify'
 import { withRepoLock } from './repo-lock'
-import { decryptToken, getEncryptionKey } from './credential.service'
+import { resolveCredentialToken } from './credential-auth'
 import { ContainerExecutor } from './executor/container-executor'
 import { SandboxExecutor } from './executor/sandbox-executor'
 import { sandboxUnavailableReasonLabel } from './executor/sandbox-self-check'
@@ -19,6 +19,7 @@ import { recordEnvAuditEvent } from './env-audit-event'
 import { beginScanRunExecution } from './scan-run-start'
 import { resolveAiConfig } from './ai-config-resolver'
 import { resolveExecutionLimits } from '#server/utils/execution-limits'
+import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { buildRunSummarySnapshot } from '#server/utils/run-summary-snapshot'
 import { Repository, parseSandboxLimits, parseVerifyCommands } from '#server/entities/repository'
 import { Credential } from '#server/entities/credential'
@@ -217,6 +218,39 @@ const notifyTerminalSafe = (run: ScanRun): void => {
     })
 }
 
+/**
+ * 解析本次执行使用的凭据 token（仅执行时内存，用后即弃）。
+ *
+ * - 凭据配置错误（App 缺 PEM / Installation ID 无效 / PAT 为空）：在创建 run 之前快速失败，不留 running 孤儿；
+ * - 交付模式（fix / fix-and-pr）遇环境型失败（网络 / 5xx / 限流）同样快速失败：无 token 会导致 public 仓库
+ *   clone 成功却静默不 push / 不建 PR，运行却按 completed 收尾（fail-closed）；
+ * - report-only 不交付：环境型失败降级为无 token 继续，运行以认证失败收尾并留下可追溯记录。
+ */
+export const resolveScanExecutionToken = async (
+    repository: { credentialId: string | null },
+    mode: ScanRequest['mode'],
+): Promise<string | undefined> => {
+    if (!repository.credentialId) {
+        return undefined
+    }
+    const ds = await ensureDatabaseInitialized()
+    const credential = await ds.getRepository(Credential).findOne({ where: { id: repository.credentialId } })
+    if (!credential) {
+        return undefined
+    }
+    try {
+        return await resolveCredentialToken(credential)
+    } catch (error) {
+        if (error instanceof CredentialConfigurationError) {
+            throw error
+        }
+        if (mode !== 'report-only') {
+            throw error
+        }
+        logger.warn('[scan] 凭据令牌解析失败，按无 token 继续（report-only 运行将以认证失败收尾）', { credentialId: repository.credentialId, error })
+        return undefined
+    }
+}
 
 const runScanInternal = async (
     repositoryId: string,
@@ -267,6 +301,8 @@ const runScanInternal = async (
     for (const warning of executionLimits.warnings) {
         logger.warn(`[execution-limits] ${repository.owner}/${repository.name}: ${warning}`)
     }
+
+    const token = await resolveScanExecutionToken(repository, request.mode)
 
     // 预创建/续用 ScanRun（队列模式续用 pending run；同步模式新建 running run——失败时更新为 failed 保持一条记录可追溯）
     let savedRun: ScanRun
@@ -346,15 +382,6 @@ const runScanInternal = async (
                 : null,
         })
         savedRun = await runRepo.save(run)
-    }
-
-    // 解密凭据（仅执行时内存，用后即弃）
-    let token: string | undefined
-    if (repository.credentialId) {
-        const credential = await ds.getRepository(Credential).findOne({ where: { id: repository.credentialId } })
-        if (credential?.encryptedToken) {
-            token = decryptToken(credential.encryptedToken, getEncryptionKey())
-        }
     }
 
     const rollbackGranularityRaw = process.env.DEPENDFIX_ROLLBACK_GRANULARITY?.trim().toLowerCase()

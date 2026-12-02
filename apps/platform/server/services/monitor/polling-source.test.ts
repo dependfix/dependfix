@@ -98,6 +98,16 @@ describe('monitor/polling-source 工具函数', () => {
             expect(isTargetAuthor('9876+DependFix[bot]')).toBe(true)
         })
 
+        it('凭据登记的 botLogin 优先于名称启发式（自定义命名的 GitHub App）', () => {
+            expect(isTargetAuthor('acme-security[bot]', ['acme-security[bot]'])).toBe(true)
+            expect(isTargetAuthor('Acme-Security[bot]', ['acme-security[bot]'])).toBe(true)
+            expect(isTargetAuthor('other-app[bot]', ['acme-security[bot]'])).toBe(false)
+            // 用户只填 App slug（漏 [bot] 后缀）时同样命中
+            expect(isTargetAuthor('my-app[bot]', ['my-app'])).toBe(true)
+            // 空 / 空白条目不会误命中
+            expect(isTargetAuthor('someone', ['', '  '])).toBe(false)
+        })
+
         it('不匹配普通用户或无关 bot', () => {
             expect(isTargetAuthor('alice')).toBe(false)
             expect(isTargetAuthor('renovate[bot]')).toBe(false)

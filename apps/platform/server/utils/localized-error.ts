@@ -78,6 +78,8 @@ export type ServerErrorCode =
     | 'NOTIFICATION_SETTINGS_VALIDATION_FAILED'
     | 'NOTIFICATION_TEST_FAILED'
     | 'SCAN_PREFERENCE_VALIDATION_FAILED'
+    | 'CREDENTIAL_APP_CONFIG_INVALID'
+    | 'CREDENTIAL_TOKEN_EMPTY'
     | 'UNKNOWN'
 
 /** locale 标记（与 apps/platform/i18n/nuxt-i18n-config.ts locales.code 对齐） */

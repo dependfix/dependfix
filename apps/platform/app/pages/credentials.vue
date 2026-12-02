@@ -399,7 +399,7 @@ watch(toastMessage, (v) => {
                         option-value="value"
                     />
                 </div>
-                <div class="credential-form__field">
+                <div v-if="form.type !== 'github-app'" class="credential-form__field">
                     <label for="token">{{ tokenLabel }}</label>
                     <!-- Token / 私钥类字段：强度指示无意义，不开启 feedback（库默认关闭） -->
                     <CaomeiPassword
@@ -437,8 +437,9 @@ watch(toastMessage, (v) => {
                     </small>
                 </div>
 
-                <!-- GitHub App 路径专属字段 -->
+                <!-- GitHub App 路径专属字段（App 模式无需 Token，token 必须由 App ID + PEM + Installation ID 现场换取） -->
                 <template v-if="form.type === 'github-app'">
+                    <small class="text-muted">{{ t('credentials.githubAppHint') }}</small>
                     <div class="credential-form__field">
                         <label for="appId">{{ t('credentials.fieldAppId') }}</label>
                         <CaomeiInput

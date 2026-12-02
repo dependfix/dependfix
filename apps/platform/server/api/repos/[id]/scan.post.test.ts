@@ -4,6 +4,7 @@ import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } f
 import reposIndexHandler from '../index'
 import scanHandler from './scan.post'
 import { ensureDatabaseInitialized } from '#server/database'
+import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { ScanRun } from '#server/entities/scan-run'
 
 vi.mock('#server/utils/guard', () => ({
@@ -296,6 +297,16 @@ describe('POST /api/repos/[id]/scan', () => {
         expect(persisted?.summaryJson).toBe(summary)
         expect(persisted?.errorJson ?? null).toBeNull()
         expect(persisted?.finishedAt?.toISOString()).toBe('2026-10-01T00:00:00.000Z')
+    })
+
+    it('凭据配置错误 → 400 可读错误码（App 配置 / PAT 为空区分）', async () => {
+        runScanForRepository.mockRejectedValueOnce(new CredentialConfigurationError('incomplete'))
+        const appError = await expectError(call({ mode: 'fix', severityThreshold: 'high' }, { id: repositoryId }), 400)
+        expect(appError.data?.code).toBe('CREDENTIAL_APP_CONFIG_INVALID')
+
+        runScanForRepository.mockRejectedValueOnce(new CredentialConfigurationError('empty-token'))
+        const tokenError = await expectError(call({ mode: 'fix', severityThreshold: 'high' }, { id: repositoryId }), 400)
+        expect(tokenError.data?.code).toBe('CREDENTIAL_TOKEN_EMPTY')
     })
 
     it('rejects reuseScanRunId with 404 when run does not exist', async () => {

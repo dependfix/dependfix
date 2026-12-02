@@ -3,7 +3,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../../tests/api-helper'
 import credentialsIndexHandler from '../credentials/index'
 import { __resetReposCacheForTesting } from '../../utils/repos-cache'
+import { __resetCredentialAuthCacheForTesting } from '../../services/credential-auth'
 import importableHandler from './importable.get'
+import { Credential } from '#server/entities/credential'
+import { ensureDatabaseInitialized } from '#server/database'
+import { encryptToken, getEncryptionKey } from '#server/services/credential.service'
 
 vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -16,20 +20,24 @@ vi.mock('#server/utils/guard', () => ({
 // mapFn 模式下 paginate 调一次 endpoint 然后交给 mapFn，mapFn 返回数组被合并。
 // Resource owner 扩展：discoverOwners 调 users.getAuthenticated / orgs.listForAuthenticatedUser / apps.getInstallation
 // 批量导入 org 仓库修复：fetchReposByOwner 先用 users.getByUsername 判定主体类型，org 走 repos.listForOrg
-const { listForAuthenticatedUser, listForOrg, getAuthenticated, getByUsername, listForAuthenticatedOrgs, getInstallation } = vi.hoisted(() => ({
+const { listForAuthenticatedUser, listForOrg, getAuthenticated, getByUsername, listForAuthenticatedOrgs, getInstallation, listInstallationRepos, installationAuth, createAppAuth } = vi.hoisted(() => ({
     listForAuthenticatedUser: vi.fn(),
     listForOrg: vi.fn(),
     getAuthenticated: vi.fn(),
     getByUsername: vi.fn(),
     listForAuthenticatedOrgs: vi.fn(),
     getInstallation: vi.fn(),
+    listInstallationRepos: vi.fn(),
+    installationAuth: vi.fn(),
+    createAppAuth: vi.fn(),
 }))
+vi.mock('@octokit/auth-app', () => ({ createAppAuth: (...args: unknown[]) => createAppAuth(...args) }))
 vi.mock('@octokit/rest', () => ({
     Octokit: class {
         repos = { listForAuthenticatedUser, listForOrg }
         users = { getAuthenticated, getByUsername }
         orgs = { listForAuthenticatedUser: listForAuthenticatedOrgs }
-        apps = { getInstallation }
+        apps = { getInstallation, listReposAccessibleToInstallation: listInstallationRepos }
         // paginate mock：单页（mock 数据无 Link header），mapFn 接收 response 返回 response.data
         async paginate(endpoint: (opts: unknown) => Promise<{ data: unknown[] }>, options: unknown, mapFn?: (response: { data: unknown[] }, done: () => void) => unknown[]) {
             const response = await endpoint(options)
@@ -121,6 +129,15 @@ describe('GET /api/repos/importable', () => {
         listForAuthenticatedOrgs.mockReset()
         listForAuthenticatedOrgs.mockResolvedValue({ data: [] })
         getInstallation.mockReset()
+        listInstallationRepos.mockReset()
+        installationAuth.mockReset()
+        createAppAuth.mockReset()
+        createAppAuth.mockReturnValue(installationAuth)
+        installationAuth.mockResolvedValue({
+            token: 'ghs_importable-installation-token',
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        })
+        __resetCredentialAuthCacheForTesting()
     })
 
     it('rejects missing credentialId with 400', async () => {
@@ -391,4 +408,77 @@ describe('GET /api/repos/importable', () => {
             expect(result.repos).toHaveLength(0)
         })
     })
+
+    describe('GitHub App 凭据', () => {
+        const appPem = '-----BEGIN PRIVATE KEY-----\nfake\n-----END PRIVATE KEY-----'
+        const installationRepo = {
+            id: 42,
+            name: 'app-repo',
+            full_name: 'AcmeOrg/app-repo',
+            owner: { login: 'AcmeOrg', type: 'Organization', avatar_url: 'https://example.com/org.png' },
+            private: true,
+            fork: false,
+            archived: false,
+            permissions: { push: true },
+            default_branch: 'main',
+            description: null,
+        }
+
+        const createAppCredential = async (overrides: Record<string, unknown> = {}) => {
+            const created = await credentialsIndexHandler(makeEvent('POST', '/api/credentials', {
+                name: 'github-app-test',
+                type: 'github-app',
+                appId: '5701598',
+                installationId: '181598934',
+                encryptedPrivateKey: appPem,
+                ...overrides,
+            })) as { id: string }
+            return created.id
+        }
+
+        it('用 installation token 列出 owner 与仓库（不再解密空 encryptedToken）', async () => {
+            const appCredentialId = await createAppCredential()
+            listInstallationRepos.mockResolvedValue({ data: { repositories: [installationRepo] } })
+
+            const owners = await call(`/api/repos/importable?credentialId=${appCredentialId}&include=owners`) as { owners: { login: string, type: string }[] }
+            expect(owners.owners).toEqual([expect.objectContaining({ login: 'AcmeOrg', type: 'Organization' })])
+
+            const repos = await call(`/api/repos/importable?credentialId=${appCredentialId}&owner=AcmeOrg`) as ImportableResponse
+            expect(repos.repos.map((repo) => repo.fullName)).toEqual(['AcmeOrg/app-repo'])
+            // 换取 token 走 App 认证，而不是 PAT 解密
+            expect(createAppAuth).toHaveBeenCalledWith(expect.objectContaining({
+                appId: '5701598',
+                installationId: '181598934',
+                privateKey: appPem,
+            }))
+        })
+
+        it('PAT token 为空 → 400 CREDENTIAL_TOKEN_EMPTY（不复用 App 错误码）', async () => {
+            const created = await credentialsIndexHandler(makeEvent('POST', '/api/credentials', {
+                name: 'empty-pat',
+                type: 'classic-pat',
+                token: 'ghp_temporary',
+                ownerLogin: 'demo',
+            })) as { id: string }
+            const ds = await ensureDatabaseInitialized()
+            await ds.getRepository(Credential).update(
+                { id: created.id },
+                { encryptedToken: encryptToken('   ', getEncryptionKey()) },
+            )
+
+            const error = await expectError(call(`/api/repos/importable?credentialId=${created.id}`), 400)
+            expect(error.data?.code).toBe('CREDENTIAL_TOKEN_EMPTY')
+        })
+
+        it('缺 PEM 私钥时返回 400 CREDENTIAL_APP_CONFIG_INVALID（可读提示，不再是密文格式 500）', async () => {
+            // 创建时必然带 privateKey；直接构造缺失行模拟历史 / 手工改库
+            const appCredentialId = await createAppCredential()
+            const ds = await ensureDatabaseInitialized()
+            await ds.getRepository(Credential).update({ id: appCredentialId }, { encryptedPrivateKey: null })
+
+            const error = await expectError(call(`/api/repos/importable?credentialId=${appCredentialId}&include=owners`), 400)
+            expect(error.data?.code).toBe('CREDENTIAL_APP_CONFIG_INVALID')
+        })
+    })
+
 })

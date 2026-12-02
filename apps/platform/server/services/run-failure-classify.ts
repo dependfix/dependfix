@@ -129,6 +129,7 @@ const FAILURE_CODE_MAP: Readonly<Record<string, FailureCodeMapping>> = {
 
     // verify — 验证门禁
     VERIFICATION_FAILED: { stage: 'verify', kind: 'deterministic' },
+    VERIFICATION_INCOMPLETE: { stage: 'verify', kind: 'deterministic' },
     PRE_EXISTING_FAILURE: { stage: 'verify', kind: 'deterministic' },
     ROLLBACK_GRANULARITY_DEGRADED: { stage: 'verify', kind: 'deterministic' },
     SCRIPT_NOT_FOUND: { stage: 'verify', kind: 'deterministic' },

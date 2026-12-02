@@ -45,6 +45,7 @@ const EXPECTED_MAPPINGS: Record<string, { stage: RunFailureStage, kind: RunFailu
     FAMILY_LOCKSTEP_FAILED: { stage: 'fix', kind: 'deterministic' },
     // verify
     VERIFICATION_FAILED: { stage: 'verify', kind: 'deterministic' },
+    VERIFICATION_INCOMPLETE: { stage: 'verify', kind: 'deterministic' },
     PRE_EXISTING_FAILURE: { stage: 'verify', kind: 'deterministic' },
     ROLLBACK_GRANULARITY_DEGRADED: { stage: 'verify', kind: 'deterministic' },
     BUDGET_EXHAUSTED: { stage: 'runtime', kind: 'transient' },

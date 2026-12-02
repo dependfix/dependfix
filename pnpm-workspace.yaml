@@ -62,6 +62,16 @@ overrides:
   # 可被命令注入；消费者为 nuxt > @nuxt/devtools > execa 链。advisory 声明补丁线 >=7.1.0，
   # 钉 ^7.1.2（同 major，不引入 8.x）。
   cross-spawn: ^7.1.2
+  # 安全补丁（node-tar 2026-12-02 一批：GHSA-25mm / mhqm / jmj2 / hqgx / gvrf / 6wwr / 4pf9 /
+  # 3wwj / 98v3 / wpwg / rgjp / qv2w / mpg7 / ffhw / 7c32 / 72fp）：advisory 的唯一补丁线是
+  # tar 8.x，7.x 无补丁。唯一消费者是 @mapbox/node-pre-gyp（经 @vercel/nft ← nitropack ← nuxt），
+  # 而 nft 只使用 node-pre-gyp 的 `lib/util/versioning` / `lib/util/napi`（不触 tar），
+  # 且本树没有触发 node-pre-gyp install 的安装脚本 —— tar 实为死依赖，跨大版本覆盖无运行时面。
+  # 已实证：install / build / typecheck / 全量 test / platform build 均通过（2026-12-02）。
+  tar: ^8.0.5
+  # 安全补丁（GHSA-37g9-w4hg-h9qr，high）：ws <8.23.0 自动 pong 无上限导致内存耗尽；
+  # 消费者为 nuxt > @nuxt/devtools > @nuxt/devtools-onboard（同 major 补丁线）。
+  ws: ^8.23.1
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。
@@ -78,6 +88,13 @@ audit:
     # 跨大版本覆盖会破坏 v3/v5/v10 API；仅构建期工具链，不进入请求处理路径。
     # 复核：消费者上游改用 minimatch >=11（或 eslint / archiver 放弃旧 API）后移除。
     - GHSA-g3hv-75wg-m249
+    # minimatch.escape() 输出与字面输入不一致（GHSA-c859-jr93-m5j4，moderate，
+    # >=7.4.0 <=11.0.7，patched >=11.0.8）：消费者 readdir-glob 3.x 声明 minimatch ^10.2.2，
+    # 直接覆盖到 11.0.8 会破坏其 API（v11 移除 makeRe / regexp / AST）；
+    # readdir-glob 4.x 才改用 ^11.0.1，但 archiver 仍声明 ^3.0.0，跨大版本替换需单独评估。
+    # 仅构建期工具链（archiver/zip），不进入请求处理路径。
+    # 复核：archiver 升级到 readdir-glob 4.x / minimatch >=11.0.8 后移除本条。
+    - GHSA-c859-jr93-m5j4
     # picomatch <=4.0.7（单分支重复 extglob 的 ReDoS，GHSA-fc5q-39xc-vjpf，high）：
     # advisory 声明 patched >=4.0.8，但 registry 最新仍为 4.0.7（4.0.8 未发布），overrides / update 无法修复。
     # 路径：apps/platform > @nuxtjs/i18n > @intlify/unplugin-vue-i18n > @rollup/pluginutils / tinyglobby > picomatch（构建期）。

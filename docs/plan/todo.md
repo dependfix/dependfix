@@ -200,3 +200,11 @@
 - **验收标准**：① 环境受限结果（`timedOut` / `oomKilled` / `terminationUnconfirmed`）在基线与修复后两侧均不豁免；② CI 全绿否决豁免、CI 红支持豁免、有客户端但取不到健康不豁免、无客户端维持原口径；③ 非安装命令首失败短路后补 `verification chain` 失败动作 + `VERIFICATION_INCOMPLETE` 审计，`noChanges` 与安装短路不补；④ engine 定向用例与全量测试通过，`lint:check` / `typecheck` 0 error；⑤ 文档口径与实现一致（`check:docs` 通过）。
 - **风险与依赖**：长测试仓（>10 分钟）与无 CI workflow 的仓库会更常被判定「未验证 → 不交付」，属「宁可少交付」方向；CI 未覆盖的命令类别（`typecheck` / `nuxt prepare` 等）在 CI 全绿时同样会被否决豁免；缓解 = 目标仓提高 `DEPENDFIX_VERIFY_TIMEOUT_MS` / 补 CI workflow；修复需发版并更新各仓 workflow 钉的 `dependfix/dependfix` tag 才对历史仓生效。依赖 M34.6 既有失败基线、M47.1 CI 口径与健康预检、M67.2 基线红载体。**阶段容量**：本条约 650 行 ≈ M71 基线（1,380–2,350 行）的 28%、3 commits，未触发阶段容量再平衡阈值。
 - **交付物**：3 commits / 14 files / 约 650 行——① 引擎判定 + 用例（含选择性回滚守卫与 CHECKPOINT 用例）② 平台失败分类映射 ③ 设计 / 指南 / 计划文档同步（含 en 镜像）；跨 engine + platform 两模块，按治理阈值以 deep R2 复审修复点。
+
+#### GitHub App 凭据导入与扫描认证修复（2026-12-02，用户报告 500）
+
+- **目标**：修复 GitHub App 凭据在批量导入 / 扫描触发 / PR 轮询上的认证缺口——App 凭据的 `encryptedToken` 按设计恒为空，旧代码对所有凭据直接解密，导致「密文格式非法」500（`/api/repos/importable`），且扫描触发时 App 凭据拿不到 token。
+- **范围**：`apps/platform/server/services/credential-auth.ts`（新增 PAT / App 统一令牌解析：installation token 5 分钟提前刷新、并发合并、配置失败负缓存、条目上界）、`api/repos/importable.get.ts`（App 走 `/installation/repositories` 推导 owner / 仓库）、`scan-orchestrator.service.ts`（配置错误快速失败；交付模式 fail-closed）、`scheduler.service.ts` + `monitor/polling-source.ts`（App token + botLogin 过滤）、`app/pages/credentials.vue`（App 隐藏 Token 字段 + 配置说明）、定向单测（含真实 `@octokit/auth-app` 冒烟）与 e2e、`docs/guide/quick-start.md`（zh/en 权限清单）、`docs/standards/platform.md §5`、检查点矩阵。**不做**：Manifest flow；不把 engine 的 App 认证下沉复用（登记残余）。
+- **验收标准**：① App 凭据导入能取 owner / 仓库（不再解密空 token）；② 缺 PEM / Installation ID 错 / PAT 为空映射 4xx 可读文案（不是 500）；③ App 扫描与 PR 轮询可用（自定义 `botLogin` 参与作者过滤，漏 `[bot]` 后缀也命中）；④ token 按「凭据 id + updatedAt」缓存、剩 5 分钟刷新、并发合并一次换取、配置失败 60s 负缓存、条目上界；⑤ `pnpm i --frozen-lockfile` / lint / typecheck / 单测 / e2e / build 通过。
+- **风险与边界**：installation token 有效期 1h，单次运行应低于 ~55 分钟（执行上限约束）；多进程各自缓存一份（HTTP / worker），凭据编辑后其它进程旧 token 仍可用至过期；`fix` / `fix-and-pr` 无 token 已 fail-closed。
+- **容量**：2 commits（代码 + 文档）／约 20 文件；依赖新增 `@octokit/auth-app`（与 workspace override / engine 同版本 8.3.0）。

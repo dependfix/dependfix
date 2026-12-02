@@ -424,6 +424,10 @@ dependfix --history your-org/app
 3. **Repository permissions** 推荐配置：
    - `Contents: Read & write`（自动修复 commit + push 分支）
    - `Pull requests: Read & write`（创建 PR）
+   - `Issues: Read & write`（基线红 issue 载体；仅 `baseline_red_carrier=issue` 时需要）
+   - `Dependabot alerts: Read-only`（读取依赖告警；`GITHUB_TOKEN` 不可用，需 App 该权限或 classic PAT 的 `security_events` / fine-grained PAT 的 `Dependabot alerts: read`）
+   - `Checks: Read-only`（PR Check 状态轮询）
+   - `Actions: Read & write`（仅 GitHub Actions 触发执行器需要）
    - `Metadata: Read-only`（必选，访问仓库元数据）
 4. **Where can this GitHub App be installed?**：选择 `Only on this account`（自部署推荐）或 `Any account`（若做 SaaS）
 5. 创建后下载私钥（.pem 文件）—— **仅显示一次**，妥善保管
@@ -440,6 +444,10 @@ dependfix --history your-org/app
    - **Private Key (PEM)**（必填，粘贴 .pem 文件内容；客户端自动校验格式）
    - **Bot Login**（可选，如 `your-app-name[bot]`；不填则默认 `dependfix[bot]`，影响 commit author 真实 bot 归属）
 4. 保存 → 私钥经平台密钥（`NUXT_ENCRYPTION_KEY`）加密存储（AES-256-GCM），永不返回明文
+
+> **App 模式没有 Token 字段**：平台在每次调用 GitHub 前用 App ID + PEM 私钥 + Installation ID 现场换取 1 小时 installation token（进程内缓存：提前 5 分钟刷新、并发合并为一次换取，凭据编辑后自动失效），所以无需、也不应填写 PAT。若 App 未安装到目标账号或 Installation ID 填错，换取会失败并提示「GitHub App 凭据不完整或无效：请检查 App ID、Installation ID 与 PEM 私钥，并确认 App 已安装且授权目标仓库」。
+>
+> **批量导入**：导入对话框的 owner 列表由「installation 可访问仓库」推导（`GET /installation/repositories`），因此导入前必须先在 GitHub 安装 App 并授权目标仓库；installation 下没有可读仓库时列表为空。
 
 ### 选择 PAT 还是 GitHub App？
 

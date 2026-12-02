@@ -429,6 +429,10 @@ Report files live in `./dependfix-reports/`.
 3. **Repository permissions** recommended configuration:
    - `Contents: Read & write` (auto-fix commit + push branch)
    - `Pull requests: Read & write` (create PRs)
+   - `Issues: Read & write` (baseline-red issue carrier; only needed for `baseline_red_carrier=issue`)
+   - `Dependabot alerts: Read-only` (read dependency alerts; `GITHUB_TOKEN` cannot, so grant this to the App or use a classic PAT `security_events` / fine-grained PAT `Dependabot alerts: read`)
+   - `Checks: Read-only` (PR Check status polling)
+   - `Actions: Read & write` (only needed by the GitHub Actions trigger executor)
    - `Metadata: Read-only` (required, repository metadata access)
 4. **Where can this GitHub App be installed?**: choose `Only on this account` (recommended for self-hosting) or `Any account` (if you run a SaaS)
 5. After creating, download the private key (.pem file) — **shown only once**, store it safely
@@ -445,6 +449,10 @@ Report files live in `./dependfix-reports/`.
    - **Private Key (PEM)** (required, paste the .pem file content; the client validates the format)
    - **Bot Login** (optional, e.g. `your-app-name[bot]`; defaults to `dependfix[bot]`, which drives the real bot attribution of the commit author)
 4. Save → the private key is encrypted at rest with the platform key (`NUXT_ENCRYPTION_KEY`, AES-256-GCM) and never returned in plaintext
+
+> **App mode has no token field**: before each GitHub call the platform mints a 1-hour installation token from App ID + PEM private key + Installation ID (cached in-process, refreshed 5 minutes before expiry, concurrent calls share one exchange, invalidated when the credential is edited), so a PAT is neither required nor expected. If the App is not installed on the target account or the Installation ID is wrong, minting fails with "GitHub App credential is incomplete or invalid: check the App ID, Installation ID and PEM key, and make sure the App is installed with access to the target repositories".
+>
+> **Bulk import**: the owner list comes from the repositories the installation can access (`GET /installation/repositories`), so install the App on GitHub and grant it access to the target repositories first; an installation with no readable repositories yields an empty list.
 
 ### PAT or GitHub App
 

@@ -57,6 +57,7 @@ Nuxt 4（全栈 SSR + API Routes，`app/` + `server/`）/ TypeScript strict / UI
 - Credential 实体字段：`type`（classic-pat / fine-grained-pat / github-app / vercel-token / cloudflare-token；后两者为组织级只读日志富化凭据，见 [pr-build-deploy-signals.md §3.12](../design/governance/pr-build-deploy-signals.md)）、`encryptedToken` / `encryptedPrivateKey`、`appId` / `installationId` / `botLogin`、`name`、`repoId`。
 - 加解密（`server/services/credential.service.ts`）：AES-256-GCM + 随机 IV（12 字节），密文 `{iv}.{authTag}.{ciphertext}`；解密仅在执行时 worker 内存中，用完即弃（算法细节与审计必查项见 [security.md §5.5](./security.md#_5-5-凭据加密存储-c28-已闭环-2026-08-20)）。
 - **禁止** token / privateKey 明文落库、进日志、进前端响应（API 只返回 `hasToken` 布尔）；Dependabot alerts 读取必须显式凭据（`GITHUB_TOKEN` 不可用）；测试用独立随机密钥。
+- **GitHub App token 现场换取**：App 凭据 `encryptedToken` 恒为空，调用 GitHub 前必须经 `server/services/credential-auth.ts` 用 App ID + PEM + Installation ID 换取 installation token（1h；进程内缓存，剩 5 分钟刷新，并发同凭据合并为一次换取，凭据编辑即失效）；禁止对 App 凭据直接调用 `decryptToken(encryptedToken)`（会抛「密文格式非法」）。单次运行超过 ~55 分钟时 token 会在中途过期，执行上限应低于该窗口。
 
 ## 6. API 规范（server/api）
 

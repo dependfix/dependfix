@@ -1,5 +1,5 @@
 import { severityLabel } from '#shared/severity-labels'
-import type { ScanMode, ScanSeverity } from '~/composables/use-scan-preferences'
+import type { ResolvedScanDefaults, ScanMode, ScanPreferenceSource, ScanSeverity } from '~/composables/use-scan-preferences'
 
 export type Translator = (key: string, params?: Record<string, string | number>) => string
 
@@ -37,3 +37,14 @@ export const scanModeLabel = (value: string, t: Translator): string =>
  */
 export const scanSeverityLabel = (value: string, t: Translator): string =>
     value === 'all' ? t('common.severity.all') : severityLabel(value)
+
+/** 偏好来源标签（显式默认 / 跨设备默认 / 上次选择 / 系统兜底；设置页与扫描弹窗共用） */
+export const scanPreferenceSourceLabel = (source: ScanPreferenceSource, t: Translator): string =>
+    t(`common.scanPreferenceSource.${source}`)
+
+/** 当前生效来源提示（扫描弹窗：让「默认值从哪来」可见，避免跨设备默认被误认为强制策略） */
+export const scanPreferenceSourceHint = (resolved: ResolvedScanDefaults, t: Translator): string =>
+    t('common.scanPreferenceSourceHint', {
+        modeSource: scanPreferenceSourceLabel(resolved.modeSource, t),
+        severitySource: scanPreferenceSourceLabel(resolved.severitySource, t),
+    })

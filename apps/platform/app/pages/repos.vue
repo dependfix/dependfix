@@ -6,8 +6,8 @@ import type { RepoView } from '~/types/platform'
 import { useTablePagination } from '~/composables/use-table-pagination'
 import { useRepoFilters } from '~/composables/use-repo-filters'
 import { useRepoScanTrigger, type ScanRunPollResult, type ScanTriggerResponse } from '~/composables/use-repo-scan-trigger'
-import { DEFAULT_SCAN_MODE, DEFAULT_SCAN_SEVERITY } from '~/composables/use-scan-preferences'
-import { scanModeOptions, scanSeverityOptions } from '~/utils/scan-options'
+import { DEFAULT_SCAN_MODE, DEFAULT_SCAN_SEVERITY, loadScanServerDefaults, type ScanServerDefaults } from '~/composables/use-scan-preferences'
+import { scanModeOptions, scanPreferenceSourceHint, scanSeverityOptions } from '~/utils/scan-options'
 
 definePageMeta({
     middleware: 'auth',
@@ -30,6 +30,21 @@ const defaultBranch = (config.public.defaultBranch as string) || 'main'
 
 // 批量扫描 / 行选择：`selectedRows` 是独立集合，刷新后按 id 重映射（见 use-repo-selection）
 const selectedRows = ref<RepoView[]>([])
+
+// 账号跨设备默认：客户端加载，失败 fail-open（不阻塞扫描）；单次加载共享同一 promise，
+// 打开弹窗前 await 它，避免「首屏未加载完就开弹窗」拿到兜底值并标错来源
+const scanServerDefaults = ref<ScanServerDefaults>({})
+let scanServerDefaultsPromise: Promise<void> | null = null
+const ensureScanServerDefaults = (): Promise<void> => {
+    scanServerDefaultsPromise ??= loadScanServerDefaults().then(({ defaults, ok }) => {
+        scanServerDefaults.value = defaults
+        // 失败允许下次打开弹窗重试（成功则缓存，避免每次开弹窗都打接口）
+        if (!ok) {
+            scanServerDefaultsPromise = null
+        }
+    })
+    return scanServerDefaultsPromise
+}
 
 /** 每页条数候选与默认值（caomei DataTable 内建分页） */
 const ROWS_PER_PAGE = 10
@@ -75,6 +90,11 @@ const fetchData = () => withRefresh(async () => {
 })
 
 onMounted(fetchData)
+
+// 账号跨设备默认预取（失败 fail-open → 空对象，回退本设备偏好与兜底）
+onMounted(() => {
+    void ensureScanServerDefaults()
+})
 
 const openCreate = () => {
     editingRepo.value = null
@@ -153,9 +173,11 @@ const severityOptions = computed(() => scanSeverityOptions(t))
 // 单仓库扫描配置 Dialog state
 const scanConfigDialogVisible = ref(false)
 const scanConfigRepo = ref<RepoView | null>(null)
-// 扫描偏好（设备级：显式默认 > 上次选择 > 硬编码兜底；见 use-scan-preferences.ts）
+// 扫描偏好（本设备显式默认 > 账号跨设备默认 > 上次选择 > 硬编码兜底；见 use-scan-preferences.ts）
 // 打开弹窗时解析当前生效默认；提交时记录「上次选择」
 const scanPreferences = useScanPreferences()
+/** 弹窗内「默认值来源」提示（模式 / 严重级别各一条来源） */
+const scanPreferenceHint = ref('')
 const scanConfigMode = ref<string>(DEFAULT_SCAN_MODE)
 const scanConfigSeverity = ref<string>(DEFAULT_SCAN_SEVERITY)
 // AI 研判 override state（AI 集成设计见 ../design/governance/platform-ai-integration.md）：
@@ -164,12 +186,14 @@ const scanConfigAiEnabled = ref(false)
 const scanConfigAiTrigger = ref<'failure' | 'major' | 'both'>('both')
 const scanConfigHasOrgAiKey = ref(false)
 
-const openScanConfig = (repo: RepoView) => {
+const openScanConfig = async (repo: RepoView) => {
+    await ensureScanServerDefaults()
     scanConfigRepo.value = repo
-    // 默认值：设备级偏好（显式默认 > 上次选择 > report-only / high 兜底）
-    const defaults = scanPreferences.resolveDefaults()
+    // 默认值：本设备显式默认 > 账号默认 > 上次选择 > report-only / high 兜底
+    const defaults = scanPreferences.resolveDefaults(scanServerDefaults.value)
     scanConfigMode.value = defaults.mode
     scanConfigSeverity.value = defaults.severity
+    scanPreferenceHint.value = scanPreferenceSourceHint(defaults, t)
     // 默认值：继承仓库级 aiEnabled / aiTrigger；Organization Key 状态由 fetchData 期间缓存的 hasOrgAiKey 提供
     scanConfigAiEnabled.value = repo.aiEnabled
     scanConfigAiTrigger.value = repo.aiTrigger
@@ -220,11 +244,12 @@ const {
     batchError,
     batchMode,
     batchSeverityThreshold,
+    batchPreferenceHint,
     openBatchScan,
     submitBatchScan,
 } = useRepoBatchScan(selectedRows, (message) => {
     success.value = message
-})
+}, scanServerDefaults, ensureScanServerDefaults)
 
 // ===== 批量导入（子组件 `import-repos-dialog` 承载；visible 由本页控制）=====
 const importDialogVisible = ref(false)
@@ -499,6 +524,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
             :error="batchError"
             :mode-options="modeOptions"
             :severity-options="severityOptions"
+            :preference-hint="batchPreferenceHint"
             @submit="submitBatchScan"
         />
 
@@ -512,6 +538,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
             :mode-options="modeOptions"
             :severity-options="severityOptions"
             :has-org-ai-key="scanConfigHasOrgAiKey"
+            :preference-hint="scanPreferenceHint"
             @submit="submitScanConfig"
         />
         <!-- `repo-history-dialog` 不再在此挂载：历史入口改为跳转 /scans?repository=xxx，

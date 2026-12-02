@@ -85,6 +85,13 @@
         "severity": {
             "all": "全部"
         },
+        "scanPreferenceSource": {
+            "default": "本设备默认",
+            "server": "跨设备默认",
+            "last": "上次选择",
+            "fallback": "系统兜底"
+        },
+        "scanPreferenceSourceHint": "默认值来源：模式 {modeSource} · 严重级别 {severitySource}",
         "role": {
             "admin": "管理员",
             "orgAdmin": "组织管理员",
@@ -464,15 +471,12 @@
         "languageLabel": "界面语言",
         "languageHint": "多语言切换即写入偏好，刷新后保持",
         "scanPreferencesCard": "扫描偏好",
-        "scanDefaultMode": "默认扫描模式",
-        "scanDefaultSeverity": "默认严重级别",
-        "scanDefaultAuto": "未设置（跟随上次选择）",
-        "scanPreferencesReset": "重置扫描偏好",
-        "scanPreferencesHint": "生效顺序：显式默认 > 上次选择 > 系统兜底（仅报告 / 高级）。偏好保存在本设备；重置后恢复系统兜底。",
+        "scanDefaultMode": "本设备默认扫描模式",
+        "scanDefaultSeverity": "本设备默认严重级别",
+        "scanDefaultAuto": "未设置（跟随账号默认 / 上次选择）",
+        "scanPreferencesReset": "重置本设备偏好",
+        "scanPreferencesHint": "本设备设置优先于账号默认；重置后回落到账号默认 / 上次选择 / 系统兜底。",
         "scanPreferencesEffective": "当前生效：{mode}（{modeSource}）· {severity}（{severitySource}）",
-        "scanPreferenceSourceDefault": "显式默认",
-        "scanPreferenceSourceLast": "上次选择",
-        "scanPreferenceSourceFallback": "系统兜底",
         "notifications": {
             "card": "通知偏好",
             "hint": "邮件通知；平台自身问题与 Critical 告警始终发送，不可关闭。组织关闭的类别无法在个人开启。",
@@ -508,7 +512,7 @@
             "passwordChanged": "密码已修改，其他设备会话已失效",
             "emailChanged": "邮箱已修改",
             "unlinked": "已解绑 {provider}",
-            "scanPreferencesReset": "已重置扫描偏好"
+            "scanPreferencesReset": "已重置本设备扫描偏好"
         },
         "confirm": {
             "unlinkAccount": "确认解绑 {provider} 账号？"
@@ -522,7 +526,18 @@
             "clone": "clone 超时",
             "minuteUnit": "分钟",
             "hint": "只读展示，全局值由部署环境变量管理；仓库可在「添加 / 编辑仓库」的执行预算区按仓库覆盖"
-        }
+        },
+        "scanServerTitle": "跨设备默认（保存到账号）",
+        "scanServerMode": "账号默认扫描模式",
+        "scanServerSeverity": "账号默认严重级别",
+        "scanServerAuto": "未设置",
+        "scanServerHint": "保存到账号后，其他设备在没有本设备设置时使用该默认；扫描时仍可逐次改选。",
+        "scanLocalTitle": "本设备覆盖（仅此设备）",
+        "scanServerLoadFailed": "跨设备默认加载失败，本设备设置仍生效",
+        "scanServerRetry": "重试加载",
+        "scanServerSaveFailed": "保存跨设备默认失败：{message}",
+        "scanServerSaved": "已保存跨设备默认",
+        "scanLocalOverride": "本设备已覆盖账号默认"
     },
     "notifications": {
         "title": "通知与邮件",

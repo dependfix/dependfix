@@ -3,8 +3,9 @@
 // 全部操作走 better-auth 原生端点（/api/auth/*，经 authClient 封装），不自建代理 API
 import { Check, Lock, Mail, X } from '@lucide/vue'
 import { authClient } from '~/utils/auth-client'
-import { resolveScanDefaults, type ScanMode, type ScanSeverity } from '~/composables/use-scan-preferences'
-import { scanModeLabel, scanModeOptions as buildScanModeOptions, scanSeverityLabel, scanSeverityOptions as buildScanSeverityOptions } from '~/utils/scan-options'
+import { resolveScanDefaults, type ScanMode, type ScanPreferenceSource, type ScanServerDefaultsPatch, type ScanSeverity } from '~/composables/use-scan-preferences'
+import { useScanServerPreferences } from '~/composables/use-scan-server-preferences'
+import { scanModeLabel, scanModeOptions as buildScanModeOptions, scanPreferenceSourceLabel, scanSeverityLabel, scanSeverityOptions as buildScanSeverityOptions } from '~/utils/scan-options'
 
 definePageMeta({
     middleware: 'auth',
@@ -18,7 +19,7 @@ const switchLocale = async (code: string | number | null | undefined) => {
     await setLocale(code as typeof locale.value)
 }
 
-// 扫描偏好（设备级 localStorage：显式默认 > 上次选择 > 硬编码兜底；见 use-scan-preferences.ts）
+// 扫描偏好（本设备 localStorage：显式默认 > 上次选择 > 硬编码兜底；见 use-scan-preferences.ts）
 // 「未设置」用哨兵值（caomei SelectItem 不接受空串 value），选中哨兵即清除该维度的显式默认
 const SCAN_PREFERENCE_AUTO = '__auto__'
 const scanPreferences = useScanPreferences()
@@ -45,16 +46,67 @@ const resetScanPreferences = () => {
     success.value = t('settings.success.scanPreferencesReset')
 }
 
-/** 来源文案（显式默认 / 上次选择 / 系统兜底） */
-const scanPreferenceSourceLabels = computed(() => ({
-    default: t('settings.scanPreferenceSourceDefault'),
-    last: t('settings.scanPreferenceSourceLast'),
-    fallback: t('settings.scanPreferenceSourceFallback'),
+// 账号跨设备默认（服务端 /api/scan-preferences）：本设备显式默认优先，故这里只写「账号级默认」
+// 与设备块共用同一「未设置」哨兵（caomei SelectItem 不接受空串 value）
+const SCAN_SERVER_AUTO = SCAN_PREFERENCE_AUTO
+const {
+    defaults: serverScanDefaults,
+    loading: serverScanLoading,
+    saving: serverScanSaving,
+    loadFailed: serverScanLoadFailed,
+    saveFailed: serverScanSaveFailed,
+    load: loadServerScanDefaults,
+    save: saveServerScanDefaults,
+} = useScanServerPreferences()
+const serverScanModeValue = computed(() => serverScanDefaults.value.mode ?? SCAN_SERVER_AUTO)
+const serverScanSeverityValue = computed(() => serverScanDefaults.value.severity ?? SCAN_SERVER_AUTO)
+const serverScanModeOptions = computed(() => [
+    { label: t('settings.scanServerAuto'), value: SCAN_SERVER_AUTO },
+    ...buildScanModeOptions(t),
+])
+const serverScanSeverityOptions = computed(() => [
+    { label: t('settings.scanServerAuto'), value: SCAN_SERVER_AUTO },
+    ...buildScanSeverityOptions(t),
+])
+/** 账号块错误态：保存失败优先（最需要用户处理），其次读取失败 */
+const serverScanError = computed(() => {
+    if (serverScanSaveFailed.value) {
+        return t('settings.scanServerSaveFailed', { message: serverScanSaveFailed.value || t('common.errors.unknown') })
+    }
+    return serverScanLoadFailed.value ? t('settings.scanServerLoadFailed') : ''
+})
+
+/** 保存字段级补丁（只发被改维度）；成功才提示，排队补跑那次不重复提示 */
+const submitServerScanPatch = async (patch: ScanServerDefaultsPatch) => {
+    if (await saveServerScanDefaults(patch)) {
+        success.value = t('settings.scanServerSaved')
+    }
+}
+const onServerScanModeChange = (value: string | number | null | undefined) => {
+    if (typeof value !== 'string') return
+    void submitServerScanPatch({ mode: value === SCAN_SERVER_AUTO ? null : value as ScanMode })
+}
+const onServerScanSeverityChange = (value: string | number | null | undefined) => {
+    if (typeof value !== 'string') return
+    void submitServerScanPatch({ severity: value === SCAN_SERVER_AUTO ? null : value as ScanSeverity })
+}
+
+/** 来源文案（本设备默认 / 跨设备默认 / 上次选择 / 系统兜底）；`Record` 约束保证新增来源不会渲染 undefined */
+const scanPreferenceSourceLabels = computed<Record<ScanPreferenceSource, string>>(() => ({
+    default: scanPreferenceSourceLabel('default', t),
+    server: scanPreferenceSourceLabel('server', t),
+    last: scanPreferenceSourceLabel('last', t),
+    fallback: scanPreferenceSourceLabel('fallback', t),
 }))
 
-/** 当前生效默认（含来源），让设备级偏好的实际取值可见——否则「跟随上次选择」是隐式的 */
+/** 本设备是否设置了显式默认（覆盖账号默认；两块并排时需要有可见解释） */
+const hasLocalScanOverride = computed(() =>
+    Boolean(scanPreferences.preferences.value.defaultMode || scanPreferences.preferences.value.defaultSeverity),
+)
+
+/** 当前生效默认（含来源），让设备级偏好 + 账号默认的实际取值可见——否则「跟随上次选择」是隐式的 */
 const scanEffectiveHint = computed(() => {
-    const resolved = resolveScanDefaults(scanPreferences.preferences.value)
+    const resolved = resolveScanDefaults(scanPreferences.preferences.value, serverScanDefaults.value)
     const modeLabel = scanModeLabel(resolved.mode, t)
     const severityLabel = scanSeverityLabel(resolved.severity, t)
     const sources = scanPreferenceSourceLabels.value
@@ -388,9 +440,11 @@ const updateNotificationPreference = async (row: NotificationPreferenceRow, enab
 
 onMounted(loadNotificationPreferences)
 
-// 扫描偏好为设备级（localStorage）：挂载后再读，避免 SSR 首帧与客户端值不一致
+// 扫描偏好为设备级（localStorage）：挂载后再读，避免 SSR 首帧与客户端值不一致；
+// 账号跨设备默认同为客户端加载（未登录 / 请求失败 fail-open，不阻塞页面）
 onMounted(() => {
     scanPreferences.refresh()
+    void loadServerScanDefaults()
 })
 </script>
 
@@ -576,6 +630,49 @@ onMounted(() => {
 
             <CaomeiCard :title="t('settings.scanPreferencesCard')">
                 <div class="settings-form">
+                    <h3 class="settings-form__title">
+                        {{ t('settings.scanServerTitle') }}
+                    </h3>
+                    <div class="settings-form__field">
+                        <label for="scanServerMode">{{ t('settings.scanServerMode') }}</label>
+                        <CaomeiSelect
+                            id="scanServerMode"
+                            :model-value="serverScanModeValue"
+                            :options="serverScanModeOptions"
+                            option-label="label"
+                            option-value="value"
+                            :disabled="serverScanLoading || serverScanSaving"
+                            @update:model-value="onServerScanModeChange"
+                        />
+                    </div>
+                    <div class="settings-form__field">
+                        <label for="scanServerSeverity">{{ t('settings.scanServerSeverity') }}</label>
+                        <CaomeiSelect
+                            id="scanServerSeverity"
+                            :model-value="serverScanSeverityValue"
+                            :options="serverScanSeverityOptions"
+                            option-label="label"
+                            option-value="value"
+                            :disabled="serverScanLoading || serverScanSaving"
+                            @update:model-value="onServerScanSeverityChange"
+                        />
+                    </div>
+                    <div v-if="serverScanError" class="settings-form__error">
+                        <small class="text-danger">{{ serverScanError }}</small>
+                        <CaomeiButton
+                            v-if="serverScanLoadFailed && !serverScanSaving"
+                            size="sm"
+                            variant="ghost"
+                            tone="neutral"
+                            :disabled="serverScanLoading"
+                            :label="t('settings.scanServerRetry')"
+                            @click="loadServerScanDefaults()"
+                        />
+                    </div>
+                    <small v-else class="text-muted">{{ t('settings.scanServerHint') }}</small>
+                    <h3 class="settings-form__title">
+                        {{ t('settings.scanLocalTitle') }}
+                    </h3>
                     <div class="settings-form__field">
                         <label for="scanDefaultMode">{{ t('settings.scanDefaultMode') }}</label>
                         <CaomeiSelect
@@ -608,7 +705,9 @@ onMounted(() => {
                         </template>
                         {{ t('settings.scanPreferencesReset') }}
                     </CaomeiButton>
+                    <small v-if="hasLocalScanOverride" class="text-muted">{{ t('settings.scanLocalOverride') }}</small>
                     <small class="text-muted">{{ t('settings.scanPreferencesHint') }}</small>
+
                     <small class="text-muted">{{ scanEffectiveHint }}</small>
                 </div>
             </CaomeiCard>
@@ -702,6 +801,18 @@ onMounted(() => {
     display: flex;
     flex-direction: column;
     gap: $space-4;
+
+    &__title {
+        margin: 0;
+        font-size: $font-size-sm;
+        font-weight: 600;
+    }
+
+    &__error {
+        display: flex;
+        align-items: center;
+        gap: $space-2;
+    }
 
     &__field {
         @include field-stack;

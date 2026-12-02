@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { waitForHydration } from './helpers/hydration.helper'
+import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './helpers/fixtures-token'
 
 /**
  * 单仓库扫描配置 Dialog e2e（补全 mode/severity 选择入口）。
@@ -7,6 +8,16 @@ import { waitForHydration } from './helpers/hydration.helper'
  * mock POST scan 避免真实容器执行；mock 返回 sync 模式 completed 响应让 Dialog 关闭并显示结果。
  */
 test.use({ storageState: 'tests/e2e/.auth/admin.json' })
+
+// 账号级扫描偏好是全库共享的（同一 admin 用户、跨文件并行 worker 共享 SQLite 库）：
+// 逐用例前后都清空，避免本文件的写入污染其他文件（如批量扫描用例假设默认 report-only / high）
+const CLEARED_SCAN_PREFERENCES = { data: { mode: null, severity: null } }
+test.beforeEach(async ({ request }) => {
+    await request.put('/api/scan-preferences', CLEARED_SCAN_PREFERENCES)
+})
+test.afterEach(async ({ request }) => {
+    await request.put('/api/scan-preferences', CLEARED_SCAN_PREFERENCES)
+})
 
 test.describe('单仓库扫描配置 Dialog', () => {
     test('单仓库 pi-play 触发 → Dialog 渲染（含目标仓库信息 + 模式/严重级别下拉）', async ({ page }) => {
@@ -226,8 +237,8 @@ test.describe('单仓库扫描配置 Dialog', () => {
         // 6) 设置页重置 → 恢复系统兜底
         await page.goto('/settings')
         await waitForHydration(page)
-        await page.getByRole('button', { name: '重置扫描偏好' }).click()
-        await expect(page.getByText('已重置扫描偏好').first()).toBeVisible({ timeout: 15000 })
+        await page.getByRole('button', { name: '重置本设备偏好' }).click()
+        await expect(page.getByText('已重置本设备扫描偏好').first()).toBeVisible({ timeout: 15000 })
 
         await openScanConfig()
         await expect(page.locator('#scanConfigMode')).toContainText('仅报告')
@@ -293,7 +304,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         await waitForHydration(page)
         await selectOption('#scanDefaultMode', /^\s*修复\s*$/)
         // 生效口径提示：显式默认
-        await expect(page.getByText('当前生效：').first()).toContainText('显式默认')
+        await expect(page.getByText('当前生效：').first()).toContainText('本设备默认')
 
         // 2) 无上次选择时，弹窗默认 = 显式默认
         await openScanConfig()
@@ -316,6 +327,178 @@ test.describe('单仓库扫描配置 Dialog', () => {
 
         await openScanConfig()
         await expect(page.locator('#scanConfigMode')).toContainText('仅报告')
+    })
+
+    /**
+     * 账号跨设备默认：设置页写入服务端 → 同一账号的新浏览器上下文沿用；
+     * 本设备覆盖优先，重置后回落到账号默认；扫描弹窗标注默认值来源。
+     */
+    test('账号跨设备默认：新上下文沿用，本设备覆盖优先，重置后回落', async ({ page, browser }) => {
+        const stamp = Date.now()
+        const owner = `e2e-scan-server-${stamp}`
+        const name = `repo-${stamp}`
+        // page.request 复用浏览器 context 的 cookie jar，无需手拼 cookie header
+        const createRes = await page.request.post('/api/repos', {
+            data: { owner, name, defaultBranch: 'main', packageManager: 'pnpm', executorKind: 'container' },
+        })
+        expect(createRes.status()).toBe(200)
+        const createdRepo = await createRes.json() as { id?: string }
+
+        const selectOption = async (target: typeof page, triggerId: string, label: string | RegExp) => {
+            await target.locator(triggerId).click()
+            await target.locator('.caomei-select__content .caomei-select__item').filter({ hasText: label }).first().click()
+        }
+        const openScanConfig = async (target: typeof page) => {
+            await target.goto(`/repos?_=${stamp}`)
+            await waitForHydration(target)
+            const row = target.locator('.caomei-data-table__row').filter({ hasText: owner })
+            await expect(row).toBeVisible({ timeout: 15000 })
+            await row.locator('button[title="触发扫描"]').click()
+            await expect(target.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
+        }
+
+        // 1) 设置页写入账号默认 = 修复 / 全部
+        await page.goto('/settings')
+        await waitForHydration(page)
+        await selectOption(page, '#scanServerMode', /^\s*修复\s*$/)
+        await selectOption(page, '#scanServerSeverity', /^\s*全部\s*$/)
+        await expect.poll(async () => (await page.request.get('/api/scan-preferences')).json(), { timeout: 15000 })
+            .toEqual({ mode: 'fix', severity: 'all' })
+
+        // 2) 同一账号的新浏览器上下文（无本设备 localStorage）→ 弹窗默认 = 账号默认
+        const context2 = await browser.newContext({
+            // 手工 context 不继承用例配置：baseURL 取当前页面 origin（与 webServer 端口同源）
+            baseURL: new URL(page.url()).origin,
+            storageState: 'tests/e2e/.auth/admin.json',
+            extraHTTPHeaders: { [E2E_FIXTURES_TOKEN_HEADER]: E2E_FIXTURES_TOKEN },
+        })
+        const page2 = await context2.newPage()
+        try {
+            await openScanConfig(page2)
+            await expect(page2.locator('#scanConfigMode')).toContainText('修复')
+            await expect(page2.locator('#scanConfigSeverity')).toContainText('全部')
+            await expect(page2.getByText('默认值来源：模式 跨设备默认 · 严重级别 跨设备默认')).toBeVisible()
+            await page2.locator('.scan-config-form button:has-text("取消")').click()
+            await expect(page2.locator('.caomei-dialog__header')).not.toBeVisible({ timeout: 15000 })
+
+            // 2b) 批量弹窗同源：打开前 await 账号默认，不能被「未加载完」降级成兜底
+            await page2.locator('.caomei-data-table__row').filter({ hasText: owner }).locator('.caomei-checkbox__control').click()
+            await page2.locator('button:has-text("批量扫描")').click()
+            await expect(page2.locator('#batchMode')).toContainText('修复')
+            await expect(page2.locator('#batchSeverity')).toContainText('全部')
+            await page2.locator('.batch-form button:has-text("取消")').click()
+            await expect(page2.locator('#batchMode')).not.toBeVisible()
+
+            // 3) 本设备覆盖优先：设置本设备默认 = 仅报告 → 弹窗用它（账号默认不覆盖）
+            await page2.goto('/settings')
+            await waitForHydration(page2)
+            await selectOption(page2, '#scanDefaultMode', /^\s*仅报告\s*$/)
+            await openScanConfig(page2)
+            await expect(page2.locator('#scanConfigMode')).toContainText('仅报告')
+            await expect(page2.locator('#scanConfigSeverity')).toContainText('全部')
+            await expect(page2.getByText(/默认值来源：模式 本设备默认/)).toBeVisible()
+            await page2.locator('.scan-config-form button:has-text("取消")').click()
+            await expect(page2.locator('.caomei-dialog__header')).not.toBeVisible({ timeout: 15000 })
+
+            // 4) 重置本设备偏好 → 回落账号默认（不是系统兜底）
+            await page2.goto('/settings')
+            await waitForHydration(page2)
+            await page2.getByRole('button', { name: '重置本设备偏好' }).click()
+            await expect(page2.getByText('已重置本设备扫描偏好').first()).toBeVisible({ timeout: 15000 })
+            await openScanConfig(page2)
+            await expect(page2.locator('#scanConfigMode')).toContainText('修复')
+            await expect(page2.getByText('默认值来源：模式 跨设备默认 · 严重级别 跨设备默认')).toBeVisible()
+        } finally {
+            await context2.close()
+            if (createdRepo.id) {
+                await page.request.delete(`/api/repos/${createdRepo.id}`)
+            }
+        }
+    })
+
+    /**
+     * 账号默认失败路径（读取 500 / 保存 500）：错误态可见 + 保存按字段补丁发送。
+     * 回归锁：读取失败时若整份快照回写，会把「本端不知道的另一维度」清空。
+     */
+    test('账号默认：读取失败显示错误态，保存只发被改维度；保存失败有提示', async ({ page }) => {
+        const selectOption = async (triggerId: string, label: string | RegExp) => {
+            await page.locator(triggerId).click()
+            await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: label }).first().click()
+        }
+
+        // 预置账号默认 severity=all，模拟「本端读不到、服务端其实有值」
+        await page.request.put('/api/scan-preferences', { data: { severity: 'all' } })
+        await page.route('**/api/scan-preferences', async (route) => {
+            if (route.request().method() === 'GET') {
+                await route.fulfill({
+                    status: 500,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ message: 'boom' }),
+                })
+                return
+            }
+            await route.fallback()
+        })
+        await page.goto('/settings')
+        await waitForHydration(page)
+        await expect(page.getByText('跨设备默认加载失败，本设备设置仍生效')).toBeVisible({ timeout: 15000 })
+
+        // 记录 PUT 载荷：只应包含被改的 mode，不得把 severity 写成 null
+        let putBody: unknown = null
+        await page.route('**/api/scan-preferences', async (route) => {
+            if (route.request().method() === 'PUT') {
+                putBody = route.request().postDataJSON()
+            }
+            await route.fallback()
+        })
+        await selectOption('#scanServerMode', /^\s*修复\s*$/)
+        await expect.poll(async () => (await page.request.get('/api/scan-preferences')).json(), { timeout: 15000 })
+            .toEqual({ mode: 'fix', severity: 'all' })
+        expect(putBody).toEqual({ mode: 'fix' })
+    })
+
+    test('账号默认：读取失败后可点「重试加载」恢复', async ({ page }) => {
+        await page.route('**/api/scan-preferences', async (route) => {
+            if (route.request().method() === 'GET') {
+                await route.fulfill({
+                    status: 500,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ message: 'boom' }),
+                })
+                return
+            }
+            await route.fallback()
+        })
+        await page.goto('/settings')
+        await waitForHydration(page)
+        await expect(page.getByText('跨设备默认加载失败，本设备设置仍生效')).toBeVisible({ timeout: 15000 })
+
+        // 失败态可恢复：解除 GET 拦截后点「重试加载」，错误文案消失
+        await page.unroute('**/api/scan-preferences')
+        await page.getByRole('button', { name: '重试加载' }).click()
+        await expect(page.getByText('跨设备默认加载失败，本设备设置仍生效')).toHaveCount(0, { timeout: 15000 })
+    })
+
+    test('账号默认：保存失败提示错误且不改动账号值', async ({ page }) => {
+        await page.route('**/api/scan-preferences', async (route) => {
+            if (route.request().method() === 'PUT') {
+                await route.fulfill({
+                    status: 500,
+                    contentType: 'application/json',
+                    body: JSON.stringify({ message: 'save boom' }),
+                })
+                return
+            }
+            await route.fallback()
+        })
+        await page.goto('/settings')
+        await waitForHydration(page)
+        await page.locator('#scanServerMode').click()
+        await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: /^\s*修复\s*$/ }).first().click()
+        await expect(page.getByText(/保存跨设备默认失败/)).toBeVisible({ timeout: 15000 })
+
+        const stored = await (await page.request.get('/api/scan-preferences')).json()
+        expect(stored).toEqual({ mode: null, severity: null })
     })
 
     /**

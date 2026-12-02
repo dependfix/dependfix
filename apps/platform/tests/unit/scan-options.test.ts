@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { scanModeLabel, scanModeOptions, scanSeverityLabel, scanSeverityOptions } from '../../app/utils/scan-options'
+import { scanModeLabel, scanModeOptions, scanPreferenceSourceHint, scanPreferenceSourceLabel, scanSeverityLabel, scanSeverityOptions } from '../../app/utils/scan-options'
 import { SCAN_MODES, SCAN_SEVERITIES } from '../../app/composables/use-scan-preferences'
 import { severityLabel } from '../../shared/severity-labels'
 
-/** i18n key 直出（标签即 key），便于断言选项取值与文案 key */
-const t = (key: string) => key
+/** i18n key 直出（标签即 key），便于断言选项取值与文案 key；带参数时拼成 `key:{...}` 便于断言 */
+const t = (key: string, params?: Record<string, string | number>) => params ? `${key}:${JSON.stringify(params)}` : key
 
 describe('utils/scan-options', () => {
     it('模式选项取值与 SCAN_MODES 完全一致（含顺序）', () => {
@@ -48,6 +48,24 @@ describe('utils/scan-options', () => {
         expect(scanModeLabel('report-only', t)).toBe('common.scanMode.reportOnly')
         expect(scanModeLabel('fix-and-pr', t)).toBe('common.scanMode.fixAndPr')
         expect(scanModeLabel('legacy-mode', t)).toBe('legacy-mode')
+    })
+
+    it('偏好来源标签走 common 命名空间（设置页与扫描弹窗同源）', () => {
+        expect(scanPreferenceSourceLabel('default', t)).toBe('common.scanPreferenceSource.default')
+        expect(scanPreferenceSourceLabel('server', t)).toBe('common.scanPreferenceSource.server')
+        expect(scanPreferenceSourceLabel('last', t)).toBe('common.scanPreferenceSource.last')
+        expect(scanPreferenceSourceLabel('fallback', t)).toBe('common.scanPreferenceSource.fallback')
+    })
+
+    it('来源提示按维度展开来源标签（模式 / 严重级别独立）', () => {
+        expect(scanPreferenceSourceHint({
+            mode: 'fix',
+            severity: 'all',
+            modeSource: 'server',
+            severitySource: 'last',
+        }, t)).toBe(
+            'common.scanPreferenceSourceHint:{"modeSource":"common.scanPreferenceSource.server","severitySource":"common.scanPreferenceSource.last"}',
+        )
     })
 
     it('共享标签表：五个扫描级别 + 未知值回退（前端与服务端同源）', () => {

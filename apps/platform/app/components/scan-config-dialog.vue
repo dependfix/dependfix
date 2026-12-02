@@ -27,6 +27,8 @@ const props = defineProps<{
     aiTrigger: AiTrigger
     /** Organization 是否已配置 AI Key（false 时 AI override 禁用） */
     hasOrgAiKey: boolean
+    /** 默认值来源提示（本设备默认 / 账号默认 / 上次选择 / 系统兜底；空串不渲染） */
+    preferenceHint?: string
 }>()
 
 const emit = defineEmits<{
@@ -108,6 +110,7 @@ const aiTriggerOptions = computed(() => [
                     />
                 </div>
             </div>
+            <small v-if="props.preferenceHint" class="text-muted">{{ props.preferenceHint }}</small>
             <div class="scan-config-form__ai">
                 <CaomeiMessage
                     v-if="!props.hasOrgAiKey"

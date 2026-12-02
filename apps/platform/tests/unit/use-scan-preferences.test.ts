@@ -2,10 +2,13 @@ import { describe, expect, it, vi } from 'vitest'
 import {
     DEFAULT_SCAN_MODE,
     DEFAULT_SCAN_SEVERITY,
+    loadScanServerDefaults,
     normalizeScanPreferences,
+    normalizeScanServerDefaults,
     parseScanPreferences,
     readScanPreferences,
     resolveScanDefaults,
+    saveScanServerDefaults,
     SCAN_PREFERENCES_STORAGE_KEY,
     useScanPreferences,
     writeScanPreferences,
@@ -250,5 +253,93 @@ describe('useScanPreferences（composable）', () => {
         } finally {
             vi.unstubAllGlobals()
         }
+    })
+})
+
+describe('resolveScanDefaults（含账号跨设备默认）', () => {
+    it('本设备显式默认 > 账号默认 > 上次选择 > 兜底', () => {
+        const server = { mode: 'fix-and-pr' as const, severity: 'critical' as const }
+        // 无本设备默认 → 账号默认胜出（即使有上次选择）
+        expect(resolveScanDefaults({ lastMode: 'fix', lastSeverity: 'all' }, server)).toEqual({
+            mode: 'fix-and-pr',
+            severity: 'critical',
+            modeSource: 'server',
+            severitySource: 'server',
+        })
+        // 本设备默认再次胜出
+        expect(resolveScanDefaults({ defaultMode: 'report-only', lastMode: 'fix' }, server)).toMatchObject({
+            mode: 'report-only',
+            modeSource: 'default',
+            severity: 'critical',
+            severitySource: 'server',
+        })
+    })
+
+    it('两维度独立：账号默认只覆盖已配置的维度', () => {
+        const resolved = resolveScanDefaults({ lastSeverity: 'all' }, { mode: 'fix' })
+        expect(resolved).toEqual({
+            mode: 'fix',
+            severity: 'all',
+            modeSource: 'server',
+            severitySource: 'last',
+        })
+    })
+
+    it('账号默认缺省 / 非法值 → 不参与回退链', () => {
+        expect(resolveScanDefaults({}, {})).toMatchObject({ modeSource: 'fallback', severitySource: 'fallback' })
+        expect(resolveScanDefaults({}, { mode: 'bogus' as never })).toMatchObject({ modeSource: 'fallback' })
+    })
+
+    it('normalizeScanServerDefaults 丢弃非法字段（null / 未知枚举 / 非对象）', () => {
+        expect(normalizeScanServerDefaults(null)).toEqual({})
+        expect(normalizeScanServerDefaults('fix')).toEqual({})
+        expect(normalizeScanServerDefaults({ mode: null, severity: 'bogus' })).toEqual({})
+        expect(normalizeScanServerDefaults({ mode: 'fix', severity: 'medium' })).toEqual({ mode: 'fix', severity: 'medium' })
+    })
+})
+
+describe('loadScanServerDefaults / saveScanServerDefaults（服务端传输）', () => {
+    it('读取成功 → 规范化载荷；请求失败 → ok=false 且空偏好（fail-open）', async () => {
+        const ok = await loadScanServerDefaults({
+            get: async () => ({ mode: 'fix', severity: null }),
+            put: async () => ({}),
+        })
+        expect(ok).toEqual({ defaults: { mode: 'fix' }, ok: true })
+
+        const failed = await loadScanServerDefaults({
+            get: async () => {
+                throw new Error('401')
+            },
+            put: async () => ({}),
+        })
+        expect(failed).toEqual({ defaults: {}, ok: false })
+    })
+
+    it('保存按字段补丁发送（只带被改维度，不清空另一维度）', async () => {
+        let sent: unknown = null
+        const saved = await saveScanServerDefaults({ mode: 'fix' }, {
+            get: async () => ({}),
+            put: async (body) => {
+                sent = body
+                return { mode: body.mode ?? null, severity: body.severity ?? null }
+            },
+        })
+        expect(sent).toEqual({ mode: 'fix' })
+        expect(saved).toEqual({ mode: 'fix' })
+    })
+
+    it('保存成功返回规范化结果；保存失败必须上抛（设置页要提示未保存）', async () => {
+        const saved = await saveScanServerDefaults({ mode: 'fix-and-pr', severity: 'all' }, {
+            get: async () => ({}),
+            put: async (body) => ({ mode: body.mode, severity: body.severity }),
+        })
+        expect(saved).toEqual({ mode: 'fix-and-pr', severity: 'all' })
+
+        await expect(saveScanServerDefaults({ mode: null, severity: null }, {
+            get: async () => ({}),
+            put: async () => {
+                throw new Error('500')
+            },
+        })).rejects.toThrow('500')
     })
 })

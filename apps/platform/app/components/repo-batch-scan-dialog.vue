@@ -18,6 +18,8 @@ defineProps<{
     severity: string
     modeOptions: { label: string, value: string }[]
     severityOptions: { label: string, value: string }[]
+    /** 默认值来源提示（本设备默认 / 账号默认 / 上次选择 / 系统兜底；空串不渲染） */
+    preferenceHint?: string
 }>()
 
 const emit = defineEmits<{
@@ -84,6 +86,7 @@ const asOptionValue = (value: string | number | null | undefined) => String(valu
                     />
                 </div>
             </div>
+            <small v-if="preferenceHint" class="text-muted">{{ preferenceHint }}</small>
             <div class="batch-form__actions">
                 <CaomeiButton
                     variant="ghost"

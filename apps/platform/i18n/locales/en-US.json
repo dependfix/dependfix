@@ -85,6 +85,13 @@
         "severity": {
             "all": "All"
         },
+        "scanPreferenceSource": {
+            "default": "device default",
+            "server": "account default",
+            "last": "last choice",
+            "fallback": "system fallback"
+        },
+        "scanPreferenceSourceHint": "Default source: mode {modeSource} · severity {severitySource}",
         "role": {
             "admin": "Admin",
             "orgAdmin": "Org Admin",
@@ -464,15 +471,12 @@
         "languageLabel": "Language",
         "languageHint": "Changing the language saves your preference and persists across refreshes",
         "scanPreferencesCard": "Scan preferences",
-        "scanDefaultMode": "Default scan mode",
-        "scanDefaultSeverity": "Default severity",
-        "scanDefaultAuto": "Not set (follow last choice)",
-        "scanPreferencesReset": "Reset scan preferences",
-        "scanPreferencesHint": "Priority: explicit default > last choice > system fallback (report-only / high). Preferences are stored on this device; reset restores the system fallback.",
+        "scanDefaultMode": "Device default scan mode",
+        "scanDefaultSeverity": "Device default severity",
+        "scanDefaultAuto": "Not set (follow account default / last choice)",
+        "scanPreferencesReset": "Reset device preferences",
+        "scanPreferencesHint": "Device settings take priority over the account default; reset falls back to the account default, last choice, then the system fallback.",
         "scanPreferencesEffective": "Currently in effect: {mode} ({modeSource}) · {severity} ({severitySource})",
-        "scanPreferenceSourceDefault": "explicit default",
-        "scanPreferenceSourceLast": "last choice",
-        "scanPreferenceSourceFallback": "system fallback",
         "notifications": {
             "card": "Notification preferences",
             "hint": "Email notifications. Platform incidents and Critical alerts are always sent and cannot be disabled. Categories disabled by the organization cannot be enabled personally.",
@@ -508,7 +512,7 @@
             "passwordChanged": "Password changed, sessions on other devices have been invalidated",
             "emailChanged": "Email changed",
             "unlinked": "Unlinked {provider}",
-            "scanPreferencesReset": "Scan preferences reset"
+            "scanPreferencesReset": "Device scan preferences reset"
         },
         "confirm": {
             "unlinkAccount": "Unlink the {provider} account?"
@@ -522,7 +526,18 @@
             "clone": "Clone timeout",
             "minuteUnit": "min",
             "hint": "Read-only; global values come from deployment env vars. A repository may override them in the execution budget section of the add/edit dialog"
-        }
+        },
+        "scanServerTitle": "Cross-device default (saved to account)",
+        "scanServerMode": "Account default scan mode",
+        "scanServerSeverity": "Account default severity",
+        "scanServerAuto": "Not set",
+        "scanServerHint": "Once saved, other devices use this default when they have no device override; you can still change it per scan.",
+        "scanLocalTitle": "Device override (this device only)",
+        "scanServerLoadFailed": "Failed to load the cross-device default; device settings still apply",
+        "scanServerRetry": "Retry",
+        "scanServerSaveFailed": "Failed to save the cross-device default: {message}",
+        "scanServerSaved": "Cross-device default saved",
+        "scanLocalOverride": "This device overrides the account default"
     },
     "notifications": {
         "title": "Notifications & Email",

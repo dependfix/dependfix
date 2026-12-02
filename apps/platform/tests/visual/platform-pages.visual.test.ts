@@ -381,7 +381,10 @@ test.describe('平台页面视觉基线', () => {
     for (const theme of VISUAL_THEMES) {
         test(`settings 个人设置（${theme}）`, async ({ page }) => {
             await applyTheme(page, theme)
+            // 扫描偏好的账号默认是异步 GET：先等响应再断言，避免把加载态 / 失败态截进基线
+            const scanPrefsLoaded = page.waitForResponse((response) => response.url().includes('/api/scan-preferences'))
             await page.goto('/settings')
+            await scanPrefsLoaded
             await waitForHydration(page)
             await expect(page.getByRole('heading', { name: '个人设置' })).toBeVisible()
             await expect(page.getByText('扫描偏好', { exact: true })).toBeVisible()
@@ -393,6 +396,9 @@ test.describe('平台页面视觉基线', () => {
             await expect(page.getByText(/默认每周一 09:00/)).toBeVisible()
             // 设备级扫描偏好为空时走系统兜底（确定性）：锁完整兜底串，避免只锁前缀时静默漂移
             await expect(page.getByText('当前生效：仅报告（系统兜底）· High（系统兜底）')).toBeVisible()
+            // 账号默认块已就绪（非加载 / 非错误态）：否则基线可能截到 disabled 下拉或红色失败文案
+            await expect(page.getByText('跨设备默认加载失败，本设备设置仍生效')).toHaveCount(0)
+            await expect(page.locator('#scanServerMode')).toContainText('未设置')
             // 界面语言由 i18n 配置决定（默认 zh-CN），锁显示名以免语言偏好漂移无声进入基线
             await expect(page.locator('#language')).toContainText('简体中文')
             // AI 研判配置由组织接口驱动，未加载完成时输入框为空

@@ -111,7 +111,7 @@
 | `ScanRun.summaryJson` / `errorJson` | 可缺省 | 可选 `summary` / `error`；失败运行的详情横幅据此渲染 |
 | `ScanResult.createdAt` | `@CreateDateColumn`（注入时刻） | 可选 `createdAt`；**不直接渲染**，但决定 alerts 页「原始列表」的行序（端点按 `createdAt DESC` 排序，同批次插入并列会让行序漂移）→ 视觉 fixtures 逐条取同条 `firstSeenAt` |
 | 瞬时时刻（cron 预览、`now()` 派生文案） | 随运行时刻变化 | 页面侧 `data-visual-mask` 遮蔽（加遮蔽必须重生成基线） |
-| 设置页「当前生效」派生行 | 读设备级 `localStorage`（`dependfix-scan-preferences`） | 新上下文为空 → 走系统兜底，基线取该兜底文案；若将来把「上次选择」写入存储，需在用例侧显式钉死 |
+| 设置页「当前生效」派生行 | 读设备级 `localStorage`（`dependfix-scan-preferences`）+ 账号级 `GET /api/scan-preferences` | 新上下文为空 + 账号无默认 → 走系统兜底，基线取该兜底文案；用例先等偏好响应再断言，确保基线不截到加载 / 失败态；若将来把「上次选择」写入存储，需在用例侧显式钉死 |
 | 设置页 AI 研判表单 | 组织接口返回的 provider / model / URL | 视觉库为默认组织，字段稳定；用例断言 `#aiModel` 非空，接口失败时先失败而非截成空表单 |
 | 设置页「界面语言」 | `useI18n().locale`（默认 `zh-CN`，受 cookie / 浏览器语言检测影响） | 视觉环境以固定 admin 上下文启动、无语言 cookie → 恒为 `zh-CN`；用例断言下拉含「简体中文」，避免语言偏好变化无声进入基线 |
 

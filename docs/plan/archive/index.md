@@ -23,16 +23,16 @@
 6. 运行 `check:docs` + `check:doc-governance` + `check:doc-size`，全绿后提交。
 7. **全部编辑完成后**（含 backlog 清理、残余登记、速查表与沉淀）再复测 §4 基线（`wc -l` + `check-doc-governance --json` 字符读数），写入 §4 与 `archive-log.md`；测量早于最后一次编辑会让下一批拿到过期基准。
 
-## 4. 当前基线（2026-12-03 M72 规划后实测）
+## 4. 当前基线（2026-12-03 M72 归档后实测）
 
-- `roadmap.md`：里程碑概览 + 当前阶段（**M72 平台鉴权与依赖治理进行中（4 原子，2026-12-03 规划）；`wc -l` 实测 118 行**）；M0-M38 详情见 [roadmap-phases-m0-m38.md](roadmap-phases-m0-m38.md)，M39-M48 见 [roadmap-phases-m39-m48.md](roadmap-phases-m39-m48.md)，
+- `roadmap.md`：里程碑概览 + 当前无活跃阶段（**M72 已于 2026-12-03 归档；`wc -l` 实测 116 行**）；M0-M38 详情见 [roadmap-phases-m0-m38.md](roadmap-phases-m0-m38.md)，M39-M48 见 [roadmap-phases-m39-m48.md](roadmap-phases-m39-m48.md)，
 M49-M60 依次见 [m49](roadmap-phases-m49.md) / [m50](roadmap-phases-m50.md) / [m51](roadmap-phases-m51.md) / [m52](roadmap-phases-m52.md) / [m53](roadmap-phases-m53.md) / [m54](roadmap-phases-m54.md) / [m55](roadmap-phases-m55.md) / [m56](roadmap-phases-m56.md) / [m57](roadmap-phases-m57.md) / [m58](roadmap-phases-m58.md) / [m59](roadmap-phases-m59.md) / [m60](roadmap-phases-m60.md)，
 M61 见 [roadmap-phases-m61.md](roadmap-phases-m61.md)（2026-11-16 迁出），M62 见 [roadmap-phases-m62.md](roadmap-phases-m62.md)（2026-11-19 迁出），M63 见 [roadmap-phases-m63.md](roadmap-phases-m63.md)（2026-11-20 迁出），M64 见 [roadmap-phases-m64.md](roadmap-phases-m64.md)（2026-11-21 迁出），
 M65 见 [roadmap-phases-m65.md](roadmap-phases-m65.md)（2026-11-23 迁出），M66 见 [roadmap-phases-m66.md](roadmap-phases-m66.md)（2026-11-25 迁出），M67 见 [roadmap-phases-m67.md](roadmap-phases-m67.md)（2026-11-26 迁出），
-M68 见 [roadmap-phases-m68.md](roadmap-phases-m68.md)（2026-11-28 迁出），M69 见 [roadmap-phases-m69.md](roadmap-phases-m69.md)（2026-11-28 迁出），M70 见 [roadmap-phases-m70.md](roadmap-phases-m70.md)（2026-11-30 迁出），M71 见 [roadmap-phases-m71.md](roadmap-phases-m71.md)（2026-12-03 迁出）。行数与字符预算见 [文档规范 §3](../../standards/documentation.md#_3-文档行数阈值) / [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)。
-- `todo.md`：**M72 平台鉴权与依赖治理（4 原子，2026-12-03 规划；`wc -l` 实测 133 行）**；M0-M71 已归档。1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
-- `todo-archive.md`：**只保留阶段索引**（60 个阶段索引行，文件 71 行，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
-- `backlog.md`：长期主线 / 周期性回归验证层 / 短期候选 / 待人工验收 / 已知边界保持活跃；候选条目数 **5**（`### 候选评估中` 段内 `^- \*\*` 机械复算；M72 上收原子 4 = 候选评估中 1 / 待上收 2 / 延期 1，关闭 0 / 新增 0）；待上收候选 **0**；`wc -l` 427 行、`check-doc-governance` 读数 35,611 字符（字符用 `check-doc-governance --json` 复核）（UTF-16，低于 45,000 健康上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
+M68 见 [roadmap-phases-m68.md](roadmap-phases-m68.md)（2026-11-28 迁出），M69 见 [roadmap-phases-m69.md](roadmap-phases-m69.md)（2026-11-28 迁出），M70 见 [roadmap-phases-m70.md](roadmap-phases-m70.md)（2026-11-30 迁出），M71 见 [roadmap-phases-m71.md](roadmap-phases-m71.md)（2026-12-03 迁出），M72 见 [roadmap-phases-m72.md](roadmap-phases-m72.md)（2026-12-03 迁出）。行数与字符预算见 [文档规范 §3](../../standards/documentation.md#_3-文档行数阈值) / [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)。
+- `todo.md`：**无活跃阶段（M72 已于 2026-12-03 归档；`wc -l` 实测 23 行）**；M0-M72 已归档。1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
+- `todo-archive.md`：**只保留阶段索引**（61 个阶段索引行，文件 72 行，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
+- `backlog.md`：长期主线 / 周期性回归验证层 / 短期候选 / 待人工验收 / 已知边界保持活跃；候选条目数 **5**（`### 候选评估中` 段内 `^- \*\*` 机械复算）；待上收候选 **0**；`wc -l` 433 行、`check-doc-governance` 读数 36,207 字符（UTF-16，低于 45,000 健康上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
 - `archive-log.md`：追加型批次日志；本文件与 `todo-archive.md` 不再承载批次流水账。
 
 ## 5. 批次记录

@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M72 | 平台鉴权与依赖治理 | [M72](archive/todo-archive-phases-m72.md) | 2026-12-03 |
 | M71 | 发布窗口启用与文档债收口 | [M71](archive/todo-archive-phases-m71.md) | 2026-12-03 |
 | M70 | 交付回环与候选池治理 | [M70](archive/todo-archive-phases-m70.md) | 2026-11-30 |
 | M69 | 执行链与并发正确性收口 | [M69](archive/todo-archive-phases-m69.md) | 2026-11-28 |

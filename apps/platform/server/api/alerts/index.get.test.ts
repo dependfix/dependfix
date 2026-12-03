@@ -260,7 +260,7 @@ describe('GET /api/alerts', () => {
         })
 
         it('groupBy=none（保留字：前端原始列表模式）等价于缺省', async () => {
-            // 前端 viewMode='none' 表示原始列表模式（不分组），后端等价于未传 groupBy（todo.md §C65-D3）
+            // 前端 viewMode='none' 表示原始列表模式（不分组），后端等价于未传 groupBy（阶段归档 §C65-D3）
             const list = await call('/api/alerts?groupBy=none') as { packageName: string }[]
             expect(list.length).toBeGreaterThanOrEqual(3)
             const names = list.map((a) => a.packageName)
@@ -269,7 +269,7 @@ describe('GET /api/alerts', () => {
         })
     })
 
-    describe('M20.5 supersede 过滤（todo.md §M20.5 默认 supersededAt IS NULL）', () => {
+    describe('M20.5 supersede 过滤（阶段归档 §M20.5 默认 supersededAt IS NULL）', () => {
         beforeAll(async () => {
             // 在 demo/app 已有 3 条活跃告警的基础上，
             // 再追加 1 条已 supersede 告警（m20.5 默认过滤场景）+ 1 条已修复告警（决策 1：永不被 supersede）
@@ -429,7 +429,7 @@ describe('GET /api/alerts', () => {
         })
     })
 
-    describe('ghsaId / cveIds 字段透传（todo.md §M23.3 前端依赖）', () => {
+    describe('ghsaId / cveIds 字段透传（阶段归档 §M23.3 前端依赖）', () => {
         it('默认响应每行包含 ghsaId 与 cveIds 字段', async () => {
             const list = await call('/api/alerts') as Record<string, unknown>[]
             expect(list.length).toBeGreaterThan(0)

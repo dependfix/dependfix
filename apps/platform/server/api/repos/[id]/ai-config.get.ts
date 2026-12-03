@@ -6,7 +6,7 @@ import { Organization } from '#server/entities/organization'
 import { ensureDatabaseInitialized } from '#server/database'
 
 /**
- * GET /api/repos/[id]/ai-config —— todo.md §M26.1 应用层 / [platform-ai-integration.md §6.3](../design/governance/platform-ai-integration.md)。
+ * GET /api/repos/[id]/ai-config —— 阶段归档 §M26.1 应用层 / [platform-ai-integration.md §6.3](../design/governance/platform-ai-integration.md)。
  *
  * 权限：viewable（任何组织成员可读）。
  * 响应：Repository + Organization + effective（合并后实际生效配置）。

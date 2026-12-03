@@ -7,7 +7,7 @@ import { AuditEvent } from '#server/entities/audit-event'
 import { Repository } from '#server/entities/repository'
 
 // 鉴权由 guard.test.ts 单独覆盖：API handler 测试 mock guard 层，聚焦业务逻辑；
-// 但 todo.md §M16.5 T701-e2e 补强要求 API handler 测试也覆盖三角色鉴权——
+// 但 阶段归档 §M16.5 T701-e2e 补强要求 API handler 测试也覆盖三角色鉴权——
 // 这里把 mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockResolvedValueOnce 切换
 const { mockRequireAuth, mockRequireRole } = vi.hoisted(() => ({
     mockRequireAuth: vi.fn(async () => ({ user: { id: 'user-1', email: 'admin@test.dev' }, session: { user: { id: 'user-1', email: 'admin@test.dev', role: 'admin' } } })),
@@ -61,7 +61,7 @@ describe('GET /api/repos', () => {
         expect(list[0]!.id).toBeTruthy()
     })
 
-    it('rejects duplicate repository with 409 (localized message + data.code, todo.md §M16.3)', async () => {
+    it('rejects duplicate repository with 409 (localized message + data.code, 阶段归档 §M16.3)', async () => {
         const payload = {
             owner: 'dup',
             name: 'repo',
@@ -399,7 +399,7 @@ describe('GET /api/repos', () => {
 })
 
 /**
- * 三角色鉴权验证（todo.md §M16.5 T701-e2e）：
+ * 三角色鉴权验证（阶段归档 §M16.5 T701-e2e）：
  * viewer 只读 / admin + org_admin 写操作 / 未登录 401
  *
  * 默认 mock 为 admin 通过；以下 case 用 mockRequireRole.mockImplementationOnce / mockRequireAuth.mockImplementationOnce
@@ -411,7 +411,7 @@ describe('GET /api/repos', () => {
  * - admin：默认全权限
  * - 未登录：GET 也应被 401 拦截
  */
-describe('/api/repos 三角色鉴权（todo.md §M16.5）', () => {
+describe('/api/repos 三角色鉴权（阶段归档 §M16.5）', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })

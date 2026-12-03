@@ -145,7 +145,7 @@ describe('POST /api/repos/batch', () => {
         }
     })
 
-    // docs/plan/todo.md §PR3-3 C50：defaultCredentialId 三路径校验
+    // 阶段归档 §PR3-3 C50：defaultCredentialId 三路径校验
     describe('defaultCredentialId 前置校验', () => {
         let credentialId: string
 
@@ -159,7 +159,7 @@ describe('POST /api/repos/batch', () => {
             credentialId = created.id
         })
 
-        // 测试隔离（todo.md §M17.4 commit 2）：L165 用例改 credential.organizationId 后 cleanup 须在 afterEach 兜底，
+        // 测试隔离（阶段归档 §M17.4 commit 2）：L165 用例改 credential.organizationId 后 cleanup 须在 afterEach 兜底，
         // 否则 L190 等后续用例读到外组织凭据导致 RESOURCE_NOT_IN_ORG 误抛。
         afterEach(async () => {
             const ds = await ensureDatabaseInitialized()

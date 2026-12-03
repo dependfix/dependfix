@@ -15,7 +15,7 @@ import { batchImportSchema } from '#server/schemas/batch-import'
  * body：{ repos: Array<仓库字段>, defaultCredentialId?: string }——
  *       项校验复用 repositorySchema（owner/name 正则、github-action→actionWorkflowFile
  *       交叉校验与单个添加入口保持一致）；
- *       顶层 defaultCredentialId（docs/plan/todo.md §PR3 C50）由 handler 前置校验
+ *       顶层 defaultCredentialId（阶段归档 §PR3 C50）由 handler 前置校验
  *       存在性 + 同组织，防跨组织误关联（schema 仅做格式校验）。
  */
 
@@ -39,7 +39,7 @@ export default defineEventHandler(async (event) => {
     // 新建仓库默认值：与单个创建同口径（平台部署可统一开启；批量导入同样适用）
     const allowMajorUpgradeDefault = resolveAllowMajorUpgradeDefault(event)
 
-    // 前置校验（docs/plan/todo.md §PR3-3 C50）：defaultCredentialId 存在性 + 同组织（防跨组织误关联 FK 悬空）
+    // 前置校验（阶段归档 §PR3-3 C50）：defaultCredentialId 存在性 + 同组织（防跨组织误关联 FK 悬空）
     let defaultCredentialId: string | null = null
     if (parsed.data.defaultCredentialId) {
         const credential = await credentialRepo.findOne({ where: { id: parsed.data.defaultCredentialId } })
@@ -79,7 +79,7 @@ export default defineEventHandler(async (event) => {
             executorKind: item.executorKind,
             actionWorkflowFile: item.actionWorkflowFile ?? null,
             note: item.note ?? null,
-            // 默认关联凭据（docs/plan/todo.md §PR3-3 C50：非空时透传到所有新建仓库；空时 null 保持兼容）
+            // 默认关联凭据（阶段归档 §PR3-3 C50：非空时透传到所有新建仓库；空时 null 保持兼容）
             credentialId: defaultCredentialId,
             allowMajorUpgrade: item.allowMajorUpgrade ?? allowMajorUpgradeDefault,
             baselineRedCarrier: item.baselineRedCarrier,

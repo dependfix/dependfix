@@ -6,7 +6,7 @@ import { createLocalizedError } from '#server/utils/localized-error'
 import { requireRole } from '#server/utils/guard'
 
 /**
- * PATCH /api/pr-checks/[id]：手动 ack 当前 PRCheck alertFiring（详见 docs/plan/todo.md §M24.1）。
+ * PATCH /api/pr-checks/[id]：手动 ack 当前 PRCheck alertFiring（详见 阶段归档 §M24.1）。
  *
  * 业务定位：前端 Phase 4 UI 提供 ack 按钮，用户点击后调用本端点关闭 alert firing；
  * 注意：** 不修改** `conclusion`（service polling 仍按状态机推断 alertFiring），

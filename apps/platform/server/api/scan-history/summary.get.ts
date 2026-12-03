@@ -12,7 +12,7 @@ import { resolveOrganizationId } from '#server/utils/organization'
 /** 汇总窗口（最近 N 次 run 纳入统计；与服务端 pageSize 无关，单次聚合控制上限） */
 const SUMMARY_RUN_LIMIT = 500
 
-/** 状态分布键集（todo.md §M16.1 汇总卡片：byStatus） */
+/** 状态分布键集（阶段归档 §M16.1 汇总卡片：byStatus） */
 const SCAN_RUN_STATUS_KEYS: readonly ScanRunStatus[] = [
     'pending',
     'running',
@@ -135,7 +135,7 @@ const querySchema = z.object({
 /**
  * GET /api/scan-history/summary：扫描历史汇总（按当前组织 + 可选 repositoryId / lastStatus 过滤）。
  *
- * 应用场景（todo.md §M16.1）：/scans 页面顶部 4 块汇总卡片 + 按仓库聚合列表。
+ * 应用场景（阶段归档 §M16.1）：/scans 页面顶部 4 块汇总卡片 + 按仓库聚合列表。
  * 与 /api/runs 列表契约对齐：viewer 可见、organizationId 隐式注入、单组织模型下默认 `dependfix-default`。
  *
  * 数据来源：ScanRun（含 relations.repository）+ ScanResult 全量拉取（应用层 reduce）；

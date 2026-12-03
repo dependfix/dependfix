@@ -190,7 +190,7 @@ describe('POST /api/repos/[id]/scan', () => {
     })
 
     /**
-     * todo.md §M16.2 C66-D：reuseScanRunId 复用既有 ScanRun 进入 fix 流程
+     * 阶段归档 §M16.2 C66-D：reuseScanRunId 复用既有 ScanRun 进入 fix 流程
      * 验收：
      * - 复用既有 completed run → 同步执行（sync 模式）→ runScanForRepository 收到 { runId }
      * - 不调用 createPendingScanRun（避免新建孤儿 run）
@@ -381,7 +381,7 @@ describe('POST /api/repos/[id]/scan', () => {
      * 测试场景：mock queue.add 抛出带"已处于终态"语义的错误，验证 handler 转换为 409 Conflict。
      *
      * 这是 reuse 路径的边界处理：worker 已抢先完成时，再次入队会触发"已处于终态"。
-     * 背景见 todo.md §M16.2「reuseScanRunId 入队终态冲突处理」。
+     * 背景见 阶段归档 §M16.2「reuseScanRunId 入队终态冲突处理」。
      */
     it('queue.add 抛"已处于终态"错误 → 抛 409 Conflict（行 102-103 message.includes 分支）', async () => {
         const queue = {

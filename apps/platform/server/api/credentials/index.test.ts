@@ -3,7 +3,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../../tests/api-helper'
 import credentialsHandler from './index'
 
-// todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
+// 阶段归档 §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
 const { mockRequireAuth, mockRequireRole } = vi.hoisted(() => ({
     mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -63,10 +63,10 @@ describe('GET /api/credentials', () => {
 })
 
 /**
- * 三角色鉴权（todo.md §M16.5）：viewer 只读 / admin + org_admin 写
+ * 三角色鉴权（阶段归档 §M16.5）：viewer 只读 / admin + org_admin 写
  * 注：与 repos 不同，凭据敏感字段（token 加密）需确保 viewer 不能读写
  */
-describe('/api/credentials 三角色鉴权（todo.md §M16.5）', () => {
+describe('/api/credentials 三角色鉴权（阶段归档 §M16.5）', () => {
     beforeAll(() => {
         // 注：删除 `process.env.ENCRYPTION_KEY` 死代码；
         // stub 默认值由 `apps/platform/tests/setup-nuxt-server.ts:26` 全局 useRuntimeConfig 提供

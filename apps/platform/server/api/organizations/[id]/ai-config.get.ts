@@ -4,7 +4,7 @@ import { Organization } from '#server/entities/organization'
 import { ensureDatabaseInitialized } from '#server/database'
 
 /**
- * GET /api/organizations/[id]/ai-config —— todo.md §M26.1 应用层（re-audit fix B1）/ [platform-ai-integration.md §6.3](../design/governance/platform-ai-integration.md)。
+ * GET /api/organizations/[id]/ai-config —— 阶段归档 §M26.1 应用层（re-audit fix B1）/ [platform-ai-integration.md §6.3](../design/governance/platform-ai-integration.md)。
  *
  * 权限：viewable（任何组织成员可读）；凭据最小化（响应不回显 aiApiKeyEncrypted 明文，仅返回 hasAiApiKey 布尔）。
  *

@@ -14,7 +14,7 @@ import { PRCheck } from '#server/entities/pr-check'
 /**
  * DELETE /api/e2e/fixtures：清理指定 repos 的关联 scanRuns + scanResults + repos。
  *
- * 设计动机（todo.md §M16.5 E2E fixtures 隔离）：
+ * 设计动机（阶段归档 §M16.5 E2E fixtures 隔离）：
  * - fixtures API 仅注入（POST），跨 run 累积会导致 scan_run/scan_result 表无界增长；
  *   CI 串行 worker + 一次性 SQLite 实例时影响小（process restart），但 local dev
  *   或复用 SQLite 实例场景会导致 alerts-rowgroup 测试看到的 fixture 数量/状态不可控

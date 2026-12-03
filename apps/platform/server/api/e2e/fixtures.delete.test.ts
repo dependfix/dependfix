@@ -13,7 +13,7 @@ const ev = (method: string, url: string, body?: unknown) =>
     makeEvent(method, url, body, { 'x-e2e-fixtures-token': E2E_TOKEN })
 
 /**
- * DELETE /api/e2e/fixtures 双门控（todo.md §M22.6 + docs/standards/platform.md §3.6）：
+ * DELETE /api/e2e/fixtures 双门控（阶段归档 §M22.6 + docs/standards/platform.md §3.6）：
  * 与 POST /api/e2e/fixtures 同模式 —— E2E_TEST !== 'true' || !runtimeConfig.e2eFixturesAllowed → 404。
  *
  * 测试 200 路径用空 body `{}`：deleteBodySchema.repos .optional()，safeParse 成功后
@@ -21,7 +21,7 @@ const ev = (method: string, url: string, body?: unknown) =>
  * 不调 ensureDatabaseInitialized；setupMemoryDatabase 仅用于环境隔离，不走 DataSource 建表。
  * runtimeConfig.e2eFixturesAllowed=true 通过 vi.stubGlobal stub。
  */
-describe('DELETE /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
+describe('DELETE /api/e2e/fixtures 双门控（阶段归档 §M22.6）', () => {
     beforeAll(() => {
         setupMemoryDatabase()
     })

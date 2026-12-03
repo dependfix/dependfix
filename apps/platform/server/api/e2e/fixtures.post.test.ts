@@ -15,7 +15,7 @@ const ev = (method: string, url: string, body?: unknown) =>
     makeEvent(method, url, body, { 'x-e2e-fixtures-token': E2E_TOKEN })
 
 /**
- * POST /api/e2e/fixtures 双门控（todo.md §M22.6 + docs/standards/platform.md §3.6）：
+ * POST /api/e2e/fixtures 双门控（阶段归档 §M22.6 + docs/standards/platform.md §3.6）：
  * E2E_TEST !== 'true' || !runtimeConfig.e2eFixturesAllowed → 404
  * 单一 E2E_TEST 门控风险：生产环境误设 E2E_TEST=true 即暴露端点；叠加
  * runtimeConfig.e2eFixturesAllowed（通过 NUXT_E2E_FIXTURES_ALLOWED 运行时覆盖）兜底后，
@@ -29,7 +29,7 @@ const ev = (method: string, url: string, body?: unknown) =>
  * 走完 ensureDatabaseInitialized 真实路径（setupMemoryDatabase stub DATABASE_SYNCHRONIZE=true
  * 让 DataSource.initialize 建表）。runtimeConfig.e2eFixturesAllowed=true 通过 vi.stubGlobal stub。
  */
-describe('POST /api/e2e/fixtures 双门控（todo.md §M22.6）', () => {
+describe('POST /api/e2e/fixtures 双门控（阶段归档 §M22.6）', () => {
     beforeAll(() => {
         setupMemoryDatabase()
     })

@@ -344,7 +344,7 @@ describe('GET /api/runs', () => {
     })
 
     /**
-     * todo.md §M16.1 组织隔离：当前 /api/runs 隐式按当前组织过滤（单组织模型下默认 `dependfix-default`），
+     * 阶段归档 §M16.1 组织隔离：当前 /api/runs 隐式按当前组织过滤（单组织模型下默认 `dependfix-default`），
      * 验证：跨组织的 ScanRun 不会出现在响应中。
      * 隔离机制：handler 内部通过 where.repository.organizationId 加入组织维度过滤；
      * 显式注入 foreign-org ScanRun（绕过 reposIndexHandler 写入组织隔离），断言 GET /api/runs 不返回该行。

@@ -19,7 +19,7 @@ import { sanitizeHttpUrl } from '#shared/safe-url'
 /**
  * POST /api/e2e/fixtures：e2e fixtures 注入端点。
  *
- * 设计动机（todo.md §M16.5）：
+ * 设计动机（阶段归档 §M16.5）：
  * - alerts.vue 迁移到 useAsyncData 后，SSR 阶段 useAsyncData handler 在 server 进程内
  *   发起 fetch，page.route() 拦截不到（playwright route 只能拦浏览器请求）。
  * - e2e 测试如果只 page.route mock /api/alerts + /api/repos，SSR 阶段 fetch 会真实打
@@ -181,7 +181,7 @@ const resolveTimestamp = (override: string | null | undefined, fallback: Date | 
 const scanResultSchema = z.object({
     /** 引用 scanRuns 数组中已创建的 index（0-based） */
     scanRunIndex: z.number().int().min(0),
-    /** per-alert 模型唯一索引第二段（todo.md §M20.3 实体升级）；不传则自动生成（避免跨 fixture 冲突） */
+    /** per-alert 模型唯一索引第二段（阶段归档 §M20.3 实体升级）；不传则自动生成（避免跨 fixture 冲突） */
     upstreamId: z.string().max(255).optional(),
     source: z.enum(['dependabot', 'code-scanning', 'code-quality', 'pnpm-audit']),
     severity: z.enum(['low', 'medium', 'high', 'critical', 'unknown']),
@@ -195,13 +195,13 @@ const scanResultSchema = z.object({
     htmlUrl: z.string().max(500).nullable().optional(),
     fixStatus: z.enum(['success', 'failed', 'skipped', 'converged', 'not-tried', 'pending']).default('pending'),
     errorMessage: z.string().nullable().optional(),
-    /** 跨次扫描累计出现次数（todo.md §M20.3）；默认 1 */
+    /** 跨次扫描累计出现次数（阶段归档 §M20.3）；默认 1 */
     occurrenceCount: z.number().int().min(0).default(1),
-    /** 首次发现时间（todo.md §M20.3）；不传则自动 now() */
+    /** 首次发现时间（阶段归档 §M20.3）；不传则自动 now() */
     firstSeenAt: z.string().nullable().optional(),
-    /** 最近见到时间（todo.md §M20.3）；不传则自动 now() */
+    /** 最近见到时间（阶段归档 §M20.3）；不传则自动 now() */
     lastSeenAt: z.string().nullable().optional(),
-    /** 上游已关闭时间（todo.md §M20.3 reconcile 函数写入，§M20.6 扩展到 fixtures 用例）；不传则 null（活跃） */
+    /** 上游已关闭时间（阶段归档 §M20.3 reconcile 函数写入，§M20.6 扩展到 fixtures 用例）；不传则 null（活跃） */
     supersededAt: z.string().nullable().optional(),
     /**
      * 创建时间：原始列表（alerts 页「原始列表」视图）按 `createdAt DESC` 排序，故视觉基线必须钉死——
@@ -460,7 +460,7 @@ export default defineEventHandler(async (event) => {
     // scanResults：通过 scanRunIndex 反查已创建的 scan run id
     const resultResults: { scanRunId: string, id: string, created: boolean }[] = []
     if (parsed.data.scanResults) {
-        // counter 保证未显式传 upstreamId 时生成唯一值（per-alert 模型 (repositoryId, upstreamId) 复合唯一索引，见 todo.md §M20.3）
+        // counter 保证未显式传 upstreamId 时生成唯一值（per-alert 模型 (repositoryId, upstreamId) 复合唯一索引，见 阶段归档 §M20.3）
         let autoUpstreamIdCounter = 0
         for (const result of parsed.data.scanResults) {
             const run = runResults[result.scanRunIndex]

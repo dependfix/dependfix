@@ -5,7 +5,7 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { requireAuth } from '#server/utils/guard'
 
 /**
- * GET /api/pr-checks/summary：dashboard 概览（详见 docs/plan/todo.md §M24.1）。
+ * GET /api/pr-checks/summary：dashboard 概览（详见 阶段归档 §M24.1）。
  *
  * 输出：
  * - `total`：当前组织 PRCheck 总数（per-PR-head 模型；不含历史已 superseded 行——MVP 不做）

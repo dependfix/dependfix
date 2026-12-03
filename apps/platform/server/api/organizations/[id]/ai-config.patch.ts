@@ -8,7 +8,7 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { encryptToken, getEncryptionKey } from '#server/services/credential.service'
 
 /**
- * PATCH /api/organizations/[id]/ai-config —— todo.md §M26.1 应用层 / [platform-ai-integration.md §6.2](../design/governance/platform-ai-integration.md)。
+ * PATCH /api/organizations/[id]/ai-config —— 阶段归档 §M26.1 应用层 / [platform-ai-integration.md §6.2](../design/governance/platform-ai-integration.md)。
  *
  * 权限：admin / org_admin。
  * 行为：更新 Organization.ai* 字段；aiApiKey 明文传输落库前调用 encryptToken AES-256-GCM 加密（与 Credential.encryptedToken 同源）；

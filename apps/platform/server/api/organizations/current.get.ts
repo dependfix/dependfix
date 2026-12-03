@@ -5,7 +5,7 @@ import { Organization } from '#server/entities/organization'
 import { resolveOrganizationId } from '#server/utils/organization'
 
 /**
- * GET /api/organizations/current —— todo.md §M26.1 应用层 / M26.x commit 7 引入。
+ * GET /api/organizations/current —— 阶段归档 §M26.1 应用层 / M26.x commit 7 引入。
  *
  * 单组织模型下返回当前 Organization 概览（含 AI Key 状态）。
  * 多租户（多组织 + activeOrganizationId）成为真实需求时，此处扩展为基于 session 推断 active org。

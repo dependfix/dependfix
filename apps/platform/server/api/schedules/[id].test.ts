@@ -126,11 +126,11 @@ describe('GET/PATCH/DELETE /api/schedules/[id] + POST /trigger', () => {
 })
 
 /**
- * 错误响应 i18n（todo.md §M17.3）：throw 改造使用 createLocalizedError，
+ * 错误响应 i18n（阶段归档 §M17.3）：throw 改造使用 createLocalizedError，
  * message 按事件 locale 返回（cookie > Accept-Language > 默认 zh-CN），
  * 验证 SCHEDULE_NOT_FOUND 双语对称（覆盖 [id].ts GET + trigger.post.ts 404 路径）。
  */
-describe('/api/schedules/[id] 错误响应 i18n（todo.md §M17.3）', () => {
+describe('/api/schedules/[id] 错误响应 i18n（阶段归档 §M17.3）', () => {
     beforeAll(() => {
         setupMemoryDatabase()
     })

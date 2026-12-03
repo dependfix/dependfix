@@ -7,7 +7,7 @@ import { toPRCheckView } from '#server/utils/pr-check-view'
 import { loadRetryQuota } from '#server/services/pr-feedback/retry-quota'
 
 /**
- * GET /api/pr-checks/[id]：单条 PRCheck 详情（详见 docs/plan/todo.md §M24.1）。
+ * GET /api/pr-checks/[id]：单条 PRCheck 详情（详见 阶段归档 §M24.1）。
  *
  * 业务定位：前端 PRCheck 详情面板使用（Phase 4 UI 提供）。[id] 为 PRCheck 实体 id
  * （雪花 ID，与 BaseEntity 对齐），不是 (repositoryId, prNumber, headSha) 复合键。

@@ -5,7 +5,7 @@ import { resolveOrganizationId } from '#server/utils/organization'
 
 /** GET / getDashboardStats：仪表板统计（仓库数/告警数按严重级别/已修复数/最近扫描/Top-10 包告警）
  *
- * M20.5 调整（todo.md §M20.5）：
+ * M20.5 调整（阶段归档 §M20.5）：
  * - `alertsTotal` 数活跃告警（`supersededAt IS NULL`）—— 不再统计已关闭告警
  * - `severityCounts` 数活跃告警的严重级别分布
  * - `fixedCount` 数 `fixStatus='success'`（决策 1：fixStatus='success' 永不被 supersede，

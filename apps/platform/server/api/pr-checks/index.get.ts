@@ -10,7 +10,7 @@ import { loadRetryQuotaMap, retryQuotaKey, toRetryQuota } from '#server/services
 import { applyPRCheckFilters, applyPRCheckOrder } from '#server/services/view/pr-checks'
 
 /**
- * GET /api/pr-checks：依赖更新 PR check 状态监测列表（详见 docs/plan/todo.md §M24.1）。
+ * GET /api/pr-checks：依赖更新 PR check 状态监测列表（详见 阶段归档 §M24.1）。
  *
  * 业务定位：监测 dependfix 自身 PR（author 含 `dependfix[bot]`）+ dependabot PR
  * （author=`dependabot[bot]`）最新 `Test` check 状态，让"发出去"的修复 PR 在 CI

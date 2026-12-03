@@ -17,7 +17,7 @@ import { createLocalizedError } from '#server/utils/localized-error'
  * 执行模式（渐进式降级）与「同仓库去重合并」语义见 `#server/services/scan-trigger.service`
  * （单一事实源；运行失败「受约束重试入口」`POST /api/runs/[id]/retry` 复用同一路径）。
  *
- * reuseScanRunId（todo.md §M16.2 C66-D）：
+ * reuseScanRunId（阶段归档 §M16.2 C66-D）：
  * - alerts 视图 "立即修复此仓库" 入口触发复用既有 ScanRun（report-only run 的结果作为输入）
  * - 跳过 createPendingScanRun，复用 run_id 直接入队 / 同步执行；扫描结果不变更 run_id，
  *   历史与告警可继续按 id 关联

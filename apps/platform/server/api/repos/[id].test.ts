@@ -6,7 +6,7 @@ import reposIndexHandler from './index'
 import { ensureDatabaseInitialized } from '#server/database'
 import { AuditEvent } from '#server/entities/audit-event'
 
-// todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockImplementationOnce 切换
+// 阶段归档 §M16.5 三角色鉴权：mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockImplementationOnce 切换
 const { mockRequireAuth, mockRequireRole, mockRequireOrgResource } = vi.hoisted(() => ({
     mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -297,10 +297,10 @@ describe('GET /api/repos/[id]', () => {
 })
 
 /**
- * 三角色鉴权（todo.md §M16.5）：viewer 只读 / admin + org_admin 写 / 未登录 401
+ * 三角色鉴权（阶段归档 §M16.5）：viewer 只读 / admin + org_admin 写 / 未登录 401
  * 同时验证 requireOrgResource 在跨组织时的兜底（403）。
  */
-describe('/api/repos/[id] 三角色鉴权（todo.md §M16.5）', () => {
+describe('/api/repos/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })

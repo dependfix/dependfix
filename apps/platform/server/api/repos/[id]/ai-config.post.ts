@@ -7,7 +7,7 @@ import { AuditEvent } from '#server/entities/audit-event'
 import { ensureDatabaseInitialized } from '#server/database'
 
 /**
- * POST /api/repos/[id]/ai-config —— todo.md §M26.1 应用层 / [platform-ai-integration.md §6.4](../design/governance/platform-ai-integration.md)。
+ * POST /api/repos/[id]/ai-config —— 阶段归档 §M26.1 应用层 / [platform-ai-integration.md §6.4](../design/governance/platform-ai-integration.md)。
  *
  * 权限：admin / org_admin。
  * 行为：单仓库级 aiEnabled / aiTrigger 覆盖（Organization.aiApiKey 不变，由 Organization.ai-config.patch 端点管理）；

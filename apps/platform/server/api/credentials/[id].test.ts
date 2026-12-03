@@ -6,7 +6,7 @@ import credentialsHandler from './index'
 import { AuditEvent } from '#server/entities/audit-event'
 import { ensureDatabaseInitialized } from '#server/database'
 
-// todo.md §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
+// 阶段归档 §M16.5 三角色鉴权：mock 改为可重写（默认 admin）
 const { mockRequireAuth, mockRequireRole, mockRequireOrgResource } = vi.hoisted(() => ({
     mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -87,10 +87,10 @@ describe('GET /api/credentials/[id]', () => {
 })
 
 /**
- * 三角色鉴权（todo.md §M16.5）：viewer 只读 / admin + org_admin 写
+ * 三角色鉴权（阶段归档 §M16.5）：viewer 只读 / admin + org_admin 写
  * /api/credentials/[id] 三种 method 的角色矩阵。
  */
-describe('/api/credentials/[id] 三角色鉴权（todo.md §M16.5）', () => {
+describe('/api/credentials/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
     beforeEach(() => {
         vi.clearAllMocks()
     })
@@ -134,11 +134,11 @@ describe('/api/credentials/[id] 三角色鉴权（todo.md §M16.5）', () => {
 })
 
 /**
- * 错误响应 i18n（todo.md §M17.2）：throw 改造使用 createLocalizedError，
+ * 错误响应 i18n（阶段归档 §M17.2）：throw 改造使用 createLocalizedError，
  * message 按事件 locale 返回（cookie > Accept-Language > 默认 zh-CN），
  * 验证 CREDENTIAL_NOT_FOUND 双语对称。
  */
-describe('/api/credentials/[id] 错误响应 i18n（todo.md §M17.2）', () => {
+describe('/api/credentials/[id] 错误响应 i18n（阶段归档 §M17.2）', () => {
     beforeAll(() => {
         setupMemoryDatabase()
         // 注：删除 `process.env.ENCRYPTION_KEY` 死代码；
@@ -290,7 +290,7 @@ describe('provider 日志凭据写入审计', () => {
 })
 
 /**
- * GitHub App 类型凭据分支覆盖（todo.md §M20.5）
+ * GitHub App 类型凭据分支覆盖（阶段归档 §M20.5）
  * 覆盖 credentials/[id].ts 中 type === 'github-app' 的分支
  */
 describe('/api/credentials/[id] GitHub App 类型分支覆盖', () => {

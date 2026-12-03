@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { AppError, toAppError } from './app-error'
 
 /**
- * app-error.ts 分支覆盖补测（背景详见 docs/plan/todo.md §待评估候选「branches 阈值恢复 80% 冲刺」）：
+ * app-error.ts 分支覆盖补测（背景详见 阶段归档 §待评估候选「branches 阈值恢复 80% 冲刺」）：
  * toAppError 函数有 3 个返回分支（instanceof AppError / instanceof Error / catch-all），
  * 此前无单测覆盖导致 coverage 报告 16.66%；补测后预期 100%。
  */

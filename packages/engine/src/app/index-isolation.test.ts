@@ -582,7 +582,7 @@ describe('DependfixApp cross-major alert handling (PR #28)', () => {
 })
 
 // ---------------------------------------------------------------------------
-// logPartialSourceFailureSummary（todo.md §M19.5 C8：CLI run 结束的部分源拉取失败汇总）
+// logPartialSourceFailureSummary（阶段归档 §M19.5 C8：CLI run 结束的部分源拉取失败汇总）
 // ---------------------------------------------------------------------------
 
 describe('logPartialSourceFailureSummary', () => {

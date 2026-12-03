@@ -124,7 +124,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
         expect(deps.allErrors).toHaveLength(1)
         expect(deps.allErrors[0].category).toBe('FETCH_FAILED')
         expect(deps.allErrors[0].repository).toBe(REPO)
-        // 验证 source 字段（todo.md §M19.5 C8：用于 CLI 分组汇总）
+        // 验证 source 字段（阶段归档 §M19.5 C8：用于 CLI 分组汇总）
         expect(deps.allErrors[0].source).toBe('code-quality')
         // 调用点接线守护：per-source 错误消息必须带 Code Quality token 指引
         // （三源合一 alertsFetchTokenHint 的 Code Quality 分支；旧两源链会丢失该指引）
@@ -147,7 +147,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
         expect(alerts).toHaveLength(1)
         expect(alerts[0].source).toBe('dependabot')
         expect(deps.allErrors).toHaveLength(1)
-        // 验证 source 字段（todo.md §M19.5 C8）
+        // 验证 source 字段（阶段归档 §M19.5 C8）
         expect(deps.allErrors[0].source).toBe('code-scanning')
     })
 

@@ -1,5 +1,5 @@
 // branch-cleanup.test.ts — autoCleanupMergedBranches / closeSupersededPRs / runBranchCleanupForRepo / reportCleanupCandidates / confirmCleanup（分支清理安全边界）。
-// 拆分自 app/helpers.test.ts（原 1031 行超 max-lines 1000）；本次补测 runBranchCleanupForRepo / reportCleanupCandidates / confirmCleanup 恢复分支覆盖率（背景见 todo.md 与经验归档 §四十二）。
+// 拆分自 app/helpers.test.ts（原 1031 行超 max-lines 1000）；本次补测 runBranchCleanupForRepo / reportCleanupCandidates / confirmCleanup 恢复分支覆盖率（背景见 阶段归档 与经验归档 §四十二）。
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Logger } from '@dependfix/core'
 import {

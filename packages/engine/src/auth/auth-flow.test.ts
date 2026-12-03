@@ -1,9 +1,9 @@
 /**
  * Auth flow 端到端验证。
  *
- * **背景**：dependfix GitHub App BYO App 模式（todo.md §M18 范围）要求依赖
+ * **背景**：dependfix GitHub App BYO App 模式（阶段归档 §M18 范围）要求依赖
  * `@octokit/auth-app` 库实现 JWT signing + installation token 轮换。
- * todo.md §M18.0 P 阶段用户决策 C：**不创建真实 GitHub App fixture**，
+ * 阶段归档 §M18.0 P 阶段用户决策 C：**不创建真实 GitHub App fixture**，
  * 完全依赖 mock JWT signing + `getInstallationOctokit` 拦截验证全链路。
  *
  * **本测试范围**（与 [C22 PAT 无感升级评估 §5.5 决策 C](../../../../docs/design/governance/c22-pat-backward-compat.md) 对齐）：
@@ -26,7 +26,7 @@
  * 实施 bug：`auth → authStrategy` 修复后真实路径不抛错）。
  *
  * @see [C22 PAT 无感升级评估 §5.5 决策 C fixture 仅 mock 风险承担方](../../../../docs/design/governance/c22-pat-backward-compat.md#55-决策-c-fixture-仅-mock-风险承担方)
- * @see [todo.md §M18.4（测试层）](../../docs/plan/todo.md)
+ * @see 阶段归档 §M18.4（测试层）
  */
 
 import { generateKeyPairSync } from 'node:crypto'

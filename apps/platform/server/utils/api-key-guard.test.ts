@@ -88,6 +88,24 @@ describe('api-key guard', () => {
         expect(logs.some((log) => log.apiKeyId === created.id)).toBe(true)
     })
 
+    it('rejects an empty requireScope list with 403 and writes an access log', async () => {
+        const created = await createKey(['read'], 'empty-scope-config')
+        const event = makeEvent('GET', '/api/v1/repos', undefined, { authorization: `Bearer ${created.key}` })
+
+        await expect(requireV1Auth(event, { requireScope: [] })).rejects.toMatchObject({ statusCode: 403 })
+
+        const ds = await ensureDatabaseInitialized()
+        const logs = await ds.getRepository(ApiRequestLog).find({ where: { statusCode: 403 } })
+        expect(logs.some((log) => log.apiKeyId === created.id)).toBe(true)
+    })
+
+    it('要求调用方在类型层声明 requireScope', () => {
+        const callWithoutScope = () =>
+            // @ts-expect-error requireScope 必填：漏传应在编译期失败，而不是默认放行
+            requireV1Auth(makeEvent('GET', '/api/v1/repos'))
+        expect(callWithoutScope).toBeTypeOf('function')
+    })
+
     it('rejects missing credentials with 401', async () => {
         await expect(requireV1Auth(makeEvent('GET', '/api/v1/repos'), { requireScope: 'read' }))
             .rejects.toMatchObject({ statusCode: 401 })

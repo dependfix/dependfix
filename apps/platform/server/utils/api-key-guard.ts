@@ -87,6 +87,14 @@ const readPositiveInt = (value: string | undefined, fallback: number): number =>
 
 const rateLimitWindowMs = (): number => readPositiveInt(process.env.API_KEY_RATE_LIMIT_WINDOW_MS, 5 * 60 * 1000)
 
+/** 归一 `requireScope`：未传 / 空数组都归为 `[]`，调用方按配置错误拒绝 */
+const toRequiredScopes = (requireScope: string | string[] | undefined): string[] => {
+    if (requireScope === undefined) {
+        return []
+    }
+    return Array.isArray(requireScope) ? requireScope : [requireScope]
+}
+
 export const apiKeyRateLimitMax = (kind: 'regular' | 'log'): number => (
     kind === 'log'
         ? readPositiveInt(process.env.API_KEY_RATE_LIMIT_LOG_MAX, 60)
@@ -157,30 +165,50 @@ const consumeRateLimit = (event: Parameters<typeof setHeader>[0], keyId: string,
     return true
 }
 
+export interface V1AuthOptions {
+    /**
+     * 端点需要的 scope（数据端点传 `read`；日志端点传 `['read','logs']`，任一命中即可）。
+     *
+     * 必填：新增 v1 端点漏传 scope 时在类型层失败，而不是默认放行；空数组合法但语义为拒绝（403 并写访问日志）。
+     */
+    requireScope: string | string[]
+    /** 端点档位（日志端点传 `log`；默认 `regular`） */
+    rateLimitClass?: 'regular' | 'log'
+}
+
 /**
  * 解析 v1 请求身份：API key 或会话。未通过时抛本地化错误并写访问日志。
  *
+ * @param options.requireScope 需要的 scope（必填；空数组视为拒绝）
  * @param options.rateLimitClass 端点档位（日志端点传 `log`；默认 `regular`）
- * @param options.requireScope 需要的 scope（数据端点传 `read`；日志端点传 `['read','logs']`，任一命中即可）
  */
 export const requireV1Auth = async (
     event: Parameters<typeof requireAuth>[0],
-    options: { rateLimitClass?: 'regular' | 'log', requireScope?: string | string[] } = {},
+    options: V1AuthOptions,
 ): Promise<V1AuthContext> => {
+    // 运行时兜底：JS 调用方漏传 options 时按「未声明 scope」拒绝，而不是在解引用处 500
+    const requiredScopes = toRequiredScopes(options?.requireScope)
     const authorization = event.headers.get('authorization') ?? ''
     const bearer = /^Bearer\s+(dfk_\S+)$/i.exec(authorization)
     if (!bearer) {
         // 无 key：回退会话（浏览器 / 运维 curl 带 Cookie）；不注入 scopes。
         // 会话路径同样按端点档位限流（此前缺失，可被认证用户无限打日志端点）。
         const { user } = await requireAuth(event)
-        const kind = options.rateLimitClass ?? 'regular'
+        const kind = options?.rateLimitClass ?? 'regular'
         if (!consumeRateLimit(event, `session:${user.id}`, kind)) {
             throw createLocalizedError(event, { statusCode: 429, code: 'RATE_LIMITED' })
         }
         const ds = await ensureDatabaseInitialized()
+        const organizationId = await resolveOrganizationId(ds)
+        if (requiredScopes.length === 0) {
+            // 端点未声明任何 scope 属配置错误：拒绝而不是默认放行
+            logger.error('[v1][auth] endpoint declares no scope (configuration error)', { path: event.path.split('?')[0] })
+            await recordApiAccess(event, { keyId: null, organizationId, statusCode: 403 })
+            throw createLocalizedError(event, { statusCode: 403, code: 'FORBIDDEN' })
+        }
         return {
             kind: 'session',
-            organizationId: await resolveOrganizationId(ds),
+            organizationId,
             userId: user.id,
             keyId: null,
             scopes: [],
@@ -205,11 +233,13 @@ export const requireV1Auth = async (
         throw createLocalizedError(event, { statusCode: 401, code: 'UNAUTHORIZED' })
     }
     const scopes = readApiKeyScopes(key.metadata)
-    let requiredScopes: string[] = []
-    if (options.requireScope) {
-        requiredScopes = Array.isArray(options.requireScope) ? options.requireScope : [options.requireScope]
+    if (requiredScopes.length === 0) {
+        // 端点未声明任何 scope 属配置错误：拒绝而不是默认放行
+        logger.error('[v1][auth] endpoint declares no scope (configuration error)', { path: event.path.split('?')[0] })
+        await recordApiAccess(event, { keyId: key.id, organizationId: key.referenceId, statusCode: 403 })
+        throw createLocalizedError(event, { statusCode: 403, code: 'FORBIDDEN' })
     }
-    if (requiredScopes.length > 0 && !requiredScopes.some((scope) => scopes.includes(scope))) {
+    if (!requiredScopes.some((scope) => scopes.includes(scope))) {
         await recordApiAccess(event, { keyId: key.id, organizationId: key.referenceId, statusCode: 403 })
         throw createLocalizedError(event, { statusCode: 403, code: 'FORBIDDEN' })
     }

@@ -284,4 +284,4 @@ T108 (报告生成器)
 - **报告字段**：`FixAction.removalReason`（仅 `strategy === 'override-lifecycle'`）承载逐条 removed / kept 理由，Markdown 报告 Fix Actions 的 Details 列追加展示；removed 动作按 `dependency-upgrade` 成功动作进入交付判定（零告警仓库也能产出 PR），但**不计入** `alertsFixed` / `alertsFailed`（`result-assembly.ts` 与 `isAlertFixedByActions` 显式排除该策略），也不改变出口码。
 - **失败语义**：L2 未通过不是运行失败——回滚后逐条落 `noOp` 动作并携带原因，运行继续走告警升级链；只有 L0 读取失败（文件缺失 / YAML 非法）时 warn 后跳过。预算不足时不执行移除，逐条记「运行预算不足未执行」。
 - **已知边界**：① `parent>child` 的依赖边只从 lockfile `snapshots` 建图，workspace 成员作为父级时边在 `importers` 下、L0 可能误列候选（L2 结构比对会整批回滚，不会误删）；② 真实仓库里结构性覆盖（如 `tar` / `glob` 的跨范围钉定）会改变解析结果，首批 L0 候选不等于可删数，整批回滚是正常结果；③ pnpm 工具链优先取 `toolchainPnpmVersion` / `packageManager`（corepack 钉定），与仓库解析器版本一致。
-- **不做什么**：不按告警状态推断可删；不动无 provenance 的功能性 pin；不在 report-only / cleanup-branches 模式执行（这两条路径不进入单仓库修复管线）；不做 YAML 注释的迁移：删除 key 时 YAML 节点注释会随之删除，故移除前抓取注释正文写入报告动作的 `removalReason`（截断 200 字符），保证 provenance 证据不静默消失。
+- **不做什么**：不按告警状态推断可删；不动无 provenance 的功能性 pin；不在 report-only / cleanup-branches 模式执行（这两条路径不进入单仓库修复管线）；不做 YAML 注释的迁移：删除 key 时 YAML 节点注释会随之删除，故移除前抓取注释正文写入报告动作的 `removalReason`（截断 200 字符；首条 override 的注释块挂在 `overrides` 映射节点时归到首条 key），保证 provenance 证据不静默消失。

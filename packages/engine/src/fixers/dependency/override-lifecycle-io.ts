@@ -82,9 +82,16 @@ interface YamlPairLike {
 const readOverrideComments = (doc: WorkspaceDocument, keys: readonly string[]): Record<string, string> => {
     const out: Record<string, string> = {}
     const getNode = doc as unknown as { get: (key: string) => unknown }
-    const node = getNode.get('overrides') as { items?: YamlPairLike[] } | undefined
+    const node = getNode.get('overrides') as { items?: YamlPairLike[], commentBefore?: string } | undefined
     if (!node?.items) {
         return out
+    }
+    // 首条 override 的注释块会被 YAML 挂到 overrides 映射节点上：归到首条 key
+    if (node.commentBefore) {
+        const firstKey = String(node.items[0]?.key?.value ?? '')
+        if (keys.includes(firstKey)) {
+            out[firstKey] = node.commentBefore.trim()
+        }
     }
     for (const item of node.items) {
         const key = String(item.key?.value ?? '')

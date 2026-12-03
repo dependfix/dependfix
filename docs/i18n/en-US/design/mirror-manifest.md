@@ -73,7 +73,7 @@
 | `docs/i18n/en-US/design/governance/spec-and-doc-governance.md` | 5. Success metrics | —（英文版独有） |
 | `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 8. Security & governance | `docs/design/governance/platform-ai-integration-governance.md` §8. 安全性与治理 |
 | `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 9. Acceptance criteria | `docs/design/governance/platform-ai-integration-governance.md` §9. 验收标准 |
-| `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 10. Adopt trigger condition (when to enter todo.md current stage) | `docs/design/governance/platform-ai-integration-governance.md` §10. 上收触发条件（何时纳入 todo.md 当前阶段） |
+| `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 10. Adopt trigger condition (when to enter todo.md current stage) | `docs/design/governance/platform-ai-integration-governance.md` §10. 上收触发条件（何时纳入当前阶段待办） |
 | `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 11. Key decision review (to be filled when user adopts stage) | `docs/design/governance/platform-ai-integration-governance.md` §11. 关键决策回顾 |
 | `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 12. Related docs | `docs/design/governance/platform-ai-integration-governance.md` §12. 关联文档 |
 | `docs/i18n/en-US/design/governance/platform-ai-integration.md` | 13. Document metadata | `docs/design/governance/platform-ai-integration-governance.md` §13. 文档元数据 |
@@ -149,6 +149,7 @@
 | `docs/design/governance/scan-preferences.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/security.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/session-wisdom-distillation.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/source-pointer-governance.md` | 未重译（源码 / 设计稿指针治理策略；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/skill-distribution.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/standards-experience-refactor.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/verification-ci-alignment.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

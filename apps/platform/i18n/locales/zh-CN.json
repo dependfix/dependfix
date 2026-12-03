@@ -836,7 +836,8 @@
         "typeDeliveryBranchCleanup": "交付分支清理",
         "typeProviderLogCredentialUpdate": "Provider 日志凭据更新",
         "typeApiKeyCreated": "API 密钥创建",
-        "typeApiKeyDeleted": "API 密钥吊销"
+        "typeApiKeyDeleted": "API 密钥吊销",
+        "typeApiKeyRotated": "API 密钥轮换"
     },
     "apiKeys": {
         "title": "API 密钥",
@@ -863,14 +864,16 @@
         "revokeConfirm": "确定吊销密钥「{name}」？吊销后立即失效，且不可恢复。",
         "success": {
             "created": "密钥已创建",
-            "revoked": "密钥已吊销"
+            "revoked": "密钥已吊销",
+            "rotated": "密钥已轮换，旧密钥将在 {date} 前继续可用"
         },
         "errors": {
             "loadFailed": "加载密钥失败：{message}",
             "createFailed": "创建失败：{message}",
             "revokeFailed": "吊销失败：{message}",
             "forbidden": "当前账号无 API 密钥管理权限（需 admin / org_admin）",
-            "copyFailed": "复制失败，请手动选择文本复制"
+            "copyFailed": "复制失败，请手动选择文本复制",
+            "rotateFailed": "轮换失败：{message}"
         },
         "colScopes": "权限",
         "scopeLabel": "权限范围",
@@ -885,7 +888,13 @@
         "expiryNever": "永不过期",
         "expiryHint": "到期后 key 自动失效；到期前请创建新 key 并替换。",
         "noExpiry": "永不过期",
-        "scopeUnknown": "未知权限"
+        "scopeUnknown": "未知权限",
+        "rotate": "轮换",
+        "rotateConfirm": "轮换密钥「{name}」？将生成新密钥并立即显示一次明文；旧密钥默认在 7 天宽限期内仍可用。",
+        "expiresSoon": "即将到期",
+        "graceUntil": "宽限期至 {date}",
+        "graceExpired": "宽限期已结束（旧密钥已失效）",
+        "rotatedTitle": "密钥已轮换"
     },
     "credentials": {
         "title": "凭据管理",

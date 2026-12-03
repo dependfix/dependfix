@@ -31,6 +31,7 @@ key 缺失访问该端点所需 scope 返回 403 `FORBIDDEN`（数据端点需 `
 | `GET /api/v1/dashboard/stats` | 仪表板汇总 | — |
 | `GET /api/v1/keys` | key 列表（会话 + admin / org_admin） | — |
 | `POST /api/v1/keys` | 创建 key，明文仅返回一次（可选 `scope` / `expiresInDays`，缺省 `read` + 90 天；每组织 10 把） | — |
+| `POST /api/v1/keys/{id}/rotate` | 轮换 key：新明文仅返回一次，旧 key 默认保留 7 天宽限期（`gracePeriodDays` 0-30 可配）；可选 `expiresInDays` 1-365，缺省沿用旧 key 剩余期限（下限 30 天；旧 key 永不过期则新 key 也不过期） | — |
 | `DELETE /api/v1/keys/{id}` | 吊销 key（硬删除，立即失效） | — |
 
 ## 3. 响应与错误

@@ -7,8 +7,18 @@ import { waitForHydration } from './helpers/hydration.helper'
  */
 test.use({ storageState: 'tests/e2e/.auth/admin.json' })
 
+/** e2e 库跨轮次持久：每组织 key 上限 10 把，创建类用例前先清空（只用于测试库） */
+const clearApiKeys = async (request: { get: (url: string) => Promise<any>, delete: (url: string) => Promise<any> }): Promise<void> => {
+    const listed = await request.get('/api/v1/keys')
+    const body = await listed.json() as { items: { id: string }[] }
+    for (const item of body.items) {
+        await request.delete(`/api/v1/keys/${item.id}`)
+    }
+}
+
 test.describe('/api/v1/keys 与 API key 鉴权', () => {
     test('创建 / 使用 / 列表 / 吊销闭环', async ({ page, browser }) => {
+        await clearApiKeys(page.request)
         const name = `e2e-key-${Date.now()}`
         const created = await page.request.post('/api/v1/keys', { data: { name } })
         expect(created.status()).toBe(200)
@@ -73,6 +83,60 @@ test.describe('/api/v1/keys 与 API key 鉴权', () => {
         }
     })
 
+    test('轮换：新 key 可用、旧 key 在宽限期内仍可用、0 天宽限立即失效', async ({ page, browser }) => {
+        await clearApiKeys(page.request)
+        const name = `e2e-rotate-${Date.now()}`
+        const created = await page.request.post('/api/v1/keys', { data: { name } })
+        expect(created.status()).toBe(200)
+        const oldKey = await created.json() as { id: string, key: string }
+
+        // 默认 7 天宽限：旧 key 仍可用
+        const rotated = await page.request.post(`/api/v1/keys/${oldKey.id}/rotate`, { data: {} })
+        expect(rotated.status()).toBe(200)
+        const rotatedBody = await rotated.json() as { id: string, key: string, rotatedFrom: string, graceEndsAt: string }
+        expect(rotatedBody.id).not.toBe(oldKey.id)
+        expect(rotatedBody.key.startsWith('dfk_')).toBe(true)
+        expect(rotatedBody.rotatedFrom).toBe(oldKey.id)
+        expect(Date.parse(rotatedBody.graceEndsAt) - Date.now()).toBeGreaterThan(6 * 24 * 60 * 60 * 1000)
+
+        const graceContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+        try {
+            const oldDuringGrace = await graceContext.request.get('/api/v1/repos?pageSize=1', {
+                headers: { authorization: `Bearer ${oldKey.key}` },
+            })
+            expect(oldDuringGrace.status()).toBe(200)
+            const fresh = await graceContext.request.get('/api/v1/repos?pageSize=1', {
+                headers: { authorization: `Bearer ${rotatedBody.key}` },
+            })
+            expect(fresh.status()).toBe(200)
+        } finally {
+            await graceContext.close()
+        }
+
+        // 0 天宽限：轮换后旧 key 立即 401
+        const created2 = await page.request.post('/api/v1/keys', { data: { name: `${name}-2` } })
+        const oldKey2 = await created2.json() as { id: string, key: string }
+        const rotated2 = await page.request.post(`/api/v1/keys/${oldKey2.id}/rotate`, { data: { gracePeriodDays: 0 } })
+        expect(rotated2.status()).toBe(200)
+        const immediateContext = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+        try {
+            const oldAfterCutover = await immediateContext.request.get('/api/v1/repos?pageSize=1', {
+                headers: { authorization: `Bearer ${oldKey2.key}` },
+            })
+            expect(oldAfterCutover.status()).toBe(401)
+        } finally {
+            await immediateContext.close()
+        }
+
+        // 列表呈现轮换关系与宽限期
+        const listed = await page.request.get('/api/v1/keys')
+        const listBody = await listed.json() as { items: Record<string, unknown>[] }
+        const oldRow = listBody.items.find((item) => item.id === oldKey.id)
+        expect(typeof oldRow?.graceEndsAt).toBe('string')
+        const newRow = listBody.items.find((item) => item.id === rotatedBody.id)
+        expect(newRow?.rotatedFrom).toBe(oldKey.id)
+    })
+
     test('viewer 无 key 管理权限', async ({ browser }) => {
         const viewerContext = await browser.newContext({ storageState: 'tests/e2e/.auth/viewer.json' })
         try {
@@ -96,6 +160,7 @@ test.describe('/api/v1/keys 与 API key 鉴权', () => {
 
 test.describe('API 密钥管理页面', () => {
     test('创建 -> 一次性明文 -> 列表 -> 吊销闭环', async ({ page }) => {
+        await clearApiKeys(page.request)
         const name = `ui-key-${Date.now()}`
         await page.goto('/api-keys')
         await waitForHydration(page)
@@ -142,6 +207,34 @@ test.describe('API 密钥管理页面', () => {
         await page.locator('.caomei-confirm-dialog__footer button').last().click()
         await expect(page.locator('.caomei-message--success')).toContainText('密钥已吊销', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).not.toContainText(name)
+    })
+
+    test('即将到期提示与页面轮换入口', async ({ page }) => {
+        await clearApiKeys(page.request)
+        const name = `ui-rotate-${Date.now()}`
+        const created = await page.request.post('/api/v1/keys', { data: { name } })
+        expect(created.status()).toBe(200)
+        const oldKey = await created.json() as { id: string }
+        // 轮换出的新 key 有效期 3 天 → 命中「即将到期」
+        const rotated = await page.request.post(`/api/v1/keys/${oldKey.id}/rotate`, {
+            data: { expiresInDays: 3, gracePeriodDays: 7 },
+        })
+        expect(rotated.status()).toBe(200)
+
+        await page.goto('/api-keys')
+        await waitForHydration(page)
+        const expiringRow = page.locator('.caomei-data-table__row', { hasText: name }).filter({ hasText: '即将到期' })
+        await expect(expiringRow).toHaveCount(1, { timeout: 15000 })
+        const rotateButton = expiringRow.locator('button[aria-label="轮换"]')
+        await expect(rotateButton).toBeVisible()
+        await rotateButton.click()
+        await page.locator('.caomei-confirm-dialog__footer button').last().click()
+
+        await expect(page.locator('.caomei-dialog__header')).toContainText('密钥已轮换', { timeout: 15000 })
+        const secret = (await page.locator('.api-keys__secret-value').innerText()).trim()
+        expect(secret.startsWith('dfk_')).toBe(true)
+        await page.locator('.caomei-dialog__close').click()
+        await expect(page.locator('.caomei-message--success')).toContainText('密钥已轮换', { timeout: 15000 })
     })
 
     test('viewer 直接访问显示无权限且无创建入口', async ({ browser }) => {

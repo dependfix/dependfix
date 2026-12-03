@@ -836,7 +836,8 @@
         "typeDeliveryBranchCleanup": "Delivery branch cleanup",
         "typeProviderLogCredentialUpdate": "Provider log credential update",
         "typeApiKeyCreated": "API key created",
-        "typeApiKeyDeleted": "API key revoked"
+        "typeApiKeyDeleted": "API key revoked",
+        "typeApiKeyRotated": "API key rotated"
     },
     "apiKeys": {
         "title": "API keys",
@@ -863,14 +864,16 @@
         "revokeConfirm": "Revoke key \"{name}\"? It takes effect immediately and cannot be undone.",
         "success": {
             "created": "API key created",
-            "revoked": "API key revoked"
+            "revoked": "API key revoked",
+            "rotated": "Key rotated; the old key keeps working until {date}"
         },
         "errors": {
             "loadFailed": "Failed to load API keys: {message}",
             "createFailed": "Failed to create: {message}",
             "revokeFailed": "Failed to revoke: {message}",
             "forbidden": "This account cannot manage API keys (admin / org_admin required)",
-            "copyFailed": "Copy failed, select the text manually"
+            "copyFailed": "Copy failed, select the text manually",
+            "rotateFailed": "Failed to rotate: {message}"
         },
         "colScopes": "Scope",
         "scopeLabel": "Permission scope",
@@ -885,7 +888,13 @@
         "expiryNever": "Never",
         "expiryHint": "The key stops working at expiry; create and swap a new key before then.",
         "noExpiry": "Never expires",
-        "scopeUnknown": "Unknown scope"
+        "scopeUnknown": "Unknown scope",
+        "rotate": "Rotate",
+        "rotateConfirm": "Rotate key \"{name}\"? A new key will be created and its plaintext shown once; the old key stays valid for the default 7-day grace period.",
+        "expiresSoon": "Expiring soon",
+        "graceUntil": "Grace period ends {date}",
+        "graceExpired": "Grace period ended (old key revoked)",
+        "rotatedTitle": "API key rotated"
     },
     "credentials": {
         "title": "Credentials",

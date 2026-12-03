@@ -73,7 +73,7 @@
 
 **2026-11-20 实测结论（D3）**：`@better-auth/api-key@1.7.22` 与项目 `better-auth 1.7.22` 版本对齐，但 `references: 'organization'` 在运行时强制要求 better-auth organization 插件（`ORGANIZATION_PLUGIN_REQUIRED`），与平台自有 `Organization` 实体冲突；按预置回退改为**自建 key 存储**，不引入该插件依赖：
 
-- 实体 `ApiKey`（表 `apikey`）：`name` / `prefix` / `start` / `key`（SHA-256）/ `referenceId`（组织 id）/ `metadata`（`scopes`）/ `enabled` / `expiresAt` / `requestCount` / `lastRequest`
+- 实体 `ApiKey`（表 `apikey`）：`name` / `prefix` / `start` / `key`（SHA-256）/ `referenceId`（组织 id）/ `metadata`（`scopes` / `expiresSoonNotifiedAt` / `rotatedFrom` / `rotatedAt` / `rotatedTo` / `graceEndsAt`）/ `enabled` / `expiresAt` / `requestCount` / `lastRequest`
 - 生成：`dfk_` + 36 字节随机 base64url（≥288 bit 熵），明文仅创建时返回一次；库中存 SHA-256 摘要（唯一索引）
 - 比较：按哈希查库后 `timingSafeEqual` 常量时间比较；过期 / 禁用 / 已吊销统一 401
 - **脱敏联动**：`sanitizeString` 增 `dfk_` 规则并覆盖 base64url 的 `-` / `_` 字符；`Authorization` 头由前置规则整体替换
@@ -116,7 +116,9 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 ### 5.7 Key 管理接口
 
-`/api/v1/keys` 提供 `GET`（列表，仅前缀与元数据）/ `POST`（创建，明文 key 只返回一次；body 可选 `scope` = `read` / `logs`、`expiresInDays` = 30 / 90 / 180 / 365 / `null`，缺省 `read` + 90 天）/ `DELETE /api/v1/keys/{id}`（吊销）。轮换机制（重叠期双 key、到期提醒、一键轮换）登记在 backlog 待排期。认证走**会话 + admin / org_admin**，**不受 `read` scope 约束**——否则第一把 key 无法创建。创建接口需限流（防批量刷 key）并写访问日志；创建 / 吊销同时写 `AuditEvent`（`api_key_created` / `api_key_deleted`，payload 不含明文 / 哈希）。Web UI 入口为 `/api-keys`（2026-11-23 可用性修复）。
+`/api/v1/keys` 提供 `GET`（列表，仅前缀与元数据）/ `POST`（创建，明文 key 只返回一次；body 可选 `scope` = `read` / `logs`、`expiresInDays` = 30 / 90 / 180 / 365 / `null`，缺省 `read` + 90 天）/ `POST /api/v1/keys/{id}/rotate`（轮换）/ `DELETE /api/v1/keys/{id}`（吊销）。认证走**会话 + admin / org_admin**，**不受 `read` scope 约束**——否则第一把 key 无法创建。创建接口需限流（防批量刷 key）并写访问日志；创建 / 吊销 / 轮换同时写 `AuditEvent`（`api_key_created` / `api_key_deleted` / `api_key_rotated`，payload 不含明文 / 哈希）。Web UI 入口为 `/api-keys`（2026-11-23 可用性修复）。
+
+**轮换与到期（2026-12-03 交付）**：轮换生成新 key（继承旧 key 的 scope，明文只在响应出现一次），旧 key 进入宽限期——默认 7 天，body `gracePeriodDays` 或 env `API_KEY_ROTATION_GRACE_DAYS` 可配（0-30 天）；宽限期内旧 key 仍可用，到期后守卫按 401 失效并尽力落 `enabled=false`。轮换 body 可选 `expiresInDays`（1-365）与 `gracePeriodDays`（0-30）；未指定有效期时沿用旧 key 剩余期限（下限 30 天），旧 key 永不过期则新 key 也不过期。列表响应增加 `expiresSoon`（7 天内到期）、`graceEndsAt` / `graceExpired`（旧 key）与 `rotatedFrom`（新 key）；命中 `expiresSoon` 且未提醒过的 key 在管理员打开列表时向该用户发送一次邮件提醒（`metadata.expiresSoonNotifiedAt` 去重；SMTP 未配置时 mailer noop，不影响列表）。轮换不改变旧 key 的 scope 与自身有效期语义。
 
 ## 6. v1 只读契约
 
@@ -343,7 +345,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 > **已满足（2026-11-20）**：用户选方案 A，已上收 M63（1a + 1b + 期 2）；本节保留为后续写能力的触发判据。
 
-满足任一即建议进入 `todo.md` 当前阶段（不带阶段编号，按规划规范 §3.1 由用户决策）：
+满足任一即建议进入 `当前阶段待办` 当前阶段（不带阶段编号，按规划规范 §3.1 由用户决策）：
 
 1. 出现「不在 CI 里装 CLI + 传 token，却要读平台扫描结果」的实际需求（外部看板 / 状态页 / 巡检脚本）
 2. AI 助手需要读取平台侧持久化状态（当前只能读本地报告文件）

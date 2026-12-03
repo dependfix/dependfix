@@ -210,5 +210,13 @@ export interface ApiKeyView {
     scopes: string[]
     createdAt: string
     expiresAt: string | null
+    /** 7 天内到期（服务端判定，列表展示提示） */
+    expiresSoon?: boolean
+    /** 轮换宽限期截止时间（仅被轮换的旧 key） */
+    graceEndsAt?: string
+    /** 宽限期是否已结束（旧 key 在守卫侧与列表均按失效处理） */
+    graceExpired?: boolean
+    /** 本 key 由哪个 key 轮换而来（仅新 key） */
+    rotatedFrom?: string
     lastRequest: string | null
 }

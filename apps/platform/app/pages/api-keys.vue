@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // API 密钥管理：列表 / 创建（一次性明文）/ 吊销；仅 admin / org_admin（服务端 403 为准）
-import { Copy, Plus, Trash } from '@lucide/vue'
+import { Copy, Plus, RefreshCw, Trash } from '@lucide/vue'
 import type { DataTableColumn } from 'caomei-ui'
 import type { ApiKeyView } from '~/types/platform'
 
@@ -21,6 +21,7 @@ const canManage = computed(() => {
 const loading = ref(true)
 const creating = ref(false)
 const revokingId = ref<string | null>(null)
+const rotatingId = ref<string | null>(null)
 const keys = ref<ApiKeyView[]>([])
 const error = ref('')
 const success = ref('')
@@ -34,6 +35,11 @@ const scope = ref<'read' | 'logs'>('read')
 /** 有效期（天）；'never' = 永不过期 */
 const expiryDays = ref<'30' | '90' | '180' | '365' | 'never'>('90')
 const createdKey = ref<string | null>(null)
+/** 一次性明文弹窗来源：创建 / 轮换（标题不同） */
+const secretMode = ref<'create' | 'rotate'>('create')
+const secretTitle = computed(() => (
+    secretMode.value === 'rotate' ? t('apiKeys.rotatedTitle') : t('apiKeys.createdTitle')
+))
 const secretOpen = computed({
     get: () => createdKey.value !== null,
     set: (value: boolean) => {
@@ -90,6 +96,7 @@ const openCreate = () => {
     expiryDays.value = '90'
     createError.value = ''
     error.value = ''
+    secretMode.value = 'create'
     createOpen.value = true
 }
 
@@ -141,6 +148,35 @@ const revoke = async (key: ApiKeyView) => {
         error.value = t('apiKeys.errors.revokeFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
     } finally {
         revokingId.value = null
+    }
+}
+
+const rotate = async (key: ApiKeyView) => {
+    if (rotatingId.value) {
+        return
+    }
+    if (!await confirm.open({
+        title: t('apiKeys.rotateConfirm', { name: key.name || key.start || key.id }),
+        tone: 'danger',
+    })) {
+        return
+    }
+    rotatingId.value = key.id
+    error.value = ''
+    try {
+        const res = await $fetch<{ key: string, graceEndsAt: string }>(`/api/v1/keys/${key.id}/rotate`, {
+            method: 'POST',
+            body: {},
+        })
+        secretMode.value = 'rotate'
+        createdKey.value = res.key
+        secretError.value = ''
+        success.value = t('apiKeys.success.rotated', { date: d(new Date(res.graceEndsAt), 'long') })
+        await fetchData()
+    } catch (e: any) {
+        error.value = t('apiKeys.errors.rotateFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
+    } finally {
+        rotatingId.value = null
     }
 }
 
@@ -237,26 +273,47 @@ watch(toastMessage, (value) => {
                     {{ d(new Date(row.createdAt), 'long') }}
                 </template>
                 <template #cell-expiresAt="{row}">
-                    {{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : t('apiKeys.noExpiry') }}
+                    <div class="api-keys__expiry">
+                        <span>{{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : t('apiKeys.noExpiry') }}</span>
+                        <CaomeiTag v-if="row.expiresSoon" tone="warning">
+                            {{ t('apiKeys.expiresSoon') }}
+                        </CaomeiTag>
+                        <small v-if="row.graceEndsAt" class="text-muted">
+                            {{ row.graceExpired ? t('apiKeys.graceExpired') : t('apiKeys.graceUntil', {date: d(new Date(row.graceEndsAt), 'long')}) }}
+                        </small>
+                    </div>
                 </template>
                 <template #cell-lastRequest="{row}">
                     {{ row.lastRequest ? d(new Date(row.lastRequest), 'long') : t('apiKeys.neverUsed') }}
                 </template>
                 <template #cell-actions="{row}">
-                    <CaomeiButton
-                        v-if="canManage"
-                        variant="ghost"
-                        rounded
-                        size="sm"
-                        tone="danger"
-                        :label="t('apiKeys.revoke')"
-                        :loading="revokingId === row.id"
-                        @click="revoke(row)"
-                    >
-                        <template #icon>
-                            <CaomeiIcon :icon="Trash" />
-                        </template>
-                    </CaomeiButton>
+                    <div v-if="canManage" class="api-keys__row-actions">
+                        <CaomeiButton
+                            variant="ghost"
+                            rounded
+                            size="sm"
+                            :label="t('apiKeys.rotate')"
+                            :loading="rotatingId === row.id"
+                            @click="rotate(row)"
+                        >
+                            <template #icon>
+                                <CaomeiIcon :icon="RefreshCw" />
+                            </template>
+                        </CaomeiButton>
+                        <CaomeiButton
+                            variant="ghost"
+                            rounded
+                            size="sm"
+                            tone="danger"
+                            :label="t('apiKeys.revoke')"
+                            :loading="revokingId === row.id"
+                            @click="revoke(row)"
+                        >
+                            <template #icon>
+                                <CaomeiIcon :icon="Trash" />
+                            </template>
+                        </CaomeiButton>
+                    </div>
                 </template>
             </CaomeiDataTable>
         </CaomeiCard>
@@ -339,7 +396,7 @@ watch(toastMessage, (value) => {
 
         <CaomeiDialog
             v-model:open="secretOpen"
-            :title="t('apiKeys.createdTitle')"
+            :title="secretTitle"
             modal
             :style="{width: '520px'}"
         >
@@ -401,6 +458,17 @@ watch(toastMessage, (value) => {
     display: flex;
     justify-content: flex-end;
     gap: $space-2;
+}
+
+.api-keys__expiry {
+    display: flex;
+    flex-direction: column;
+    gap: $space-1;
+}
+
+.api-keys__row-actions {
+    display: flex;
+    gap: $space-1;
 }
 
 .api-keys__secret {

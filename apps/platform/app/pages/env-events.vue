@@ -73,6 +73,7 @@ const typeOptions = computed(() => [
     { label: t('envEvents.typeProviderLogCredentialUpdate'), value: 'provider_log_credential_update' },
     { label: t('envEvents.typeApiKeyCreated'), value: 'api_key_created' },
     { label: t('envEvents.typeApiKeyDeleted'), value: 'api_key_deleted' },
+    { label: t('envEvents.typeApiKeyRotated'), value: 'api_key_rotated' },
 ])
 
 const severityOptions = computed(() => [
@@ -142,6 +143,8 @@ const typeLabel = (type: string) => {
             return t('envEvents.typeApiKeyCreated')
         case 'api_key_deleted':
             return t('envEvents.typeApiKeyDeleted')
+        case 'api_key_rotated':
+            return t('envEvents.typeApiKeyRotated')
         default:
             return type
     }

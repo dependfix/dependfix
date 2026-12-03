@@ -18,7 +18,7 @@ import {
 } from './db-doctor'
 
 /**
- * db-doctor 测试（任务登记见 docs/plan/todo.md §M22.3）：
+ * db-doctor 测试（任务登记见 阶段归档 §M22.3）：
  * 覆盖参数解析 / 采集函数 / 四类判定分支 / 人读与机读双模输出 / 集成自检链路。
  */
 

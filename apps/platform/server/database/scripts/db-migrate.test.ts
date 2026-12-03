@@ -18,7 +18,7 @@ import {
 } from './db-migrate'
 
 /**
- * db-migrate CLI 的参数解析、状态采集与三条动作路径（口径见 docs/plan/todo.md §M33.7）。
+ * db-migrate CLI 的参数解析、状态采集与三条动作路径（口径见 阶段归档 §M33.7）。
  *
  * 覆盖点：
  * 1. 参数解析：动作互斥 / `--yes` / `--help`

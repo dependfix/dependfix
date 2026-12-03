@@ -2,11 +2,11 @@ import type { MigrationInterface, QueryRunner } from 'typeorm'
 import { prefixedTableName } from './migration-helpers'
 
 /**
- * 创建 pr_check 表（M24.1 Phase 1 落地，详见 docs/plan/todo.md §M24.1）。
+ * 创建 pr_check 表（M24.1 Phase 1 落地，详见 阶段归档 §M24.1）。
  *
  * 业务定位：监测 dependfix 自身 PR + dependabot PR 的最新 `Test` check 状态，
  * 让"发出去"的修复 PR 在 CI 跑挂时通过 alerts 系统 firing 并提供 ack UI
- * （详见 docs/plan/todo.md §M24.1）。
+ * （详见 阶段归档 §M24.1）。
  *
  * 字段说明（与 apps/platform/server/entities/pr-check.ts 一一对应）：
  * - repositoryId（varchar(36)，NOT NULL）：所属仓库 id（冗余列，便于复合唯一索引 + dashboard 无 JOIN 统计）
@@ -39,7 +39,7 @@ import { prefixedTableName } from './migration-helpers'
  * `SnakeCaseNamingStrategy`（命名策略仅作用于 TypeORM 自动生成的 SQL，如 entity / QueryBuilder）。
  * 业务表的实际列名经 namingStrategy 转换 = snake_case；raw SQL 引用 camelCase 会导致
  * `no such column: repositoryId`（SQLite 列名大小写敏感）。详见
- * [development.md §5.1.19](../standards/development.md) + [todo.md §M24 follow-up #6](../plan/todo.md)。
+ * [development.md §5.1.19](../standards/development.md) + [阶段归档 §M24 follow-up #6](../plan/阶段归档)。
  */
 export class CreatePrCheckTable1800000000000 implements MigrationInterface {
     name = 'CreatePrCheckTable1800000000000'

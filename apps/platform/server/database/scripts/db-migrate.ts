@@ -2,7 +2,7 @@
 /**
  * db-migrate：数据库迁移命令式入口（show / apply / revert）。
  *
- * 背景（任务登记见 docs/plan/todo.md §M33.7）：`synchronize` 与 `migrationsRun` 自 2026-09-01 起
+ * 背景（任务登记见 阶段归档 §M33.7）：`synchronize` 与 `migrationsRun` 自 2026-09-01 起
  * 均为显式 opt-in（口径见 docs/standards/development.md §5.1.19），但仓库此前没有可用的"手动执行迁移"入口——`.env.example` 记录的
  * `pnpm --filter @dependfix/platform exec typeorm migration:run` 缺少 `-d <data-source>`，
  * 实测直接报 `Missing required argument: dataSource`。结果是 pending migration 无人执行、

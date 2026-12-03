@@ -15,7 +15,7 @@ import { isQueueWorkerProcess } from '#server/utils/process-role'
 
 /**
  * SQLite 数据库启动期自动备份（hard requirement，规范见 docs/standards/development.md §5.1.18
- * + docs/standards/security.md §2.1.1 + docs/standards/platform.md §3.7；任务登记见 todo.md §M22.1）。
+ * + docs/standards/security.md §2.1.1 + docs/standards/platform.md §3.7；任务登记见 阶段归档 §M22.1）。
  *
  * 设计动机：2026-09-01 dependfix.sqlite 数据清空事故复盘（见经验归档 §五十）——一旦业务数据被
  * 误删 / 误覆盖 / 外部 rm，没有任何回滚手段。启动期自动备份是 SQLite 单写者脆弱性的最后防线。

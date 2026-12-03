@@ -221,7 +221,7 @@ export const getDataSource = (): DataSource => {
  * 幂等初始化（带并发锁）。初始化失败时销毁 DataSource 并重置单例，
  * 允许下次调用完整重建（TypeORM synchronize 失败后实例状态不可信）。
  *
- * 启动期自动备份（hard requirement，规范见 docs/standards/security.md §2.1.1 + todo.md §M22.1）：
+ * 启动期自动备份（hard requirement，规范见 docs/standards/security.md §2.1.1 + 阶段归档 §M22.1）：
  * - 仅 SQLite 数据库生效（其他数据库类型由 runStartupBackup 内部跳过）
  * - fail-open：备份失败不阻塞启动（恢复依赖用户的本地副本或外部备份）
  * - 仅应用启动时执行一次（single-flight）：ensureDatabaseInitialized 是 hot path 幂等函数

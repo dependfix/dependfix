@@ -20,7 +20,7 @@ vi.mock('../../utils/guard', () => ({
 }))
 
 /**
- * M20.7 backfill 单元测试（todo.md §M20.7）：
+ * M20.7 backfill 单元测试（阶段归档 §M20.7）：
  * 覆盖 5 条核心规则 + 幂等性 + 跨仓库隔离。
  *
  * 每个用例用独立 Repository / upstreamId / ScanRun，避免 per-alert 模型跨测试污染。

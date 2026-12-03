@@ -3,7 +3,7 @@
 /**
  * M20.7 backfill-scan-result：一次性数据迁移脚本。
  *
- * 背景（todo.md §M20.7）：
+ * 背景（阶段归档 §M20.7）：
  * - 旧 schema ScanResult 是"每次扫描 × 每个告警"存一行（91 行 vs 13 个独立告警），
  *   无 reconcile 逻辑，上游已关闭的告警永远残留
  * - M20.3 已升级 ScanResult 实体为 per-alert 模型（每行 = 一个独立告警）+ reconcile 函数
@@ -22,7 +22,7 @@
  * - apply 模式必须显式 --apply flag + y/N 二次确认（生产安全）
  * - 整批包在一个事务里（失败回滚保证"全成功或全失败"）
  *
- * 决策依据（todo.md §M20.7 决策 1-4）：
+ * 决策依据（阶段归档 §M20.7 决策 1-4）：
  * - 决策 1：fixStatus='success' 永不被 supersede（保留修复记录）
  * - 决策 2：backfill 聚合时若有 success 行保留该行；否则保留最早 createdAt 行
  * - 决策 3：upstreamId 必须规范化（命名空间隔离：本脚本用 `backfill-${rowId}` 前缀）

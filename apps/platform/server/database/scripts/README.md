@@ -15,7 +15,7 @@
 - **决策 1**：fixStatus='success' 永不被 supersede（保留修复记录）
 - **决策 2**：聚合时若有 success 行保留该行；否则保留最早 createdAt 行；其他 DELETE
 - **决策 3**：upstreamId 必须规范化。本脚本合成的 upstreamId 使用 `${source}:backfill-${rowId}` 命名空间隔离
-  （避免与 todo.md §M20.1 `normalizeUpstreamId()` 输出冲突，未来 reconcile 用真 ID 创建新行不会命中）
+  （避免与 阶段归档 §M20.1 `normalizeUpstreamId()` 输出冲突，未来 reconcile 用真 ID 创建新行不会命中）
 - **决策 4**：fixStatus='success' 行不受 supersededAt 影响
 
 ### 用法

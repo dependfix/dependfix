@@ -10,7 +10,7 @@ import { BaseEntity } from './base-entity'
  * Repository / Credential 通过 organizationId 归属到组织；
  * 多租户（多组织 + 成员关系）登记 backlog，届时再扩展。
  *
- * AI 研判配置字段（todo.md §M25.2a + [platform-ai-integration.md §5.1](../design/governance/platform-ai-integration.md)）：
+ * AI 研判配置字段（阶段归档 §M25.2a + [platform-ai-integration.md §5.1](../design/governance/platform-ai-integration.md)）：
  * - aiApiKeyEncrypted：AES-256-GCM 加密的 AI API Key（复用 Credential.encryptedToken 同源加密）
  * - 其他字段：与 engine 层 AiOptions.provider/model/baseUrl/apiUrl 字段对齐
  * - 运行时由 scan-orchestrator.service 解密 aiApiKeyEncrypted 并注入 RuntimeConfig.ai.apiKey

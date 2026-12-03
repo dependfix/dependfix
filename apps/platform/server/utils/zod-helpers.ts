@@ -1,7 +1,7 @@
 import type { z } from 'zod'
 
 /**
- * zod optional 语义区分 helper（todo.md §M25.4 follow-up 落地）。
+ * zod optional 语义区分 helper（阶段归档 §M25.4 follow-up 落地）。
  *
  * 背景（[经验归档 §五十六 M24.1 教训 4](../design/governance/experience-archive.md)）：
  * - `z.enum([...]).optional()` / `z.boolean().optional()` 接受 `undefined` 为合法值

@@ -228,7 +228,7 @@ export interface LocalizedErrorOptions {
 }
 
 /**
- * 创建按事件 locale 本地化的错误响应（todo.md §M16.3 C36）。
+ * 创建按事件 locale 本地化的错误响应（阶段归档 §M16.3 C36）。
  *
  * 行为契约：
  * - `code` 恒为英文常量供客户端判断；

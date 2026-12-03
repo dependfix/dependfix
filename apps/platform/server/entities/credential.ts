@@ -87,7 +87,7 @@ export class Credential extends BaseEntity {
     botLogin!: string | null
 
     /**
-     * Resource owner 登录名（todo.md §M26.2 C67 批量导入 Resource owner 化）
+     * Resource owner 登录名（阶段归档 §M26.2 C67 批量导入 Resource owner 化）
      * - nullable column；与现有 botLogin / installationId 等 nullable 字段同模式
      * - 三类凭据的填写规则：
      *   · fine-grained-pat（org-bound）：必填，运行时无法发现（GET /user 走不通）

@@ -34,7 +34,7 @@ const githubAppCredentialFields = {
  * - type='vercel-token' / 'cloudflare-token' → 必填 token；组织级只读凭据，仅用于 PR Check 失败日志富化，不接受 ownerLogin
  * - `.strict()` 拒绝未声明字段（防止 PAT 路径误传 App 字段或反之）
  *
- * Resource owner 抽象（todo.md §M26.2 + backlog.md §C67）：
+ * Resource owner 抽象（阶段归档 §M26.2 + backlog.md §C67）：
  * - 与 MCP `discover_repos` `owner: string[]` 参数对齐
  * - ownerLogin 是 nullable 列；schema 上仅在 fine-grained-pat 路径强制必填
  */

@@ -3,7 +3,7 @@ import { makeEvent, teardownMemoryDatabase } from '../../tests/api-helper'
 import { createLocalizedError, detectServerLocale, type ServerErrorCode } from './localized-error'
 
 /**
- * 服务端错误本地化 helper 单测（todo.md §M16.3 C36）：
+ * 服务端错误本地化 helper 单测（阶段归档 §M16.3 C36）：
  * - detectServerLocale 优先级与简化 Accept-Language 解析
  * - createLocalizedError 字典命中、未知 code 兜底、双语对偶、{key} 模板插值
  * - data 透传 + data.code 双保险

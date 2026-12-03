@@ -56,11 +56,11 @@ export const isTerminalPrState = (state: string | null | undefined): boolean =>
     state === 'closed' || state === 'merged'
 
 /**
- * PR Check 状态监测实体（详见 docs/plan/todo.md §M24.1 Phase 1）。
+ * PR Check 状态监测实体（详见 阶段归档 §M24.1 Phase 1）。
  *
  * 业务定位：监测 dependfix 自身 PR（author 含 `dependfix[bot]`）+ dependabot PR
  * （author=`dependabot[bot]`）最新 `Test` check 状态，让"发出去"的修复 PR 在 CI
- * 跑挂时通过 alerts 系统 firing 并提供 ack UI（详见 docs/plan/todo.md §M24.1）。
+ * 跑挂时通过 alerts 系统 firing 并提供 ack UI（详见 阶段归档 §M24.1）。
  *
  * 与 ScanResult 的语义边界：
  * - ScanResult 是**单次扫描**的告警明细（per-alert 模型）；
@@ -69,7 +69,7 @@ export const isTerminalPrState = (state: string | null | undefined): boolean =>
  *   按 `(repositoryId, prNumber, headSha)` 复合唯一索引去重，state 跟随 GitHub
  *   Action 实时结论变化（service polling 5min/仓 写入）。
  *
- * 索引设计（关键决策 D1 / §3b 教训，详见 docs/plan/todo.md §M24.1）：
+ * 索引设计（关键决策 D1 / §3b 教训，详见 阶段归档 §M24.1）：
  * - 类级复合唯一索引 `(repositoryId, prNumber, headSha)`：同一 PR 同一 HEAD
  *   只存最新一行（service polling INSERT/UPDATE 时 ON CONFLICT 幂等）。
  * - 类级复合索引 `(repositoryId, conclusion)`：dashboard 活跃失败查询
@@ -184,7 +184,7 @@ export class PRCheck extends BaseEntity {
 
     /**
      * 是否触发 alerts firing。
-     * 状态机（关键决策 D3，详见 docs/plan/todo.md §M24.1）：失败时 firing=true → 用户 ack 或回归 success 自动 ack → firing=false。
+     * 状态机（关键决策 D3，详见 阶段归档 §M24.1）：失败时 firing=true → 用户 ack 或回归 success 自动 ack → firing=false。
      * 默认 false；service 在 INSERT/UPDATE 时根据 `conclusion` 推断：
      * - `failure` / `timed_out` / `action_required` → 推断为 firing=true
      * - 其他（含 `success` / `neutral` / `cancelled` / `stale` / `pending` / `skipped`）→ 推断为 firing=false
@@ -194,7 +194,7 @@ export class PRCheck extends BaseEntity {
     @Column({ type: 'boolean', default: false })
     alertFiring!: boolean
 
-    /** 用户手动 ack 时间（NULL = 未 ack；状态机详见 docs/plan/todo.md §M24.1 关键决策 D3） */
+    /** 用户手动 ack 时间（NULL = 未 ack；状态机详见 阶段归档 §M24.1 关键决策 D3） */
     @Column({ type: 'datetime', nullable: true })
     acknowledgedAt!: Date | null
 

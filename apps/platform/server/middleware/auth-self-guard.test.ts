@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEvent } from 'h3'
 
 /**
- * auth-self-guard middleware 单测（todo.md §M16.5 T701-e2e 管理端点集成测试补强）。
+ * auth-self-guard middleware 单测（阶段归档 §M16.5 T701-e2e 管理端点集成测试补强）。
  *
  * 覆盖矩阵：5 better-auth admin 自修改端点 × { self-target / non-self / last-admin 兜底 } 三类拦截。
  *
@@ -103,7 +103,7 @@ afterEach(() => {
     vi.restoreAllMocks()
 })
 
-describe('auth-self-guard middleware（todo.md §M16.5）', () => {
+describe('auth-self-guard middleware（阶段归档 §M16.5）', () => {
     describe('快速过滤', () => {
         it('path 不以 /api/auth/admin/ 开头 → 放行', async () => {
             setupMocks({ sessionUserId: 'admin-1' })

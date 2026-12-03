@@ -3,13 +3,13 @@ import { z } from 'zod'
 /**
  * 扫描请求校验（Zod）。
  *
- * reuseScanRunId（todo.md §M16.2 C66-D）：
+ * reuseScanRunId（阶段归档 §M16.2 C66-D）：
  * - 可选；传值时复用已有 ScanRun.id 作为本次执行载体（避免新建 pending run）
  * - 用于 alerts 视图 "立即修复此仓库" 入口：复用 report-only run 的 scan_result 数据，
  *   直接进入 fix 流程，不重拉告警（重拉会重复触发 Dependabot / pnpm audit 等外部调用）
  * - 服务端再校验：必须属于同一 repositoryId + 必须处于可复用状态（终态 / pending / running 任一允许）
  *
- * AI 研判覆盖（todo.md §M25.2a + [platform-ai-integration.md §6.1](../design/governance/platform-ai-integration.md)）：
+ * AI 研判覆盖（阶段归档 §M25.2a + [platform-ai-integration.md §6.1](../design/governance/platform-ai-integration.md)）：
  * - aiEnabled / aiTrigger 为可选字段，作为本次扫描的运行时 override
  * - 合并优先级：API override > Repository.aiEnabled / Repository.aiTrigger > Organization 共享 Key
  * - aiEnabled=true 但 Organization 未配置 Key → 服务端校验 400

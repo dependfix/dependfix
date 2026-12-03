@@ -1,7 +1,7 @@
 import { z } from 'zod'
 
 /**
- * AI 研判配置 Zod schema（共用）—— todo.md §M26.1 应用层 / [platform-ai-integration.md §6.2/§6.3/§6.4](../design/governance/platform-ai-integration.md)。
+ * AI 研判配置 Zod schema（共用）—— 阶段归档 §M26.1 应用层 / [platform-ai-integration.md §6.2/§6.3/§6.4](../design/governance/platform-ai-integration.md)。
  *
  * 三段式（Organization 级 / Repository 级 / 运行时 override）：
  * - Organization 级：Provider + Model + API Key + Base URL + Anthropic URL（[§6.2](../design/governance/platform-ai-integration.md)）

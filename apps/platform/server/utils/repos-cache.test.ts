@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cachedFetch, __resetReposCacheForTesting } from './repos-cache'
 
 /**
- * 缓存工具单测（docs/plan/todo.md §PR3 D3'' 修订）。
+ * 缓存工具单测（阶段归档 §PR3 D3'' 修订）。
  * 覆盖 5 路径：
  * - hit：cache 未过期时直接返回 fromCache=true
  * - miss：cache 不存在 / 已过期时调 loader，fromCache=false
@@ -13,7 +13,7 @@ import { cachedFetch, __resetReposCacheForTesting } from './repos-cache'
  * 错误语义：loader throw 时向上抛，缓存不被写入，inflight 释放。
  */
 
-describe('cachedFetch（docs/plan/todo.md §PR3-2 C49 缓存工具）', () => {
+describe('cachedFetch（阶段归档 §PR3-2 C49 缓存工具）', () => {
     afterEach(() => {
         __resetReposCacheForTesting()
         vi.useRealTimers()

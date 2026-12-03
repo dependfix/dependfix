@@ -144,7 +144,7 @@ const scheduleFields = z.object({
     mode: z.enum(['report-only', 'fix', 'fix-and-pr']),
     severityThreshold: z.enum(['critical', 'high', 'medium', 'all']),
     enabled: z.boolean(),
-    /** 业务类型（详见 docs/plan/todo.md §M24.1 关键决策 D4）；`pr-check` 走 ActionStatusMonitor 链路 */
+    /** 业务类型（详见 阶段归档 §M24.1 关键决策 D4）；`pr-check` 走 ActionStatusMonitor 链路 */
     kind: z.enum(['scan', 'pr-check']) as z.ZodType<ScheduleKind>,
 })
 

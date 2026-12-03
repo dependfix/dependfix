@@ -1,7 +1,7 @@
 import { LRUCache } from 'lru-cache'
 
 /**
- * 带 TTL + 并发去重的进程内缓存工具（docs/plan/todo.md §PR3 D3'' 修订）。
+ * 带 TTL + 并发去重的进程内缓存工具（阶段归档 §PR3 D3'' 修订）。
  *
  * 背景：批量导入对话框每次打开都重新调 GitHub API 拉仓库列表，对 org 凭据覆盖
  * 100+ 仓库场景既慢又耗 GitHub API 配额。GitHub 仓库列表短期变化小（用户新建

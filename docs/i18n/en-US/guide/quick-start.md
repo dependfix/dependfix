@@ -359,6 +359,7 @@ The full design and the RuntimeAdapter abstraction are in [executor-sandbox.md �
 | `--code-quality` | — | Also fetch Code Quality findings (needs `Code quality: read`) | `false` (env `DEPENDFIX_CODE_QUALITY`) |
 | `--mirror-ci-scripts` | — | Append the target repository's CI-only scripts to the verification chain (at most 3, stop at first failure) | `false` (env `DEPENDFIX_MIRROR_CI_SCRIPTS`) |
 | `--retry-failed` | — | Ignore the per-alert attempt cap and force another try (fix-and-pr only) | `false` (env `DEPENDFIX_RETRY_FAILED`) |
+| `--override-lifecycle` | — | Security-driven overrides lifecycle cleanup: removes only entries whose removal leaves dependency resolution unchanged; rolls back the whole batch on failure | `false` (env `DEPENDFIX_OVERRIDE_LIFECYCLE`) |
 | `--wait-pr-checks` | — | Wait for the PR check terminal state (never changes the exit code) | `false` (env `DEPENDFIX_WAIT_PR_CHECKS`) |
 | `--close-failed-pr` | — | Close the PR and delete the branch on `self_caused` failures (requires `--wait-pr-checks`) | `false` (env `DEPENDFIX_CLOSE_FAILED_PR`) |
 | `--verbose` | — | Verbose logging | `false` |

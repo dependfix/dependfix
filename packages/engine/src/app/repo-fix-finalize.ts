@@ -1,7 +1,7 @@
 // repo-fix-finalize.ts — 单仓库修复管线的「基线采样触发」与「收尾（lockfile repair + 修复后验证）」交接面。
 //
 // 从 repo-fix.ts 迁出：该文件新增语句会越过 eslint `max-lines` 上限，按登记候选自带的触发条件
-// 「再次改动需要新增语句时（先拆分再改）」处置；该候选已随之移出候选池，处置记录见 docs/plan/todo.md 的「零告警仓库修复前基线采样成本」闭环登记。
+// 「再次改动需要新增语句时（先拆分再改）」处置；该候选已随之移出候选池，处置记录见 阶段归档 的「零告警仓库修复前基线采样成本」闭环登记。
 // 两段职责的耦合点只有运行级基线持有器：采样时机决定是否需要付基线成本，收尾消费采样结果做归因豁免。
 // 验证链口径见 docs/design/modules/dependency-fixer-records.md §12.9。
 import type { Octokit } from '@octokit/rest'
@@ -262,6 +262,7 @@ export async function finalizeRepoFix(
         // 零告警仓库不走此分支——其 `verificationPassed` 是唯一的「处理成功」信号（见用例约束）。
         // 预算已耗尽时优先走预算跳过（硬门禁原因），不把「预算跳过」误标为 `no-write`。
         if (progress.alertsCount > 0 && progress.fixed === 0 && !progress.lockfileRepaired
+            && (progress.overrideLifecycleRemoved ?? 0) === 0
             && hasBudgetForNextStep(ctx.deadlineAt)) {
             ctx.logger.info(
                 `[skip] Verification for ${repo}: alerts present but no writes in this run — `

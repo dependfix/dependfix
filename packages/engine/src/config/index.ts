@@ -87,6 +87,13 @@ export interface RuntimeConfig {
      * 命中时跳过该包的 override 写入并记 `OVERRIDE_PROTECTED` 审计（防历史上被人工移除的破坏性 override 复发）。
      */
     overrideProtect?: Record<string, string[]>
+    /**
+     * 安全驱动 overrides 的生命周期清理（`--override-lifecycle` / `DEPENDFIX_OVERRIDE_LIFECYCLE`，默认 `false`）。
+     *
+     * 开启后在修复前用 lockfile 只读判定冗余 override，L2 实证（试删 + lockfile 重解析无 diff）
+     * 通过才真正删除；任一步失败整批回滚。关闭时零出网、零文件改动。
+     */
+    overrideLifecycle?: boolean
     dryRun: boolean
     createPullRequest: boolean
     /** 修复完成后是否在本地当前分支直接提交（不推送、不创建 PR） */
@@ -201,7 +208,7 @@ export interface RuntimeConfig {
      * 提供时仅用于拉取 Dependabot alerts（GITHUB_TOKEN 无法读取该 API，
      * 建议使用最小权限 fine-grained PAT，仅 `Dependabot alerts: read`）；
      * 缺省时回退使用 githubToken（本地完整 PAT 场景）。
-     * 背景详见 docs/plan/todo.md「已知缺口 G2」。
+     * 背景详见 阶段归档 §「已知缺口 G2」。
      */
     alertsToken?: string
     maxAlertsPerRepository: number
@@ -299,6 +306,8 @@ export interface CliConfigOverrides {
     repoTopicsExclude?: string[]
     /** overrides 保护名单（仓库 glob → 包名列表；命中则跳过 override 写入） */
     overrideProtect?: Record<string, string[]>
+    /** 安全驱动 overrides 生命周期清理（默认 false；关闭时零出网、零文件改动） */
+    overrideLifecycle?: boolean
     dryRun?: boolean
     createPullRequest?: boolean
     /** 修复完成后是否在本地当前分支直接提交 */
@@ -408,6 +417,7 @@ export const DEFAULT_RUNTIME_CONFIG: Omit<RuntimeConfig, 'githubToken' | 'reposi
     rollbackGranularity: 'unit',
     mirrorCiScripts: false,
     retryFailed: false,
+    overrideLifecycle: false,
     onBaselineRed: 'skip',
     waitPrChecks: false,
     closeFailedPr: false,
@@ -644,6 +654,7 @@ export function readEnvConfig(env: NodeJS.ProcessEnv = process.env): CliConfigOv
         rollbackGranularity: readRollbackGranularity(readEnv(env, 'ROLLBACK_GRANULARITY'), `${ENV_PREFIX}ROLLBACK_GRANULARITY`),
         mirrorCiScripts: normalizeBoolean(readEnv(env, 'MIRROR_CI_SCRIPTS'), `${ENV_PREFIX}MIRROR_CI_SCRIPTS`),
         retryFailed: normalizeBoolean(readEnv(env, 'RETRY_FAILED'), `${ENV_PREFIX}RETRY_FAILED`),
+        overrideLifecycle: normalizeBoolean(readEnv(env, 'OVERRIDE_LIFECYCLE'), `${ENV_PREFIX}OVERRIDE_LIFECYCLE`),
         onBaselineRed: readBaselineRedDelivery(readEnv(env, 'ON_BASELINE_RED'), `${ENV_PREFIX}ON_BASELINE_RED`),
         waitPrChecks: normalizeBoolean(readEnv(env, 'WAIT_PR_CHECKS'), `${ENV_PREFIX}WAIT_PR_CHECKS`),
         closeFailedPr: normalizeBoolean(readEnv(env, 'CLOSE_FAILED_PR'), `${ENV_PREFIX}CLOSE_FAILED_PR`),
@@ -840,6 +851,7 @@ export function resolveRuntimeConfig(options: ResolveRuntimeConfigOptions = {}):
         rollbackGranularity: cliOverrides.rollbackGranularity ?? envConfig.rollbackGranularity ?? DEFAULT_RUNTIME_CONFIG.rollbackGranularity,
         mirrorCiScripts: cliOverrides.mirrorCiScripts ?? envConfig.mirrorCiScripts ?? DEFAULT_RUNTIME_CONFIG.mirrorCiScripts,
         retryFailed: cliOverrides.retryFailed ?? envConfig.retryFailed ?? DEFAULT_RUNTIME_CONFIG.retryFailed,
+        overrideLifecycle: cliOverrides.overrideLifecycle ?? envConfig.overrideLifecycle ?? DEFAULT_RUNTIME_CONFIG.overrideLifecycle,
         onBaselineRed: cliOverrides.onBaselineRed ?? envConfig.onBaselineRed ?? DEFAULT_RUNTIME_CONFIG.onBaselineRed,
         waitPrChecks: cliOverrides.waitPrChecks ?? envConfig.waitPrChecks ?? DEFAULT_RUNTIME_CONFIG.waitPrChecks,
         closeFailedPr: cliOverrides.closeFailedPr ?? envConfig.closeFailedPr ?? DEFAULT_RUNTIME_CONFIG.closeFailedPr,

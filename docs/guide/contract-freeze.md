@@ -73,6 +73,7 @@ toolchain-pnpm-version
 commands
 mirror-ci-scripts
 retry-failed
+override-lifecycle
 wait-pr-checks
 close-failed-pr
 verbose
@@ -166,6 +167,7 @@ allowMajorUpgrade
 rollbackGranularity
 mirrorCiScripts
 retryFailed
+overrideLifecycle
 onBaselineRed
 deliveryOwner
 waitPrChecks
@@ -226,6 +228,7 @@ DEPENDFIX_MIRROR_CI_SCRIPTS
 DEPENDFIX_MODE
 DEPENDFIX_NETWORK_AUDIT
 DEPENDFIX_ON_BASELINE_RED
+DEPENDFIX_OVERRIDE_LIFECYCLE
 DEPENDFIX_OVERRIDE_PROTECT
 DEPENDFIX_OWNER
 DEPENDFIX_PLATFORM_API_KEY

@@ -274,3 +274,14 @@ T108 (报告生成器)
 - **成功 / 失败**：成功按 `updates` 逐单元产动作，`progress.fixed` 一包一次；非环境性失败回滚到批次起点（快照含成员 manifest）、日志点明成员包名后回退逐包；环境性失败记 `ENVIRONMENT_ERROR` 并停止后续安装；运行取消优先于环境性判定（记 `ABORTED`，不落环境错误）；预算中止直接返回。批次前记录 `group:<name>:batch` 检查点。
 
 
+
+### 12.21 安全驱动 overrides 生命周期清理（M72.1，2026-12-03）
+
+- **问题**：安全修复写入的 pnpm overrides 只增不删。告警关闭、父级升级或大版本线退出后条目仍留在 `pnpm-workspace.yaml`，provenance 随注释丢失，后续无法判断哪些覆盖仍然必要（`docs/design/modules/dependency-fixer-evolution.md` §12.3 的「已有条目不删除」约束只保证写入安全，不负责退出）。
+- **D1 判据分级**：**L0 只读判定**（`fixers/dependency/override-lifecycle.ts#analyzeOverrideLifecycle`）仅读 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，产出 `removable` / `kept` 与逐条理由，不写盘、不出网：`pkg@selector` 的 major 线已无实例、`pkg` 已不在依赖图、全部锁定实例已满足覆盖范围、`parent>child` 的父级已不再依赖子包 → 候选；仍有低于范围的实例 / 父级仍依赖 → 保留。**L2 实证移除**（`override-lifecycle-io.ts#applyOverrideLifecycleRemovals`）在 L0 候选上执行「删除 key → `pnpm install --lockfile-only --no-frozen-lockfile` → **结构比对**解析结果」，任一步失败或非预期变化即**整批回滚**（工作区与 lockfile 均按原文还原）。判据不是整文件字节相等：pnpm 9+ 的 lockfile 自身镜像 `overrides` 段，删除条目必然改写该段。结构比对要求除 `overrides` 外的顶层字段（`importers` / `packages` / `snapshots` 等）完全一致，且 `overrides` 段恰好少了被删条目（删空则整段消失）。解析结果未变 ⇒ 依赖图未变 ⇒ 告警快照必然一致，这是「目标 advisory 未复现」的实证口径，不额外发起审计请求。
+- **开关与接线**：`RuntimeConfig.overrideLifecycle`（CLI `--override-lifecycle` / `DEPENDFIX_OVERRIDE_LIFECYCLE`，默认 `false`）。关闭时 `planOverrideLifecycle` 直接返回 `undefined`，零文件读取、零出网、零改动。开启时只读计划在修复前基线采样**之前**完成，并计入「本仓库是否有可写工作」——零告警仓库因此仍会采样基线，避免把删除 overrides 引入的失败误判为既有失败；实际移除在写盘阶段（`repo-fix.ts#prepareRepoFixSets`）执行，复用 fix-and-pr 管道、提交白名单（`pnpm-workspace.yaml` 已在根白名单）与既有完整验证门禁。`dry-run` 只记录计划动作，不写盘。
+- **功能性 pin 防护**：`DEFAULT_FUNCTIONAL_PINS`（`@nuxt/kit` / `vite` / `vitepress>vite` / `vitest` / `@vitest/mocker` / `esbuild`）与精确版本 pin、非标准范围（`workspace:` / `catalog:` 等）一律保留，有负例断言；不会按「告警已关闭」直接删条目。
+- **报告字段**：`FixAction.removalReason`（仅 `strategy === 'override-lifecycle'`）承载逐条 removed / kept 理由，Markdown 报告 Fix Actions 的 Details 列追加展示；removed 动作按 `dependency-upgrade` 成功动作进入交付判定（零告警仓库也能产出 PR），但**不计入** `alertsFixed` / `alertsFailed`（`result-assembly.ts` 与 `isAlertFixedByActions` 显式排除该策略），也不改变出口码。
+- **失败语义**：L2 未通过不是运行失败——回滚后逐条落 `noOp` 动作并携带原因，运行继续走告警升级链；只有 L0 读取失败（文件缺失 / YAML 非法）时 warn 后跳过。预算不足时不执行移除，逐条记「运行预算不足未执行」。
+- **已知边界**：① `parent>child` 的依赖边只从 lockfile `snapshots` 建图，workspace 成员作为父级时边在 `importers` 下、L0 可能误列候选（L2 结构比对会整批回滚，不会误删）；② 真实仓库里结构性覆盖（如 `tar` / `glob` 的跨范围钉定）会改变解析结果，首批 L0 候选不等于可删数，整批回滚是正常结果；③ pnpm 工具链优先取 `toolchainPnpmVersion` / `packageManager`（corepack 钉定），与仓库解析器版本一致。
+- **不做什么**：不按告警状态推断可删；不动无 provenance 的功能性 pin；不在 report-only / cleanup-branches 模式执行（这两条路径不进入单仓库修复管线）；不做 YAML 注释的迁移：删除 key 时 YAML 节点注释会随之删除，故移除前抓取注释正文写入报告动作的 `removalReason`（截断 200 字符），保证 provenance 证据不静默消失。

@@ -358,6 +358,7 @@ A/B 场景差异化见 [executor-sandbox.md §7.8.1](../design/governance/execut
 | `--code-quality` | — | 同时拉取 Code Quality findings（需 `Code quality: read`） | `false`（env `DEPENDFIX_CODE_QUALITY`） |
 | `--mirror-ci-scripts` | — | 把目标仓库 CI 独有脚本追加到验证链（最多 3 条、首失败即停） | `false`（env `DEPENDFIX_MIRROR_CI_SCRIPTS`） |
 | `--retry-failed` | — | 忽略同告警尝试上限并强制再试（仅 fix-and-pr） | `false`（env `DEPENDFIX_RETRY_FAILED`） |
+| `--override-lifecycle` | — | 安全驱动 overrides 生命周期清理：只删「移除后依赖解析结果不变」的冗余条目，失败整批回滚 | `false`（env `DEPENDFIX_OVERRIDE_LIFECYCLE`） |
 | `--wait-pr-checks` | — | 创建 PR 后等待 check 终态（不改变 exit code） | `false`（env `DEPENDFIX_WAIT_PR_CHECKS`） |
 | `--close-failed-pr` | — | check 失败且归因 self_caused 时关闭 PR 并删分支（需 `--wait-pr-checks`） | `false`（env `DEPENDFIX_CLOSE_FAILED_PR`） |
 | `--verbose` | — | 详细日志 | `false` |

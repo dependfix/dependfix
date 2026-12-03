@@ -19,6 +19,7 @@ import {
     readExistingOverrides,
     readLockfileVersions,
 } from '../fixers/dependency'
+import type { OverrideLifecycleReport } from '../fixers/dependency/override-lifecycle'
 import {
     partitionSubmanifestAlerts,
     quickVerifyProject,
@@ -55,6 +56,7 @@ import {
     isManualCrossMajorAlert, recordManualCrossMajorSkips,
 } from './cross-major'
 import { applyRepeatedFailureSkips } from './repeated-failure'
+import { applyOverrideLifecycle, planOverrideLifecycle } from './repo-fix-lifecycle'
 
 // ---------------------------------------------------------------------------
 // 单仓库修复管线（fix / fix-and-pr 模式共用）
@@ -80,6 +82,14 @@ export interface RepoFixProgress {
     baselineSkippedCommands?: BaselineSkippedCommand[]
     /** 安装基线失败时被整链跳过的告警（收尾逐告警落 `install-baseline-failed` 结论） */
     installSkippedAlerts?: NormalizedSecurityAlert[]
+    /** 安全驱动 overrides 生命周期（只读计划；功能关闭时 undefined） */
+    overrideLifecycle?: OverrideLifecycleReport
+    /** 生命周期候选数（removable） */
+    overrideLifecycleCandidates?: number
+    /** 实际移除的 override 数（成功且解析结果不变） */
+    overrideLifecycleRemoved?: number
+    /** 修复前安装基线已失败（生命周期只做 L0 计划，不再发起额外安装） */
+    installBaselineFailed?: boolean
     defaultBranch: string
 }
 
@@ -143,6 +153,8 @@ export async function processRepoFix(
         lockfileRepaired: false,
         verificationPassed: undefined,
         verificationBlocking: undefined,
+        overrideLifecycleCandidates: 0,
+        overrideLifecycleRemoved: 0,
         defaultBranch: '',
     }
 
@@ -153,6 +165,9 @@ export async function processRepoFix(
         // 告警分区 + 同告警尝试判定（纯读）：在基线采样之前完成，使「全部命中尝试上限」与
         // 零告警仓库同语义（无任何写操作 ⇒ 不必付一次完整基线验证链）
         const planned = await planRepoFixAlerts(ctx, client, repo, alertInputs)
+        // 安全驱动 overrides 生命周期（只读）：在基线采样前判定，供「是否有可写工作」与后续 L2 移除共用
+        progress.overrideLifecycle = planOverrideLifecycle(ctx.workDir, ctx.config.overrideLifecycle === true)
+        const lifecycleHasWork = (progress.overrideLifecycle?.removable.length ?? 0) > 0
         // 可执行工作判定：lockfile 告警全部需要跨 major 且未授权时，本次不会有任何写操作
         // （「有告警但 0 写入」形态），不付基线采样成本；未授权跨 major 的告警在后续链路记跳过。
         const lockfileTargets = planned.rootManifestAlerts.filter((alert) =>
@@ -183,12 +198,14 @@ export async function processRepoFix(
         const fixableMemberAlerts = planned.memberManifestAlerts.some((item) => item.alert.recommendedVersion)
         const hasWork = fixableNonLockfileRoot || fixableMemberAlerts || codeScanningFixable
             || (fixableLockfileRoot && !lockfileWork.noWritableWork)
+            || lifecycleHasWork
         const { exemptAttribution, baseline, baselineSkipped } = await ensureVerificationBaseline(ctx, repo, { hasWork })
         if (baselineSkipped && baselineSkipped.length > 0) {
             progress.baselineSkippedCommands = baselineSkipped
         }
         // pristine 安装失败 ⇒ overrides 安装必然同因失败；逐包重试只会耗尽预算，写盘前快速失败
         const installBaselineFailure = recordInstallBaselineFailure(ctx, repo, baseline)
+        progress.installBaselineFailed = installBaselineFailure !== undefined
         const sets = await prepareRepoFixSets(ctx, repo, planned, alertInputs, progress)
         const runUpgradeChain = async (): Promise<void> => {
             const { singleVersionAlerts, stopReason } = await applyLockfileFixes(ctx, client, repo, sets, progress)
@@ -337,6 +354,10 @@ async function prepareRepoFixSets(
     limited: NormalizedSecurityAlert[],
     progress: RepoFixProgress,
 ): Promise<LockfileAlertSets> {
+    // 2.0.0 安全驱动 overrides 生命周期清理（默认关闭；L2 实证通过才写盘）
+    // 修复前安装基线已失败时只做 L0 计划、不再发起额外安装
+    await applyOverrideLifecycle(ctx, repo, progress, { skipWrite: progress.installBaselineFailed === true })
+
     // 2.0 Code Scanning 模板修复（A 类白名单；与依赖升级链路并行、互不干扰）
     // 逐告警：快照 → 应用模板 → quickVerify（lint）→ 失败回滚（不静默）
     const csCounts = await runCodeScanningFixes(ctx, repo, limited)

@@ -93,6 +93,7 @@ describe('parseCliArgs', () => {
             rollbackGranularity: 'unit',
             mirrorCiScripts: false,
             retryFailed: false,
+            overrideLifecycle: false,
             onBaselineRed: 'skip',
             waitPrChecks: false,
             closeFailedPr: false,

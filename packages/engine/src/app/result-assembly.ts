@@ -54,6 +54,10 @@ export function computeSummary(
         if (action.strategy === 'ai-patch' || action.strategy === 'ai-suggestion') {
             continue
         }
+        // override 生命周期清理不是告警修复动作：不把删除冗余 override 计入 alertsFixed / alertsFailed
+        if (action.strategy === 'override-lifecycle') {
+            continue
+        }
         // 环境性安装失败（不归因）：既不计 failed（alertsFailed），也不计 fixed——
         // 与出口码 `hasFailures` 的非归因谓词同源，计数单列在 `environmentalFailures`
         if (action.environmentalFailure) {

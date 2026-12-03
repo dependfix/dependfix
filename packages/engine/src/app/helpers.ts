@@ -78,10 +78,31 @@ const COMMIT_HEADER_MAX_LENGTH = 140
  * 明细 `- pkg: from → to (pnpm overrides)`；排除 `PR #N` 记录型 action；无成功升级仅返回标题。
  */
 export function buildCommitMessage(actions: FixAction[]): string {
-    const upgrades = actions.filter((a) => a.type === 'dependency-upgrade' && a.success && !a.target.startsWith('PR #'))
+    // 生命周期清理不是版本升级：单列文案，避免出现 `pkg: ^x → removed` 的误导性明细
+    const lifecycleRemovals = actions.filter((a) => (
+        a.type === 'dependency-upgrade'
+        && a.strategy === 'override-lifecycle'
+        && a.success
+        && !a.noOp
+        && !a.target.startsWith('PR #')
+    ))
+    const upgrades = actions.filter((a) => (
+        a.type === 'dependency-upgrade'
+        && a.success
+        && !a.target.startsWith('PR #')
+        && a.strategy !== 'override-lifecycle'
+    ))
 
-    if (upgrades.length === 0) {
+    if (upgrades.length === 0 && lifecycleRemovals.length === 0) {
         return FIX_COMMIT_MESSAGE
+    }
+    if (upgrades.length === 0) {
+        const title = `chore(deps): remove ${lifecycleRemovals.length} redundant pnpm override${lifecycleRemovals.length > 1 ? 's' : ''}`
+        const lines = [title.length <= COMMIT_HEADER_MAX_LENGTH ? title : FIX_COMMIT_MESSAGE, '']
+        for (const a of lifecycleRemovals) {
+            lines.push(`- remove ${a.target}${a.fromVersion ? `: ${a.fromVersion}` : ''}`)
+        }
+        return lines.join('\n')
     }
 
     const lines = [buildCommitTitle(upgrades), '']
@@ -90,6 +111,9 @@ export function buildCommitMessage(actions: FixAction[]): string {
         const to = a.toVersion ?? 'latest'
         const suffix = a.strategy === 'override' ? ' (pnpm overrides)' : ''
         lines.push(`- ${a.target}: ${from}${to}${suffix}`)
+    }
+    if (lifecycleRemovals.length > 0) {
+        lines.push('', `- remove ${lifecycleRemovals.length} redundant pnpm override(s): ${lifecycleRemovals.map((a) => a.target).join(', ')}`)
     }
     return lines.join('\n')
 }

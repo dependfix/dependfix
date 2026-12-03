@@ -32,6 +32,7 @@ describe('resolveRuntimeConfig', () => {
             rollbackGranularity: 'unit',
             mirrorCiScripts: false,
             retryFailed: false,
+            overrideLifecycle: false,
             onBaselineRed: 'skip',
             waitPrChecks: false,
             closeFailedPr: false,
@@ -438,6 +439,19 @@ describe('resolveRuntimeConfig — commit / push 交付开关', () => {
             env: { ...base, DEPENDFIX_RETRY_FAILED: 'true' },
             cliOverrides: { retryFailed: false },
         }).retryFailed).toBe(false)
+    })
+
+    it('defaults overrideLifecycle to false and reads CLI override / env (CLI 优先)', () => {
+        const base = { GITHUB_TOKEN: 't', DEPENDFIX_REPOSITORIES: 'foo/bar' }
+
+        expect(resolveRuntimeConfig({ env: base }).overrideLifecycle).toBe(false)
+        expect(resolveRuntimeConfig({
+            env: { ...base, DEPENDFIX_OVERRIDE_LIFECYCLE: 'true' },
+        }).overrideLifecycle).toBe(true)
+        expect(resolveRuntimeConfig({
+            env: { ...base, DEPENDFIX_OVERRIDE_LIFECYCLE: 'true' },
+            cliOverrides: { overrideLifecycle: false },
+        }).overrideLifecycle).toBe(false)
     })
 
     it('PR check 回环：默认关闭，读取 env / CLI（CLI 优先）与预算', () => {

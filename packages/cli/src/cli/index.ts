@@ -201,6 +201,11 @@ export const argsDef = {
         description: '忽略同告警尝试上限并强制再试（仅 fix-and-pr；第 3 次起默认跳过并在报告标注「人工强制」）',
         negativeDescription: '遵守同告警尝试上限（默认）',
     },
+    'override-lifecycle': {
+        type: 'boolean' as const,
+        description: '安全驱动 overrides 生命周期清理（默认关闭；开启后只删「移除后 lockfile 无变化」的冗余条目，失败整批回滚）',
+        negativeDescription: '不清理冗余 overrides（默认）',
+    },
     'wait-pr-checks': {
         type: 'boolean' as const,
         description: '创建 PR 后等待 check 终态（仅 fix-and-pr；失败时默认评论失败摘要，受 per-PR / per-run 双预算约束，不改变 exit code）',
@@ -514,6 +519,11 @@ function parsedArgsToCliOverrides(parsed: ParsedArgs<typeof argsDef>): CliConfig
     // retry-failed (three-state: true / false / undefined)
     if (parsed['retry-failed'] !== undefined) {
         overrides.retryFailed = parsed['retry-failed']
+    }
+
+    // override-lifecycle (three-state: true / false / undefined)
+    if (parsed['override-lifecycle'] !== undefined) {
+        overrides.overrideLifecycle = parsed['override-lifecycle']
     }
 
     // wait-pr-checks / close-failed-pr (three-state)

@@ -18,6 +18,7 @@
 - 做法：对每个脆弱实例生成 `pkg@<major>: ^target`（版本化 key），只影响对应大版本线
 - 约束：**只覆盖与 target 同 major 且低于目标的实例**（跨 major 会破坏子工作区且根验证无法覆盖）；同包多告警取 recommendedVersion 最高者；单版本根直接依赖维持 sub
 - **既有 overrides 协同**（2026-08-09 复盘 + 2026-10-02 PR #298 修正）：目标与已有同 selector 条目取 max（剥离前缀比较），已有条目不删除、不改写形式；key 判定按**归一化 selector**——pnpm 把 selector 当 semver range 解析，`pkg@1` 与 `pkg@^1` 语义等价，命中已有等价 key 时沿用其原写法，避免同一 selector 并存两种写法（否则会同时写出 `brace-expansion@^1` 与 `brace-expansion@1`）；归一化只收敛裸 major / caret major / major 通配等价类，`~1`、`^1.2`、精确版本等保持区分。
+- **生命周期退出**（M72.1，2026-12-03）：上述「不删除」只保证写入安全；冗余条目的退出由独立的 `--override-lifecycle` 开关承担——L0 只读判定 + L2 试删实证（lockfile 无 diff 才删），判据与证据口径见 [§12.21](./dependency-fixer-records.md#_12-21-安全驱动-overrides-生命周期清理-m72-1-2026-12-03)，本节不重复。
 
 ### 12.4 单版本根直接依赖：推荐版本 >= 锁定版本时可安全修复（C10）
 

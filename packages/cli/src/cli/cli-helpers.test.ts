@@ -168,6 +168,12 @@ describe('parseCliArgs', () => {
         expect(parseCliArgs([]).configOverrides.retryFailed).toBeUndefined()
     })
 
+    it('解析 override-lifecycle（三态）', () => {
+        expect(parseCliArgs(['--override-lifecycle']).configOverrides.overrideLifecycle).toBe(true)
+        expect(parseCliArgs(['--no-override-lifecycle']).configOverrides.overrideLifecycle).toBe(false)
+        expect(parseCliArgs([]).configOverrides.overrideLifecycle).toBeUndefined()
+    })
+
     it('解析 wait-pr-checks / close-failed-pr（三态）', () => {
         expect(parseCliArgs(['--wait-pr-checks']).configOverrides.waitPrChecks).toBe(true)
         expect(parseCliArgs(['--no-wait-pr-checks']).configOverrides.waitPrChecks).toBe(false)

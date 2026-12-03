@@ -222,4 +222,35 @@ describe('api-key guard', () => {
         const event = makeEvent('GET', '/api/v1/repos', undefined, { authorization: `Bearer ${created.key}` })
         await expect(requireV1Auth(event, { requireScope: 'read' })).rejects.toMatchObject({ statusCode: 401 })
     })
+
+    it('旧 key 在轮换宽限期内仍可用，宽限期结束后 401 并落 enabled=false', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const within = await createKey(['read'], 'rotating-within-grace')
+        await ds.getRepository(ApiKey).update({ id: within.id }, {
+            metadata: JSON.stringify({
+                scopes: ['read'],
+                rotatedTo: 'new-key-id',
+                graceEndsAt: new Date(Date.now() + 60_000).toISOString(),
+            }),
+        })
+        await expect(requireV1Auth(
+            makeEvent('GET', '/api/v1/repos', undefined, { authorization: `Bearer ${within.key}` }),
+            { requireScope: 'read' },
+        )).resolves.toMatchObject({ kind: 'api-key' })
+
+        const expired = await createKey(['read'], 'rotating-grace-over')
+        await ds.getRepository(ApiKey).update({ id: expired.id }, {
+            metadata: JSON.stringify({
+                scopes: ['read'],
+                rotatedTo: 'new-key-id',
+                graceEndsAt: new Date(Date.now() - 1000).toISOString(),
+            }),
+        })
+        await expect(requireV1Auth(
+            makeEvent('GET', '/api/v1/repos', undefined, { authorization: `Bearer ${expired.key}` }),
+            { requireScope: 'read' },
+        )).rejects.toMatchObject({ statusCode: 401 })
+        const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: expired.id } })
+        expect(stored.enabled).toBe(false)
+    })
 })

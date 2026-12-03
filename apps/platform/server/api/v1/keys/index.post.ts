@@ -1,13 +1,16 @@
 import { z } from 'zod'
-import { LRUCache } from 'lru-cache'
 import { ensureDatabaseInitialized } from '#server/database'
 import { requireRole } from '#server/utils/guard'
 import { resolveOrganizationId } from '#server/utils/organization'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { ApiKey } from '#server/entities/api-key'
-import { API_KEY_EXPIRES_IN_DAYS, API_KEY_PREFIX, API_KEY_SCOPES, API_KEY_SCOPE_READ, generateApiKey, hashApiKey } from '#server/utils/api-key'
+import { API_KEY_EXPIRES_IN_DAYS, API_KEY_PREFIX, API_KEY_SCOPES, API_KEY_SCOPE_READ, generateApiKey, hashApiKey, serializeApiKeyMetadata } from '#server/utils/api-key'
 import { recordApiAccess } from '#server/utils/api-key-guard'
 import { recordApiKeyAudit } from '#server/services/api-key-audit'
+import { consumeApiKeyCreateLimit, resetApiKeyCreateLimit } from '#server/utils/api-key-create-limit'
+import { API_KEY_LIMIT, purgeInactiveApiKeys } from '#server/utils/api-key-store'
+
+export { resetApiKeyCreateLimit }
 
 /**
  * POST /api/v1/keys：创建当前组织的只读 API key（会话 + admin / org_admin）。
@@ -30,13 +33,8 @@ const bodySchema = z.object({
     ]).optional(),
 })
 
-const API_KEY_LIMIT = 10
 const DEFAULT_TTL_DAYS = 90
 const DAY_MS = 24 * 60 * 60 * 1000
-const createLimit = new LRUCache<string, { count: number, resetAt: number }>({ max: 1000 })
-
-/** 测试辅助：清空创建限流计数 */
-export const resetApiKeyCreateLimit = (): void => createLimit.clear()
 
 export default defineEventHandler(async (event) => {
     await requireRole(event, ['admin', 'org_admin'])
@@ -45,18 +43,11 @@ export default defineEventHandler(async (event) => {
     const repo = ds.getRepository(ApiKey)
 
     const now = Date.now()
-    const windowMs = 5 * 60 * 1000
-    const maxCreates = Number.parseInt(process.env.API_KEY_CREATE_RATE_LIMIT_MAX ?? '10', 10) || 10
-    const current = createLimit.get(organizationId)
-    if (current && now < current.resetAt && current.count >= maxCreates) {
-        setHeader(event, 'Retry-After', Math.max(1, Math.ceil((current.resetAt - now) / 1000)))
+    const limit = consumeApiKeyCreateLimit(organizationId, now)
+    if (!limit.allowed) {
+        setHeader(event, 'Retry-After', limit.retryAfter)
         await recordApiAccess(event, { keyId: null, organizationId, statusCode: 429 })
         throw createLocalizedError(event, { statusCode: 429, code: 'RATE_LIMITED' })
-    }
-    if (!current || now >= current.resetAt) {
-        createLimit.set(organizationId, { count: 1, resetAt: now + windowMs })
-    } else {
-        current.count += 1
     }
 
     const parsed = bodySchema.safeParse(await readBody(event))
@@ -68,6 +59,8 @@ export default defineEventHandler(async (event) => {
         })
     }
 
+    // 先清理已禁用 / 已过期 / 宽限结束的行，避免容量被历史 key 永久占用
+    await purgeInactiveApiKeys(ds, organizationId, now)
     if (await repo.count({ where: { referenceId: organizationId } }) >= API_KEY_LIMIT) {
         throw createLocalizedError(event, { statusCode: 409, code: 'API_KEY_LIMIT_REACHED' })
     }
@@ -84,7 +77,7 @@ export default defineEventHandler(async (event) => {
         enabled: true,
         requestCount: 0,
         expiresAt: ttlDays === null ? null : new Date(now + ttlDays * DAY_MS),
-        metadata: JSON.stringify({ scopes: [scope] }),
+        metadata: serializeApiKeyMetadata({ scopes: [scope] }),
     }))
 
     await recordApiKeyAudit(ds, {

@@ -13,11 +13,12 @@ import { AuditEvent, type AuditEventType } from '#server/entities/audit-event'
  * - payload 只含 `action` / `keyId` / `keyName` / `keyPrefix`，创建时另含 `scopes` / `expiresAt`：**不得包含明文、哈希或完整 key**
  */
 
-export type ApiKeyAuditAction = 'created' | 'deleted'
+export type ApiKeyAuditAction = 'created' | 'deleted' | 'rotated'
 
 const AUDIT_TYPE: Record<ApiKeyAuditAction, AuditEventType> = {
     created: 'api_key_created',
     deleted: 'api_key_deleted',
+    rotated: 'api_key_rotated',
 }
 
 export interface ApiKeyAuditParams {
@@ -25,10 +26,14 @@ export interface ApiKeyAuditParams {
     keyId: string
     keyName: string
     keyPrefix: string
-    /** 创建时的权限范围（吊销时缺省） */
+    /** 创建时的权限范围（吊销 / 轮换时缺省） */
     scopes?: string[]
-    /** 创建时的有效期；`null` = 永不过期（吊销时缺省） */
+    /** 创建时的有效期；`null` = 永不过期（吊销 / 轮换时缺省） */
     expiresAt?: string | null
+    /** 轮换生成的新 key id（仅 rotated） */
+    newKeyId?: string
+    /** 旧 key 的宽限截止时间（仅 rotated） */
+    graceEndsAt?: string | null
 }
 
 export const recordApiKeyAudit = async (ds: DataSource, params: ApiKeyAuditParams): Promise<void> => {
@@ -46,6 +51,8 @@ export const recordApiKeyAudit = async (ds: DataSource, params: ApiKeyAuditParam
                 keyPrefix: params.keyPrefix,
                 ...(params.scopes ? { scopes: params.scopes } : {}),
                 ...(params.expiresAt !== undefined ? { expiresAt: params.expiresAt } : {}),
+                ...(params.newKeyId ? { newKeyId: params.newKeyId } : {}),
+                ...(params.graceEndsAt !== undefined ? { graceEndsAt: params.graceEndsAt } : {}),
             }),
             notified: false,
             notifiedVia: null,

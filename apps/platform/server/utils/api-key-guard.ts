@@ -3,7 +3,7 @@ import { getRequestIP, setHeader } from 'h3'
 import { requireAuth } from './guard'
 import { createLocalizedError } from './localized-error'
 import { resolveOrganizationId } from './organization'
-import { hashApiKey, isApiKeyExpired, readApiKeyScopes, verifyApiKeyHash } from './api-key'
+import { hashApiKey, isApiKeyExpired, isApiKeyGraceExpired, readApiKeyMetadata, readApiKeyScopes, verifyApiKeyHash } from './api-key'
 import { logger } from './logger'
 import { ensureDatabaseInitialized } from '#server/database'
 import { ApiKey } from '#server/entities/api-key'
@@ -224,6 +224,17 @@ export const requireV1Auth = async (
         throw createLocalizedError(event, { statusCode: 401, code: 'UNAUTHORIZED' })
     }
     if (!key.enabled || isApiKeyExpired(key)) {
+        maybeLogInvalidApiKey(event, keyHint, 'disabled_or_expired')
+        throw createLocalizedError(event, { statusCode: 401, code: 'UNAUTHORIZED' })
+    }
+    // 轮换宽限期结束：旧 key 自动失效（惰性判定的同时尽力持久化 disabled，便于列表直接呈现）
+    const metadata = readApiKeyMetadata(key.metadata)
+    if (isApiKeyGraceExpired(metadata)) {
+        try {
+            await ds.getRepository(ApiKey).update({ id: key.id }, { enabled: false })
+        } catch {
+            // 持久化失败不改变判定结果（每次请求都会重新计算）
+        }
         maybeLogInvalidApiKey(event, keyHint, 'disabled_or_expired')
         throw createLocalizedError(event, { statusCode: 401, code: 'UNAUTHORIZED' })
     }

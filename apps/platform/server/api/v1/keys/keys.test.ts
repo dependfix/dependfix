@@ -4,6 +4,7 @@ import { makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../..
 import listHandler from './index.get'
 import createHandler, { resetApiKeyCreateLimit } from './index.post'
 import deleteHandler from './[id].delete'
+import rotateHandler from './[id]/rotate.post'
 import { ensureDatabaseInitialized } from '#server/database'
 import { resolveOrganizationId } from '#server/utils/organization'
 import { ApiKey } from '#server/entities/api-key'
@@ -46,10 +47,12 @@ describe('/api/v1/keys key 管理', () => {
 
     afterAll(() => teardownMemoryDatabase())
 
-    beforeEach(() => {
+    beforeEach(async () => {
         vi.clearAllMocks()
         vi.unstubAllEnvs()
         resetApiKeyCreateLimit()
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(ApiKey).clear()
     })
 
     it('列表只返回前缀与元数据，不返回明文 / 哈希', async () => {
@@ -177,5 +180,92 @@ describe('/api/v1/keys key 管理', () => {
     it('名称缺失或超长返回 400', async () => {
         await expect(createHandler(makeEvent('POST', '/api/v1/keys', { name: '' }))).rejects.toMatchObject({ statusCode: 400 })
         await expect(createHandler(makeEvent('POST', '/api/v1/keys', { name: 'x'.repeat(40) }))).rejects.toMatchObject({ statusCode: 400 })
+    })
+
+    it('轮换生成新 key、旧 key 进入宽限期并写 api_key_rotated 审计', async () => {
+        const old = await seedKey(organizationId, ['logs'], { name: 'rotate-me' })
+        const body = await rotateHandler(makeEvent('POST', `/api/v1/keys/${old.id}/rotate`, { gracePeriodDays: 7 }, {}, { id: old.id })) as {
+            id: string
+            key: string
+            scopes: string[]
+            rotatedFrom: string
+            graceEndsAt: string
+            expiresAt: Date | null
+        }
+        expect(body.key.startsWith('dfk_')).toBe(true)
+        expect(body.rotatedFrom).toBe(old.id)
+        expect(body.scopes).toEqual(['logs'])
+        const graceMs = Date.parse(body.graceEndsAt) - Date.now()
+        expect(graceMs).toBeGreaterThan(6 * 24 * 60 * 60 * 1000)
+        expect(graceMs).toBeLessThan(8 * 24 * 60 * 60 * 1000)
+
+        const ds = await ensureDatabaseInitialized()
+        const storedOld = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: old.id } })
+        expect(storedOld.enabled).toBe(true)
+        // AC3：轮换不改变旧 key 的 scope / 自身有效期语义
+        expect(storedOld.expiresAt?.toISOString()).toBe(old.expiresAt?.toISOString())
+        const metadata = JSON.parse(storedOld.metadata!) as Record<string, unknown>
+        expect(metadata).toMatchObject({ scopes: ['logs'] })
+        expect(metadata.rotatedTo).toBe(body.id)
+        expect(typeof metadata.graceEndsAt).toBe('string')
+
+        const storedNew = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: body.id } })
+        expect(verifyApiKeyHash(body.key, storedNew.key)).toBe(true)
+        expect(JSON.parse(storedNew.metadata!)).toMatchObject({ scopes: ['logs'], rotatedFrom: old.id })
+
+        const audit = await ds.getRepository(AuditEvent).find({ where: { type: 'api_key_rotated' } })
+        const rotated = audit.filter((event) => (event.payloadJson ?? '').includes(old.id))
+        expect(rotated).toHaveLength(1)
+        const payload = JSON.parse(rotated[0]!.payloadJson!) as Record<string, unknown>
+        expect(payload).toMatchObject({ action: 'rotated', keyId: old.id, newKeyId: body.id })
+        expect(rotated[0]!.payloadJson).not.toContain(body.key)
+        expect(rotated[0]!.payloadJson).not.toContain(storedNew.key)
+    })
+
+    it('轮换支持 0 天宽限期（立即失效）与自定义有效期', async () => {
+        const old = await seedKey(organizationId)
+        const body = await rotateHandler(makeEvent('POST', `/api/v1/keys/${old.id}/rotate`, {
+            gracePeriodDays: 0,
+            expiresInDays: 30,
+        }, {}, { id: old.id })) as { expiresAt: Date | null, graceEndsAt: string }
+        const ttlDays = (body.expiresAt!.getTime() - Date.now()) / (24 * 60 * 60 * 1000)
+        expect(ttlDays).toBeGreaterThan(29)
+        expect(ttlDays).toBeLessThan(31)
+        expect(Date.parse(body.graceEndsAt) - Date.now()).toBeLessThanOrEqual(0)
+    })
+
+    it('轮换宽限期读取 env 并按 30 天上限钳制', async () => {
+        vi.stubEnv('API_KEY_ROTATION_GRACE_DAYS', '99')
+        const envKey = await seedKey(organizationId)
+        const body = await rotateHandler(makeEvent('POST', `/api/v1/keys/${envKey.id}/rotate`, {}, {}, { id: envKey.id })) as { graceEndsAt: string }
+        const graceDays = (Date.parse(body.graceEndsAt) - Date.now()) / (24 * 60 * 60 * 1000)
+        expect(graceDays).toBeGreaterThan(29)
+        expect(graceDays).toBeLessThan(31)
+    })
+
+    it('轮换前清理已过期 / 禁用行，避免历史 key 永久占满上限', async () => {
+        for (let index = 0; index < 10; index += 1) {
+            await seedKey(organizationId, ['read'], { name: `stale ${index}`, expiresAt: new Date(Date.now() - 1000) })
+        }
+        const target = await seedKey(organizationId, ['read'], { name: 'fresh target' })
+        const body = await rotateHandler(makeEvent('POST', `/api/v1/keys/${target.id}/rotate`, {}, {}, { id: target.id })) as { id: string }
+        expect(body.id).toBeTruthy()
+        const ds = await ensureDatabaseInitialized()
+        const remaining = await ds.getRepository(ApiKey).find({ where: { referenceId: organizationId } })
+        expect(remaining.some((key) => key.name === 'stale 0')).toBe(false)
+    })
+
+    it('轮换跨组织按不存在处理，非法参数返回 400', async () => {
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(Organization).save(ds.getRepository(Organization).create({ id: 'other-org-rotate', name: 'Other' }))
+        const otherKey = await seedKey('other-org-rotate', ['read'])
+        await expect(rotateHandler(makeEvent('POST', `/api/v1/keys/${otherKey.id}/rotate`, undefined, {}, { id: otherKey.id })))
+            .rejects.toMatchObject({ statusCode: 404 })
+
+        const seeded = await seedKey(organizationId)
+        await expect(rotateHandler(makeEvent('POST', `/api/v1/keys/${seeded.id}/rotate`, { gracePeriodDays: 99 }, {}, { id: seeded.id })))
+            .rejects.toMatchObject({ statusCode: 400 })
+        await expect(rotateHandler(makeEvent('POST', `/api/v1/keys/${seeded.id}/rotate`, { expiresInDays: 0 }, {}, { id: seeded.id })))
+            .rejects.toMatchObject({ statusCode: 400 })
     })
 })

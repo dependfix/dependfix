@@ -27,8 +27,8 @@ import { ScanRun } from './scan-run'
  * - delivery_branch_cleanup：沙箱交付失败后的远端分支副作用处置（删除成功 / 失败 / 跳过及原因）
  * - container_unavailable：container 路由前 `ContainerExecutor.isAvailable()` 返回 false
  *   （工作根不可写 / 磁盘满 / 只读 FS）——默认部署下的执行环境健康信号
- * - ai_config_update：Organization / Repository AI 研判配置更新（todo.md §M26.1 / [platform-ai-integration.md §8.3](../design/governance/platform-ai-integration-governance.md) 审计要求）
- * - verify_commands_update：Repository 自定义验证命令更新（todo.md §M32.1 / docs/standards/platform.md §3.8）——
+ * - ai_config_update：Organization / Repository AI 研判配置更新（阶段归档 §M26.1 / [platform-ai-integration.md §8.3](../design/governance/platform-ai-integration-governance.md) 审计要求）
+ * - verify_commands_update：Repository 自定义验证命令更新（阶段归档 §M32.1 / docs/standards/platform.md §3.8）——
  *   该字段等价于远程命令执行面，变更必须留痕
  * - execution_limits_update：Repository 仓库级执行预算 / 超时配置更新（repo-execution-limits.md §8.2）——
  *   变更影响运行预算与锁窗口，必须留痕
@@ -37,7 +37,7 @@ import { ScanRun } from './scan-run'
  * - provider_log_credential_update：组织级 provider 只读凭据（vercel-token / cloudflare-token）的
  *   创建 / 更新 / 删除（[pr-build-deploy-signals.md §3.12](../design/governance/pr-build-deploy-signals.md)）——
  *   凭据面扩大但用途限定只读日志富化，写入必须留痕
- * - api_key_created / api_key_deleted：组织级只读 API key 的创建 / 吊销
+ * - api_key_created / api_key_deleted / api_key_rotated：组织级只读 API key 的创建 / 吊销 / 轮换
  *   （[platform-public-api.md §5](../design/governance/platform-public-api.md)）——凭据生命周期必须可审计，
  *   payload 只含 keyId / name / prefix，不含明文或哈希
  * - pr_feedback_commented / pr_feedback_closed：PR 回环对交付 PR 的评论与自动关闭
@@ -70,6 +70,7 @@ export type AuditEventType =
     | 'provider_log_credential_update'
     | 'api_key_created'
     | 'api_key_deleted'
+    | 'api_key_rotated'
 
 /** 审计事件类型枚举（API 校验用） */
 export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
@@ -91,6 +92,7 @@ export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
     'provider_log_credential_update',
     'api_key_created',
     'api_key_deleted',
+    'api_key_rotated',
 ] as const
 
 /** 审计事件严重级别（与 alerts.severity 解耦：审计事件是系统信号，告警是业务信号） */
@@ -155,7 +157,7 @@ export class AuditEvent extends BaseEntity {
      * - pr_feedback_commented / pr_feedback_closed: `{ prNumber, headSha, conclusion }`
  * - pr_check_retry: `{ repositoryId, prNumber, headSha, conclusion, runId, userId }`
  *   （人工重试已受理；**`repositoryId` 是配额聚合键的一部分，不得在精简 payload 时删除**）
-     * - api_key_created / api_key_deleted: `{ action, keyId, keyName, keyPrefix }`（不含明文 / 哈希）
+     * - api_key_created / api_key_deleted / api_key_rotated: `{ action, keyId, keyName, keyPrefix }`（轮换另含 `newKeyId` / `graceEndsAt`；不含明文 / 哈希）
      */
     @Column({ type: 'text', nullable: true })
     payloadJson!: string | null

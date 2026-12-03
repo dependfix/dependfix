@@ -43,10 +43,10 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M72.1 pnpm overrides 生命周期与冗余清理 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 8-12 files / 500-800 行 |
-| M72.2 API 密钥轮换机制 | — | ⏳ 待办 | — | — | 计划 3-4 commits / 8-12 files / 400-700 行 |
-| M72.3 v1 鉴权 scope 必填化 | — | ⏳ 待办 | — | — | 计划 1-2 commits / 4-6 files / 100-200 行 |
-| M72.4 源码与设计稿文件级指针漂移治理 | 3（M72.4.1-3） | ⏳ 待办 | — | — | 计划 6-10 commits / 约 112 files（分 3 批）/ 600-1,000 行 |
+| M72.1 pnpm overrides 生命周期与冗余清理 | — | ✅ 完成 | `970735ed`……`b910361a`（3） | R2 Pass（B1 结构比对已修；W8 注释取证已修） | 实际 3 commits / 19 files / 约 1,250 行（含测试） |
+| M72.2 API 密钥轮换机制 | — | ✅ 完成 | `dbda91a8`……`537ea30d`（2） | R2 Pass（CAS claim / 回滚 CAS 已修） | 实际 2 commits / 22 files / 约 900 行（含测试与文档） |
+| M72.3 v1 鉴权 scope 必填化 | — | ✅ 完成 | `3921d4e4`（1） | R2 Pass（W1-W4 关闭） | 实际 1 commit / 4 files / 101 行 |
+| M72.4 源码与设计稿文件级指针漂移治理 | 3（M72.4.1-3） | ✅ 完成 | `8432f94b`……`dc3053c7`（7） | 待 A 阶段复审（复扫 0 命中 / gates:docs 全绿） | 实际 7 commits / 110 files / 约 250 行（机械改写） |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身全链 commit 区间与数量（含 docs 登记与审计返工），`审计` 列填 Review Gate 终态结论。
 
@@ -56,8 +56,8 @@
 - **优先级**：P2（候选池重要 4 / 紧急 2「计划」；当前仓库 41 条 override 中仅 11 条带紧邻 GHSA / CVE 注释，provenance 已大量丢失）。
 - **范围**：`packages/engine/src/`（override 冗余检测、批量试删与回滚、报告段）、`packages/core/src/report/`（移除理由字段）、定向 fixture 与单测、`docs/design/modules/dependency-fixer-evolution.md`（判据与证据口径）、`docs/design/modules/dependency-fixer-records.md`（报告字段）。
 - **验收标准**：
-  - AC1：L0 判据（selector 对应 major 线已不存在 / 父级已不再依赖 child）仅读 lockfile 即可判定，零误删（删除后 `pnpm-lock.yaml` 无 diff 视为候选，不直接改）；
-  - AC2：L2 实证移除前后告警快照一致且目标 advisory 未复现，否则整批回滚；报告逐条给出 removed / kept + 原因；
+  - AC1：L0 判据（selector 对应 major 线已不存在 / 父级已不再依赖 child）仅读 lockfile 即可判定，零误删（试删后依赖解析结果无 diff 才视为候选，不直接改）；
+  - AC2：L2 实证移除前后依赖解析结果（`importers` / `packages` / `snapshots`）一致且目标 advisory 未复现（`overrides` 段仅少去被删条目），否则整批回滚；报告逐条给出 removed / kept + 原因；
   - AC3：配置开关默认 `false`，关闭时零出网、零文件改动；开启时复用 fix-and-pr 管道与既有验证门禁；
   - AC4：功能性 pin（`@nuxt/kit` / `vite` 等）不得参与过期判定，有负例断言。
 - **不做什么**：不按「告警已关闭」直接删 override；不动无 provenance 的功能性 pin；不在默认分支直接提交；不改既有 override 写入校验。

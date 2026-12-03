@@ -61,7 +61,7 @@
 | `README.md` | 行数 | 8,000 | 15,000 | 90 | 门面文档；只留入口与最短路径 |
 | `docs/design/modules/*.md` | 两者 | 40,000 | 60,000 | 200 | 模块总设计；单模块细节下沉到实现注释与经验归档 |
 
-> `docs/plan/todo.m?*` 是 glob 写法（等价当前阶段文件）：用于避免在源码 / 设计稿中重新引入 `todo.md` 文件级指针（见 [源码与设计稿指针治理](./source-pointer-governance.md)）。
+> `docs/plan/todo.m?*` 是 glob 写法（等价当前阶段文件）：用于避免在源码 / 设计稿中重新引入当前阶段文件级指针（见 [源码与设计稿指针治理](./source-pointer-governance.md)）。
 | `docs/design/governance/*.md` | 两者 | 100,000 | 140,000 | 220 | 跨模块治理与经验归档；按章节分片而非缩字号 |
 | `docs/research/*.md` | 行数 | 20,000 | 30,000 | 200 | 调研存档；一次调研一篇，不追加更新 |
 

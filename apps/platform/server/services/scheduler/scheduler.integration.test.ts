@@ -35,7 +35,7 @@ const waitFor = async (fn: () => Promise<boolean>, timeoutMs = 5_000, label = 'c
 /** 唯一 schedulerId：避免与历史残留或并发测试冲突 */
 const uniqueSchedulerId = (suffix: string) => `schedule-integration-${suffix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
 
-describe.skipIf(!enabled)('scheduler upsertJobScheduler real-redis integration (docs/plan/todo.md §M21.5 T704)', () => {
+describe.skipIf(!enabled)('scheduler upsertJobScheduler real-redis integration (阶段归档 §M21.5 T704)', () => {
     it('前置：Redis 探测通过（>= 5.0）', async () => {
         const client = createRedisClient(REDIS_URL, { maxRetries: 2 })
         const result = await probeRedis(client)

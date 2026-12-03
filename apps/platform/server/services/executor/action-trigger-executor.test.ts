@@ -139,7 +139,7 @@ describe('ActionTriggerExecutor', () => {
         expect(result.error?.code).toBe('run_url_not_resolved')
     })
 
-    describe('AI 研判 inputs 透传（todo.md §M25.2a）', () => {
+    describe('AI 研判 inputs 透传（阶段归档 §M25.2a）', () => {
         it('ctx.config.ai 启用时 inputs 包含 ai / ai-provider / ai-model / ai-trigger / ai-api-key / ai-base-url', async () => {
             nock(API)
                 .get(/\/repos\/owner-a\/repo-b\/actions\/workflows\/.*security-auto-fix\.yml$/)

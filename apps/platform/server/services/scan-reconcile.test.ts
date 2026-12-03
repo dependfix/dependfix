@@ -15,7 +15,7 @@ vi.mock('#server/utils/guard', () => ({
 }))
 
 /**
- * reconcileAlerts 单元测试（todo.md §M20.3）：
+ * reconcileAlerts 单元测试（阶段归档 §M20.3）：
  * 覆盖 4 条 reconcile 规则 + 幂等性 + 防御性 TypeError。
  *
  * 每个用例使用独立 upstreamId（防止 M20.3 per-alert 模型下 reconcile 跨测试状态污染）。

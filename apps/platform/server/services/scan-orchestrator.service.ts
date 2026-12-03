@@ -53,12 +53,12 @@ export interface ScanRequest {
     /** 执行后端（默认 container；sandbox 启动时不可用自动降级） */
     executorKind?: 'container' | 'github-action' | 'sandbox'
     /**
-     * AI 研判开关（运行时 override 仓库默认；todo.md §M25.2a）
+     * AI 研判开关（运行时 override 仓库默认；阶段归档 §M25.2a）
      * 合并优先级：API > Repository.aiEnabled > false
      */
     aiEnabled?: boolean
     /**
-     * AI 研判触发范围（运行时 override 仓库默认；todo.md §M25.2a）
+     * AI 研判触发范围（运行时 override 仓库默认；阶段归档 §M25.2a）
      * 合并优先级：API > Repository.aiTrigger > 'both'
      */
     aiTrigger?: 'failure' | 'major' | 'both'
@@ -70,7 +70,7 @@ export interface ScanRunOptions {
     /** 所属批量运行 id（定时/批量触发时关联；单独手动触发不传为 null） */
     batchRunId?: string
     /**
-     * 用户主动复用既有 ScanRun（todo.md §M16.2 C66-D）：绕过"终态不可续用"校验，
+     * 用户主动复用既有 ScanRun（阶段归档 §M16.2 C66-D）：绕过"终态不可续用"校验，
      * 并重置 status / finishedAt / errorJson / summaryJson（让既有 record 复用为新执行的载体）。
      * 与 queue-mode continuation（runId 单传）区分：
      * - queue-mode：仅 pending / running 可续用；terminal 不允许（崩溃重试场景）
@@ -283,7 +283,7 @@ const runScanInternal = async (
         throw createError({ status: 404, statusText: 'Not Found', message: '仓库不存在' })
     }
 
-    // AI 研判配置合并（todo.md §M25.2a + [platform-ai-integration.md §5.3](../design/governance/platform-ai-integration.md)）：
+    // AI 研判配置合并（阶段归档 §M25.2a + [platform-ai-integration.md §5.3](../design/governance/platform-ai-integration.md)）：
     // 优先级：API override (request.aiEnabled/aiTrigger) > Repository 默认 > Organization 共享 Key
     // provider / model / apiKey / baseUrl / apiUrl 仅取 Organization 级（仓库级无 override——Key 管理是组织级）
     const orgRepo = ds.getRepository(Organization)

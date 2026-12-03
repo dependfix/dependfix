@@ -4,7 +4,7 @@ import { ScanResult } from '#server/entities/scan-result'
 import { ensureDatabaseInitialized } from '#server/database'
 
 /**
- * reconcile 规则（2026-08-31 M20.3 实施 todo.md §M20.3 决策 1-4）：
+ * reconcile 规则（2026-08-31 M20.3 实施 阶段归档 §M20.3 决策 1-4）：
  *
  * | 情况 | upstreamId | 现有行 fixStatus | 当前是否在上游 | 操作 |
  * |---|---|---|---|---|

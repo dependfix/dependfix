@@ -7,7 +7,7 @@
  * Schedule 增删改时通过 registerSchedule / unregisterSchedule 同步更新调度注册；
  * triggerSchedule 为统一触发入口（cron 到点 / 手动触发 / Worker scheduled-scan job 共用）：
  * - schedule.kind === 'scan' → 解析仓库列表 → executeBatchRun（创建 BatchRun → 逐仓库入队/串行）→ 回填触发信息
- * - schedule.kind === 'pr-check' → 解析仓库列表 → ActionStatusMonitor.pollOnce（详见 docs/plan/todo.md §M24.1）
+ * - schedule.kind === 'pr-check' → 解析仓库列表 → ActionStatusMonitor.pollOnce（详见 阶段归档 §M24.1）
  */
 import cron, { type ScheduledTask } from 'node-cron'
 import { createError } from 'h3'
@@ -123,7 +123,7 @@ export interface TriggerResult {
     repositoryCount: number
 }
 
-/** pr-check schedule 触发结果（详见 docs/plan/todo.md §M24.1 Phase 2） */
+/** pr-check schedule 触发结果（详见 阶段归档 §M24.1 Phase 2） */
 export interface PrCheckTriggerResult {
     processed: number
     errors: number
@@ -202,7 +202,7 @@ export const triggerSchedule = async (scheduleId: string): Promise<ScheduleTrigg
  * - schedule 触发（cron / 手动计划触发，经 `triggerSchedule`）
  * - 手动触发端点 `POST /api/pr-checks/poll`（无 pr-check 计划时也能即时刷新列表缓存）
  *
- * env 开关（详见 docs/plan/todo.md §M24.1 关键决策 D7）：
+ * env 开关（详见 阶段归档 §M24.1 关键决策 D7）：
  * - `ACTION_STATUS_MONITOR_ENABLED=false`（默认）→ log warn + 返回 `{ processed: 0, errors: 0, skipped: true }`
  *   （caller 据此不更新 lastTriggeredAt；前端据此显示「监测未启用」提示）
  * - `ACTION_STATUS_MONITOR_ENABLED=true` → 实际 polling

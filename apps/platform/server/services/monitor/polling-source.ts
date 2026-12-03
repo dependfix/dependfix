@@ -332,7 +332,7 @@ const classifyPullLifecycle = (pull: { merged_at?: string | null, state?: string
 export const MAX_LIFECYCLE_GETS_PER_ROUND = 50
 
 /**
- * 判定 PR 作者是否为监测目标（详见 docs/plan/todo.md §M24.1）。
+ * 判定 PR 作者是否为监测目标（详见 阶段归档 §M24.1）。
  *
  * 匹配规则（小写不敏感）：
  * - login === 'dependabot[bot]'（GitHub 官方 bot，所有 dependabot PR 一致）

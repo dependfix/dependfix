@@ -8,7 +8,7 @@
  *   属正常运维信号、无异步告警价值 → **仅落库留痕，不发通知**。
  *
  * 单一事实源：`notifyEnvEvent` 在入口处调用 `shouldNotifyEnvEvent(event.type)` 判定，
- * 未来新增事件类型默认「不通知」（fail-safe，防通知量放大——见 todo.md §M39.6 风险②）。
+ * 未来新增事件类型默认「不通知」（fail-safe，防通知量放大——见 阶段归档 §M39.6 风险②）。
  */
 
 import type { AuditEventType } from '#server/entities/audit-event'

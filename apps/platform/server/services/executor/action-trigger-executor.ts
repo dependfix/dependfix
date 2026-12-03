@@ -84,7 +84,7 @@ export class ActionTriggerExecutor implements ScanExecutor {
             'max-alerts-per-repository': String(ctx.config.maxAlertsPerRepository ?? 20),
         }
 
-        // AI 研判 inputs（todo.md §M25.2a + [platform-ai-integration.md §4.1 B](../design/governance/platform-ai-integration.md)）
+        // AI 研判 inputs（阶段归档 §M25.2a + [platform-ai-integration.md §4.1 B](../design/governance/platform-ai-integration.md)）
         // action.yml L86-112 已声明 7 个 ai-* inputs；执行器透传到 workflow inputs
         if (ctx.config.ai) {
             inputs.ai = ctx.config.ai.enabled ? 'true' : 'false'

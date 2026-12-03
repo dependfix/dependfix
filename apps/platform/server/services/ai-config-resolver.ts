@@ -28,7 +28,7 @@ export interface AiConfigResolution {
 }
 
 /**
- * 合并 AI 研判配置（todo.md §M25.2a + [platform-ai-integration.md §5.3](../design/governance/platform-ai-integration.md)）。
+ * 合并 AI 研判配置（阶段归档 §M25.2a + [platform-ai-integration.md §5.3](../design/governance/platform-ai-integration.md)）。
  *
  * 合并优先级：
  * - aiEnabled：API request.aiEnabled > Repository.aiEnabled > false（仓库级默认）

@@ -551,7 +551,7 @@ describe('scan-orchestrator.service', () => {
         })
 
         /**
-         * todo.md §M16.2 C66-D：reuse=true 时允许复用终态 run（用户主动复用，例如 report-only → fix）
+         * 阶段归档 §M16.2 C66-D：reuse=true 时允许复用终态 run（用户主动复用，例如 report-only → fix）
          * 复用语义：reset finishedAt / errorJson / summaryJson / runUrl + 更新 mode / severityThreshold
          */
         it('reuses terminal run when reuse=true (report-only → fix)', async () => {
@@ -642,7 +642,7 @@ describe('scan-orchestrator.service', () => {
             expect(result.failureCode).toBeNull()
             expect(result.failureStage).toBeNull()
             expect(result.failureKind).toBeNull()
-            // M20.3 reconcile 行为（todo.md §M20.3 决策 1-4）：
+            // M20.3 reconcile 行为（阶段归档 §M20.3 决策 1-4）：
             // - 新 alert（mock executor 输出 dependabot:<counter>）→ INSERT（scanRunId=terminal.id, occurrenceCount=1）
             // - 旧 2 条 alert（fixStatus=pending，未在新告警列表中）→ supersededAt=NOW()（仍保留行，scanRunId 仍指向 terminal）
             // 因此 scanRunId=terminal.id 的 ScanResult = 1 新 INSERT + 2 旧 superseded = 3 行

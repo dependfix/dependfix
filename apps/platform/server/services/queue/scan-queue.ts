@@ -23,7 +23,7 @@ export interface ScanJobData {
     /** 队列模式：API 预创建的 pending run（worker 续用）；同步降级不产生 job */
     runId: string
     /**
-     * 用户主动复用既有 ScanRun（todo.md §M16.2 C66-D）：异步队列路径下传递 reuse 选项
+     * 用户主动复用既有 ScanRun（阶段归档 §M16.2 C66-D）：异步队列路径下传递 reuse 选项
      * 到 worker，worker 调 runScanForRepository 时透传，绕过"终态不可续用"校验。
      * 默认 false（向后兼容既有 queue-mode continuation）。
      */

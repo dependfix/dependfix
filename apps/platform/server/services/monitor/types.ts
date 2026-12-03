@@ -2,7 +2,7 @@ import type { CheckAttribution } from '@dependfix/core'
 import type { PRCheckConclusion } from '#server/entities/pr-check'
 
 /**
- * PR Check 同步源抽象层（详见 docs/plan/todo.md §M24.1 关键决策 D5）。
+ * PR Check 同步源抽象层（详见 阶段归档 §M24.1 关键决策 D5）。
  *
  * 设计动机：MVP 阶段实现 PollingSource（定时轮询 GitHub），未来可扩展 WebhookSource
  * （GitHub check_run webhook 实时推送）—— 通过统一接口互换，不影响上游 ActionStatusMonitor。
@@ -10,7 +10,7 @@ import type { PRCheckConclusion } from '#server/entities/pr-check'
  * 接口约束：
  * - 输入：单个仓库（owner + repo + 应用层 repositoryId）+ 可选「已确认终态」跳过集
  * - 输出：该仓库所有"目标 PR"的最新构建 / 部署信号快照数组
- * - 目标 PR 定义：author 在 [`dependfix[bot]`, `dependabot[bot]`] 集合内（详见 todo.md §M24.1）
+ * - 目标 PR 定义：author 在 [`dependfix[bot]`, `dependabot[bot]`] 集合内（详见 阶段归档 §M24.1）
  * - 快照包含足够信息支持 PRCheck 实体 INSERT/UPDATE 幂等
  * - 不暴露 Octokit / HTTP 细节给上游（监控器只关心快照语义）
  *
@@ -173,7 +173,7 @@ export interface PRCheckSnapshot {
 }
 
 /**
- * 目标 PR 作者集合（详见 docs/plan/todo.md §M24.1 范围 / 非目标）。
+ * 目标 PR 作者集合（详见 阶段归档 §M24.1 范围 / 非目标）。
  * MVP 阶段仅监测 dependfix 自身 PR（author 含 `dependfix[bot]`）+ dependabot PR（author=`dependabot[bot]`）。
  * 未来扩展候选：监测其他 PR 作者（如 dependabot PR reviewer、Renovate bot 等）。
  */
@@ -182,7 +182,7 @@ export const TARGET_PR_AUTHOR_LOGINS: readonly string[] = [
     'dependabot[bot]',
 ] as const
 
-/** 观测时"失败"语义：决定 alert 是否 firing（详见 docs/plan/todo.md §M24.1 关键决策 D3 状态机） */
+/** 观测时"失败"语义：决定 alert 是否 firing（详见 阶段归档 §M24.1 关键决策 D3 状态机） */
 export const FAILURE_CONCLUSIONS: readonly PRCheckConclusion[] = [
     'failure',
     'timed_out',

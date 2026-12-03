@@ -21,7 +21,7 @@ import { PRCheck, isTerminalPrState, type PRCheckConclusion } from '#server/enti
 import { sanitizeHttpUrl } from '#shared/safe-url'
 
 /**
- * 依赖更新 PR Check 状态监测器（详见 docs/plan/todo.md §M24.1 关键决策 D2/D3/D6）。
+ * 依赖更新 PR Check 状态监测器（详见 阶段归档 §M24.1 关键决策 D2/D3/D6）。
  *
  * 业务定位：监测 dependfix 自身 PR（author 含 `dependfix[bot]`）+ dependabot PR
  * （author=`dependabot[bot]`）最新 `Test` check 状态，让"发出去"的修复 PR 在 CI

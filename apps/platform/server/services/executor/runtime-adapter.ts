@@ -7,7 +7,7 @@ const execFileAsync = promisify(execFile)
 /**
  * OCI runtime 抽象层。
  *
- * 设计要点（见 docs/design/governance/executor-sandbox-implementation.md §7.1 与 阶段归档 §M10 决策会议结论）：
+ * 设计要点（见 docs/design/governance/executor-sandbox-implementation.md §7.1 与 阶段归档（M10 决策会议结论，见 docs/plan/archive/index.md））：
  * - 接口契约按 OCI runtime 兼容设计：当前实现 `DockerAdapter` 走 Docker Engine；
  *   未来切 Sysbox 仅切换启动参数 `--runtime=sysbox-runc`，业务代码无需改动
  * - daemon 探测：注入 sandbox-executor 时先 `isAvailable()`，探测失败降级回
@@ -34,7 +34,7 @@ export interface ContainerSpec {
     mounts?: { src: string, dst: string, readonly?: boolean }[]
     /** 环境变量（沙箱场景至少一项：GITHUB_TOKEN / GITHUB_REPOSITORY） */
     env?: Record<string, string>
-    /** 内存上限 MB（缺省 2048；仓库级覆盖见 阶段归档 §M10 决策会议结论 Q5） */
+    /** 内存上限 MB（缺省 2048；仓库级覆盖见 阶段归档（M10 决策会议结论，见 docs/plan/archive/index.md） Q5） */
     memoryMb?: number
     /** CPU 上限（缺省 1.0） */
     cpu?: number
@@ -128,7 +128,7 @@ export const SANDBOX_DEFAULTS = {
 /**
  * Docker Engine 适配器（当前实现，OCI runtime 兼容子集）。
  *
- * 适用场景：宿主机装了 Docker daemon（rootless 推荐——见 阶段归档 §M10 决策会议结论 Q1）。
+ * 适用场景：宿主机装了 Docker daemon（rootless 推荐——见 阶段归档（M10 决策会议结论，见 docs/plan/archive/index.md） Q1）。
  * 部署形态：自托管 docker-compose（决策会议结论 Q3，K8s+Helm 仅 backlog 预留）。
  *
  * 拼装规则：

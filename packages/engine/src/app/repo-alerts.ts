@@ -112,7 +112,7 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
  * 拉取 Dependabot alerts 使用的 client（双 token 设计）：
  * 优先使用 `alertsToken`（最小权限：仅 Dependabot alerts: read），
  * 缺省回退主 token（本地完整 PAT 场景）。
- * 背景详见 阶段归档 §「已知缺口 G2」。
+ * 背景详见 阶段归档（已知缺口 G2，见 docs/plan/archive/index.md）。
  */
 function createAlertsClientFromConfig(config: RuntimeConfig): Octokit {
     return createGitHubClient({

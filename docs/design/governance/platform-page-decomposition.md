@@ -1,7 +1,7 @@
 # 平台页面体量治理与组件 / 组合式分层设计（M60）
 
 > 状态：🔶 进行中（2026-11-15，M60.1 落地）
-> 关联：[当前阶段待办](../../plan/archive/index.md)、[平台规范 §7.3 / §9](../../standards/platform.md)、[caomei-ui 迁移评估](./caomei-ui-migration.md)
+> 关联：[阶段归档索引](../../plan/archive/index.md)、[平台规范 §7.3 / §9](../../standards/platform.md)、[caomei-ui 迁移评估](./caomei-ui-migration.md)
 
 ## 1. 背景与目标
 

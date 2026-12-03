@@ -241,7 +241,7 @@ $ pnpm licenses list --prod --json | jq '.["Unknown"] | length'
 
 ## 6. 上收触发条件（何时纳入当前阶段待办）
 
-任一条件触发时，从 backlog 上收到当前阶段待办 §当前阶段：
+任一条件触发时，从 backlog 上收到当前阶段待办：
 
 1. 用户实测反馈 apps/platform 部署出现 PrimeUI license notice（合规紧迫）
 2. 用户实测反馈需要长期 license 合规（公开部署 / 商业化）

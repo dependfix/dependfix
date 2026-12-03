@@ -39,7 +39,7 @@ import { prefixedTableName } from './migration-helpers'
  * `SnakeCaseNamingStrategy`（命名策略仅作用于 TypeORM 自动生成的 SQL，如 entity / QueryBuilder）。
  * 业务表的实际列名经 namingStrategy 转换 = snake_case；raw SQL 引用 camelCase 会导致
  * `no such column: repositoryId`（SQLite 列名大小写敏感）。详见
- * [development.md §5.1.19](../standards/development.md) + [阶段归档 §M24 follow-up #6](../plan/阶段归档)。
+ * [development.md §5.1.19](../standards/development.md) + [阶段归档索引](../../../../docs/plan/archive/index.md)。
  */
 export class CreatePrCheckTable1800000000000 implements MigrationInterface {
     name = 'CreatePrCheckTable1800000000000'

@@ -149,8 +149,8 @@
 | `docs/design/governance/scan-preferences.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/security.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/session-wisdom-distillation.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
-| `docs/design/governance/source-pointer-governance.md` | 未重译（源码 / 设计稿指针治理策略；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/skill-distribution.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/source-pointer-governance.md` | 未重译（源码 / 设计稿指针治理策略；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/standards-experience-refactor.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/verification-ci-alignment.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

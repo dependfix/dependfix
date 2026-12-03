@@ -14,7 +14,7 @@ PDTFC+ 闭环（F 阶段提交后）的下一阶段启动前，必须执行「�
 
 ## 2. 阶段启动重复评估自检流程
 
-**触发条件**：`当前阶段待办` 当前阶段 banner 修改（新增阶段）；当前阶段新增 `M\d+\.\d+` 原子条目；当前阶段任务段范围 / 验收标准 / 交付物修改；用户决策修订方案上收 backlog 候选。
+**触发条件**：当前阶段待办 banner 修改（新增阶段）；当前阶段新增 `M\d+\.\d+` 原子条目；当前阶段任务段范围 / 验收标准 / 交付物修改；用户决策修订方案上收 backlog 候选。
 
 **5 步自检流程（hard requirement）**：① **todo-archive.md 历史阶段表格扫描**——`rg -n "已闭环|不计入本批|不计入 M\d+|ahead=0.*已推" docs/plan/todo-archive.md docs/plan/archive/todo-archive-phases-*.md`，找到「已闭环」标注的子任务则从 `当前阶段待办` 当前阶段任务段删除对应范围；② **git log 历史核验**——`git log --oneline -- <候选相关路径>` + `git log --all --grep="<候选标识>"` + `git rev-list HEAD ^origin/master --grep="<候选标识>" --count`，已 ahead=0 推送的从任务段删除；③ **实际代码侧 anchor 核对**——`rg -n "<候选特征字段>" <候选相关路径>` 并实际打开文件，验证候选描述与实际代码一致；④ **决策描述前提矛盾厘清**——出现「参考 NNN 实施」时先验证 NNN 是否已落地（`git log --grep="NNN"` + `rg -n "NNN" docs/plan/todo-archive.md`）：已落地则候选不需增强、仅「参考实施」则保留范围；⑤ **backlog 描述同步修订**——新增条目对应 backlog 候选时**必须**同步修订 backlog.md（已闭环子任务追加标注 + commit hash 回填；暂缓子任务追加原因；「保留为后续增强候选」措辞须基于「当前未落地」前提，否则删除）。
 

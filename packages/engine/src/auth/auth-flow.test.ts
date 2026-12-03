@@ -3,7 +3,7 @@
  *
  * **背景**：dependfix GitHub App BYO App 模式（阶段归档 §M18 范围）要求依赖
  * `@octokit/auth-app` 库实现 JWT signing + installation token 轮换。
- * 阶段归档 §M18.0 P 阶段用户决策 C：**不创建真实 GitHub App fixture**，
+ * 阶段归档（M18 P 阶段用户决策 C，见 docs/plan/archive/index.md）：**不创建真实 GitHub App fixture**，
  * 完全依赖 mock JWT signing + `getInstallationOctokit` 拦截验证全链路。
  *
  * **本测试范围**（与 [C22 PAT 无感升级评估 §5.5 决策 C](../../../../docs/design/governance/c22-pat-backward-compat.md) 对齐）：

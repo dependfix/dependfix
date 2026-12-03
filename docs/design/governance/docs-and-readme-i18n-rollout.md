@@ -181,7 +181,7 @@ pnpm typecheck
 
 ## 10. 上收触发条件（何时纳入当前阶段待办）
 
-任一条件触发时，从 backlog 上收到当前阶段待办 §当前阶段：
+任一条件触发时，从 backlog 上收到当前阶段待办：
 
 1. 用户实测反馈需要 en-US 文档（典型：海外 GitHub 用户询问 dependfix 但不会中文）
 2. 用户实测反馈需要英文 npm README（npm 平台 UI 多英文用户）

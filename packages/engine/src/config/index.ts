@@ -208,7 +208,7 @@ export interface RuntimeConfig {
      * 提供时仅用于拉取 Dependabot alerts（GITHUB_TOKEN 无法读取该 API，
      * 建议使用最小权限 fine-grained PAT，仅 `Dependabot alerts: read`）；
      * 缺省时回退使用 githubToken（本地完整 PAT 场景）。
-     * 背景详见 阶段归档 §「已知缺口 G2」。
+     * 背景详见 阶段归档（已知缺口 G2，见 docs/plan/archive/index.md）。
      */
     alertsToken?: string
     maxAlertsPerRepository: number

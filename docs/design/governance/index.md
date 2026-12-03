@@ -13,6 +13,7 @@
 | [.gitignore 自动管理](./gitignore-management.md) | 杂项治理 | ✅ 已落地 |
 | [仓库名自动推断](./repo-auto-inference.md) | 杂项设计 | ✅ 已落地 |
 | [Session Wisdom 蒸馏机制](./session-wisdom-distillation.md) | AI 治理（知识沉淀） | ✅ 已落地（2026-08-06） |
+| [源码与设计稿指针治理](./source-pointer-governance.md) | 文档治理（todo 文件级指针退出策略 + 复扫规则 + 批次回滚点） | ✅ 已落地（2026-12-03，M72.4；复扫 0 命中） |
 | [AI 工作流与交付细则](./ai-delivery-protocols.md) | 治理细则（阶段归档 / 自检 / 审计校准 / CI 修复 / git 隔离；自 standards 下沉） | ✅ 已落地（2026-11-09，M56.6） |
 | [经验归档](./experience-archive.md) | 经验备份（持续追加，准入标准见文件头；§1-§95 共 95 条，按内容逻辑分片为 9 个分片文件（§70 起为分片索引 + 三片正文），章节编号全局唯一） | ✅ 持续追加 |
 | [Skill 分发治理](./skill-distribution.md) | 专项治理（M5.5 Skill 编排） | ✅ 已落地（2026-08-07） |

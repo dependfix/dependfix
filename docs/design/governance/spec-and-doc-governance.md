@@ -187,9 +187,9 @@ M18.4 audit round 1 Reject 实证：M18.1 commit 4 凭直觉写 `auth: createApp
 
 按 `documentation.md §7` 已落地规范：
 
-- **四文档严格不重叠**：当前阶段待办 / todo-archive.md / backlog.md / roadmap.md 任何条目只能出现在唯一一个文档
+- **四文档严格不重叠**：当前阶段待办/ todo-archive.md / backlog.md / roadmap.md 任何条目只能出现在唯一一个文档
 - **roadmap.md 表格化约束**：每 milestone 单字段 ≤ 200 字，详细描述全部指向 todo-archive 锚点
-- **反模式禁令**：当前阶段待办 顶部 banner 不写已闭环摘要 / commit 序列 / ahead 数
+- **反模式禁令**：当前阶段待办顶部 banner 不写已闭环摘要 / commit 序列 / ahead 数
 
 ## 4. 文档分片规则
 

@@ -156,7 +156,7 @@ Manifest conversion API 是**公开 endpoint**，无需任何认证：
 
 - [C22 PAT 无感升级评估 §4.5 调用点改造](./c22-pat-backward-compat.md) —— GitHub App 凭据创建后流程（已实施）
 - [M18.0 PAT 无感升级评估](./c22-pat-backward-compat.md) —— 整体改造范围
-- [M18 P 阶段用户决策（2026-08-29）](../../plan/todo.md) —— 暂不实施 Manifest flow 的决策依据
+- [M18 P 阶段用户决策（2026-08-29）](../../plan/archive/index.md) —— 暂不实施 Manifest flow 的决策依据
 
 ---
 

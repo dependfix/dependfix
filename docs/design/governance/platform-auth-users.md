@@ -226,7 +226,7 @@ REGISTRATION_DISABLED=true: 拒绝所有注册渠道——邮箱密码路径由
 |---|---|---|---|---|
 | 1 | **repo_admin 角色 M7.1 不实现**（对 T701 原文微调） | 三角色（admin/org_admin/viewer）先行，repo_admin + RepositoryAccess 登记 backlog | **是** | 权限矩阵测试按三角色编写；T701-2 交付物范围 |
 | 2 | **username 插件不启用**（对 T701 原文微调：T701 子任务 1 原文含 "`username`"） | 用户管理按 email/name 展示；username 登记 backlog | **是** | 无 user.username 字段与用户名设置 UI |
-| 3 | **组织成员关系降级为单组织归属**（对 T701 原文微调：T701 验收含 "组织成员关系落地"） | Organization 实体仅 id/name/createdAt，无 member 表；成员关系 = Repository/Credential 的 organizationId 归属；多租户（organization 插件 + 成员/邀请）登记 backlog | **是** | todo.md T701 验收"组织成员关系落地"的重新解读（落地形态 = 资源归属 + 默认组织，非 membership 表）；**存量 user→viewer 迁移后写权限收回**（原 M6 任意登录用户可写，现收紧为 admin/org_admin，见 §8.2） |
+| 3 | **组织成员关系降级为单组织归属**（对 T701 原文微调：T701 验收含 "组织成员关系落地"） | Organization 实体仅 id/name/createdAt，无 member 表；成员关系 = Repository/Credential 的 organizationId 归属；多租户（organization 插件 + 成员/邀请）登记 backlog | **是** | 当前阶段待办 T701 验收"组织成员关系落地"的重新解读（落地形态 = 资源归属 + 默认组织，非 membership 表）；**存量 user→viewer 迁移后写权限收回**（原 M6 任意登录用户可写，现收紧为 admin/org_admin，见 §8.2） |
 | 4 | 单组织模型 + 默认组织迁移（organizationId 可空列 + 应用层强制非空） | 采纳 | 否 | 多租户登记 backlog（better-auth organization 插件届时评估） |
 | 5 | 域名黑白名单应用于所有注册渠道（含 OAuth/SSO 自动开通）；email 缺失 fail-closed | 采纳 | 否 | 准入语义统一，hook 单一拦截点 |
 | 6 | enterprise 模式注册准入：白名单为空 = **完全关闭自动开通**（邮箱 `disableSignUp` + OIDC hook 拒绝，仅允许 admin 手动创建与首用户路径）；白名单非空时校验域名；`REGISTRATION_DISABLED` 保留为总开关 | 采纳（2026-08-10 修订：原"关闭邮箱注册"扩展为"完全关闭自动开通"含 OIDC） | 否 | 注册策略矩阵；T707-1 `disableSignUp` 条件化合并 + hook 拒绝 |

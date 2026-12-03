@@ -239,9 +239,9 @@ $ pnpm licenses list --prod --json | jq '.["Unknown"] | length'
 - 仓库根 `THIRD_PARTY_NOTICES.md`（后续独立 commit，可选）补充 PrimeUI License → MIT 转换记录
 - 任何新依赖引入前跑 `pnpm licenses list --prod --json` 审计
 
-## 6. 上收触发条件（何时纳入 [todo.md](../../plan/todo.md) 当前阶段）
+## 6. 上收触发条件（何时纳入当前阶段待办）
 
-任一条件触发时，从 backlog 上收到 todo.md §当前阶段：
+任一条件触发时，从 backlog 上收到当前阶段待办 §当前阶段：
 
 1. 用户实测反馈 apps/platform 部署出现 PrimeUI license notice（合规紧迫）
 2. 用户实测反馈需要长期 license 合规（公开部署 / 商业化）

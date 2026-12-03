@@ -2,7 +2,7 @@
 
 > 阶段：M29.4（C77 override 被人工移除的复发防护）。载体形态经用户 2026-09-22 确认为 **A1**（`RepoPolicy` 扩展 + 紧凑字符串入口语法）。
 > 状态：已实施（M29.4，commits `4e3a2b5` + `73baffa` + `8626758`）。
-> 关联：[todo.md §M29.4](../../plan/todo.md)、[repo-policy.ts](../../../packages/engine/src/github/repo-policy.ts)、[经验归档 §十六](./experience-archive-§1-§21-spec-compliance.md)。
+> 关联：[归档索引 §M29.4](../../plan/archive/index.md)、[repo-policy.ts](../../../packages/engine/src/github/repo-policy.ts)、[经验归档 §十六](./experience-archive-§1-§21-spec-compliance.md)。
 
 ## 1. 背景与问题
 

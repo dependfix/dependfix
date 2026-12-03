@@ -62,9 +62,9 @@
 - PR 不自动合并（依赖 verification 阶段保证）
 - 文档同步更新（architecture.md / standards/index.md）
 
-## 10. 上收触发条件（何时纳入 [todo.md](../../plan/todo.md) 当前阶段）
+## 10. 上收触发条件（何时纳入当前阶段待办）
 
-任一条件触发时，从 backlog 上收到 todo.md §当前阶段：
+任一条件触发时，从 backlog 上收到当前阶段待办 §当前阶段：
 
 1. 用户实测反馈需要管理平台触发 AI 研判（典型场景：组织内多人协作希望统一管理 Key）
 2. 公开部署（docker 一键部署）后用户配置 AI 研判门槛太高（CLI 用户少，希望面板化）

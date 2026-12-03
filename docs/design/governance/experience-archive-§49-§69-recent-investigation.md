@@ -64,13 +64,13 @@
 4. 教训 4（M23.2 阶段新增）：**helper 抽取的边界确认** —— 至少 2 处重复使用且抽象边界稳定后抽取（应用经验 §十七"批量替换的误伤链正则清理必须限定上下文并验证"教训 —— 过早抽象 = 错误抽象风险）
 
 - **落点**：testing.md §6.4（fixture pool 隐式行为 + 标准模式）；code-auditor 主责边界必查项
-## 五十五、M23.3 C66-C 独立 Identifiers 列实施 + 标准 depth 审计 + todo.md stale 修正（2026-09-02）
+## 五十五、M23.3 C66-C 独立 Identifiers 列实施 + 标准 depth 审计 + 当前阶段待办 stale 修正（2026-09-02）
 ### 教训
 
-1. **教训 1（§3 编号标记扫描严格执行）**：注释与测试名中只允许带文档路径的导航例外（如 `todo.md §M23.3 C66-C`），孤立编号（如 `M23.3 C66-A2`）必须清理 —— D 阶段自检命中即清，不留完成时追补。本批实施 4 处孤立编号清理 + 4 处导航例外保留，rg grep 实证 0 命中。
+1. **教训 1（§3 编号标记扫描严格执行）**：注释与测试名中只允许带文档路径的导航例外（如 `当前阶段待办 §M23.3 C66-C`），孤立编号（如 `M23.3 C66-A2`）必须清理 —— D 阶段自检命中即清，不留完成时追补。本批实施 4 处孤立编号清理 + 4 处导航例外保留，rg grep 实证 0 命中。
 2. **教训 2（§3b 替代路径）**：e2e 二轮验证 sandbox chromium 限制时，按 §3b 教训可走 SQLite DDL 源码实证替代路径 —— 直接读 migration 文件 `CREATE INDEX ... ON table (col1, col2)` + entity 类级 `@Index('name', ['col1', 'col2'])` 源码即可验证复合索引正确性，不必死磕 e2e 二次运行。
 3. **教训 3（W1 audit finding：monorepo source-only 改动也需 rebuild workspace 包 dist）**：commit `b6e7716` 改 `packages/core/src/alerts/index.ts` 加字段未配套 rebuild dist → 本地 dev `pnpm run typecheck` 失败（apps/platform 引用 packages/core 缺 `ghsaId`/`cveIds` 属性，8 TS2339 error）。**根因**：CI `test.yml:36` 自动 rebuild 掩盖本地 dev 过期；本地 dev 不 rebuild → source/dist 不一致。**修复方向**（登记 follow-up，本批不扩大 scope）：① `pnpm run typecheck` 前置 `pnpm -r build` 到 husky pre-commit；② 或把 dist 加入 git tracking（移除 `.gitignore:38 dist`）。本批用 `pnpm -r build && pnpm run typecheck` 验证 7 包 Done，**W1 非本批引入**（git stash 实证），不阻塞提交。
-4. **教训 4（todo.md stale 状态修正）**：M23.3 todo.md 验收清单把 C66-D（已在 M16.2 闭环）混入本批范围 + i18n "9 语言覆盖"声明与实际 2 语言现状不符（W3 + W4）—— 文档状态必须与 git 历史 + 实际 i18n locale 目录同步，**D 阶段开工前先 rg 实证依赖项实际状态**（避免基于 stale 描述定范围）。本批 todo.md 同步修订 5 处（W3 + W4 + 全部 [x] + commit hash 关联 + 范围段 i18n 描述）。
+4. **教训 4（当前阶段待办 stale 状态修正）**：M23.3 当前阶段待办 验收清单把 C66-D（已在 M16.2 闭环）混入本批范围 + i18n "9 语言覆盖"声明与实际 2 语言现状不符（W3 + W4）—— 文档状态必须与 git 历史 + 实际 i18n locale 目录同步，**D 阶段开工前先 rg 实证依赖项实际状态**（避免基于 stale 描述定范围）。本批当前阶段待办 同步修订 5 处（W3 + W4 + 全部 [x] + commit hash 关联 + 范围段 i18n 描述）。
 5. **教训 5（单调用方 helper 内联 reverse timing）**：`alertGhsaUrl` + `alertCveUrl` 在 alerts.vue 单调用方内联，符合 reverse timing 边界 —— grep 实证 0 外部调用。**未来复用场景触发再抽 utility**（dashboard 详情页 / 修复预览组件等），避免过早抽象风险（应用经验 §十七"批量替换的误伤链正则清理必须限定上下文并验证"教训 —— 过早抽象 = 错误抽象风险）。
 
 - **落点**：AGENTS.md §提交规范（src/dist 不一致时 build 在先）；code-auditor 主责边界必查项；本分片（monorepo source-only 改动须 rebuild）
@@ -105,7 +105,7 @@
 
 2. **教训 2（v8 → v7 跨主版本降级是图标 CSS 兼容性可逆路径）**：primeicons v7.0.0 → v8.0.0 是**图标 CSS class 命名 100% 兼容** + 新增图标 + License 协议变更的混合升级。本项目实际使用 30 个 icon class（grep `pi pi-[a-z-]+` apps/platform/app/ apps/platform/server/ 实证）在 v7.0.0 全部命中（`primeicons.css` 2077 行覆盖 230+ 图标）。**修复模式**：主版本降级前必须 ① 确认 v_latest-1 API 与 v_latest 兼容性；② grep 全仓库实际使用 API 范围；③ 在 v_latest-1 验证全部命中。**反向风险**：若 v7 缺关键图标则 pin v7.0.0 之前 minor 版本（已实测无需降 minor）。**M26.4a 验收**：30 个 icon class 7.0.0 primeicons.css 全部命中（commit message 显式列出），`pnpm --filter @dependfix/platform build` 0 error。
 
-3. **教训 3（commit message 锚点错误传播）**：commit `4c51d19` message 标题写 `docs(standards): platform.md §3.7 主题引擎版本号 + 协议 + 降级时间戳同步`，但实际写入到 §1 技术选型表「主题」行——`docs/standards/platform.md` §3 段是「数据库规范」，不存在 §3.7。**根因**：作者写 commit message 时凭印象引用 §3.7（与 todo.md §M25.1 验收清单"§3.7 主题引擎版本号 + 协议 + 降级时间戳同步"误导一致——todo.md 同步时也引用错误）。**M26.4a 配套**：commit `7ce7803` 显式说明"todo.md §M26.4a 描述的 §3.7 实际不存在——上次 4c51d19 写到了 §1，延续同位置"，避免错误引用继续传播。**防御**：commit message 引用文档段时必须 `rg -n "^## " <目标文件>` 实证锚点真实存在（与 [规划规范 §4.4 anchor 实证](../../standards/planning.md) 一致）。
+3. **教训 3（commit message 锚点错误传播）**：commit `4c51d19` message 标题写 `docs(standards): platform.md §3.7 主题引擎版本号 + 协议 + 降级时间戳同步`，但实际写入到 §1 技术选型表「主题」行——`docs/standards/platform.md` §3 段是「数据库规范」，不存在 §3.7。**根因**：作者写 commit message 时凭印象引用 §3.7（与当前阶段待办 §M25.1 验收清单"§3.7 主题引擎版本号 + 协议 + 降级时间戳同步"误导一致——当前阶段待办 同步时也引用错误）。**M26.4a 配套**：commit `7ce7803` 显式说明"当前阶段待办 §M26.4a 描述的 §3.7 实际不存在——上次 4c51d19 写到了 §1，延续同位置"，避免错误引用继续传播。**防御**：commit message 引用文档段时必须 `rg -n "^## " <目标文件>` 实证锚点真实存在（与 [规划规范 §4.4 anchor 实证](../../standards/planning.md) 一致）。
 
 - **落点**：platform.md §1（技术选型，PrimeUI 已由 caomei-ui 取代）+ design/governance/caomei-ui-migration.md（后续治理路径）
 ## 五十九、M25.2a AI 研判集成基础层：三执行器同步透传 + 实体 + migration（2026-09-08，commits `1c65582 / f174cce / 7250ec1 / 49480a6`）
@@ -115,7 +115,7 @@
 
 2. **教训 2（Schema 扩展的向后兼容约束）**：`ScanRequest` Zod schema 加 4 字段（`aiProvider` / `aiModel` / `aiBaseUrl` / `aiEnabled` / `aiTrigger`）必须保持向后兼容——已存在的 scan 调用方不传这 4 字段时仍走默认路径（aiEnabled=false）。**修复模式**：Zod schema 用 `.default()` 显式声明默认值而非 `.optional()`——前者自动填充，后者需要运行时 `?? defaultValue` 兜底。**M25.2a 实证**：`aiEnabled: z.boolean().default(false)` + `aiTrigger: z.enum(['on-violation', 'on-demand', 'both']).default('both')`，零迁移成本。
 
-3. **教训 3（entity `@Index` 必须在类级声明）**：TypeORM 1.x 列级 `@Index(['col1', 'col2'])` 实际只生成单列索引（不是复合索引）——e2e 二次运行暴露第二个仓库 500 错误。**本批 D 阶段自检 §3b**：新增/修改 `apps/platform/server/entities/*.ts` 时，复合索引必须声明在类级——`@Index('idx_name', ['col1', 'col2'], { unique: true })` 形式。**M25.2a 实证**：`Repository` 实体加 `@Index('idx_repository_ai_enabled', ['aiEnabled'])` + `Organization` 实体加 `@Index('idx_organization_ai_provider', ['aiProvider'])` 全部类级。教训见 [经验归档 §五十五 W1](../../design/governance/experience-archive-§49-§69-recent-investigation.md#五十五、m23-3-c66-c-独立-identifiers-列实施-标准-depth-审计-todo-md-stale-修正-2026-09-02)。
+3. **教训 3（entity `@Index` 必须在类级声明）**：TypeORM 1.x 列级 `@Index(['col1', 'col2'])` 实际只生成单列索引（不是复合索引）——e2e 二次运行暴露第二个仓库 500 错误。**本批 D 阶段自检 §3b**：新增/修改 `apps/platform/server/entities/*.ts` 时，复合索引必须声明在类级——`@Index('idx_name', ['col1', 'col2'], { unique: true })` 形式。**M25.2a 实证**：`Repository` 实体加 `@Index('idx_repository_ai_enabled', ['aiEnabled'])` + `Organization` 实体加 `@Index('idx_organization_ai_provider', ['aiProvider'])` 全部类级。教训见 [经验归档 §五十五 W1](./experience-archive-§49-§69-recent-investigation.md)。
 
 4. **教训 4（`void` union 触发 `no-invalid-void-type`）**：`Promise<{ ... } | void>` 触发 `@typescript-eslint/no-invalid-void-type` 警告——`void` 不允许作为联合类型成分，TypeScript 推荐 `undefined`。**本批 commit `49480a6` 实证**：`apps/platform/server/entities/ai-config.test.ts:56` `Promise<{ ... } | void>` → `Promise<{ ... } | undefined>`。**M26.4b commit 2 同步**：`auth-self-guard.test.ts:56` 同样模式同步修复。**根因**：ESLint `@typescript-eslint/no-invalid-void-type` 规则在 `void` 出现于 union 类型时报错——`void` 在 TypeScript 中是"无返回值"语义，不应作为类型位置。**修复模式**：函数可能无返回值时用 `T | undefined` 而非 `T | void`。
 
@@ -139,7 +139,7 @@
 
 3. **教训 3（CI 集成测试步骤必须包含 anchor-check）**：anchor-check 是"locale 文件"专项检查，与 `check:docs` 互补——`check:docs` 不查 i18n locale 文本；`lint:md` 不查 JSON 锚点。**M25.4 实证**：`scripts/ci-prebuild.mjs` 链入 anchor-check + GitHub Actions test job step 9 跑 `pnpm run i18n:anchor-check`——本批 CI 步骤新增不破坏现有 `check:docs` / `lint:md` / `typecheck` 链路。**教训关联**：与 [经验归档 §五十六 教训 2](../../design/governance/experience-archive-§49-§69-recent-investigation.md#五十六、m24-1-pr-check-状态监测-mvp-5-phase-串行-a-阶段-reject-内联修复-6-atomic-commits-闭环-2026-09-03-commits-36ee026-1068d6e-89e1344-e841b82-19037d5-4803372) 一致（"locale 错位污染教训"工具化）。
 
-4. **教训 4（链接锚点 slug 实证 + 修正）**：M25.4 commit `3947279` 实证——`docs/plan/todo.md §M25.4` 引用 [经验归档 §五十六](../../design/governance/experience-archive-§49-§69-recent-investigation.md) 时，锚点 slug 写 `#五十六m241-pr-check-状态监测-mvp`（基于"印象"猜测），但 §五十六 实际锚点 slug 是 `#五十六m241-pr-check-状态监测-mvp5-phase-串行--a-阶段-reject-内联修复--6-atomic-commits-闭环2026-09-03commits`（含完整标题）。**根因**：check-docs.mjs 是兜底而非首选——写 markdown 链接前应 `rg -n "^## " <目标文件>` 实证锚点真实形式（与 [规划规范 §4.4 anchor 实证](../../standards/planning.md) 一致）。**M25.4 实证**：commit `3947279` 修正锚点 + commit message 显式说明"通过 `rg -n "^## " docs/design/governance/experience-archive-§49-§69-recent-investigation.md` 实证 §五十六 真实锚点 slug"。
+4. **教训 4（链接锚点 slug 实证 + 修正）**：M25.4 commit `3947279` 实证——`docs/plan/todo*.md §M25.4` 引用 [经验归档 §五十六](../../design/governance/experience-archive-§49-§69-recent-investigation.md) 时，锚点 slug 写 `#五十六m241-pr-check-状态监测-mvp`（基于"印象"猜测），但 §五十六 实际锚点 slug 是 `#五十六m241-pr-check-状态监测-mvp5-phase-串行--a-阶段-reject-内联修复--6-atomic-commits-闭环2026-09-03commits`（含完整标题）。**根因**：check-docs.mjs 是兜底而非首选——写 markdown 链接前应 `rg -n "^## " <目标文件>` 实证锚点真实形式（与 [规划规范 §4.4 anchor 实证](../../standards/planning.md) 一致）。**M25.4 实证**：commit `3947279` 修正锚点 + commit message 显式说明"通过 `rg -n "^## " docs/design/governance/experience-archive-§49-§69-recent-investigation.md` 实证 §五十六 真实锚点 slug"。
 
 - **落点**：i18n.md §3.X（locale insert anchor）；testing.md §6（zod parseOptional 三态）；scripts/i18n/i18n-anchor-check.mjs（L1，CI step 9）
 ## 六十二、M25 → 当前 commit 25 commits 文档治理批次：规范精简 + experience-archive 分片 + dependabot 拦截 + §1.4 内部一致性（2026-09-09，ahead commits 25）
@@ -149,9 +149,9 @@
 
 2. **教训 2（baseline lint 治理 "治本 vs 删除" 决策）**：M25.3 阶段决策实证——baseline 16 errors 全部"删除占位符"治本（不留 `void X` + 不用 eslint-disable 抑制 + 不扩展 max-warnings），与 M22.6 §五十五 monorepo rebuild + M23.3 typecheck 实证构成"治本 vs 临时"原则的 3 次验证。**关键边界**：`max-warnings` 临时方案只在"无法立即修复"场景使用（如依赖链上游 bug 待修复），本项目 baseline lint 错误/警告均属"项目自身代码可立即修复"范畴——必须治本。**wisdom 蒸馏**：原则 `principle-baseline-lint-error-形式 vs 删除 占位符决策`（M25.3 沉淀）→ 挂 [development.md §5.1.x](../../standards/development.md)。
 
-3. **教训 3（大批量文档治理批次的 4 子条款）**：本批 25 commits 涉及多个文档归档 / 跨文件引用 / 相对路径变更，必须严格执行 [规划规范 §4.4 大批量归档批次操作规范](../../standards/planning.md#_4-4-大批量归档批次操作规范) 4 子条款：(a) **anchor 实证**——写 markdown 链接前 `rg -n "^## " <目标文件>` 确认锚点真实形式（避免凭印象写错）；(b) **跨文件外链主动追踪**——段删除前 `rg -n "<删除段标题>"` 全仓库扫描所有外链；(c) **跨目录相对路径精确**——从 `docs/<dir1>/` 引用 `docs/<dir2>/` 需 `../<dir2>/`，多级目录按 `../../` 累加；(d) **commit 分组追踪**——归档文案分组前先列每个 commit 归属，避免子批次 commit 与"收口 commit"重复计数。本批 commit `3947279` 实证教训 4——`docs/plan/todo.md §M25.4` 引用 [经验归档 §五十六](../../design/governance/experience-archive-§49-§69-recent-investigation.md) 时锚点 slug 写错，`rg -n "^## " <目标文件>` 实证修正。
+3. **教训 3（大批量文档治理批次的 4 子条款）**：本批 25 commits 涉及多个文档归档 / 跨文件引用 / 相对路径变更，必须严格执行 [规划规范 §4.4 大批量归档批次操作规范](../../standards/planning.md#_4-4-大批量归档批次操作规范) 4 子条款：(a) **anchor 实证**——写 markdown 链接前 `rg -n "^## " <目标文件>` 确认锚点真实形式（避免凭印象写错）；(b) **跨文件外链主动追踪**——段删除前 `rg -n "<删除段标题>"` 全仓库扫描所有外链；(c) **跨目录相对路径精确**——从 `docs/<dir1>/` 引用 `docs/<dir2>/` 需 `../<dir2>/`，多级目录按 `../../` 累加；(d) **commit 分组追踪**——归档文案分组前先列每个 commit 归属，避免子批次 commit 与"收口 commit"重复计数。本批 commit `3947279` 实证教训 4——`docs/plan/todo*.md §M25.4` 引用 [经验归档 §五十六](../../design/governance/experience-archive-§49-§69-recent-investigation.md) 时锚点 slug 写错，`rg -n "^## " <目标文件>` 实证修正。
 
-4. **教训 4（commit message 锚点错误传播与纠正）**：commit `4c51d19` message 标题写 `docs(standards): platform.md §3.7 主题引擎版本号 + 协议 + 降级时间戳同步`，实际写入到 §1 技术选型表——`docs/standards/platform.md` §3 段是「数据库规范」，不存在 §3.7。**根因链**：作者写 commit message 时凭印象引用 §3.7（与 todo.md §M25.1 验收清单"§3.7 主题引擎版本号 + 协议 + 降级时间戳同步"误导一致）。**M26.4a 配套**：commit `7ce7803` 显式说明"todo.md §M26.4a 描述的 §3.7 实际不存在——上次 4c51d19 写到了 §1，延续同位置"，避免错误引用继续传播。**防御**：(a) commit message 引用文档段时 `rg -n "^## " <目标文件>` 实证锚点真实存在；(b) todo.md 验收清单引用文档段时同步实证；(c) 错误引用在后续 commit 中显式纠正 + commit message 注明"修正 NNN 引用"。
+4. **教训 4（commit message 锚点错误传播与纠正）**：commit `4c51d19` message 标题写 `docs(standards): platform.md §3.7 主题引擎版本号 + 协议 + 降级时间戳同步`，实际写入到 §1 技术选型表——`docs/standards/platform.md` §3 段是「数据库规范」，不存在 §3.7。**根因链**：作者写 commit message 时凭印象引用 §3.7（与当前阶段待办 §M25.1 验收清单"§3.7 主题引擎版本号 + 协议 + 降级时间戳同步"误导一致）。**M26.4a 配套**：commit `7ce7803` 显式说明"当前阶段待办 §M26.4a 描述的 §3.7 实际不存在——上次 4c51d19 写到了 §1，延续同位置"，避免错误引用继续传播。**防御**：(a) commit message 引用文档段时 `rg -n "^## " <目标文件>` 实证锚点真实存在；(b) 当前阶段待办 验收清单引用文档段时同步实证；(c) 错误引用在后续 commit 中显式纠正 + commit message 注明"修正 NNN 引用"。
 
 - **落点**：规划规范 §4.4 大批量归档批次操作规范
 ## 六十三、M26 阶段 git config user 错位事故与防护（2026-09-09）
@@ -169,13 +169,13 @@
 
 1. **教训 1（阶段启动决策必须对照"已闭环清单"三重交叉核验）**：M27.1 重复评估根本原因是 commit `0ddd4e2` 决策 D2 未做"已闭环检查"——决策 backlog 候选时必须三重交叉核验：(a) `todo-archive.md §当前 + 历史阶段表格` + (b) `git log <候选相关路径>` + (c) **实际打开候选相关代码文件验证现状**。三项中任意一项均可发现 C66-C / C66-D 已闭环。**fix 模式**：(a) 决策 D 阶段前用 `git log --oneline -- <相关路径>` 5 分钟实证；(b) `rg -n "已闭环|不计入本批" docs/plan/todo-archive.md` 扫描已 ahead=0 闭环条目；(c) 对每个候选都打开实际代码 1 分钟确认状态。**wisdom 蒸馏**：新增 principle `principle-stage-launch-must-cross-verify-recent-archive` → 挂 [planning.md §3.4 决策前置交叉核验硬要求](../../standards/planning.md#_3-4-阶段启动决策前置交叉核验硬要求-m27-1-重复评估问题-2026-09-10) + [ai-collaboration.md §2.6 阶段启动重复评估自检流程（PDTFC+ P 阶段必经）](../../standards/ai-collaboration.md#_2-6-阶段启动重复评估自检流程-pdtfc-p-阶段必经-m27-1-重复评估问题)。
 
-2. **教训 2（backlog 描述与实际状态漂移治理）**：backlog.md C66 L143「保留为后续增强候选」+ L144 无明确闭环标注 = 描述与实际状态漂移。**fix 模式**：backlog 候选每次被上收至 todo.md §当前阶段时，必须同步：(a) backlog 候选描述追加"已闭环子任务"明确标注（✅ A1/A2/C/D 已闭环 ahead=0 推 origin/master + ⏸️ B 暂缓）；(b) 关联 commit hash 回填；(c) 「保留为后续增强候选」措辞必须基于"当前未落地"前提，否则删除。本批已修订 backlog.md C66 5 子任务状态标注。**wisdom 蒸馏**：新增 pattern `pattern-backlog-state-must-sync-with-archive-table`。
+2. **教训 2（backlog 描述与实际状态漂移治理）**：backlog.md C66 L143「保留为后续增强候选」+ L144 无明确闭环标注 = 描述与实际状态漂移。**fix 模式**：backlog 候选每次被上收至当前阶段待办 §当前阶段时，必须同步：(a) backlog 候选描述追加"已闭环子任务"明确标注（✅ A1/A2/C/D 已闭环 ahead=0 推 origin/master + ⏸️ B 暂缓）；(b) 关联 commit hash 回填；(c) 「保留为后续增强候选」措辞必须基于"当前未落地"前提，否则删除。本批已修订 backlog.md C66 5 子任务状态标注。**wisdom 蒸馏**：新增 pattern `pattern-backlog-state-must-sync-with-archive-table`。
 
 3. **教训 3（"参考 M16.2 实施"自相矛盾 = 决策者未厘清前提）**：commit `0ddd4e2` D2 决策描述「参考 M16.2 实施：useFixNow composable + alert-run-sidebar 按钮 + alerts-fix-now.e2e.test.ts 6 case + audit」——若 M16.2 仅"参考实施"则 C66-D 未落地，若 M16.2 已 100% 落地则 C66-D 不需 M27.1 增强。（注：本批修订实测 alerts-fix-now.e2e.test.ts 实际 3 case 非 6 case——D2 描述本身 stale；按 W1 audit 警告补修）**fix 模式**：决策描述中出现"参考 NNN 实施"时必须先验证 NNN 是否已落地（`git log --grep="NNN"` + `rg -n "NNN" docs/plan/todo-archive.md` 5 分钟内可验证）；决策前提矛盾必须先厘清才能进入下一步。
 
 4. **教训 4（决策时"代码侧 anchor 实证"是 hard requirement）**：M27.1 决策时仅读 todo-archive.md / backlog.md 文档侧资料，未实际打开 alerts.vue / use-fix-now.ts / scan.post.ts 验证。**fix 模式**：决策 D 阶段必须做"代码侧 anchor 实证"——`cat <候选相关文件>` 或 `grep -n "<候选特征字段>" <候选相关文件>` 验证候选是否已落地；这是 [规划规范 §4.4 大批量归档批次操作规范 §1 anchor 实证](../../standards/planning.md#_4-4-大批量归档批次操作规范) 的延伸应用（不仅 commit 时，决策时也需 anchor 实证）。**wisdom 蒸馏**：新增 principle `principle-decision-must-do-code-side-anchor-verification`。
 
-5. **教训 5（重复评估类错误的 code-auditor 主责边界扩展）**：原 `code-auditor` agent 主责边界仅包含「新需求未默认升级为下一阶段 todo」必查项；本次重复评估错误（M27.1 任务段基于错误前提设计）不属于"新需求默认升级"范畴——属于"已闭环候选被错误纳入当前阶段 todo"。**fix 模式**：扩展 `code-auditor` agent 主责边界 → 新增「阶段启动重复评估自检」必查项——当 todo.md §当前阶段新增条目涉及 backlog 候选时，必须验证该候选对应 backlog 条目描述与 todo-archive.md 历史阶段表格 / commit history / 实际代码状态三者一致；若发现不一致必须 Reject 退回。
+5. **教训 5（重复评估类错误的 code-auditor 主责边界扩展）**：原 `code-auditor` agent 主责边界仅包含「新需求未默认升级为下一阶段 todo」必查项；本次重复评估错误（M27.1 任务段基于错误前提设计）不属于"新需求默认升级"范畴——属于"已闭环候选被错误纳入当前阶段 todo"。**fix 模式**：扩展 `code-auditor` agent 主责边界 → 新增「阶段启动重复评估自检」必查项——当当前阶段待办 §当前阶段新增条目涉及 backlog 候选时，必须验证该候选对应 backlog 条目描述与 todo-archive.md 历史阶段表格 / commit history / 实际代码状态三者一致；若发现不一致必须 Reject 退回。
 
 - **落点**：.github/agents/code-auditor.agent.md
 ## 六十五、M30 归档批次经验沉淀
@@ -356,7 +356,7 @@
 
 ### 案例四：跨文档引用同一批需求须区分「用户报告项数 / 登记候选数 / 上收原子数」
 
-- **现象**：同一批需求在 `todo.md` / `roadmap.md` / `backlog.md` 三处出现互相矛盾的数字（8 项 vs 9 项），A 阶段审计命中。
+- **现象**：同一批需求在 `当前阶段待办` / `roadmap.md` / `backlog.md` 三处出现互相矛盾的数字（8 项 vs 9 项），A 阶段审计命中。
 - **修法**：分三类计数并给换算关系（用户 8 项平台问题 → 归并 6 原子；backlog 批次 9 项候选 = 6 项上收 + 3 项保留），并标注测量方与可复现口径。
 - **沉淀**：[planning.md §2.5 跨文档量化口径同源区分](../../standards/planning.md#_2-5-任务详细度要求) + 检查点矩阵既有行扩展。
 

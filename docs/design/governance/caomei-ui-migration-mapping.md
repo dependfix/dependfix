@@ -10,9 +10,9 @@
 - 定位：迁移**评估与方案**（设计先行稿）。本次仅产出文档，不进入实施；上收与实施主体为 dependfix 仓库（见 §12）。
 - 关联文档：[PrimeUI 主题库降级设计](./primeui-themes-v2-downgrade.md)（License 治理前置）、[平台规范 §7.1](../../standards/platform.md#_7-1-caomei-ui-集成实践)、[技术栈](../../guide/tech-stack.md)、[Backlog](../../plan/backlog.md)
 
-## 12. 上收触发条件（何时纳入 todo.md 当前阶段）
+## 12. 上收触发条件（何时纳入当前阶段待办）
 
-本评估仅产出文档并登记 [Backlog](../../plan/backlog.md) 候选；任一条件触发时，从 backlog 上收到 `todo.md` 当前阶段（阶段编号由用户分配）：
+本评估仅产出文档并登记 [Backlog](../../plan/backlog.md) 候选；任一条件触发时，从 backlog 上收到 `当前阶段待办` 当前阶段（阶段编号由用户分配）：
 
 > **2026-09-28 已上收**：用户决策方案 B 启动 **M31 正式迁移阶段**（阶段编号 M31.1-M31.6），本评估的 B0-B3 批次映射为 M31.1-M31.5，C90 测试补强为 M31.6；Backlog C88 上收后已移除。**2026-09-29 M31 全部 6 原子条目闭环归档**，详见 [M31](../../plan/archive/todo-archive-phases-m31.md#m31-apps-platform-ui-组件库迁移-primevue-→-caomei-ui-m31-1-m31-6-全部已闭环-2026-09-29-归档)。
 

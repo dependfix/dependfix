@@ -220,6 +220,11 @@ export interface FixAction {
      */
     environmentalFailure?: boolean
     strategy?: string
+    /**
+     * 仅 `strategy === 'override-lifecycle'` 时有意义：该 override 被移除 / 保留的判定理由
+     * （L0 静态判据或 L2 实证结论，报告逐条展示）。
+     */
+    removalReason?: string
     durationMs?: number
     diff?: string
     /**
@@ -626,6 +631,8 @@ export function isAlertFixedByActions(
         a.success
         && !a.noOp
         && a.type === 'dependency-upgrade'
+        // override 生命周期清理不针对具体告警：避免同包名时把「删冗余 override」误判为告警已修复
+        && a.strategy !== 'override-lifecycle'
         && a.repository === alert.repository
         && a.target === alert.packageName
     ))

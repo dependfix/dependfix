@@ -750,9 +750,12 @@ function attemptStatusLabel(status: RepeatedAttemptStatus): string {
 function actionDetails(action: FixAction, error?: string): string {
     const base = ((): string => {
         switch (action.type) {
-            case 'dependency-upgrade':
+            case 'dependency-upgrade': {
                 // 成员级升级展示目标 manifest，根升级不受影响
-                return `${action.fromVersion || '—'} → ${action.toVersion || '—'}${action.filePath ? ` (${action.filePath})` : ''}`
+                const target = `${action.fromVersion || '—'} → ${action.toVersion || '—'}${action.filePath ? ` (${action.filePath})` : ''}`
+                // override 生命周期条目逐条给出 removed / kept 判定理由
+                return action.removalReason ? `${target} — ${action.removalReason}` : target
+            }
             case 'lockfile-repair':
                 return action.strategy
                     ? `${action.strategy}: ${action.diff ?? ''}`

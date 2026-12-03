@@ -32,7 +32,7 @@ M65 见 [roadmap-phases-m65.md](roadmap-phases-m65.md)（2026-11-23 迁出），
 M68 见 [roadmap-phases-m68.md](roadmap-phases-m68.md)（2026-11-28 迁出），M69 见 [roadmap-phases-m69.md](roadmap-phases-m69.md)（2026-11-28 迁出），M70 见 [roadmap-phases-m70.md](roadmap-phases-m70.md)（2026-11-30 迁出），M71 见 [roadmap-phases-m71.md](roadmap-phases-m71.md)（2026-12-03 迁出），M72 见 [roadmap-phases-m72.md](roadmap-phases-m72.md)（2026-12-03 迁出）。行数与字符预算见 [文档规范 §3](../../standards/documentation.md#_3-文档行数阈值) / [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)。
 - `todo.md`：**无活跃阶段（M72 已于 2026-12-03 归档；`wc -l` 实测 23 行）**；M0-M72 已归档。1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
 - `todo-archive.md`：**只保留阶段索引**（61 个阶段索引行，文件 72 行，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
-- `backlog.md`：长期主线 / 周期性回归验证层 / 短期候选 / 待人工验收 / 已知边界保持活跃；候选条目数 **5**（`### 候选评估中` 段内 `^- \*\*` 机械复算）；待上收候选 **0**；`wc -l` 433 行、`check-doc-governance` 读数 36,207 字符（UTF-16，低于 45,000 健康上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
+- `backlog.md`：长期主线 / 周期性回归验证层 / 短期候选 / 待人工验收 / 已知边界保持活跃；候选条目数 **5**（`### 候选评估中` 段内 `^- \*\*` 机械复算）；待上收候选 **0**；`wc -l` 433 行、`check-doc-governance` 读数 36,225 字符（UTF-16，低于 45,000 健康上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
 - `archive-log.md`：追加型批次日志；本文件与 `todo-archive.md` 不再承载批次流水账。
 
 ## 5. 批次记录

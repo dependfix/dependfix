@@ -667,7 +667,7 @@ const handlePoll = async () => {
     // 顶部 4 卡片统计
     &__summary {
         display: grid;
-        grid-template-columns: repeat(4, 1fr);
+        grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
         gap: $space-3;
         margin-bottom: $space-4;
     }

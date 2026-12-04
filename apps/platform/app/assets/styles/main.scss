@@ -118,6 +118,12 @@ a {
         margin-left: auto;
     }
 
+    .platform &__actions &__menu-button {
+        // 桌面端不渲染移动菜单入口（Drawer trigger 仍挂在 DOM，仅视觉隐藏）。
+        // 库内 `.caomei-button[data-v-*]` 为 (0,2,0) 且后加载，故用 (0,3,0) 保证隐藏生效。
+        display: none;
+    }
+
     &__lang {
         // 选择器家族的可见根是 Reka SelectTrigger（组件根 vnode 不是它），页面/全局样式
         // 直接写在选择器上无法约束宽度 → 用外层容器定宽，选择器自身按 100% 填充
@@ -163,6 +169,118 @@ a {
     &__content {
         width: 100%;
         max-width: 1200px;
+    }
+}
+
+// 移动端导航：≤768 隐藏桌面 nav 与次要操作，菜单入口接管全部链接 + 语言 / 主题 / 用户 / 退出。
+// >768 维持既有单行 nav（可横向滚动），避免在平板宽度出现「半桌面」挤压。
+@media (width <= 768px) {
+    .platform__header {
+        padding: 0 $space-3;
+    }
+
+    .platform__nav,
+    .platform__lang,
+    .platform__user {
+        display: none;
+    }
+
+    // 库内 `.caomei-button[data-v-*]` 为 (0,2,0) 且后加载；用 (0,3,0) 保证移动端隐藏生效
+    // （退出入口由 Drawer 承载）。
+    .platform .platform__actions .platform__logout,
+    .platform .platform__actions .platform__menu-button {
+        display: none;
+    }
+
+    .platform .platform__actions .platform__menu-button {
+        display: inline-flex;
+    }
+}
+
+// 移动导航 Drawer 内容（门户渲染仍继承布局作用域）
+.platform-menu {
+    display: flex;
+    flex-direction: column;
+    gap: $space-5;
+
+    &__nav {
+        display: flex;
+        flex-direction: column;
+        gap: $space-1;
+    }
+
+    &__link {
+        display: block;
+        padding: $space-2 $space-3;
+        border-radius: $radius-sm;
+        color: $color-text;
+        font-size: $font-size-base;
+
+        &:hover {
+            // 面板本身是 bg-elevated；用主色半透明 tint 保证明暗两态都有可辨反馈
+            background-color: color-mix(in srgb, var(--caomei-color-primary) 12%, transparent);
+        }
+
+        &--active {
+            color: var(--caomei-color-primary-text);
+            font-weight: 600;
+        }
+    }
+
+    &__section {
+        display: flex;
+        flex-direction: column;
+        gap: $space-2;
+    }
+
+    &__label {
+        color: $color-text-muted;
+        font-size: $font-size-sm;
+    }
+
+    &__user {
+        display: flex;
+        flex-direction: column;
+        gap: $space-2;
+        padding-top: $space-4;
+        border-top: 1px solid $color-border;
+    }
+
+    &__user-link {
+        display: flex;
+        align-items: center;
+        gap: $space-2;
+        color: $color-text;
+    }
+
+    &__user-name {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+}
+
+@include dark-mode {
+    .platform-menu {
+        &__link {
+            color: $color-text-dark;
+
+            &:hover {
+                background-color: color-mix(in srgb, var(--caomei-color-primary) 16%, transparent);
+            }
+        }
+
+        &__label {
+            color: $color-text-muted;
+        }
+
+        &__user {
+            border-top-color: $color-border-dark;
+        }
+
+        &__user-link {
+            color: $color-text-dark;
+        }
     }
 }
 

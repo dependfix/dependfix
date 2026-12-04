@@ -555,8 +555,10 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
 
     &__header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
+        gap: $space-3;
         margin-bottom: $space-5;
 
         h2 {
@@ -572,6 +574,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
     // 列表筛选 / 搜索工具栏样式随组件迁至 `repo-filter-bar.vue`
     &__header-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: $space-2;
     }

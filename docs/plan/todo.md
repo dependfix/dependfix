@@ -31,7 +31,7 @@
 > ④ 决策前提：D1–D8 见下。
 > ⑤ backlog 同步：新增 6 条 suggest 候选（候选评估中 3 → 9）；本阶段无 backlog 上收、无候选移除。
 >
-> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：16-23 commits / **63-70 files** / 1,270-2,160 行。逐原子 files 求和：M74.1 6-7 + M74.2 12-14 + M74.3 6-8 + M74.4 19 + M74.5 5-7 + M74.6 15。**类型（按主类型计数）**：🎨3（M74.1 / M74.2 / M74.3）+ 📚/♿1（M74.4）+ ♿/🌐1（M74.5）+ 🧪1（M74.6）；🚀 能力扩展缺口显式标注（必修整改占满容量，无扩展候选可上收）。
+> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：17-24 commits / **67-73 files** / 1,330-2,200 行。逐原子 files 求和：M74.1 11 + M74.2 11-13 + M74.3 6-8 + M74.4 19 + M74.5 5-7 + M74.6 15。**类型（按主类型计数）**：🎨3（M74.1 / M74.2 / M74.3）+ 📚/♿1（M74.4）+ ♿/🌐1（M74.5）+ 🧪1（M74.6）；🚀 能力扩展缺口显式标注（必修整改占满容量，无扩展候选可上收）。
 >
 > **用户可达性判定（规划规范 §2.6）**：M74.1–M74.5 均为 UI（移动导航 / 浮层 / 主题 / 页面语义 / 组件可访问性）；M74.6 为 UI 回归基建（无独立用户入口，服务前述原子的验收）。
 >
@@ -45,8 +45,8 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M74.1 移动端导航与页面外壳 | — | ⏳ 未开始 | — | — | 规划 2-3 commits / 6-7 files / 220-360 行 |
-| M74.2 浮层与图表响应式 | 2 | ⏳ 未开始 | — | — | 规划 2-4 commits / 12-14 files / 120-220 行 |
+| M74.1 移动端导航与页面外壳 | 2 | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Pass（W1–W6 / S1–S3 已修） | 实际 1 commit / 12 files / 见 `git show --stat` |
+| M74.2 浮层与图表响应式 | 2 | ⏳ 未开始 | — | — | 规划 2-4 commits / 11-13 files / 100-200 行 |
 | M74.3 主题可读性与首帧 | — | ⏳ 未开始 | — | — | 规划 3-4 commits / 6-8 files / 220-360 行 |
 | M74.4 文档语义与标题层级 | 4 | ⏳ 未开始 | — | — | 规划 4-5 commits / 19 files / 290-500 行 |
 | M74.5 组件可访问性与 i18n 细节 | — | ⏳ 未开始 | — | — | 规划 2 commits / 5-7 files / 120-220 行 |
@@ -56,9 +56,9 @@
 
 ### M74.1 移动端导航与页面外壳（P1 🎨）
 
-- **目标**：≤768 提供可用的移动导航，320–1440 全站无页面级横向滚动，header 在窄屏不再把 nav 压到 0 宽。
+- **目标**：≤768 提供可用的移动导航，320–1440 全站无页面级横向滚动，header 在窄屏不再把 nav 压到 0 宽；同时收口 320 下页面内容（图表 / 头部操作 / 摘要网格）的溢出。
 - **优先级**：P1（F01 直接影响移动端可用性；`9f4da628` 未覆盖 <768）。
-- **范围**：`apps/platform/app/layouts/default.vue`、新增移动导航组件（复用 nav 链接配置）、`app/assets/styles/main.scss`、`i18n/locales/{zh-CN,en-US}.json`（菜单按钮 / Drawer 文案）、`tests/e2e/` 移动导航用例。
+- **范围**：`apps/platform/app/layouts/default.vue`（nav 链接单点 + Drawer）、`app/assets/styles/main.scss`、`i18n/locales/{zh-CN,en-US}.json`、`tests/e2e/mobile-nav.e2e.test.ts`；页面级溢出收口：`app/pages/dashboard.vue`（severity 换行 + chart min-width）、`repos.vue` / `scans.vue`（header / actions 换行）、`pr-checks.vue`（summary auto-fit）、`notifications.vue` / `settings.vue`（minmax 下限）。
 - **验收标准**：
   - AC1：320 / 390 / 768 下 `documentElement.scrollWidth === clientWidth`；≥1024 时桌面 nav 仍可见且不换行。
   - AC2：390 下菜单按钮可见；打开后当前角色可见的全部导航项可达；语言切换、主题切换、退出登录仍有可达入口（Drawer 内或保留图标位）；Esc 关闭、焦点归还触发按钮、body 锁滚动。
@@ -66,14 +66,28 @@
   - AC4：导航链接配置单点（桌面 / 移动共用），新增页面不改两处。
 - **不做什么**：不做路由重构、不新增页面、不改权限模型、不改变桌面导航视觉密度。
 - **依赖**：F01；`9f4da628` 的窄屏滚动意图；[设计稿 §3 F01](../design/governance/platform-ui-quality-remediation.md#f01-移动端导航塌陷与页面横向滚动-r3-r5)。
-- **交付物**：2-3 commits / 6-7 files / 220-360 行——① 导航配置抽取 + 响应式 header ② 移动 Drawer 与交互 ③ e2e 与文档回填。
+- **交付物**：3-4 commits / 11 files / 300-420 行——① 导航配置抽取 + Drawer ② 页面级溢出收口 ③ e2e 与文档回填。
 - **风险与缓解**：移动菜单与桌面 nav 双源漂移 → 抽链接配置单点；Drawer 与页面滚动冲突 → Esc / 焦点 / 锁滚动用例；窄屏隐藏项被误判为权限缺失 → 角色矩阵断言。
+
+#### M74.1.1 移动导航
+
+- **目标**：≤768 用菜单按钮 + Drawer 承载全部导航与语言 / 主题 / 用户 / 退出入口；桌面 nav 不变。
+- **验收标准**：320/390/768 菜单可开、12 项可达、Esc 关闭并归还焦点；1440 视觉基线不变。
+- **交付物**：1-2 commits / 5 files / 180-240 行。
+- **依赖**：D1；`9f4da628`。
+
+#### M74.1.2 320 页面级横向滚动收口
+
+- **目标**：dashboard severity / 图表、repos / scans header actions、pr-checks summary、notifications / settings 网格在 320 不再撑宽页面。
+- **验收标准**：13 个已登录页在 320/390/768 下 `scrollWidth === clientWidth`；1440 视觉基线不变。
+- **交付物**：2 commits / 6 files / 120-180 行。
+- **依赖**：M74.1.1；F12 图表收缩口径。
 
 ### M74.2 浮层与图表响应式（P1 🎨）
 
 - **目标**：所有弹窗 / 抽屉在 390 视口完整可见、footer 按钮可达；1440 维持现有宽度；仪表板在窗口缩放后不溢出。
 - **优先级**：P1（F02 使小屏浮层内容不可达；`platform.md §7.4` 严格约束被 11 处违反）。
-- **范围**：8 个弹窗文件（`import-repos-dialog` / `repo-form-dialog` / `repo-batch-scan-dialog` / `scan-config-dialog` / `credentials` / `schedules` / `api-keys` / `repos/[id]/runs`）、`alert-run-sidebar.vue`、`dashboard.vue`（图表收缩）、定向 e2e / 视觉用例、`docs/standards/platform.md §7.4` 复核。
+- **范围**：8 个弹窗文件（`import-repos-dialog` / `repo-form-dialog` / `repo-batch-scan-dialog` / `scan-config-dialog` / `credentials` / `schedules` / `api-keys` / `repos/[id]/runs`）、`alert-run-sidebar.vue`、`dashboard.vue`（图表收缩复核，CSS 主修复随 M74.1.2）、定向 e2e / 视觉用例、`docs/standards/platform.md §7.4` 复核。
 - **验收标准**：
   - AC1：390 下 8 个弹窗 + 1 抽屉的 `getBoundingClientRect()` 完全落在 `0..innerWidth`，footer 按钮可点；逐个断言或等价表驱动。
   - AC2：1440 下弹窗宽度与现状一致（760 / 520 / 480 / 440 / 560 / 720），无意外变窄。
@@ -81,7 +95,7 @@
   - AC4：1440 → 1024 窗口缩放（不刷新、等 3s）后 `scrollWidth === clientWidth`；图表 grid 随容器收缩。
 - **不做什么**：不改弹窗内容 / 表单布局、不改 caomei-ui 源码、不新增浮层、不调整 1440 的设计宽度。
 - **依赖**：F02 / F12；`run-detail-dialog` / `repo-history-dialog` 的 CSS 变量正确形态；[设计稿 §3 F02](../design/governance/platform-ui-quality-remediation.md#f02-浮层固定内联宽度导致小屏越界-r5-platform-md-§7-4-违规)。
-- **交付物**：2-4 commits / 12-14 files / 120-220 行——① 8 个弹窗改 CSS 变量 ② 抽屉 + 图表收缩 ③ 守卫与用例。
+- **交付物**：2-4 commits / 11-13 files / 100-200 行——① 8 个弹窗改 CSS 变量 ② 抽屉 + 图表收缩复核 ③ 守卫与用例。
 - **风险与缓解**：CSS 变量在库升级时被回退 → 静态守卫 + 视觉基线；图表 `min-width: 0` 不足 → 保留 ResizeObserver 兜底；抽屉宽度改小影响内容密度 → 390 / 1440 双视口截图。
 
 #### M74.2.1 弹窗宽度统一
@@ -91,11 +105,11 @@
 - **交付物**：1-2 commits / 9-10 files / 60-120 行。
 - **依赖**：D2；`platform.md §7.4`。
 
-#### M74.2.2 抽屉与图表收缩
+#### M74.2.2 抽屉与图表收缩复核
 
-- **目标**：告警运行抽屉改 `--caomei-drawer-size`；仪表板图表卡片加 `min-width: 0` / canvas `max-width: 100%`。
-- **验收标准**：390 抽屉在视口内；1440 → 1024 缩放无横向溢出；必要时 ResizeObserver 生效。
-- **交付物**：1-2 commits / 3-4 files / 60-100 行。
+- **目标**：告警运行抽屉改 `--caomei-drawer-size`；复核仪表板 1440 → 1024 缩放不溢出（图表卡片 `min-width: 0` / canvas `max-width: 100%` 已在 M74.1.2 落地，必要时补 ResizeObserver）。
+- **验收标准**：390 抽屉在视口内；1440 → 1024 缩放无横向溢出。
+- **交付物**：1-2 commits / 2-3 files / 40-80 行。
 - **依赖**：D8；F12 anchor。
 
 ### M74.3 主题可读性与首帧（P2 🎨）

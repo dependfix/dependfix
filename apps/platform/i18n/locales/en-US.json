@@ -17,6 +17,10 @@
             "settings": "Settings",
             "logout": "Log out",
             "toggleDarkMode": "Toggle dark mode",
+            "menu": "Menu",
+            "openMenu": "Open menu",
+            "closeMenu": "Close menu",
+            "language": "Language",
             "userAvatar": "Avatar",
             "userSettings": "Settings"
         },

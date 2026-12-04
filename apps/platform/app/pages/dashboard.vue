@@ -211,6 +211,7 @@ const severityTagTone = (severity: string) => {
 
     &__severity-row {
         display: flex;
+        flex-wrap: wrap;
         gap: $space-4;
         margin-top: $space-3;
     }
@@ -248,6 +249,10 @@ const severityTagTone = (severity: string) => {
     &__chart-card {
         height: 100%;
 
+        // 图表 canvas 的固有宽度（默认 300）会成为 grid 轨道的最小内容宽度；
+        // 允许卡片收缩到容器宽度，避免 320 视口出现页面级横向滚动。
+        min-width: 0;
+
         &--wide {
             grid-column: 1 / -1;
         }
@@ -271,6 +276,11 @@ const severityTagTone = (severity: string) => {
     &__chart-canvas {
         position: relative;
         height: 280px;
+        min-width: 0;
+
+        canvas {
+            max-width: 100%;
+        }
 
         &--bar {
             height: 360px;

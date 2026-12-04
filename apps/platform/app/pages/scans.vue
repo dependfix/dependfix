@@ -775,8 +775,10 @@ onMounted(refresh)
 .scans {
     &__header {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
+        gap: $space-3;
         margin-bottom: $space-5;
 
         h2 {
@@ -791,6 +793,7 @@ onMounted(refresh)
 
     &__header-actions {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         gap: $space-2;
     }

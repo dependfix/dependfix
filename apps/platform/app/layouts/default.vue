@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed } from 'vue'
-import { Moon, Sun } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { Menu, Moon, Sun } from '@lucide/vue'
 import { useColorMode } from '~/composables/use-color-mode'
 import { authClient } from '~/utils/auth-client'
 
@@ -30,6 +30,53 @@ const logout = async () => {
 const canAccessAdmin = computed(() => session.value?.user?.role !== 'viewer')
 // API 密钥管理仅 admin / org_admin（服务端 requireRole 为准）
 const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.value?.user?.role ?? ''))
+
+interface NavItem {
+    to: string
+    label: string
+}
+
+/**
+ * 导航链接单点：桌面 nav 与移动 Drawer 共用同一份配置，避免两处增删漂移。
+ * 可见性仍按原规则（canAccessAdmin / canManageApiKeys / admin）。
+ */
+const navItems = computed<NavItem[]>(() => {
+    if (!session.value?.user) return []
+    const items: NavItem[] = [
+        { to: '/dashboard', label: t('common.nav.dashboard') },
+        { to: '/repos', label: t('common.nav.repos') },
+        { to: '/scans', label: t('common.nav.scans') },
+        { to: '/alerts', label: t('common.nav.alerts') },
+    ]
+    if (canAccessAdmin.value) {
+        items.push(
+            { to: '/pr-checks', label: t('common.nav.prChecks') },
+            { to: '/env-events', label: t('common.nav.envEvents') },
+            { to: '/schedules', label: t('common.nav.schedules') },
+            { to: '/notifications', label: t('common.nav.notifications') },
+        )
+    }
+    items.push(
+        { to: '/batch-runs', label: t('common.nav.batchRuns') },
+        { to: '/credentials', label: t('common.nav.credentials') },
+    )
+    if (canManageApiKeys.value) {
+        items.push({ to: '/api-keys', label: t('common.nav.apiKeys') })
+    }
+    if (session.value?.user?.role === 'admin') {
+        items.push({ to: '/users', label: t('common.nav.users') })
+    }
+    return items
+})
+
+/**
+ * 移动导航 Drawer 状态：路由变化后自动关闭（点击链接后即使浏览器退格也不会残留浮层）。
+ */
+const menuOpen = ref(false)
+const route = useRoute()
+watch(() => route.fullPath, () => {
+    menuOpen.value = false
+})
 </script>
 
 <template>
@@ -44,96 +91,19 @@ const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.
                 >
                 <span>dependfix</span>
             </div>
-            <nav v-if="session?.user" class="platform__nav">
+            <nav
+                v-if="session?.user"
+                class="platform__nav"
+                :aria-label="t('common.nav.menu')"
+            >
                 <NuxtLink
-                    to="/dashboard"
+                    v-for="item in navItems"
+                    :key="item.to"
+                    :to="item.to"
                     class="platform__nav-link"
                     active-class="platform__nav-link--active"
                 >
-                    {{ t('common.nav.dashboard') }}
-                </NuxtLink>
-                <NuxtLink
-                    to="/repos"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.repos') }}
-                </NuxtLink>
-                <NuxtLink
-                    to="/scans"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.scans') }}
-                </NuxtLink>
-                <NuxtLink
-                    to="/alerts"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.alerts') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="canAccessAdmin"
-                    to="/pr-checks"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.prChecks') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="canAccessAdmin"
-                    to="/env-events"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.envEvents') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="canAccessAdmin"
-                    to="/schedules"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.schedules') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="canAccessAdmin"
-                    to="/notifications"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.notifications') }}
-                </NuxtLink>
-                <NuxtLink
-                    to="/batch-runs"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.batchRuns') }}
-                </NuxtLink>
-                <NuxtLink
-                    to="/credentials"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.credentials') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="canManageApiKeys"
-                    to="/api-keys"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.apiKeys') }}
-                </NuxtLink>
-                <NuxtLink
-                    v-if="session?.user?.role === 'admin'"
-                    to="/users"
-                    class="platform__nav-link"
-                    active-class="platform__nav-link--active"
-                >
-                    {{ t('common.nav.users') }}
+                    {{ item.label }}
                 </NuxtLink>
             </nav>
             <div class="platform__actions">
@@ -144,6 +114,7 @@ const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.
                         option-label="name"
                         option-value="code"
                         size="sm"
+                        :label="t('common.nav.language')"
                         @update:model-value="switchLocale"
                     />
                 </div>
@@ -177,6 +148,7 @@ const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.
                         <span class="platform__user-name">{{ session.user.name || session.user.email }}</span>
                     </NuxtLink>
                     <CaomeiButton
+                        class="platform__logout"
                         tone="neutral"
                         variant="ghost"
                         size="sm"
@@ -184,6 +156,96 @@ const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.
                     >
                         {{ t('common.nav.logout') }}
                     </CaomeiButton>
+
+                    <CaomeiDrawer
+                        v-model:open="menuOpen"
+                        position="left"
+                        :title="t('common.nav.menu')"
+                        :close-label="t('common.nav.closeMenu')"
+                    >
+                        <template #trigger>
+                            <CaomeiButton
+                                class="platform__menu-button"
+                                variant="ghost"
+                                rounded
+                                icon-only
+                                :label="t('common.nav.openMenu')"
+                            >
+                                <template #icon>
+                                    <CaomeiIcon :icon="Menu" />
+                                </template>
+                            </CaomeiButton>
+                        </template>
+                        <div class="platform-menu">
+                            <nav
+                                class="platform-menu__nav"
+                                :aria-label="t('common.nav.menu')"
+                            >
+                                <NuxtLink
+                                    v-for="item in navItems"
+                                    :key="item.to"
+                                    :to="item.to"
+                                    class="platform-menu__link"
+                                    active-class="platform-menu__link--active"
+                                    @click="menuOpen = false"
+                                >
+                                    {{ item.label }}
+                                </NuxtLink>
+                            </nav>
+                            <div class="platform-menu__section">
+                                <span class="platform-menu__label">{{ t('common.nav.language') }}</span>
+                                <CaomeiSelect
+                                    :model-value="locale"
+                                    :options="locales"
+                                    option-label="name"
+                                    option-value="code"
+                                    size="sm"
+                                    :label="t('common.nav.language')"
+                                    @update:model-value="switchLocale"
+                                />
+                            </div>
+                            <div class="platform-menu__section">
+                                <CaomeiButton
+                                    variant="ghost"
+                                    rounded
+                                    :label="t('common.nav.toggleDarkMode')"
+                                    @click="toggle"
+                                >
+                                    <template #icon>
+                                        <CaomeiIcon :icon="dark ? Sun : Moon" />
+                                    </template>
+                                </CaomeiButton>
+                            </div>
+                            <div class="platform-menu__user">
+                                <NuxtLink
+                                    to="/settings"
+                                    class="platform-menu__user-link"
+                                    @click="menuOpen = false"
+                                >
+                                    <img
+                                        v-if="session.user.image"
+                                        :src="session.user.image"
+                                        :alt="t('common.nav.userAvatar')"
+                                        class="platform__avatar"
+                                    >
+                                    <CaomeiAvatar
+                                        v-else
+                                        :fallback="(session.user.name || session.user.email || '?').slice(0, 1).toUpperCase()"
+                                        shape="circle"
+                                    />
+                                    <span class="platform-menu__user-name">{{ session.user.name || session.user.email }}</span>
+                                </NuxtLink>
+                                <CaomeiButton
+                                    tone="neutral"
+                                    variant="ghost"
+                                    size="sm"
+                                    @click="logout"
+                                >
+                                    {{ t('common.nav.logout') }}
+                                </CaomeiButton>
+                            </div>
+                        </div>
+                    </CaomeiDrawer>
                 </template>
             </div>
         </header>

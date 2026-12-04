@@ -220,6 +220,7 @@ watch(toastMessage, (v) => {
             <CaomeiInput
                 v-model="searchValue"
                 :placeholder="t('users.searchPlaceholder')"
+                :label="t('users.searchPlaceholder')"
                 class="users__search"
                 :disabled="loading"
                 @update:model-value="onSearch"

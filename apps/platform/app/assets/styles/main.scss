@@ -362,6 +362,28 @@ a {
 }
 
 // 通用工具类
+// 触控命中区：库内 13-14px 的小控件（表格展开 / 密码显示）与行内 PR 链接统一补 24px 伪元素命中区
+.caomei-data-table__row-group-toggle,
+.caomei-data-table__row-expander,
+.caomei-password__toggle,
+.pr-checks__pr-link {
+    position: relative;
+}
+
+.caomei-data-table__row-group-toggle::after,
+.caomei-data-table__row-expander::after,
+.caomei-password__toggle::after,
+.pr-checks__pr-link::after {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: var(--caomei-hit-target-min, 24px);
+    height: var(--caomei-hit-target-min, 24px);
+    transform: translate(-50%, -50%);
+    pointer-events: inherit;
+}
+
 .platform__content h1 {
     // 页面标题统一 H1，但保持原 H2 的 24px 视觉档位
     font-size: 1.5rem;

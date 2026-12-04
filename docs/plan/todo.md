@@ -49,7 +49,7 @@
 | M74.2 浮层与图表响应式 | 2 | ✅ 已闭环 | 本批（归档回填 hash） | quick R1 Pass（W1–W4 已修） | 实际 1 commit / 11 files / 见 `git show --stat` |
 | M74.3 主题可读性与首帧 | — | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Reject（B1–B3）→ R2 Reject（B1）→ R3 Reject（导航状态）→ R4 Pass | 实际 1 commit / 39 files / 见 `git show --stat` |
 | M74.4 文档语义与标题层级 | 4 | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Reject（B1/W2-W4）→ R2 Pass | 实际 1 commit / 45 files / 见 `git show --stat` |
-| M74.5 组件可访问性与 i18n 细节 | — | ⏳ 未开始 | — | — | 规划 2 commits / 5-7 files / 120-220 行 |
+| M74.5 组件可访问性与 i18n 细节 | — | ✅ 已闭环 | 本批（归档回填 hash） | quick R1 Reject（B1）→ R2 Pass | 实际 1 commit / 8 files / 见 `git show --stat` |
 | M74.6 回归基建与守卫 | 3 | ⏳ 未开始 | — | — | 规划 3-5 commits / 15 files / 300-500 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算，执行期以 `git diff --shortstat` 校准。

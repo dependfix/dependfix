@@ -287,7 +287,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
     { key: 'defaultBranch', header: t('repos.colDefaultBranch') },
     { key: 'packageManager', header: t('repos.colPackageManager'), sortable: true },
     // 凭据列：宽度约束 + 不折行（「未关联」等短值在窄列下曾折行；长凭据名保持单行、由自适应布局撑开列）
-    { key: 'credentialName', header: t('repos.colCredential'), width: '104px', bodyClass: 'repos__col-credential' },
+    { key: 'credentialName', header: t('repos.colCredential'), width: '120px', bodyClass: 'repos__col-credential' },
     { key: 'executorKind', header: t('repos.colExecutor'), sortable: true },
     { key: 'actions', header: t('repos.colActions'), width: '230px' },
 ])

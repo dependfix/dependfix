@@ -164,7 +164,7 @@ test.describe('API 密钥管理页面', () => {
         const name = `ui-key-${Date.now()}`
         await page.goto('/api-keys')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('API 密钥', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('API 密钥', { timeout: 15000 })
 
         await page.locator('button:has-text("创建密钥")').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('创建 API 密钥', { timeout: 15000 })

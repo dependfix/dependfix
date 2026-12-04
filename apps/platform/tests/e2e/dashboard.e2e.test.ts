@@ -29,12 +29,12 @@ test.describe('仪表板图表', () => {
         // zh-CN（默认）
         await page.goto('/dashboard')
         await waitForHydration(page)
-        await expect(page.locator('.dashboard__charts h3')).toContainText('图表', { timeout: 15000 })
+        await expect(page.locator('.dashboard__charts h2')).toContainText('图表', { timeout: 15000 })
 
         // en 切换（/en 前缀）
         await page.goto('/en/dashboard')
         await waitForHydration(page)
-        await expect(page.locator('.dashboard__charts h3')).toContainText('Charts', { timeout: 15000 })
+        await expect(page.locator('.dashboard__charts h2')).toContainText('Charts', { timeout: 15000 })
     })
 
     test('暗色模式切换图表区域仍正常渲染', async ({ page }) => {

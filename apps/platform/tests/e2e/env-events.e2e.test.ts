@@ -23,7 +23,7 @@ test.describe('C-ENV env-events UI', () => {
         }))
         await page.goto('/env-events')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('环境事件')
+        await expect(page.locator('h1')).toContainText('环境事件')
         // 过滤器渲染（type/severity/notified/from/to 5 个字段 + 筛选按钮独立 class）
         const filters = page.locator('.env-events__filter-field')
         await expect(filters).toHaveCount(5)

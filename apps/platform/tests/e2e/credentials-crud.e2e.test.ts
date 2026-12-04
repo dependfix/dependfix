@@ -33,7 +33,7 @@ test.describe('凭据管理 CRUD', () => {
 
         await page.goto('/credentials')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('凭据管理', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('凭据管理', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).toBeVisible()
         await expect(page.locator('.caomei-data-table')).toContainText(name, { timeout: 15000 })
         // 脱敏：token 明文不应在页面 DOM
@@ -192,7 +192,7 @@ test.describe('凭据 viewer 只读边界', () => {
         const page = await context.newPage()
         await page.goto('/credentials')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('凭据管理', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('凭据管理', { timeout: 15000 })
 
         // viewer 调 POST /api/credentials → 服务端 403（前端 UI 拦截不阻止服务端兜底）
         const cookies = (await page.context().cookies()).map((c) => `${c.name}=${c.value}`).join('; ')

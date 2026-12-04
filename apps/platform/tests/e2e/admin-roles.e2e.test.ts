@@ -23,7 +23,7 @@ test.describe('管理后台角色权限（todo.md §M16.5）', () => {
         // 默认 storageState 是 admin（来自 use 声明），直接访问
         await page.goto('/users')
         // 页面应渲染用户列表
-        await expect(page.locator('h2')).toContainText('用户管理', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('用户管理', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).toBeVisible()
         // 包含已注册 admin / viewer 账号
         await expect(page.locator('.caomei-data-table')).toContainText('e2e-admin@dependfix.test')

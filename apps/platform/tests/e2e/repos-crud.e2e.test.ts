@@ -35,7 +35,7 @@ test.describe('仓库管理 CRUD', () => {
 
         await page.goto('/repos')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('仓库管理', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('仓库管理', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).toBeVisible()
         await expect(page.locator('.caomei-data-table')).toContainText(owner, { timeout: 15000 })
         // repos.vue 列定义：Owner / 仓库(name) 两列分别渲染，无斜杠拼接
@@ -505,7 +505,7 @@ test.describe('仓库 viewer 只读边界', () => {
         const page = await context.newPage()
         await page.goto('/repos')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('仓库管理', { timeout: 15000 })
+        await expect(page.locator('h1')).toContainText('仓库管理', { timeout: 15000 })
         // viewer 看不到添加按钮（页面无 roles 限制但 fetchData 应成功）
         // 这个 case 主要锁定"viewer 能列表但写操作被服务端拒绝"的端到端路径
         await context.close()

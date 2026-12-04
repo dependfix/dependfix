@@ -44,7 +44,7 @@ test.describe('认证流程', () => {
 
     test('admin 登录成功进入 dashboard', async ({ page }) => {
         await pageSignIn(page, TEST_ADMIN)
-        await expect(page.locator('h2')).toContainText('仪表板')
+        await expect(page.locator('h1')).toContainText('仪表板')
     })
 
     test('退出登录回到 /login', async ({ page }) => {

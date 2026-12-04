@@ -10,7 +10,7 @@ test.describe('仪表板', () => {
     test('统计卡片渲染', async ({ page }) => {
         await page.goto('/dashboard')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('仪表板')
+        await expect(page.locator('h1')).toContainText('仪表板')
         // 统计区域：仓库数 / 告警总数 / 已修复数 / 最近扫描，共 4 张卡片
         await expect(page.locator('.dashboard')).toBeVisible()
         await expect(page.locator('.dashboard__stats .caomei-card')).toHaveCount(4, { timeout: 15000 })
@@ -34,7 +34,7 @@ test.describe('仓库管理', () => {
     test('空态提示', async ({ page }) => {
         await page.goto('/repos')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('仓库管理')
+        await expect(page.locator('h1')).toContainText('仓库管理')
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
     })
 
@@ -105,7 +105,7 @@ test.describe('凭据管理', () => {
     test('添加凭据表单含 GitHub 官方文档链接', async ({ page }) => {
         await page.goto('/credentials')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('凭据管理')
+        await expect(page.locator('h1')).toContainText('凭据管理')
         await page.locator('button:has-text("添加凭据")').click()
         await expect(page.locator('input#name')).toBeVisible()
         const docLink = page.locator('a:has-text("GitHub 官方文档")')
@@ -119,7 +119,7 @@ test.describe('告警视图', () => {
     test('页面渲染与筛选控件', async ({ page }) => {
         await page.goto('/alerts')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('告警')
+        await expect(page.locator('h1')).toContainText('告警')
         // 筛选控件：仓库 / 严重级别 / 来源
         await expect(page.locator('#repo')).toBeVisible({ timeout: 15000 })
         await expect(page.locator('#severity')).toBeVisible()
@@ -131,7 +131,7 @@ test.describe('用户管理（admin）', () => {
     test('用户列表渲染并包含测试账号', async ({ page }) => {
         await page.goto('/users')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('用户管理')
+        await expect(page.locator('h1')).toContainText('用户管理')
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).toContainText('e2e-admin@dependfix.test')
         await expect(page.locator('.caomei-data-table')).toContainText('e2e-viewer@dependfix.test')
@@ -347,7 +347,7 @@ test.describe('个人设置', () => {
     test('设置页各功能卡片渲染', async ({ page }) => {
         await page.goto('/settings')
         await waitForHydration(page)
-        await expect(page.locator('h2')).toContainText('个人设置')
+        await expect(page.locator('h1')).toContainText('个人设置')
 
         // `.settings__grid` 六张（个人资料 / 修改密码 / 邮箱 / 绑定账号 / 语言偏好 / 扫描偏好）
         // + `<ai-config-form>` 一张（Organization AI 配置）

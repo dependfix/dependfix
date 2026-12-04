@@ -190,6 +190,7 @@ jobs:
 | `commands` | No | `''` | Custom verification commands (comma-separated; **replaces the whole default chain**, keep entries you still want) |
 | `mirror-ci-scripts` | No | `false` | Append the target repository's CI-only scripts to the verification chain (at most 3, stop at first failure; only the command form and script existence are checked) |
 | `retry-failed` | No | `false` | Ignore the per-alert attempt cap and force another try (fix-and-pr only) |
+| `override-lifecycle` | No | `false` | Safely prune pnpm overrides (removes only redundant entries whose removal keeps resolution unchanged; L2 failure rolls the whole batch back; kept entries show as Kept, not as fixed) |
 | `wait-pr-checks` | No | `false` | Wait for the PR check terminal state (comments a failure summary; never changes the exit code) |
 | `close-failed-pr` | No | `false` | Close the PR and delete the branch when checks fail with `self_caused` attribution (requires `wait-pr-checks`) |
 | `on-baseline-red` | No | `skip` | Delivery downgrade when the post-fix run is still baseline red: skip / issue / draft (never changes the exit code) |

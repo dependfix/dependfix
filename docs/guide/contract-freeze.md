@@ -130,6 +130,7 @@ ai-trigger
 commands
 mirror-ci-scripts
 retry-failed
+override-lifecycle
 wait-pr-checks
 close-failed-pr
 on-baseline-red

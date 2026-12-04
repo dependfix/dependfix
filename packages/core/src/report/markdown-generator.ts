@@ -673,7 +673,7 @@ export function generateMarkdownReport(result: RunResult): string {
         )
         for (const action of actions) {
             const details = actionDetails(action, action.error)
-            const icon = statusIcon(action.success)
+            const icon = fixActionStatus(action)
             const duration = action.durationMs !== null && action.durationMs !== undefined ? formatDuration(action.durationMs) : '—'
             sections.push(
                 `| ${actionTypeLabel(action.type)} | ${escapeMd(action.repository)} | ${escapeMd(action.target)} | ${details} | ${icon} | ${duration} |`,
@@ -700,6 +700,22 @@ export function generateMarkdownReport(result: RunResult): string {
     }
 
     return sections.join('\n')
+}
+
+/**
+ * Fix Actions 状态单元格。
+ *
+ * `override-lifecycle` 只有「实际移除」才算动作成功；`kept` / dry-run / 未执行以独立文本状态
+ * 展示，避免把「保留」误读为「已修复」（`toVersion` 同步给出 removed / kept）。
+ */
+function fixActionStatus(action: FixAction): string {
+    if (!action.success) {
+        return statusIcon(false)
+    }
+    if (action.strategy === 'override-lifecycle') {
+        return action.noOp ? '⏸️ Kept' : '✅ Removed'
+    }
+    return statusIcon(true)
 }
 
 function severityRow(label: string, row: { found: number, fixable: number, fixed: number, failed: number }): string {

@@ -190,6 +190,7 @@ jobs:
 | `commands` | 否 | `''` | 自定义验证命令（逗号分隔，整链替换默认链——不合并，默认链内的条目须显式保留） |
 | `mirror-ci-scripts` | 否 | `false` | 把目标仓库 CI 独有脚本追加到验证链（最多 3 条、首失败即停；只校验命令形态与脚本存在性，不审计脚本体） |
 | `retry-failed` | 否 | `false` | 忽略同告警尝试上限并强制再试（仅 fix-and-pr） |
+| `override-lifecycle` | 否 | `false` | 安全驱动 pnpm overrides 生命周期清理（只删移除后解析结果不变的冗余条目；L2 失败整批回滚；kept 在报告中标为 Kept，不算修复） |
 | `wait-pr-checks` | 否 | `false` | 创建 PR 后等待 check 终态（失败评论摘要，不改变 exit code） |
 | `close-failed-pr` | 否 | `false` | check 失败且归因 self_caused 时关闭 PR 并删除分支（需同时开启 wait-pr-checks） |
 | `on-baseline-red` | 否 | `skip` | 基线红（修复后仍为既有失败）时的交付降级：skip / issue / draft，不改变 exit code；安装命令超时 / OOM / 终止未确认不视为既有失败，直接阻断、不走该档位 |

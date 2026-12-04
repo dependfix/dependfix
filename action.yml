@@ -124,6 +124,10 @@ inputs:
     description: "忽略同告警尝试上限并强制再试（默认 false；仅 fix-and-pr 生效——同一告警 / 目标版本 / 修复策略连续两次关闭后第 3 次起默认跳过。用于人工确认要再试一次的场景）"
     required: false
     default: "false"
+  override-lifecycle:
+    description: "安全驱动 pnpm overrides 生命周期清理（默认 false；只删「移除后依赖解析结果不变」的冗余条目，L2 验证失败整批回滚；kept 条目在报告中标为 Kept，不计入已修复）"
+    required: false
+    default: "false"
   wait-pr-checks:
     description: "创建 PR 后等待 check 终态（默认 false；仅 fix-and-pr。失败时默认评论失败摘要，受 per-PR 15 分钟 / per-run 20 分钟双预算约束，不改变 exit code；宽限期后仍无 check 记 no_ci_detected，绝不判通过）"
     required: false
@@ -200,6 +204,7 @@ runs:
         COMMANDS="$INPUT_COMMANDS"
         MIRROR_CI_SCRIPTS="$INPUT_MIRROR_CI_SCRIPTS"
         RETRY_FAILED="$INPUT_RETRY_FAILED"
+        OVERRIDE_LIFECYCLE="$INPUT_OVERRIDE_LIFECYCLE"
         WAIT_PR_CHECKS="$INPUT_WAIT_PR_CHECKS"
         CLOSE_FAILED_PR="$INPUT_CLOSE_FAILED_PR"
         if [ -z "$REPOS" ] && [ -z "$OWNER" ]; then
@@ -227,6 +232,7 @@ runs:
         if [ -n "$COMMANDS" ]; then args+=("--commands" "$COMMANDS"); fi
         if [ "$MIRROR_CI_SCRIPTS" = 'true' ]; then args+=("--mirror-ci-scripts"); fi
         if [ "$RETRY_FAILED" = 'true' ]; then args+=("--retry-failed"); fi
+        if [ "$OVERRIDE_LIFECYCLE" = 'true' ]; then args+=("--override-lifecycle"); fi
         if [ "$WAIT_PR_CHECKS" = 'true' ]; then args+=("--wait-pr-checks"); fi
         if [ "$CLOSE_FAILED_PR" = 'true' ]; then args+=("--close-failed-pr"); fi
         args+=("--verbose")
@@ -253,6 +259,7 @@ runs:
         INPUT_COMMANDS: ${{ inputs.commands }}
         INPUT_MIRROR_CI_SCRIPTS: ${{ inputs.mirror-ci-scripts }}
         INPUT_RETRY_FAILED: ${{ inputs.retry-failed }}
+        INPUT_OVERRIDE_LIFECYCLE: ${{ inputs.override-lifecycle }}
         INPUT_WAIT_PR_CHECKS: ${{ inputs.wait-pr-checks }}
         INPUT_CLOSE_FAILED_PR: ${{ inputs.close-failed-pr }}
         GITHUB_TOKEN: ${{ inputs.github-token }}

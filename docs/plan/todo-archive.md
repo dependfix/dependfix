@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M73 | 运行面残余与凭据体验收口 | [M73](archive/todo-archive-phases-m73.md) | 2026-12-04 |
 | M72 | 平台鉴权与依赖治理 | [M72](archive/todo-archive-phases-m72.md) | 2026-12-03 |
 | M71 | 发布窗口启用与文档债收口 | [M71](archive/todo-archive-phases-m71.md) | 2026-12-03 |
 | M70 | 交付回环与候选池治理 | [M70](archive/todo-archive-phases-m70.md) | 2026-11-30 |

@@ -118,7 +118,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 `/api/v1/keys` 提供 `GET`（列表，仅前缀与元数据）/ `POST`（创建，明文 key 只返回一次；body 可选 `scope` = `read` / `logs`、`expiresInDays` = 30 / 90 / 180 / 365 / `null`，缺省 `read` + 90 天）/ `POST /api/v1/keys/{id}/rotate`（轮换）/ `DELETE /api/v1/keys/{id}`（吊销）。认证走**会话 + admin / org_admin**，**不受 `read` scope 约束**——否则第一把 key 无法创建。创建接口需限流（防批量刷 key）并写访问日志；创建 / 吊销 / 轮换同时写 `AuditEvent`（`api_key_created` / `api_key_deleted` / `api_key_rotated`，payload 不含明文 / 哈希）。Web UI 入口为 `/api-keys`（2026-11-23 可用性修复）。
 
-**轮换与到期（2026-12-03 交付）**：轮换生成新 key（继承旧 key 的 scope，明文只在响应出现一次），旧 key 进入宽限期——默认 7 天，body `gracePeriodDays` 或 env `API_KEY_ROTATION_GRACE_DAYS` 可配（0-30 天）；宽限期内旧 key 仍可用，到期后守卫按 401 失效并尽力落 `enabled=false`。轮换 body 可选 `expiresInDays`（1-365）与 `gracePeriodDays`（0-30）；未指定有效期时沿用旧 key 剩余期限（下限 30 天），旧 key 永不过期则新 key 也不过期。列表响应增加 `expiresSoon`（7 天内到期）、`graceEndsAt` / `graceExpired`（旧 key）与 `rotatedFrom`（新 key）；命中 `expiresSoon` 且未提醒过的 key 在管理员打开列表时向该用户发送一次邮件提醒（`metadata.expiresSoonNotifiedAt` 去重；SMTP 未配置时 mailer noop，不影响列表）。轮换不改变旧 key 的 scope 与自身有效期语义。
+**轮换与到期（2026-12-03 交付）**：轮换生成新 key（继承旧 key 的 scope，明文只在响应出现一次），旧 key 进入宽限期——默认 7 天，body `gracePeriodDays` 或 env `API_KEY_ROTATION_GRACE_DAYS` 可配（0-30 天）；宽限期内旧 key 仍可用，到期后守卫按 401 失效并尽力落 `enabled=false`。轮换 body 可选 `expiresInDays`（1-365）与 `gracePeriodDays`（0-30）；未指定有效期时沿用旧 key 剩余期限（下限 30 天），旧 key 永不过期则新 key 也不过期。列表响应增加 `expiresSoon`（7 天内到期）、`graceEndsAt` / `graceExpired`（旧 key）与 `rotatedFrom`（新 key）；命中 `expiresSoon` 且未提醒过的 key 在管理员打开列表时按**同一收件人一次列表合并为一封**汇总邮件（逐条列名称 / 到期时间，名称做 HTML 转义并消毒邮件头；每个 key 仍单独以 metadata 原文 CAS claim `expiresSoonNotifiedAt` 去重，并发 / 轮换导致部分 claim 失败时只为成功 key 发送并记录 `claimed x/y` 聚合日志（不含名称），SMTP noop / 发送失败时回滚本批全部 claim 供下次重试；不影响列表）。轮换不改变旧 key 的 scope 与自身有效期语义。
 
 ## 6. v1 只读契约
 

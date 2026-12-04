@@ -6,17 +6,23 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { resolveOrganizationId } from '#server/utils/organization'
 import { ApiKey } from '#server/entities/api-key'
 
-const sendMail = vi.fn(async (): Promise<{ delivered: boolean, mode: 'smtp' | 'noop' }> => ({ delivered: true, mode: 'smtp' }))
+interface MailPayload { to: string, subject: string, text: string, html: string }
+const sendMail = vi.fn(async (payload: MailPayload): Promise<{ delivered: boolean, mode: 'smtp' | 'noop' }> => {
+    if (!payload.to) {
+        throw new Error('missing recipient')
+    }
+    return { delivered: true, mode: 'smtp' }
+})
 vi.mock('./mailer', () => ({
-    sendMail: (...args: unknown[]) => sendMail(...args as []),
+    sendMail: (payload: unknown) => sendMail(payload as MailPayload),
 }))
 
 let sequence = 0
-const seedKey = async (organizationId: string, expiresAt: Date | null, enabled = true): Promise<ApiKey> => {
+const seedKey = async (organizationId: string, expiresAt: Date | null, enabled = true, name?: string): Promise<ApiKey> => {
     sequence += 1
     const ds = await ensureDatabaseInitialized()
     return ds.getRepository(ApiKey).save(ds.getRepository(ApiKey).create({
-        name: `expiring ${sequence}`,
+        name: name ?? `expiring ${sequence}`,
         prefix: 'dfk_',
         start: `dfk_exp${sequence}`,
         referenceId: organizationId,
@@ -84,5 +90,74 @@ describe('notifyExpiringApiKeys', () => {
         expect(await notifyExpiringApiKeys(ds, [key], ['admin@test.dev'])).toBe(0)
         const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: key.id } })
         expect(JSON.parse(stored.metadata!)).not.toHaveProperty('expiresSoonNotifiedAt')
+    })
+
+    it('batches multiple expiring keys into one mail and claims each key', async () => {
+        sendMail.mockClear()
+        const ds = await ensureDatabaseInitialized()
+        const first = await seedKey(organizationId, new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), true, 'first-key')
+        const second = await seedKey(organizationId, new Date(Date.now() + 5 * 24 * 60 * 60 * 1000), true, 'second-key')
+        expect(await notifyExpiringApiKeys(ds, [first, second], ['admin@test.dev'])).toBe(2)
+        expect(sendMail).toHaveBeenCalledTimes(1)
+        const payload = sendMail.mock.calls[0]?.[0] as { subject: string, text: string, html: string } | undefined
+        expect(payload?.subject).toContain('2 个')
+        expect(payload?.text).toContain('first-key')
+        expect(payload?.text).toContain('second-key')
+        expect(payload?.text).toContain(first.expiresAt!.toISOString())
+        expect(payload?.text).toContain(second.expiresAt!.toISOString())
+        expect((payload?.html.match(/<code>/g) ?? []).length).toBe(2)
+        for (const key of [first, second]) {
+            const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: key.id } })
+            expect(JSON.parse(stored.metadata!)).toHaveProperty('expiresSoonNotifiedAt')
+        }
+    })
+
+    it('escapes key names in HTML and never injects markup into the text body', async () => {
+        sendMail.mockClear()
+        const ds = await ensureDatabaseInitialized()
+        const key = await seedKey(
+            organizationId,
+            new Date(Date.now() + 2 * 24 * 60 * 60 * 1000),
+            true,
+            '<img src=x onerror=alert(1)> & "quoted" \'single\'',
+        )
+        expect(await notifyExpiringApiKeys(ds, [key], ['admin@test.dev'])).toBe(1)
+        const payload = sendMail.mock.calls[0]?.[0] as { html: string, text: string, subject: string } | undefined
+        expect(payload?.html).not.toContain('<img')
+        expect(payload?.html).toContain('&lt;img src=x onerror=alert(1)&gt;')
+        expect(payload?.html).toContain('&amp;')
+        expect(payload?.html).toContain('&quot;')
+        expect(payload?.html).toContain('&#39;')
+        expect(payload?.text).not.toContain('<strong>')
+        expect(payload?.subject).not.toContain('\n')
+    })
+
+    it('rolls back every claim in the batch when batch delivery fails', async () => {
+        sendMail.mockClear()
+        sendMail.mockRejectedValueOnce(new Error('smtp down'))
+        const ds = await ensureDatabaseInitialized()
+        const first = await seedKey(organizationId, new Date(Date.now() + 2 * 24 * 60 * 60 * 1000))
+        const second = await seedKey(organizationId, new Date(Date.now() + 4 * 24 * 60 * 60 * 1000))
+        expect(await notifyExpiringApiKeys(ds, [first, second], ['admin@test.dev'])).toBe(0)
+        for (const key of [first, second]) {
+            const stored = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: key.id } })
+            expect(JSON.parse(stored.metadata!)).not.toHaveProperty('expiresSoonNotifiedAt')
+        }
+    })
+
+    it('only sends for keys it claimed (already-notified key is not listed)', async () => {
+        sendMail.mockClear()
+        const ds = await ensureDatabaseInitialized()
+        const claimable = await seedKey(organizationId, new Date(Date.now() + 2 * 24 * 60 * 60 * 1000), true, 'claimable-key')
+        const alreadyNotified = await seedKey(organizationId, new Date(Date.now() + 3 * 24 * 60 * 60 * 1000), true, 'already-notified')
+        await ds.getRepository(ApiKey).update(alreadyNotified.id, {
+            metadata: JSON.stringify({ scopes: ['read'], expiresSoonNotifiedAt: new Date().toISOString() }),
+        })
+
+        expect(await notifyExpiringApiKeys(ds, [claimable, alreadyNotified], ['admin@test.dev'])).toBe(1)
+        expect(sendMail).toHaveBeenCalledTimes(1)
+        const payload = sendMail.mock.calls[0]?.[0] as { text: string } | undefined
+        expect(payload?.text).toContain('claimable-key')
+        expect(payload?.text).not.toContain('already-notified')
     })
 })

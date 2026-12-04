@@ -16,6 +16,7 @@
     "lint:i18n": "cross-env NODE_ENV=production ESLINT_I18N=true eslint . --quiet",
     "lint:css": "stylelint \"**/*.{html,css,scss,sass,vue}\" --fix",
     "lint:css:check": "stylelint \"**/*.{html,css,scss,sass,vue}\"",
+    "check:ui-guards": "node scripts/check-ui-guards.mjs",
     "lint:md": "lint-md \"**/*.md\" --fix",
     "lint:md:check": "lint-md \"**/*.md\"",
     "test": "vitest run",

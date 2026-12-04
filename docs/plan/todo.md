@@ -31,7 +31,7 @@
 > ④ 决策前提：D1–D8 见下。
 > ⑤ backlog 同步：新增 6 条 suggest 候选（候选评估中 3 → 9）；本阶段无 backlog 上收、无候选移除。
 >
-> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：17-24 commits / **67-73 files** / 1,330-2,200 行。逐原子 files 求和：M74.1 11 + M74.2 11-13 + M74.3 6-8 + M74.4 19 + M74.5 5-7 + M74.6 15。**类型（按主类型计数）**：🎨3（M74.1 / M74.2 / M74.3）+ 📚/♿1（M74.4）+ ♿/🌐1（M74.5）+ 🧪1（M74.6）；🚀 能力扩展缺口显式标注（必修整改占满容量，无扩展候选可上收）。
+> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：17-24 commits / **70-76 files** / 1,330-2,240 行。逐原子 files 求和：M74.1 11 + M74.2 11-13 + M74.3 6-8 + M74.4 19 + M74.5 5-7 + M74.6 18。**类型（按主类型计数）**：🎨3（M74.1 / M74.2 / M74.3）+ 📚/♿1（M74.4）+ ♿/🌐1（M74.5）+ 🧪1（M74.6）；🚀 能力扩展缺口显式标注（必修整改占满容量，无扩展候选可上收）。
 >
 > **用户可达性判定（规划规范 §2.6）**：M74.1–M74.5 均为 UI（移动导航 / 浮层 / 主题 / 页面语义 / 组件可访问性）；M74.6 为 UI 回归基建（无独立用户入口，服务前述原子的验收）。
 >
@@ -50,7 +50,7 @@
 | M74.3 主题可读性与首帧 | — | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Reject（B1–B3）→ R2 Reject（B1）→ R3 Reject（导航状态）→ R4 Pass | 实际 1 commit / 39 files / 见 `git show --stat` |
 | M74.4 文档语义与标题层级 | 4 | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Reject（B1/W2-W4）→ R2 Pass | 实际 1 commit / 45 files / 见 `git show --stat` |
 | M74.5 组件可访问性与 i18n 细节 | — | ✅ 已闭环 | 本批（归档回填 hash） | quick R1 Reject（B1）→ R2 Pass | 实际 1 commit / 8 files / 见 `git show --stat` |
-| M74.6 回归基建与守卫 | 3 | ⏳ 未开始 | — | — | 规划 3-5 commits / 15 files / 300-500 行 |
+| M74.6 回归基建与守卫 | 3 | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Reject（B1–B3）→ R2 Reject（RB-1/RB-2）→ R3 Pass | 实际 1 commit / 17 files / 见 `git show --stat` |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算，执行期以 `git diff --shortstat` 校准。
 
@@ -189,22 +189,22 @@
 
 - **目标**：把 F01–F13 固化为可回归门禁：390 视觉基线、对比度守卫、inline width 静态守卫、移动导航 / 首帧主题 e2e。
 - **优先级**：P2（防止本轮问题在后续迭代静默回归；当前视觉套件只有 1440×900）。
-- **范围**：`apps/platform/tests/visual/`（1 spec + 5 张 390 基线）、`tests/e2e/`（移动导航 / 浮层 / 首帧主题）、`tests/e2e/theme-tokens.e2e.test.ts`、新增 `apps/platform/scripts/check-ui-guards.mjs` + 单测、`package.json` scripts、`.github/workflows/test.yml`（静态守卫 step）、`docs/standards/testing.md §6.7` 覆盖边界。
+- **范围**：`apps/platform/tests/visual/`（1 spec + 8 张 390 基线）、`tests/e2e/`（移动导航 / 浮层 / 首帧主题）、`tests/e2e/theme-tokens.e2e.test.ts`、新增 `apps/platform/scripts/check-ui-guards.mjs` + 单测、`package.json` scripts、`.github/workflows/test.yml`（静态守卫 step）、`docs/standards/testing.md §6.7` 覆盖边界。
 - **验收标准**：
-  - AC1：新增 5 张 390 基线（header light/dark、alerts、repos、settings）在 `build` 后不带 update 连跑两遍通过；反例标定（改 token / 改宽度 / 改语言）能红。
-  - AC2：守卫单测用合成 fixture（临时 `.vue`）做负例；M74.2 整改前用一次性 `rg` 留存 11 处存量命中作为基线证据（不依赖守卫已落地）；整改后 0 命中；`pnpm run check:ui-guards` 接入 Test job 在 `lint:css:check` 之后执行（阻断）。
+  - AC1：新增 8 张 390 基线（header / alerts / repos / settings 各明暗两态）在 `build` 后不带 update 连跑两遍通过；反例标定（改 token / 改宽度 / 改语言）能红。
+  - AC2：守卫单测用合成 fixture（临时 `.vue`）做负例；M74.2 整改前用一次性 `rg` 留存 11 处存量命中作为基线证据（不依赖守卫已落地）；整改后 0 命中；`pnpm run check:ui-guards` 接入 Test job 在 `pnpm -r build` 之后执行（阻断）。
   - AC3：移动导航、浮层 390、首帧主题、en-US 截断 e2e 全绿；测试名与注释不含编号标记。
   - AC4：`testing.md §6.7` 的覆盖边界同步为「390 覆盖 header + alerts/repos/settings，其余页面仍为 1440」，区分双视口能力与页面覆盖范围，并登记基线维护成本。
 - **不做什么**：不追求全站 320 全页基线、不引入新测试框架、不替换 Playwright。
 - **依赖**：M74.1–M74.5 完成；`tests/visual/README.md` 维护协议；[设计稿 §7](../design/governance/platform-ui-quality-remediation.md#_7-验证与守卫)。
-- **交付物**：3-5 commits / 15 files / 300-500 行（含 PNG）——① 390 基线 ② 守卫脚本 + 单测 + CI 接线 ③ e2e 与文档。
-- **风险与缓解**：PNG 跨机器抖动 → 固定 locale / timezone / reducedMotion，遵循 `waitForVisualStable`；静态守卫误伤 → 只匹配 `CaomeiDialog` / `CaomeiDrawer` 目标；基线维护成本 → 仅 5 张，README 记录重建协议。
+- **交付物**：3-5 commits / 18 files / 300-500 行（含 PNG）——① 390 基线 ② 守卫脚本 + 单测 + CI 接线 ③ e2e 与文档。
+- **风险与缓解**：PNG 跨机器抖动 → 固定 locale / timezone / reducedMotion，遵循 `waitForVisualStable`；静态守卫误伤 → 只匹配 `CaomeiDialog` / `CaomeiDrawer` 目标；基线维护成本 → 仅 8 张，README 记录重建协议。
 
 #### M74.6.1 390 视觉基线
 
-- **目标**：新增 header light/dark、alerts、repos、settings 共 5 张 390 基线。
+- **目标**：新增 header / alerts / repos / settings 各明暗两态共 8 张 390 基线。
 - **验收标准**：`build` 后不带 update 连跑两遍通过；反例能红。
-- **交付物**：1 commit / 6 files（1 spec + 5 PNG）/ 80-150 行。
+- **交付物**：1 commit / 9 files（1 spec + 8 PNG）/ 80-180 行。
 - **依赖**：M74.1–M74.5 完成；`tests/visual/README.md`。
 
 #### M74.6.2 静态与对比度守卫

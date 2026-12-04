@@ -185,9 +185,9 @@ en-US `/repos` 的 `Credential` 表头文本 82px > 可视 80px，`text-overflow
 
 ## 7. 验证与守卫
 
-1. **390 视觉基线**：新增 5 张——header light / dark、alerts、repos、settings；其余页面仍为 1440 基底。双视口能力与页面覆盖范围分开表述。基线维护按 [测试规范 §6.7](../../standards/testing.md#_6-7-视觉回归-截图识别层-apps-platform)。
+1. **390 视觉基线**：新增 8 张——header light / dark、alerts light / dark、repos light / dark、settings light / dark；其余页面仍为 1440 基底。双视口能力与页面覆盖范围分开表述。基线维护按 [测试规范 §6.7](../../standards/testing.md#_6-7-视觉回归-截图识别层-apps-platform)。
 2. **对比度守卫**：扩展现有 `tests/e2e/theme-tokens.e2e.test.ts` 或新增同型用例，按「token × 实际 surface」覆盖 light `#fff` / `#f8fafc` 与 dark `#0f172a` / `#1e293b`，判据 ≥4.5 / ≥3（不锁色值）；mutation 至少覆盖亮色 muted 与暗色 danger 两项。
-3. **静态守卫**：新增 `apps/platform/scripts/check-ui-guards.mjs` 扫描 `CaomeiDialog` / `CaomeiDrawer` 上的 inline `width`；单测用合成 fixture（临时 `.vue`）做负例，并在 M74.2 修复前用一次性 `rg` 留存 11 处存量命中作为基线证据；接入 Test job 在 `lint:css:check` 之后执行（阻断），不留「或」。
+3. **静态守卫**：新增 `apps/platform/scripts/check-ui-guards.mjs` 扫描 `CaomeiDialog` / `CaomeiDrawer` 上的 inline `width` / `min-width` / `max-width`（含带引号 kebab 键）；单测用合成 fixture（临时 `.vue`）做负例，并在 M74.2 修复前用一次性 `rg` 留存 11 处存量命中作为基线证据（清单留存于 commit `117a8df7` 改动（11 文件）；M74.6 落地时 `rg` 实测 0 命中）；接入 Test job 在 `pnpm -r build` 之后执行（阻断），不留「或」。
 4. **移动导航 e2e**：320 / 390 下菜单可开、全部链接可达、Esc 关闭、焦点归还。
 5. **首帧主题**：断言 `<head>` 含同步脚本，且 Playwright 在 `domcontentloaded`（hydration 前）读到 `<html class="dark">` 与 `color-scheme: dark`；若改用 SSR cookie 方案，则断言原始 HTML 直接带 `.dark`。
 6. **en-US 截断**：在 1440 / 390 下断言 `Credential` 表头 `scrollWidth <= clientWidth` 或存在 `title`；动态路由 `/repos/:id/runs` 的标题走模式匹配或 `meta.title`，不得只依赖通用 fallback。
@@ -203,7 +203,7 @@ en-US `/repos` 的 `Credential` 表头文本 82px > 可视 80px，`text-overflow
 ## 9. 残余风险
 
 - 文本 token 改动会影响所有 muted / 链接 / 语义文本，需 light / dark 全页复扫；已用「保留填充色、成对文本档」降低回归面。
-- 390 基线增加二进制维护成本；仅 5 张，接受。
+- 390 基线增加二进制维护成本；仅 8 张，接受。
 - F11 内联脚本与 CSP / SSR 注入方式相关；若后续引入严格 CSP，需改为 nonce 方案。
 - F12 若 Chart.js 仍不响应容器收缩，需补 ResizeObserver 调用 `chart.resize()`；以 1440→1024 实测为准。
 - 上游 `caomei-password` / DataTable 展开按钮的命中区覆盖可能与库升级冲突，需在升级回归中复查。

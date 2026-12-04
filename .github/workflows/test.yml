@@ -173,6 +173,8 @@ jobs:
       - run: pnpm run test
       # docs 已在前置步骤独立构建验证，此处排除避免重复构建
       - run: pnpm -r --filter=!dependfix-docs build
+      # UI 静态守卫：依赖 platform 构建产物中的 CSS（.dark :scope）与 app 源码
+      - run: pnpm --filter @dependfix/platform check:ui-guards
 
   # ===============================================================
   #  E2E — 平台浏览器端到端测试（Playwright，参考 momei）

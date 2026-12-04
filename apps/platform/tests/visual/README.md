@@ -205,6 +205,12 @@
 都须按 [测试规范 §6.7](../../../../docs/standards/testing.md) 「改动页面即需重建其基线」连带重建受影响基线，
 并**不带 update 连跑两遍**复核。
 
+## 390 移动基线（M74.6）
+
+- `tests/visual/mobile.visual.test.ts`：390×844，覆盖 header（light/dark）+ alerts / repos / settings，共 8 张。
+- 静态守卫 `scripts/check-ui-guards.mjs`：禁止 CaomeiDialog/Drawer inline width 与产物 `.dark :scope`；Test job 阻断。
+- 其余移动端布局 / 触控 / 对比度由 e2e（mobile-nav / dialog-responsive / contrast-tokens / accessibility-details）承担。
+
 ## 不做什么
 
 视觉回归只兜「像素漂移」。交互、可用性、可访问性与语义正确性由 `ui-validator`（浏览器验证）与

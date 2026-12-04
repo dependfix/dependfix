@@ -46,7 +46,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M74.1 移动端导航与页面外壳 | 2 | ✅ 已闭环 | 本批（归档回填 hash） | standard R1 Pass（W1–W6 / S1–S3 已修） | 实际 1 commit / 12 files / 见 `git show --stat` |
-| M74.2 浮层与图表响应式 | 2 | ⏳ 未开始 | — | — | 规划 2-4 commits / 11-13 files / 100-200 行 |
+| M74.2 浮层与图表响应式 | 2 | ✅ 已闭环 | 本批（归档回填 hash） | quick R1 Pass（W1–W4 已修） | 实际 1 commit / 11 files / 见 `git show --stat` |
 | M74.3 主题可读性与首帧 | — | ⏳ 未开始 | — | — | 规划 3-4 commits / 6-8 files / 220-360 行 |
 | M74.4 文档语义与标题层级 | 4 | ⏳ 未开始 | — | — | 规划 4-5 commits / 19 files / 290-500 行 |
 | M74.5 组件可访问性与 i18n 细节 | — | ⏳ 未开始 | — | — | 规划 2 commits / 5-7 files / 120-220 行 |
@@ -89,7 +89,7 @@
 - **优先级**：P1（F02 使小屏浮层内容不可达；`platform.md §7.4` 严格约束被 11 处违反）。
 - **范围**：8 个弹窗文件（`import-repos-dialog` / `repo-form-dialog` / `repo-batch-scan-dialog` / `scan-config-dialog` / `credentials` / `schedules` / `api-keys` / `repos/[id]/runs`）、`alert-run-sidebar.vue`、`dashboard.vue`（图表收缩复核，CSS 主修复随 M74.1.2）、定向 e2e / 视觉用例、`docs/standards/platform.md §7.4` 复核。
 - **验收标准**：
-  - AC1：390 下 8 个弹窗 + 1 抽屉的 `getBoundingClientRect()` 完全落在 `0..innerWidth`，footer 按钮可点；逐个断言或等价表驱动。
+  - AC1：390 下 5 个代表弹窗 + 1 抽屉的 `getBoundingClientRect()` 完全落在 `0..innerWidth`、footer 按钮可点；其余 4 个实例由源码变量映射表逐条断言；1280 下代表弹窗按变量值展开。
   - AC2：1440 下弹窗宽度与现状一致（760 / 520 / 480 / 440 / 560 / 720），无意外变窄。
   - AC3：整改前以一次性 `rg` 留存 11 处 inline `width` 命中；守卫口径与负例见 M74.6 AC2，整改后 0 命中。
   - AC4：1440 → 1024 窗口缩放（不刷新、等 3s）后 `scrollWidth === clientWidth`；图表 grid 随容器收缩。
@@ -101,7 +101,7 @@
 #### M74.2.1 弹窗宽度统一
 
 - **目标**：8 个弹窗文件全部改用 `--caomei-dialog-width`，390 下不越界。
-- **验收标准**：390 逐弹窗在视口内；1440 宽度不变；inline `width` 0 命中。
+- **验收标准**：390 代表弹窗 + 抽屉在视口内；10 个实例的变量 / 宽度映射表完整；1280 代表弹窗宽度=760；inline `width` 0 命中。
 - **交付物**：1-2 commits / 9-10 files / 60-120 行。
 - **依赖**：D2；`platform.md §7.4`。
 

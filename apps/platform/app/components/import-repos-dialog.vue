@@ -288,7 +288,7 @@ const submitImport = async () => {
         v-model:open="dialogVisible"
         :title="t('repos.importTitle')"
         modal
-        :style="{width: '760px'}"
+        :style="{'--caomei-dialog-width': '760px'}"
     >
         <div class="import-form">
             <div class="import-form__row">

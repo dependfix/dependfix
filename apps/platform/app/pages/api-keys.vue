@@ -359,7 +359,7 @@ watch(toastMessage, (value) => {
             v-model:open="createOpen"
             :title="t('apiKeys.createTitle')"
             modal
-            :style="{width: '440px'}"
+            :style="{'--caomei-dialog-width': '440px'}"
         >
             <CaomeiMessage
                 v-if="createError"
@@ -432,7 +432,7 @@ watch(toastMessage, (value) => {
             v-model:open="rotateOpen"
             :title="t('apiKeys.rotateTitle')"
             modal
-            :style="{width: '440px'}"
+            :style="{'--caomei-dialog-width': '440px'}"
         >
             <CaomeiMessage
                 v-if="rotateError"
@@ -493,7 +493,7 @@ watch(toastMessage, (value) => {
             v-model:open="secretOpen"
             :title="secretTitle"
             modal
-            :style="{width: '520px'}"
+            :style="{'--caomei-dialog-width': '520px'}"
         >
             <p>{{ t('apiKeys.createdHint') }}</p>
             <CaomeiMessage

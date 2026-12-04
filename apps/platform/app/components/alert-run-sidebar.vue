@@ -83,7 +83,7 @@ const columns = computed<DataTableColumn<AlertSidebarRun>[]>(() => [
     <CaomeiDrawer
         v-model:open="drawerOpen"
         position="right"
-        :style="{width: '560px'}"
+        :style="{'--caomei-drawer-size': '560px'}"
     >
         <template v-if="alert" #header>
             <div class="alerts-sidebar-header">

@@ -541,7 +541,7 @@ const submit = async () => {
         :open="props.visible"
         :title="repo ? t('repos.dialogEditTitle') : t('repos.dialogAddTitle')"
         modal
-        :style="{width: '520px'}"
+        :style="{'--caomei-dialog-width': '520px'}"
         @update:open="(v: boolean) => emit('update:visible', v)"
     >
         <form class="repo-form" @submit.prevent="submit">

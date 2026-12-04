@@ -380,7 +380,7 @@ watch(toastMessage, (v) => {
             v-model:open="dialogVisible"
             :title="editingId ? t('credentials.dialogEditTitle') : t('credentials.dialogAddTitle')"
             modal
-            :style="{width: '480px'}"
+            :style="{'--caomei-dialog-width': '480px'}"
         >
             <form class="credential-form" @submit.prevent="submit">
                 <div class="credential-form__field">

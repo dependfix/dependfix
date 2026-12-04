@@ -497,7 +497,7 @@ watch(toastMessage, (v) => {
             v-model:open="dialogVisible"
             :title="editingId ? t('schedules.dialogEditTitle') : t('schedules.dialogCreateTitle')"
             modal
-            :style="{width: '560px'}"
+            :style="{'--caomei-dialog-width': '560px'}"
         >
             <form class="schedule-form" @submit.prevent="submit">
                 <div class="schedule-form__field">

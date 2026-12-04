@@ -259,7 +259,7 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
             v-model:open="detailVisible"
             :title="t('runs.dialogTitle')"
             modal
-            :style="{width: '720px'}"
+            :style="{'--caomei-dialog-width': '720px'}"
         >
             <div v-if="detailLoading" class="text-muted">
                 {{ t('common.empty.loading') }}

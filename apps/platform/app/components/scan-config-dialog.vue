@@ -79,7 +79,7 @@ const aiTriggerOptions = computed(() => [
         :open="props.visible"
         :title="repo ? t('repos.scanConfigHeader', {owner: repo.owner, name: repo.name}) : t('repos.scanConfigHeaderEmpty')"
         modal
-        :style="{width: '480px'}"
+        :style="{'--caomei-dialog-width': '480px'}"
         @update:open="(v: boolean) => emit('update:visible', v)"
     >
         <div class="scan-config-form">

@@ -42,7 +42,7 @@ const asOptionValue = (value: string | number | null | undefined) => String(valu
         :open="visible"
         :title="t('repos.batchHeader', {count: repos.length})"
         modal
-        :style="{width: '480px'}"
+        :style="{'--caomei-dialog-width': '480px'}"
         @update:open="emit('update:visible', $event)"
     >
         <div class="batch-form">

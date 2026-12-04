@@ -82,7 +82,7 @@
 | M71: 发布窗口启用与文档债收口 | 定时发布启用 + 发布构建复用取证 + 企业私服 CDN 域补录 + 扫描偏好跨设备默认 + 文档体量治理 + `git-signing` 更名 | P2-P3 | 已归档（2026-12-03；4 原子闭环，2 原子移出至 backlog 延期项；见 [roadmap 分片](archive/roadmap-phases-m71.md) / [todo 分片](archive/todo-archive-phases-m71.md)） |
 | M72: 平台鉴权与依赖治理 | pnpm overrides 生命周期与冗余清理 + API 密钥轮换机制 + v1 鉴权 scope 必填化 + 源码与设计稿指针漂移治理（用户 2026-12-03 选方案 A） | P2-P3 | 已归档（2026-12-03；4 原子闭环，见 [roadmap 分片](archive/roadmap-phases-m72.md) + [todo 分片](archive/todo-archive-phases-m72.md)） |
 | M73: 运行面残余与凭据体验收口 | CI 镜像脚本多形态 + 白名单内预存改动归属 + overrides 生命周期 Action 入口 / kept 状态 + API 密钥到期提醒合并与转义 + 轮换页参数与状态展示（用户 2026-12-03 选方案 A） | P2-P3 | 已归档（2026-12-04；5 原子，见 [roadmap 分片](archive/roadmap-phases-m73.md) + [todo 分片](archive/todo-archive-phases-m73.md)） |
-| M74: 平台 UI 质量整改 | 移动端导航与浮层响应式 + 亮色 / 暗色对比度 + 文档语义与标题层级 + 组件可访问性 + 390 回归基建（原审计 4 blocker + 8 warning + 同源 F13） | P1-P2 | 进行中（2026-12-05 立项；见 [设计稿](../design/governance/platform-ui-quality-remediation.md)） |
+| M74: 平台 UI 质量整改 | 移动端导航与浮层响应式 + 亮色 / 暗色对比度 + 文档语义与标题层级 + 组件可访问性 + 390 回归基建（原审计 4 blocker + 8 warning + 同源 F13） | P1-P2 | 已闭环（2026-12-05；6 原子，phase-close 回归 Pass，本地待推送；见 [设计稿](../design/governance/platform-ui-quality-remediation.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -94,11 +94,11 @@
 > M58 见 [archive/roadmap-phases-m58.md](archive/roadmap-phases-m58.md)（2026-11-12 归档批次迁出）；M59 见 [archive/roadmap-phases-m59.md](archive/roadmap-phases-m59.md)（2026-11-14 归档批次迁出）；M60 见 [archive/roadmap-phases-m60.md](archive/roadmap-phases-m60.md)（2026-11-15 归档批次迁出）；M61 见 [roadmap-phases-m61.md](archive/roadmap-phases-m61.md)（2026-11-16 归档批次迁出）。
 > M62 见 [roadmap-phases-m62.md](archive/roadmap-phases-m62.md)（2026-11-19 归档批次迁出）；M63 见 [roadmap-phases-m63.md](archive/roadmap-phases-m63.md)（2026-11-20 归档批次迁出）。
 > M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（2026-11-21 归档批次迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（2026-11-23 归档批次迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（2026-11-25 归档批次迁出）；
-> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（2026-12-03 归档批次迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（2026-12-04 归档批次迁出）。主文档保留里程碑概述表；当前活跃阶段 M74。
+> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（2026-12-03 归档批次迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（2026-12-04 归档批次迁出）。主文档保留里程碑概述表；当前阶段 M74 已闭环（本地待推送）。
 
-## 当前阶段
+## 最近闭环阶段（本地待推送）
 
-**M74 平台 UI 质量整改**（2026-12-05 立项）。依据 2026-12-04 平台 UI 审计（Reject：原审计 4 blocker + 8 warning；另有 2026-12-05 §3.4 新发现 F13，合计 4B+9W），收敛移动端导航塌陷与页面横向滚动、浮层固定宽越界、亮色文字对比度、暗色仪表板死规则、`html lang` / 页标题 / H1、触控目标、`/users` 搜索标签、en-US 表头截断、暗色首帧 FOUC、窗口缩放溢出与无样式源工具类；6 条 suggest 登记 backlog，不在本阶段实现。
+**M74 平台 UI 质量整改**（2026-12-05 立项，同日 6 原子闭环；`regression:phase-close` Review Gate Pass）。依据 2026-12-04 平台 UI 审计（Reject：原审计 4 blocker + 8 warning；另有 2026-12-05 §3.4 新发现 F13，合计 4B+9W），收敛移动端导航塌陷与页面横向滚动、浮层固定宽越界、亮色文字对比度、暗色仪表板死规则、`html lang` / 页标题 / H1、触控目标、`/users` 搜索标签、en-US 表头截断、暗色首帧 FOUC、窗口缩放溢出与无样式源工具类；6 条 suggest 登记 backlog，不在本阶段实现。
 
 本轮只做必修项，不扩展 backlog 候选。
 
@@ -110,7 +110,7 @@ M73 阶段详情见 [roadmap 分片](archive/roadmap-phases-m73.md)，逐原子�
 
 ## 详细任务
 
-- 当前阶段任务：M74 平台 UI 质量整改（2026-12-05 立项；见 [todo.md](todo.md) 与 [设计稿](../design/governance/platform-ui-quality-remediation.md)）
+- 最近闭环阶段：M74 平台 UI 质量整改（2026-12-05；本地待推送，CI 通过后归档；见 [todo.md](todo.md) 与 [设计稿](../design/governance/platform-ui-quality-remediation.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M73 已归档；分片治理见 [archive/index.md](archive/index.md)）
 - 后续阶段（未规划）：按候选池重新评估（9 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)

@@ -10,7 +10,7 @@
 |:--|:--|
 | 当前阶段任务 | M74 平台 UI 质量整改（2026-12-05 立项，blockers + warnings 必修） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M73 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M0-M73 已归档；M74 进行中） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M0-M73 已归档；M74 已闭环，本地待推送） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
 | 历史归档索引 | [archive/index.md](archive/index.md) |
 

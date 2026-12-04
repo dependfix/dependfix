@@ -221,11 +221,24 @@ test.describe('定时计划 CRUD + 触发（docs/plan/todo.md §M21.5 T704 async
     })
 
     test('POST /api/schedules/[id]/trigger 手动触发 → 创建 BatchRun + lastTriggeredAt 回填', async ({ page }) => {
+        // 显式选中 1 个仓库：`all` 会随 e2e 库累积仓库线性放大触发耗时（历史库曾 350+）
+        const stamp = Date.now()
+        const repoResponse = await apiPost(page, '/api/repos', {
+            owner: `sched-trigger-${stamp}`,
+            name: 'app',
+            platform: 'github',
+            packageManager: 'pnpm',
+            defaultBranch: 'main',
+            executorKind: 'container',
+        })
+        const repository = await repoResponse.json()
+
         const name = uniqueName('trigger')
         const create = await apiPost(page, '/api/schedules', {
             name,
             cron: '0 0 1 * *', // 每月 1 日 0:00（任意 cron 即可，不影响 trigger）
-            selectorKind: 'all',
+            selectorKind: 'explicit',
+            selectorJson: JSON.stringify({ repositoryIds: [repository.id] }),
             mode: 'report-only',
             severityThreshold: 'high',
             enabled: true,
@@ -239,8 +252,7 @@ test.describe('定时计划 CRUD + 触发（docs/plan/todo.md §M21.5 T704 async
         expect(trigger.status()).toBe(200)
         const triggerBody = await trigger.json()
         expect(triggerBody.batchRunId).toBeTruthy()
-        expect(typeof triggerBody.repositoryCount).toBe('number')
-        expect(triggerBody.repositoryCount).toBeGreaterThanOrEqual(0)
+        expect(triggerBody.repositoryCount).toBe(1)
 
         // 详情 lastTriggeredAt + lastBatchRunId 回填
         const detail = await apiGet(page, `/api/schedules/${created.id}`)
@@ -251,5 +263,6 @@ test.describe('定时计划 CRUD + 触发（docs/plan/todo.md §M21.5 T704 async
         expect(new Date(detailBody.lastTriggeredAt).getTime()).toBeGreaterThan(Date.now() - 60_000)
 
         await apiDelete(page, `/api/schedules/${created.id}`)
+        await apiDelete(page, `/api/repos/${repository.id}`)
     })
 })

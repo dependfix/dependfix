@@ -162,7 +162,7 @@ onMounted(load)
     <div class="notifications-page">
         <div class="notifications-page__header">
             <div>
-                <h2>{{ t('notifications.title') }}</h2>
+                <h1>{{ t('notifications.title') }}</h1>
                 <p class="text-muted">
                     {{ t('notifications.subtitle') }}
                 </p>
@@ -355,7 +355,7 @@ onMounted(load)
         align-items: flex-start;
         gap: $space-3;
 
-        h2 {
+        h1 {
             margin: 0 0 $space-1;
         }
 

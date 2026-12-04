@@ -298,7 +298,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
     <div class="repos">
         <div class="repos__header">
             <div>
-                <h2>{{ t('repos.title') }}</h2>
+                <h1>{{ t('repos.title') }}</h1>
                 <p class="text-muted">
                     {{ t('repos.subtitle') }}
                 </p>
@@ -561,7 +561,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
         gap: $space-3;
         margin-bottom: $space-5;
 
-        h2 {
+        h1 {
             margin: 0 0 $space-1;
         }
 

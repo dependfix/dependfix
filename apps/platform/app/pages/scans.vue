@@ -472,7 +472,7 @@ onMounted(refresh)
     <div class="scans">
         <div class="scans__header">
             <div>
-                <h2>{{ t('scans.title') }}</h2>
+                <h1>{{ t('scans.title') }}</h1>
                 <p class="text-muted">
                     {{ t('scans.subtitle') }}
                 </p>
@@ -781,7 +781,7 @@ onMounted(refresh)
         gap: $space-3;
         margin-bottom: $space-5;
 
-        h2 {
+        h1 {
             margin: 0 0 $space-1;
         }
 

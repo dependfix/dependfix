@@ -46,7 +46,7 @@ const severityTagTone = (severity: string) => {
 
 <template>
     <div class="dashboard">
-        <h2>{{ t('dashboard.title') }}</h2>
+        <h1 class="dashboard__title">{{ t('dashboard.title') }}</h1>
         <p class="text-muted">
             {{ t('dashboard.welcome', {email: session?.user?.email}) }}
         </p>
@@ -96,7 +96,7 @@ const severityTagTone = (severity: string) => {
             </div>
 
             <div class="dashboard__severity">
-                <h3>{{ t('dashboard.severityTitle') }}</h3>
+                <h2 class="dashboard__section-title">{{ t('dashboard.severityTitle') }}</h2>
                 <div class="dashboard__severity-row">
                     <span
                         v-for="severity in ['critical', 'high', 'medium', 'low', 'unknown']"
@@ -112,12 +112,12 @@ const severityTagTone = (severity: string) => {
             </div>
 
             <div class="dashboard__charts">
-                <h3>{{ t('dashboard.chartTitle') }}</h3>
+                <h2 class="dashboard__section-title">{{ t('dashboard.chartTitle') }}</h2>
                 <div class="dashboard__charts-grid">
                     <CaomeiCard class="dashboard__chart-card">
-                        <h4 class="dashboard__chart-title">
+                        <h3 class="dashboard__chart-title">
                             {{ t('dashboard.severityChartTitle') }}
-                        </h4>
+                        </h3>
                         <ClientOnly>
                             <div class="dashboard__chart-canvas">
                                 <chart-canvas
@@ -133,9 +133,9 @@ const severityTagTone = (severity: string) => {
                         </ClientOnly>
                     </CaomeiCard>
                     <CaomeiCard class="dashboard__chart-card">
-                        <h4 class="dashboard__chart-title">
+                        <h3 class="dashboard__chart-title">
                             {{ t('dashboard.fixRateChartTitle') }}
-                        </h4>
+                        </h3>
                         <ClientOnly>
                             <div class="dashboard__chart-canvas dashboard__chart-canvas--with-center">
                                 <chart-canvas
@@ -155,10 +155,10 @@ const severityTagTone = (severity: string) => {
                         </ClientOnly>
                     </CaomeiCard>
                     <CaomeiCard class="dashboard__chart-card dashboard__chart-card--wide">
-                        <h4 class="dashboard__chart-title">
+                        <h3 class="dashboard__chart-title">
                             {{ t('dashboard.topPackagesChartTitle') }}
                             <span class="dashboard__chart-hint text-muted">{{ t('dashboard.packageTruncated') }}</span>
-                        </h4>
+                        </h3>
                         <ClientOnly>
                             <div class="dashboard__chart-canvas dashboard__chart-canvas--bar">
                                 <chart-canvas
@@ -203,6 +203,17 @@ const severityTagTone = (severity: string) => {
     &__stat-label {
         font-size: $font-size-sm;
         margin-top: $space-1;
+    }
+
+    &__title {
+        // 与改动前 h2 的 UA margin 等价（0.83em × 24px）
+        margin: 0.83em 0;
+        font-size: 1.5rem;
+    }
+
+    &__section-title {
+        margin: 1em 0;
+        font-size: 1.17em;
     }
 
     &__severity {

@@ -289,7 +289,7 @@ watch(toastMessage, (v) => {
     <div class="credentials">
         <div class="credentials__header">
             <div>
-                <h2>{{ t('credentials.title') }}</h2>
+                <h1>{{ t('credentials.title') }}</h1>
                 <p class="text-muted">
                     {{ t('credentials.subtitle') }}
                 </p>
@@ -583,7 +583,7 @@ watch(toastMessage, (v) => {
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

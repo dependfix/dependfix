@@ -345,7 +345,7 @@ const handlePoll = async () => {
     <div class="pr-checks">
         <header class="pr-checks__header">
             <div class="pr-checks__header-text">
-                <h2>{{ t('prChecks.title') }}</h2>
+                <h1>{{ t('prChecks.title') }}</h1>
                 <p>{{ t('prChecks.subtitle') }}</p>
             </div>
             <CaomeiButton
@@ -654,7 +654,7 @@ const handlePoll = async () => {
         margin-bottom: $space-4;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

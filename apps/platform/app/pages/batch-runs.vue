@@ -423,7 +423,7 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
     <div class="batch-runs">
         <div class="batch-runs__header">
             <div>
-                <h2>{{ t('batchRuns.title') }}</h2>
+                <h1>{{ t('batchRuns.title') }}</h1>
                 <p class="text-muted">
                     {{ t('batchRuns.subtitle') }}
                 </p>
@@ -662,7 +662,7 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

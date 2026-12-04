@@ -256,7 +256,7 @@ watch(toastMessage, (value) => {
     <div class="api-keys">
         <div class="api-keys__header">
             <div>
-                <h2>{{ t('apiKeys.title') }}</h2>
+                <h1>{{ t('apiKeys.title') }}</h1>
                 <p class="text-muted">
                     {{ t('apiKeys.subtitle') }}
                 </p>
@@ -522,7 +522,7 @@ watch(toastMessage, (value) => {
 
 <style scoped lang="scss">
 .api-keys__header {
-    h2 {
+    h1 {
         margin: 0 0 $space-1;
     }
 

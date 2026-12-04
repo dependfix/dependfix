@@ -362,6 +362,11 @@ a {
 }
 
 // 通用工具类
+.platform__content h1 {
+    // 页面标题统一 H1，但保持原 H2 的 24px 视觉档位
+    font-size: 1.5rem;
+}
+
 .text-muted {
     color: var(--app-text-muted);
 }

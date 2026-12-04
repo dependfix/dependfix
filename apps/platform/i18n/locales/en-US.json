@@ -1564,5 +1564,9 @@
             "major": "On major version upgrade",
             "both": "Both"
         }
+    },
+    "pageTitles": {
+        "login": "Sign in",
+        "register": "Register"
     }
 }

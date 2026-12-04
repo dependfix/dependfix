@@ -245,7 +245,7 @@ onMounted(fetchEvents)
     <div class="env-events">
         <div class="env-events__header">
             <div>
-                <h2>{{ t('envEvents.title') }}</h2>
+                <h1>{{ t('envEvents.title') }}</h1>
                 <p class="text-muted">
                     {{ t('envEvents.subtitle') }}
                 </p>
@@ -389,7 +389,7 @@ onMounted(fetchEvents)
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

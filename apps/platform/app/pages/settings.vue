@@ -452,7 +452,7 @@ onMounted(() => {
     <div class="settings">
         <div class="settings__header">
             <div>
-                <h2>{{ t('settings.title') }}</h2>
+                <h1>{{ t('settings.title') }}</h1>
                 <p class="text-muted">
                     {{ t('settings.subtitle') }}
                 </p>
@@ -630,9 +630,9 @@ onMounted(() => {
 
             <CaomeiCard :title="t('settings.scanPreferencesCard')">
                 <div class="settings-form">
-                    <h3 class="settings-form__title">
+                    <h2 class="settings-form__title">
                         {{ t('settings.scanServerTitle') }}
-                    </h3>
+                    </h2>
                     <div class="settings-form__field">
                         <label for="scanServerMode">{{ t('settings.scanServerMode') }}</label>
                         <CaomeiSelect
@@ -670,9 +670,9 @@ onMounted(() => {
                         />
                     </div>
                     <small v-else class="text-muted">{{ t('settings.scanServerHint') }}</small>
-                    <h3 class="settings-form__title">
+                    <h2 class="settings-form__title">
                         {{ t('settings.scanLocalTitle') }}
-                    </h3>
+                    </h2>
                     <div class="settings-form__field">
                         <label for="scanDefaultMode">{{ t('settings.scanDefaultMode') }}</label>
                         <CaomeiSelect
@@ -781,7 +781,7 @@ onMounted(() => {
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

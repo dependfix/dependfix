@@ -1564,5 +1564,9 @@
             "major": "跨大版本升级时",
             "both": "两者都触发"
         }
+    },
+    "pageTitles": {
+        "login": "登录",
+        "register": "注册"
     }
 }

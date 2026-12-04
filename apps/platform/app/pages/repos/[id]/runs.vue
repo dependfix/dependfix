@@ -172,7 +172,7 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
                         <CaomeiIcon :icon="ArrowLeft" />
                     </template>
                 </CaomeiButton>
-                <h2>{{ t('runs.title') }}</h2>
+                <h1>{{ t('runs.title') }}</h1>
             </div>
         </div>
 
@@ -304,7 +304,7 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 0 $space-3;
     }
 }

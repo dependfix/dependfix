@@ -340,7 +340,7 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
     <div class="alerts">
         <div class="alerts__header">
             <div>
-                <h2>{{ t('alerts.title') }}</h2>
+                <h1>{{ t('alerts.title') }}</h1>
                 <p class="text-muted">
                     {{ t('alerts.subtitle') }}
                 </p>
@@ -594,7 +594,7 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
         margin-bottom: $space-5;
     }
 
-    &__header h2 {
+    &__header h1 {
         margin: 0 0 $space-1;
     }
 

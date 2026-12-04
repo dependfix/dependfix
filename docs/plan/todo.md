@@ -43,13 +43,13 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M73.1 CI 镜像脚本多形态支持 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 6-8 files / 250-400 行 |
-| M73.2 白名单内预存改动归属 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 5-8 files / 250-450 行 |
-| M73.3 overrides 生命周期 Action 入口与 kept 状态 | — | ⏳ 待办 | — | — | 计划 2 commits / 5-6 files / 120-220 行 |
-| M73.4 API 密钥到期提醒合并与 HTML 转义 | — | ⏳ 待办 | — | — | 计划 1-2 commits / 4-6 files / 120-220 行 |
-| M73.5 API 密钥页轮换参数与状态展示 | — | ⏳ 待办 | — | — | 计划 2-3 commits / 6-10 files / 250-450 行 |
+| M73.1 CI 镜像脚本多形态支持 | — | ✅ 已闭环 | `60b382ce` | standard R1 Reject → R2 Pass | 实际 1 commit / 14 files / +918 −462 行（含模块提取） |
+| M73.2 白名单内预存改动归属 | — | ✅ 已闭环 | `32730040` | standard R1 Reject → R3 Pass | 实际 1 commit / 15 files / +493 −56 行 |
+| M73.3 overrides 生命周期 Action 入口与 kept 状态 | — | ✅ 已闭环 | `0bce0bd9` | quick R1 Pass → R2 Pass | 实际 1 commit / 9 files / +59 −5 行 |
+| M73.4 API 密钥到期提醒合并与 HTML 转义 | — | ✅ 已闭环 | `0cd37058` | standard R1 Pass → R2 Pass | 实际 1 commit / 3 files / +160 −38 行 |
+| M73.5 API 密钥页轮换参数与状态展示 | — | ✅ 已闭环 | `b420855b` | standard R1 Reject → R2 Pass | 实际 1 commit / 5 files / +167 −17 行 |
 
-> 状态 / 提交 / 审计由执行与归档批次回填；`提交` 列填该条目自身全链 commit 区间与数量（含 docs 登记与审计返工），`审计` 列填 Review Gate 终态结论。
+> 状态 / 提交 / 审计由执行与归档批次回填（M73 五原子已于 2026-12-04 闭环，阶段已具备收口条件）；`提交` 列填该条目自身全链 commit 区间与数量（含 docs 登记与审计返工），`审计` 列填 Review Gate 终态结论。
 
 ### M73.1 CI 镜像脚本多形态支持（P2 🛠️）
 

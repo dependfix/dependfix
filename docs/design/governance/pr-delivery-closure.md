@@ -198,7 +198,8 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 - 提交集合为空（只有生成物 / 未跟踪文件）→ `NO_CHANGES`
 - 索引区已有暂存内容同样纳入判定：不在提交集合内的暂存改动 → `UNEXPECTED_CHANGES`（`git commit` 会连带提交索引，故拒绝而不擅自 `git reset` 用户暂存区）
 - workDir 为仓库子目录时，仓库根范围内的已暂存改动同样拒绝（`(outside workDir)`）；未合并冲突（`UU` / `AA` / `DD`）直接拒绝（`git add` 会按工作树一侧静默「解决」冲突）
-- 已知边界：目标仓库存在运行前未提交改动时按「未声明改动」拒绝（不静默销毁、不混合提交）；`preExistingDirty` 的既有回滚保护面不变
+- 运行前预存改动（2026-12-03 M73.2）：运行开始时用 `git status --porcelain` 记录路径 + 工作树内容哈希（未暂存 / 已暂存 / 冲突 / 未跟踪；未跟踪只参与归属，不改变 `preExistingDirty` 的已跟踪口径）。提交前逐路径比对：**内容未变化（含预存删除）** → 不进入提交（日志披露计数 + 路径）；**内容已变化**（本次修复触碰，含常规 dependency-upgrade / lockfile 修复这类不带 `changedPaths` 的动作）或**预存已暂存** → `PRE_EXISTING_CHANGES` fail-closed，不 commit / push / 建 PR，修复改动保留在工作区、不 `reset` 用户暂存区；快照读取失败同样 `PRE_EXISTING_CHANGES`（未知态不退回旧行为）。冲突路径仍优先按 `UNEXPECTED_CHANGES` 拒绝。干净工作区行为不变
+- 已知边界：目标仓库存在运行前未提交改动时按预存归属处理（不静默销毁、不混合提交）；`preExistingDirty` 的既有回滚保护面不变
 
 ### 7.3 YAML 定点编辑
 
@@ -207,7 +208,8 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 ### 7.4 验证
 
 - 黄金夹具：单引号 / 无引号 / 含注释三种风格，断言「仅目标键变化」
-- 真实临时仓库：预置生成物 + 未声明改动，断言提交集合只含白名单 / 声明路径，未声明改动报 `UNEXPECTED_CHANGES`
+- 真实临时仓库：预置生成物 + **运行中产生的**未声明改动，断言提交集合只含白名单 / 声明路径，未声明改动报 `UNEXPECTED_CHANGES`
+- 预存改动：快照命中且内容未变化（含删除）→ 排除并披露；内容变化 / 同路径声明 / 已暂存 / 快照不可读 → `PRE_EXISTING_CHANGES`，工作区与索引均保持原状
 - AI patch 路径与 fixer 声明取并集；空集合报 `NO_CHANGES`；mutation 至少 2 处（路径集合 / 未声明检测）
 
 ## 8. M48.5 PR 创建后 CI 回环（CLI / Action 侧）

@@ -211,7 +211,7 @@ export async function createFixBranch(branchName: string, workDir: string): Prom
  * [commitStaged] 与 ./git-isolation.ts。
  *
  * @param author - 可选 commit author；不传时使用 PAT 默认值（GitHub App 路径传动态 author）
- * @throws {CommitScopeError} 提交集合含未声明改动 / 非法声明路径 / 为空
+ * @throws {CommitScopeError} 提交集合含未声明改动 / 非法声明路径 / 为空 / 运行前预存改动冲突
  * @see [M48.4 提交面白名单 §7](../../../../docs/design/governance/pr-delivery-closure.md#7-m484-提交面白名单与-yaml-定点编辑)
  */
 export async function stageAndCommit(
@@ -221,7 +221,10 @@ export async function stageAndCommit(
     options: StageAndCommitOptions = {},
 ): Promise<StageAndCommitResult> {
     await ensureGitConfig(workDir, author)
-    const staging = await stageScopedChanges(workDir, options.declaredPaths ?? [])
+    const staging = await stageScopedChanges(workDir, options.declaredPaths ?? [], {
+        preExistingPaths: options.preExistingPaths ?? [],
+        snapshotUnknown: options.snapshotUnknown === true,
+    })
     await commitStaged(message, workDir, author ?? PAT_DEFAULT_COMMIT_AUTHOR)
     return staging
 }

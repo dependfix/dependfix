@@ -48,6 +48,7 @@ vi.mock('../helpers', async (importOriginal) => {
     }
 })
 
+import { snapshotChangedPaths } from '../github/commit-scope'
 import { commitLocalChanges, ensureGitignore, hasGitChanges, isGitRepository, normalizeGitignoreEntry, runCodeScanningFixes } from './helpers'
 
 // ---------------------------------------------------------------------------
@@ -642,6 +643,59 @@ describe('commitLocalChanges', () => {
 
         expect(logger.info).toHaveBeenCalledWith(expect.stringContaining('Committed fix changes to current branch'))
         expect(execSync('git show HEAD:src.ts', { cwd: dir, encoding: 'utf-8' })).toBe('v2\n')
+    })
+
+    it('rejects when a pre-existing whitelist path is also changed by the fix (no partial commit)', async () => {
+        execSync('git init -q', { cwd: dir })
+        execSync('git config user.name test', { cwd: dir })
+        execSync('git config user.email test@test', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
+        execSync('git add . && git commit -qm init', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "pre-existing" }\n', 'utf-8')
+        const preExistingChanges = await snapshotChangedPaths(dir)
+        // 修复（常规 dependency-upgrade 不声明 changedPaths）继续改写同一白名单文件
+        writeFileSync(join(dir, 'package.json'), '{ "name": "fixed" }\n', 'utf-8')
+
+        const { ctx } = makeCommitCtx(dir, [deliverableAction()])
+        ;(ctx as { preExistingChanges?: unknown }).preExistingChanges = preExistingChanges
+
+        await expect(commitLocalChanges(ctx)).rejects.toMatchObject({ category: 'PRE_EXISTING_CHANGES' })
+        expect(execSync('git show HEAD:package.json', { cwd: dir, encoding: 'utf-8' })).toBe('{ "name": "v1" }\n')
+    })
+
+    it('excludes an untouched pre-existing lockfile and commits only the fix manifest', async () => {
+        execSync('git init -q', { cwd: dir })
+        execSync('git config user.name test', { cwd: dir })
+        execSync('git config user.email test@test', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
+        writeFileSync(join(dir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n', 'utf-8')
+        execSync('git add . && git commit -qm init', { cwd: dir })
+        // 运行前锁文件已有本地漂移；本次修复只改 package.json
+        writeFileSync(join(dir, 'pnpm-lock.yaml'), 'lockfileVersion: 9.0\n# local drift\n', 'utf-8')
+        const preExistingChanges = await snapshotChangedPaths(dir)
+        writeFileSync(join(dir, 'package.json'), '{ "name": "fixed" }\n', 'utf-8')
+        const { ctx, logger } = makeCommitCtx(dir, [deliverableAction()])
+        ;(ctx as { preExistingChanges?: unknown }).preExistingChanges = preExistingChanges
+
+        await commitLocalChanges(ctx)
+
+        expect(execSync('git show --name-only --format= HEAD', { cwd: dir, encoding: 'utf-8' }).trim()).toBe('package.json')
+        expect(logger.warn).toHaveBeenCalledWith(expect.stringContaining('pre-existing change(s)'))
+        expect(execSync('cat pnpm-lock.yaml', { cwd: dir, encoding: 'utf-8' })).toContain('# local drift')
+    })
+
+    it('fails closed when the run-start snapshot is unavailable', async () => {
+        execSync('git init -q', { cwd: dir })
+        execSync('git config user.name test', { cwd: dir })
+        execSync('git config user.email test@test', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v1" }\n', 'utf-8')
+        execSync('git add . && git commit -qm init', { cwd: dir })
+        writeFileSync(join(dir, 'package.json'), '{ "name": "v2" }\n', 'utf-8')
+        const { ctx } = makeCommitCtx(dir, [deliverableAction()])
+        ;(ctx as { preExistingSnapshotUnknown?: boolean }).preExistingSnapshotUnknown = true
+
+        await expect(commitLocalChanges(ctx)).rejects.toMatchObject({ category: 'PRE_EXISTING_CHANGES' })
+        expect(execSync('git show HEAD:package.json', { cwd: dir, encoding: 'utf-8' })).toBe('{ "name": "v1" }\n')
     })
 
     it('skips zero-fix runs even when side-effect files changed the worktree', async () => {

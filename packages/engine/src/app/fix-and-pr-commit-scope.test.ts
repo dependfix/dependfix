@@ -99,6 +99,7 @@ function verificationOk(): { success: boolean, commandResults: { command: string
 }
 
 describe('DependfixApp fix-and-pr 提交集合判定', () => {
+    // 运行前预存改动：未触碰 → 排除并披露；同路径内容变化 / 已暂存 / 快照不可读 → PRE_EXISTING_CHANGES
     let workDir: string
 
     beforeEach(() => {
@@ -165,19 +166,51 @@ describe('DependfixApp fix-and-pr 提交集合判定', () => {
         return app.run()
     }
 
-    it('未声明的已跟踪改动 → 不 push / 不建 PR，记 UNEXPECTED_CHANGES（stage=report）', async () => {
+    it('运行前已跟踪但本次未触碰的改动 → 排除披露，不阻断 PR 且不进入提交', async () => {
         nockAlerts([esbuildAlert()])
-        // 不在白名单、也没有 fixer 声明的已跟踪改动
+        // 运行前已有的已跟踪改动（非白名单）：不属于本次修复，应排除而不是阻断
         writeFileSync(join(workDir, 'notes.txt'), 'hacked\n')
+
+        const { result } = await runFixAndPr()
+
+        expect(mockCreatePullRequest).toHaveBeenCalledTimes(1)
+        expect(mockPushBranch).toHaveBeenCalledTimes(1)
+        expect(result.errors).not.toContainEqual(expect.objectContaining({ category: 'UNEXPECTED_CHANGES' }))
+        // 交付分支上的 notes.txt 仍是运行前版本（未被带入本次修复）
+        const branch = execSync('git branch --list "dependfix/*"', { cwd: workDir, encoding: 'utf-8' })
+            .trim().replace(/^\*\s+/, '').split('\n').find((name) => name.length > 0)
+        expect(branch).toBeTruthy()
+        expect(execSync(`git show ${branch}:notes.txt`, { cwd: workDir, encoding: 'utf-8' })).toBe('v0\n')
+    }, 30_000)
+
+    it('运行前改动与本次修复同路径（内容变化）→ PRE_EXISTING_CHANGES，不 push / 不建 PR', async () => {
+        nockAlerts([esbuildAlert()])
+        writeFileSync(join(workDir, 'package.json'), JSON.stringify({
+            name: 'fixture',
+            version: '1.0.0',
+            dependencies: { esbuild: '^0.24.0' },
+            scripts: { lint: 'exit 0' },
+            notes: 'pre-existing',
+        }))
+        mockUpgradeDependency.mockReset().mockImplementation(() => {
+            // 同一 package.json 被修复继续改写（内容哈希变化 → 无法区分归属）
+            writeFileSync(join(workDir, 'package.json'), JSON.stringify({
+                name: 'fixture',
+                version: '1.0.0',
+                dependencies: { esbuild: '^0.25.12' },
+                scripts: { lint: 'exit 0' },
+            }))
+            writeFileSync(join(workDir, 'pnpm-lock.yaml'), 'lockfileVersion: "9.0"\n# upgraded esbuild\n')
+            return { packageName: 'esbuild', fromVersion: '0.24.0', toVersion: '0.25.12', isMajor: false, success: true }
+        })
 
         const { result } = await runFixAndPr()
 
         expect(mockCreatePullRequest).not.toHaveBeenCalled()
         expect(mockPushBranch).not.toHaveBeenCalled()
         expect(result.errors).toContainEqual(expect.objectContaining({
-            category: 'UNEXPECTED_CHANGES',
+            category: 'PRE_EXISTING_CHANGES',
             stage: 'report',
-            message: expect.stringContaining('notes.txt'),
         }))
     }, 30_000)
 

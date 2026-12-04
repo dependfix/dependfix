@@ -18,8 +18,8 @@ import type { FixAction } from '@dependfix/core'
 import { GIT_COMMIT_HOOKS_ISOLATION_ARGS, GIT_COMMIT_SIGNING_ISOLATION_ARGS } from './git-isolation'
 import { runGitOrThrow } from './git-run'
 
-/** 提交集合判定失败的两类信号（写入 `FixError.category`）。 */
-export type CommitScopeErrorCode = 'UNEXPECTED_CHANGES' | 'NO_CHANGES'
+/** 提交集合判定失败的信号（写入 `FixError.category`）。 */
+export type CommitScopeErrorCode = 'UNEXPECTED_CHANGES' | 'NO_CHANGES' | 'PRE_EXISTING_CHANGES'
 
 export class CommitScopeError extends Error {
     readonly category: CommitScopeErrorCode
@@ -46,6 +46,14 @@ export interface ChangedPath {
     outside: boolean
 }
 
+/** 运行开始时的预存改动快照（路径 + 工作树内容哈希，用于区分「本次修复触碰」与「未触碰」）。 */
+export interface PreExistingChange {
+    path: string
+    /** `git hash-object` 的 blob hash；文件不存在 / 不可哈希时为哨兵值 */
+    hash: string
+    untracked: boolean
+}
+
 /** 被拒绝的声明路径。 */
 export interface PathRejection {
     path: string
@@ -68,6 +76,12 @@ export interface CommitScope {
     staged: string[]
     /** 未合并冲突路径 */
     conflicts: string[]
+    /** 运行前已存在、本次修复未触碰的改动（不进入提交，仅披露） */
+    preExistingExcluded: string[]
+    /** 运行前已存在且本次修复也声明的同路径（fail-closed） */
+    preExistingConflicts: string[]
+    /** 运行前已存在的已暂存改动（无法在不改动用户暂存区的前提下排除 → fail-closed） */
+    preExistingStaged: string[]
 }
 
 /** 固定白名单：只有这些根级文件与任意层级 manifest 允许未经声明进入提交。 */
@@ -224,6 +238,10 @@ export function collectDeclaredPaths(actions: readonly FixAction[]): string[] {
 export interface StageAndCommitOptions {
     /** fixer / AI patch 声明的相对路径（与固定白名单取并集） */
     declaredPaths?: readonly string[]
+    /** 运行开始时记录的预存改动快照（未触碰则排除；内容变化 / 同路径声明即中止） */
+    preExistingPaths?: readonly PreExistingChange[]
+    /** 运行前快照读取失败（未知态）：提交面 fail-closed */
+    snapshotUnknown?: boolean
 }
 
 /** 暂存结果（留痕 / 断言用）。 */
@@ -234,20 +252,31 @@ export interface StageAndCommitResult {
     ignored: string[]
     /** 声明了但工作区没有对应改动 */
     missing: string[]
+    /** 运行前已存在、本次修复未触碰而排除的改动（计数 + 路径供日志 / 报告披露） */
+    preExistingExcluded: string[]
 }
 
 /**
  * 判定并暂存提交集合。
  *
  * 拒绝：非法声明路径 / 未声明的已跟踪改动（`UNEXPECTED_CHANGES`）、空集合（`NO_CHANGES`）、
- * 索引区越界暂存内容（`UNEXPECTED_CHANGES`）。暂存用 `git add -- <paths>`（分批；`--` 阻断选项解析，
+ * 索引区越界暂存内容（`UNEXPECTED_CHANGES`）、运行前预存改动与本次修复同路径 / 预存已暂存
+ * （`PRE_EXISTING_CHANGES`）。暂存用 `git add -- <paths>`（分批；`--` 阻断选项解析，
  * 每条路径加 `:(literal)` 终止通配，文件名含 `*` / `?` / `[` 时也只暂存字面路径）。
  */
 export async function stageScopedChanges(
     workDir: string,
     declaredPaths: readonly string[] = [],
+    options: { preExistingPaths?: readonly PreExistingChange[], snapshotUnknown?: boolean } = {},
 ): Promise<StageAndCommitResult> {
-    const scope = await computeCommitScope(workDir, declaredPaths)
+    if (options.snapshotUnknown) {
+        throw new CommitScopeError(
+            'PRE_EXISTING_CHANGES',
+            'refusing to commit: the run-start worktree snapshot could not be read, so pre-existing changes cannot be separated from this fix. '
+            + 'Check git access and rerun; no commit or PR was created.',
+        )
+    }
+    const scope = await computeCommitScope(workDir, declaredPaths, options.preExistingPaths ?? [])
     if (scope.conflicts.length > 0) {
         throw new CommitScopeError(
             'UNEXPECTED_CHANGES',
@@ -260,6 +289,23 @@ export async function stageScopedChanges(
             'UNEXPECTED_CHANGES',
             `refusing to commit: invalid declared path(s) — ${scope.rejected.map((item) => `${item.path} (${item.reason})`).join('; ')}`,
             scope.rejected.map((item) => item.path),
+        )
+    }
+    if (scope.preExistingConflicts.length > 0) {
+        throw new CommitScopeError(
+            'PRE_EXISTING_CHANGES',
+            `refusing to commit: ${scope.preExistingConflicts.length} path(s) already had uncommitted changes before this run `
+            + `and were also modified by the fix — ${scope.preExistingConflicts.join(', ')}. `
+            + 'The fix changes are preserved in the worktree; commit or clean the pre-existing changes and rerun.',
+            scope.preExistingConflicts,
+        )
+    }
+    if (scope.preExistingStaged.length > 0) {
+        throw new CommitScopeError(
+            'PRE_EXISTING_CHANGES',
+            `refusing to commit: ${scope.preExistingStaged.length} pre-existing staged change(s) — ${scope.preExistingStaged.join(', ')}. `
+            + 'Unstage them (git restore --staged) before running dependfix; the worktree content is left untouched.',
+            scope.preExistingStaged,
         )
     }
     if (scope.unexpected.length > 0) {
@@ -283,9 +329,12 @@ export async function stageScopedChanges(
         )
     }
     if (scope.paths.length === 0) {
+        const excluded = scope.preExistingExcluded.length > 0
+            ? ` (${scope.preExistingExcluded.length} pre-existing change(s) excluded: ${scope.preExistingExcluded.join(', ')})`
+            : ''
         throw new CommitScopeError(
             'NO_CHANGES',
-            'nothing to commit: the working tree contains only generated or undeclared untracked files',
+            `nothing to commit: the working tree contains only generated, undeclared untracked, or pre-existing files${excluded}`,
         )
     }
     for (const chunk of chunkPaths(scope.paths)) {
@@ -295,7 +344,12 @@ export async function stageScopedChanges(
             { cwd: workDir, what: 'stage commit scope' },
         )
     }
-    return { staged: scope.paths, ignored: scope.ignored, missing: scope.missing }
+    return {
+        staged: scope.paths,
+        ignored: scope.ignored,
+        missing: scope.missing,
+        preExistingExcluded: scope.preExistingExcluded,
+    }
 }
 
 /**
@@ -320,7 +374,18 @@ export async function commitStaged(
 }
 
 /** 判定本次提交集合（不写盘、不暂存）。 */
-export async function computeCommitScope(workDir: string, declaredPaths: readonly string[] = []): Promise<CommitScope> {
+export async function computeCommitScope(
+    workDir: string,
+    declaredPaths: readonly string[] = [],
+    preExistingPaths: readonly PreExistingChange[] = [],
+): Promise<CommitScope> {
+    const preExisting = new Map<string, PreExistingChange>()
+    for (const entry of preExistingPaths) {
+        const result = normalizeCommitPath(entry.path)
+        if (result.ok) {
+            preExisting.set(result.path, entry)
+        }
+    }
     const rejected: PathRejection[] = []
     const declared = new Set<string>()
     const conflicts: string[] = []
@@ -337,6 +402,9 @@ export async function computeCommitScope(workDir: string, declaredPaths: readonl
     const paths = new Set<string>()
     const unexpected: string[] = []
     const ignored: string[] = []
+    const preExistingExcluded: string[] = []
+    const preExistingConflicts: string[] = []
+    const preExistingStaged: string[] = []
     const seen = new Set<string>()
 
     for (const change of changes) {
@@ -354,6 +422,25 @@ export async function computeCommitScope(workDir: string, declaredPaths: readonl
             continue
         }
         seen.add(change.path)
+        const preExistingEntry = preExisting.get(change.path)
+        if (preExistingEntry) {
+            // 运行前已存在的改动不是本次修复产物：未触碰则排除并披露；
+            // 与本次修复同路径（声明）或内容已变化 → 无法区分归属，fail-closed；
+            // 已暂存则无法在不改用户索引的前提下排除。
+            if (declared.has(change.path)) {
+                preExistingConflicts.push(change.path)
+            } else if (change.staged) {
+                preExistingStaged.push(change.path)
+            } else {
+                const currentHash = await hashWorktreePath(workDir, change.path) ?? MISSING_PATH_HASH
+                if (currentHash !== preExistingEntry.hash) {
+                    preExistingConflicts.push(change.path)
+                } else {
+                    preExistingExcluded.push(change.path)
+                }
+            }
+            continue
+        }
         if (isGeneratedPath(change.path)) {
             ignored.push(change.path)
             continue
@@ -389,7 +476,42 @@ export async function computeCommitScope(workDir: string, declaredPaths: readonl
         missing: [...declared].filter((path) => !seen.has(path)).sort(),
         staged: changes.filter((change) => change.staged).map((change) => change.path).sort(),
         conflicts: conflicts.sort(),
+        preExistingExcluded: preExistingExcluded.sort(),
+        preExistingConflicts: preExistingConflicts.sort(),
+        preExistingStaged: preExistingStaged.sort(),
     }
+}
+
+/** 缺失文件的哨兵哈希（快照与提交前比较同源）。 */
+const MISSING_PATH_HASH = '\u0000missing'
+
+/** 工作树文件的 blob hash（缺失 / 不可读 → undefined）。 */
+async function hashWorktreePath(workDir: string, path: string): Promise<string | undefined> {
+    try {
+        const raw = await runGitOrThrow(['hash-object', '--', path], { cwd: workDir, what: `hash pre-existing path ${path}` })
+        return raw.trim() || undefined
+    } catch {
+        return undefined
+    }
+}
+
+/**
+ * 记录运行开始时的改动快照（含未暂存 / 已暂存 / 冲突 / 未跟踪；workDir 相对 + 内容哈希）。
+ *
+ * 与 `preExistingDirty` 布尔同源（由 index.ts 在运行开始时调用一次）：
+ * 提交前按「路径 + 内容哈希」区分「本次修复触碰」与「运行前已存在」的改动，
+ * 避免把用户改动带进 PR，也避免把修复与预存改动混在同一路径上静默部分提交。
+ */
+export async function snapshotChangedPaths(workDir: string): Promise<PreExistingChange[]> {
+    const changes = await listChangedPaths(workDir)
+    const snapshot: PreExistingChange[] = []
+    for (const change of changes) {
+        const hash = change.outside || change.conflicted
+            ? ''
+            : await hashWorktreePath(workDir, change.path) ?? MISSING_PATH_HASH
+        snapshot.push({ path: change.path, hash, untracked: change.untracked })
+    }
+    return snapshot.sort((a, b) => a.path.localeCompare(b.path))
 }
 
 /** 按固定大小切分路径（`git add` 的 argv 上限防护）。 */

@@ -35,6 +35,7 @@ import {
     collectAttemptMarkers,
     CommitScopeError,
     collectDeclaredPaths,
+    type PreExistingChange,
     discoverRepositories,
     mergeRepositories,
     filterExplicitRepositories,
@@ -56,6 +57,7 @@ import { fetchDefaultBranch } from './repo-alerts'
 import { abortAwareRepoTask, abortBlocksDelivery, abortRun, logSkippedRepos } from './abort'
 import { processRepoForReport } from './repo-report'
 import { processRepoFix, type AiUsageRef } from './repo-fix'
+import { snapshotRunStartChanges } from './run-start'
 import { applyRepoConfig } from './repo-config'
 import {
     buildCommitMessage,
@@ -67,7 +69,6 @@ import {
     computeSummary,
     ensureGitignore,
     hasGitChanges,
-    isGitRepository,
     reportCleanupCandidates,
     autoCleanupMergedBranches,
     resolveAlertRepositories,
@@ -164,8 +165,8 @@ export class DependfixApp {
     private readonly aiUsageRef: AiUsageRef = { aggregate: undefined }
     private startedAt: string = ''
     private finishedAt: string = ''
-    /** 运行前工作区是否已有未提交改动（验证门禁回滚保护：避免销毁用户本地工作） */
-    private preExistingDirty = false
+    /** 运行前改动快照：changes 用于提交面归属，dirty 用于验证门禁回滚保护 */
+    private runStart = { changes: [] as readonly PreExistingChange[], dirty: false, snapshotFailed: true }
     /** 运行级修复前基线（跨仓库复用；惰性首采，零告警不采样）。 */
     private verificationBaseline: { value?: CommandResult[] } = {}
     /** 单元回滚 checkpoint（单元 probe 开始前记录，跨仓库传递）。 */
@@ -277,6 +278,8 @@ export class DependfixApp {
             deadlineAt: this.config.deadlineAt,
             budgetSkips: this.budgetSkips,
             envHardeningBaseline: this.envHardeningBaseline,
+            preExistingChanges: this.runStart.changes,
+            preExistingSnapshotUnknown: this.runStart.snapshotFailed,
         }
     }
 
@@ -290,9 +293,12 @@ export class DependfixApp {
         // 仓库级安装超时：运行期上下文（安装类调用散布在无 ctx 的底层函数中）
         setRunInstallTimeoutMs(this.installTimeoutMs)
         // 启动安全自检（best-effort，失败不阻断运行）
-        await this.runStartupSecurityChecks()
-        // 运行前工作区状态（验证门禁回滚时保护用户已有未提交改动；非仓库目录视为无既有改动）。
-        this.preExistingDirty = isGitRepository(this.workDir) && hasGitChanges(this.workDir)
+        await runStartupSecurityChecksImpl({
+            config: this.config,
+            logger: this.logger,
+            executionEnvironment: this.executionEnvironment,
+        })
+        this.runStart = await snapshotRunStartChanges(this.workDir, this.logger)
         // 提交卫生：安装产物不得进入交付提交。必须在安装 / 验证前落盘（只写 .git/info/exclude，幂等）
         prepareDeliveryHygiene(this.workDir, this.config, this.logger)
         // 构建版本回执：先于业务日志输出（口径见 app/build-info.ts）
@@ -381,33 +387,18 @@ export class DependfixApp {
      * - token 权限面探测：超权限 token（classic repo scope）启动即警告，
      *   Code Scanning 开启但缺 security-events 权限时提示。
      */
-    private async runStartupSecurityChecks(): Promise<void> {
-        await runStartupSecurityChecksImpl({
-            config: this.config,
-            logger: this.logger,
-            executionEnvironment: this.executionEnvironment,
-        })
-    }
-
     // -----------------------------------------------------------------------
     // Mode dispatch
     // -----------------------------------------------------------------------
 
     private async executeMode(): Promise<void> {
-        switch (this.config.mode) {
-            case 'report-only':
-                await this.executeReportMode()
-                break
-            case 'fix':
-                await this.executeFixMode()
-                break
-            case 'fix-and-pr':
-                await this.executeFixAndPrMode()
-                break
-            case 'cleanup-branches':
-                await this.executeCleanupBranchesMode()
-                break
-        }
+        const runners = {
+            'report-only': () => this.executeReportMode(),
+            fix: () => this.executeFixMode(),
+            'fix-and-pr': () => this.executeFixAndPrMode(),
+            'cleanup-branches': () => this.executeCleanupBranchesMode(),
+        } as const
+        await runners[this.config.mode]()
     }
 
     // -----------------------------------------------------------------------
@@ -436,7 +427,7 @@ export class DependfixApp {
                 return
             }
             // 验证门禁：任一仓库验证失败 → 回滚，不提交坏改动
-            if (await enforceVerificationGate(this.ctx, { preExistingDirty: this.preExistingDirty, action: 'commit' })) {
+            if (await enforceVerificationGate(this.ctx, { preExistingDirty: this.runStart.dirty, action: 'commit' })) {
                 return
             }
 
@@ -478,7 +469,7 @@ export class DependfixApp {
                 verificationBaseline: this.verificationBaseline,
                 verificationCheckpoints: this.verificationCheckpoints,
                 checkpointFailures: this.checkpointFailures,
-                preExistingDirty: this.preExistingDirty,
+                preExistingDirty: this.runStart.dirty,
             },
             client,
             repo,
@@ -524,7 +515,7 @@ export class DependfixApp {
         if (abortBlocksDelivery(this.ctx, 'PR creation')) {
             return
         }
-        if (await enforceVerificationGate(this.ctx, { preExistingDirty: this.preExistingDirty, action: 'pr' })) {
+        if (await enforceVerificationGate(this.ctx, { preExistingDirty: this.runStart.dirty, action: 'pr' })) {
             return
         }
 
@@ -539,7 +530,7 @@ export class DependfixApp {
                 repositories,
                 installBlockedRepos,
                 workDir: this.workDir,
-                preExistingDirty: this.preExistingDirty,
+                preExistingDirty: this.runStart.dirty,
             })
             if (!outcome.continueAsDraft) {
                 return
@@ -551,7 +542,7 @@ export class DependfixApp {
             await rollbackForSkippedDelivery({
                 logger: this.logger,
                 workDir: this.workDir,
-                preExistingDirty: this.preExistingDirty,
+                preExistingDirty: this.runStart.dirty,
                 reason: 'no deliverable fixes',
             })
             return
@@ -622,7 +613,14 @@ export class DependfixApp {
             try {
                 const scope = await stageAndCommit(buildCommitMessage(this.allActions), this.workDir, author, {
                     declaredPaths: collectDeclaredPaths(this.allActions),
+                    preExistingPaths: this.runStart.changes,
+                    snapshotUnknown: this.runStart.snapshotFailed,
                 })
+                if (scope.preExistingExcluded.length > 0) {
+                    this.logger.warn(
+                        `Not committing ${scope.preExistingExcluded.length} pre-existing change(s) that this fix did not touch: ${scope.preExistingExcluded.join(', ')}`,
+                    )
+                }
                 if (scope.ignored.length > 0) {
                     this.logger.info(`Not committing ${scope.ignored.length} generated / undeclared path(s): ${scope.ignored.join(', ')}`)
                 }

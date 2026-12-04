@@ -20,7 +20,7 @@ import {
     type RunDelivery,
 } from '@dependfix/core'
 import { stageAndCommit } from '../github/pr-creator'
-import { collectDeclaredPaths } from '../github/commit-scope'
+import { collectDeclaredPaths, type PreExistingChange } from '../github/commit-scope'
 import type { ClosedAttemptIndex } from '../github/attempt-history'
 import { type AuthProvider } from '../auth'
 import {
@@ -154,6 +154,15 @@ function buildCommitTitle(upgrades: FixAction[]): string {
 export interface AppContext {
     config: RuntimeConfig
     workDir: string
+    /**
+     * 运行开始时已存在的改动路径 + 内容哈希快照（workDir 相对；未暂存 / 已暂存 / 冲突 / 未跟踪）。
+     *
+     * 提交前据此把「运行前已存在」与「本次修复」的改动分开：未触碰的预存改动不进入提交，
+     * 与修复同路径 / 已暂存则 fail-closed（`PRE_EXISTING_CHANGES`）。缺省 ⇒ 不启用该判定。
+     */
+    preExistingChanges?: readonly PreExistingChange[]
+    /** 运行前快照读取失败（未知态）：提交面据此 fail-closed，不退回旧行为 */
+    preExistingSnapshotUnknown?: boolean
     logger: Logger
     customCommands?: string[]
     /** 仓库级验证命令超时（毫秒；缺省走 env / 内置默认） */
@@ -585,10 +594,11 @@ export { tryLockfileRepair } from './lockfile-repair-action'
  * - config 校验已保证 `commit` 与 `dryRun` / `createPullRequest` 互斥，
  *   因此这里不需要再检查这两个开关
  * - 提交集合由白名单 + fixer 声明路径决定（`stageAndCommit`）；含未声明的已跟踪改动时抛
- *   `CommitScopeError('UNEXPECTED_CHANGES')`，仅供生成物 / 未跟踪文件时抛 `NO_CHANGES`
+ *   `CommitScopeError('UNEXPECTED_CHANGES')`，仅供生成物 / 未跟踪文件时抛 `NO_CHANGES`；
+ *   运行前预存改动与修复同路径 / 预存已暂存时抛 `PRE_EXISTING_CHANGES`（fail-closed）
  */
 export async function commitLocalChanges(
-    ctx: Pick<AppContext, 'logger' | 'workDir' | 'allActions' | 'authProvider' | 'deliverySkips'>
+    ctx: Pick<AppContext, 'logger' | 'workDir' | 'allActions' | 'authProvider' | 'deliverySkips' | 'preExistingChanges' | 'preExistingSnapshotUnknown'>
         & { config?: Pick<RuntimeConfig, 'onBaselineRed' | 'dryRun' | 'deliveryOwner' | 'commitAuthor'> },
 ): Promise<void> {
     const { logger, workDir, allActions, authProvider } = ctx
@@ -656,7 +666,14 @@ export async function commitLocalChanges(
     // CommitScopeError（调用方据此写 UNEXPECTED_CHANGES / NO_CHANGES，而不是笼统的 COMMIT_FAILED）
     const scope = await stageAndCommit(commitMessage, workDir, author, {
         declaredPaths: collectDeclaredPaths(allActions),
+        preExistingPaths: ctx.preExistingChanges ?? [],
+        snapshotUnknown: ctx.preExistingSnapshotUnknown === true,
     })
+    if (scope.preExistingExcluded.length > 0) {
+        logger.warn(
+            `Not committing ${scope.preExistingExcluded.length} pre-existing change(s) that this fix did not touch: ${scope.preExistingExcluded.join(', ')}`,
+        )
+    }
     if (scope.ignored.length > 0) {
         logger.info(`Not committing ${scope.ignored.length} generated / undeclared path(s): ${scope.ignored.join(', ')}`)
     }

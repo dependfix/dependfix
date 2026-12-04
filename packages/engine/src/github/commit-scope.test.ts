@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -12,6 +12,7 @@ import {
     isGeneratedPath,
     listChangedPaths,
     normalizeCommitPath,
+    snapshotChangedPaths,
     stageScopedChanges,
 } from './commit-scope'
 
@@ -295,6 +296,98 @@ describe('computeCommitScope', () => {
         expect(scope.paths).toEqual([])
         expect(scope.unexpected).toEqual(['pnpm-lock.yaml', 'pnpm-workspace.yaml'])
         await expect(stageScopedChanges(dir)).rejects.toThrowError(/undeclared tracked change/)
+    })
+})
+
+describe('运行前预存改动归属', () => {
+    it('预存且本次未触碰的白名单改动不进入提交，仅披露路径', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n', 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n' })
+        writeTracked(dir, 'package.json', '{"name":"pre-existing"}\n')
+        writeTracked(dir, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\nsnapshots: {}\n')
+        const snapshotPaths = await snapshotChangedPaths(dir)
+        expect(snapshotPaths.map((entry) => entry.path)).toEqual(['package.json', 'pnpm-lock.yaml'])
+
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'package.json')
+        const scope = await stageScopedChanges(dir, ['pnpm-lock.yaml'], { preExistingPaths: snapshot })
+
+        expect(scope.staged).toEqual(['pnpm-lock.yaml'])
+        expect(scope.preExistingExcluded).toEqual(['package.json'])
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('pnpm-lock.yaml')
+        // 预存改动保留在工作区，未被丢弃 / 提交
+        expect(git(['status', '--porcelain', '--', 'package.json'], dir)).toBe('M package.json')
+    })
+
+    it('预存改动与本次修复同路径 → PRE_EXISTING_CHANGES，修复改动保留在工作区', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n' })
+        writeTracked(dir, 'package.json', '{"name":"pre-existing"}\n')
+
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'package.json')
+        await expect(stageScopedChanges(dir, ['package.json'], { preExistingPaths: snapshot }))
+            .rejects.toMatchObject({ category: 'PRE_EXISTING_CHANGES', paths: ['package.json'] })
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('')
+        expect(readFileSync(join(dir, 'package.json'), 'utf-8')).toContain('pre-existing')
+    })
+
+    it('预存已暂存改动无法安全排除 → PRE_EXISTING_CHANGES，且不改用户暂存区', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n', 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n' })
+        writeTracked(dir, 'package.json', '{"name":"staged-pre"}\n')
+        git(['add', 'package.json'], dir)
+        writeTracked(dir, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\nsnapshots: {}\n')
+
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'package.json')
+        await expect(stageScopedChanges(dir, ['pnpm-lock.yaml'], { preExistingPaths: snapshot }))
+            .rejects.toThrowError(/pre-existing staged change/)
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('package.json')
+        expect(git(['status', '--porcelain', '--', 'pnpm-lock.yaml'], dir)).toBe('M pnpm-lock.yaml')
+    })
+
+    it('预存锁文件后在本次修复中也被改写 → PRE_EXISTING_CHANGES（不静默部分提交）', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n', 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n' })
+        writeTracked(dir, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\n# pre-existing drift\n')
+        // 运行开始快照（预存锁文件内容）
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'pnpm-lock.yaml')
+        // 本次修复：清单升级 + 锁文件被修复器重写（未声明 changedPaths）
+        writeTracked(dir, 'package.json', '{"name":"fixed"}\n')
+        writeTracked(dir, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\nsnapshots: {}\n')
+
+        await expect(stageScopedChanges(dir, [], { preExistingPaths: snapshot }))
+            .rejects.toMatchObject({ category: 'PRE_EXISTING_CHANGES', paths: ['pnpm-lock.yaml'] })
+        // 未产生半套提交
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('')
+    })
+
+    it('预存未触碰的锁文件被排除，本次修复的清单正常提交（无声明路径）', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n', 'pnpm-lock.yaml': 'lockfileVersion: 9.0\n' })
+        writeTracked(dir, 'pnpm-lock.yaml', 'lockfileVersion: 9.0\n# pre-existing drift\n')
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'pnpm-lock.yaml')
+        writeTracked(dir, 'package.json', '{"name":"fixed"}\n')
+
+        const scope = await stageScopedChanges(dir, [], { preExistingPaths: snapshot })
+
+        expect(scope.staged).toEqual(['package.json'])
+        expect(scope.preExistingExcluded).toEqual(['pnpm-lock.yaml'])
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('package.json')
+    })
+
+    it('预存删除（内容未变化）→ 排除并披露，不误报冲突', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n', 'src/old.ts': 'v1\n' })
+        rmSync(join(dir, 'src/old.ts'))
+        const snapshot = (await snapshotChangedPaths(dir)).filter((entry) => entry.path === 'src/old.ts')
+        writeTracked(dir, 'package.json', '{"name":"fixed"}\n')
+
+        const scope = await stageScopedChanges(dir, [], { preExistingPaths: snapshot })
+
+        expect(scope.staged).toEqual(['package.json'])
+        expect(scope.preExistingExcluded).toEqual(['src/old.ts'])
+    })
+
+    it('快照未知态 → PRE_EXISTING_CHANGES fail-closed', async () => {
+        const dir = initRepo({ 'package.json': '{"name":"base"}\n' })
+        writeTracked(dir, 'package.json', '{"name":"fixed"}\n')
+
+        await expect(stageScopedChanges(dir, [], { snapshotUnknown: true }))
+            .rejects.toMatchObject({ category: 'PRE_EXISTING_CHANGES' })
+        expect(git(['diff', '--cached', '--name-only'], dir)).toBe('')
     })
 })
 

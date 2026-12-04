@@ -62,6 +62,7 @@ const EXPECTED_MAPPINGS: Record<string, { stage: RunFailureStage, kind: RunFailu
     PUSH_FAILED: { stage: 'deliver', kind: 'deterministic' },
     UNEXPECTED_CHANGES: { stage: 'deliver', kind: 'deterministic' },
     NO_CHANGES: { stage: 'deliver', kind: 'deterministic' },
+    PRE_EXISTING_CHANGES: { stage: 'deliver', kind: 'deterministic' },
     push_failed: { stage: 'deliver', kind: 'unknown' },
     push_failed_non_fast_forward: { stage: 'deliver', kind: 'deterministic' },
     push_failed_auth: { stage: 'deliver', kind: 'deterministic' },

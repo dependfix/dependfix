@@ -865,7 +865,8 @@
         "success": {
             "created": "API key created",
             "revoked": "API key revoked",
-            "rotated": "Key rotated; the old key keeps working until {date}"
+            "rotated": "Key rotated; the old key keeps working until {date}",
+            "rotatedImmediate": "Key rotated; the old key was revoked immediately"
         },
         "errors": {
             "loadFailed": "Failed to load API keys: {message}",
@@ -890,7 +891,13 @@
         "noExpiry": "Never expires",
         "scopeUnknown": "Unknown scope",
         "rotate": "Rotate",
-        "rotateConfirm": "Rotate key \"{name}\"? A new key will be created and its plaintext shown once; the old key stays valid for the default 7-day grace period.",
+        "rotateTitle": "Rotate API key",
+        "rotateConfirm": "Rotate key \"{name}\"? A new key will be created and its plaintext shown once; choose the new key TTL and the old key grace period.",
+        "rotateExpiryLabel": "New key TTL",
+        "rotateExpiryHint": "Unless \"Never\" is selected, the new key expires after the chosen number of days.",
+        "rotateGraceLabel": "Old key grace period (days)",
+        "rotateGraceHint": "0-30 days; 0 revokes the old key immediately, default is 7.",
+        "rotateGraceInvalid": "Grace period must be an integer between 0 and 30",
         "expiresSoon": "Expiring soon",
         "graceUntil": "Grace period ends {date}",
         "graceExpired": "Grace period ended (old key revoked)",

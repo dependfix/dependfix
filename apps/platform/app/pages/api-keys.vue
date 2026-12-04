@@ -29,6 +29,13 @@ const createError = ref('')
 const secretError = ref('')
 
 const createOpen = ref(false)
+const rotateOpen = ref(false)
+/** 轮换目标 key（弹窗打开期间保留） */
+const rotateTarget = ref<ApiKeyView | null>(null)
+const rotateExpiry = ref<'30' | '90' | '180' | '365' | 'never'>('90')
+/** 旧 key 宽限期（天，字符串以适配输入框；提交前校验 0-30 整数） */
+const rotateGrace = ref('7')
+const rotateError = ref('')
 const name = ref('')
 /** 权限范围：read = 全部只读（含日志）；logs = 仅日志 */
 const scope = ref<'read' | 'logs'>('read')
@@ -78,6 +85,12 @@ const columns = computed<DataTableColumn<ApiKeyView>[]>(() => [
     { key: 'lastRequest', header: t('apiKeys.colLastRequest') },
     { key: 'actions', header: t('apiKeys.colActions'), width: '120px' },
 ])
+
+const onRotateExpiryChange = (value: string | number | null | undefined) => {
+    if (value === '30' || value === '90' || value === '180' || value === '365' || value === 'never') {
+        rotateExpiry.value = value
+    }
+}
 
 const onScopeChange = (value: string | number | null | undefined) => {
     if (value === 'read' || value === 'logs') {
@@ -151,30 +164,51 @@ const revoke = async (key: ApiKeyView) => {
     }
 }
 
-const rotate = async (key: ApiKeyView) => {
+/** 打开轮换弹窗：显式选择新 key 有效期与旧 key 宽限期（默认 90 天 / 7 天）。 */
+const openRotate = (key: ApiKeyView) => {
     if (rotatingId.value) {
         return
     }
-    if (!await confirm.open({
-        title: t('apiKeys.rotateConfirm', { name: key.name || key.start || key.id }),
-        tone: 'danger',
-    })) {
+    rotateTarget.value = key
+    rotateExpiry.value = '90'
+    rotateGrace.value = '7'
+    rotateError.value = ''
+    error.value = ''
+    rotateOpen.value = true
+}
+
+const submitRotate = async () => {
+    const key = rotateTarget.value
+    if (!key || rotatingId.value) {
+        return
+    }
+    const rawGrace = rotateGrace.value.trim()
+    const graceDays = Number(rawGrace)
+    if (rawGrace === '' || !Number.isInteger(graceDays) || graceDays < 0 || graceDays > 30) {
+        rotateError.value = t('apiKeys.rotateGraceInvalid')
         return
     }
     rotatingId.value = key.id
+    rotateError.value = ''
     error.value = ''
     try {
         const res = await $fetch<{ key: string, graceEndsAt: string }>(`/api/v1/keys/${key.id}/rotate`, {
             method: 'POST',
-            body: {},
+            body: {
+                expiresInDays: rotateExpiry.value === 'never' ? null : Number(rotateExpiry.value),
+                gracePeriodDays: graceDays,
+            },
         })
         secretMode.value = 'rotate'
         createdKey.value = res.key
         secretError.value = ''
-        success.value = t('apiKeys.success.rotated', { date: d(new Date(res.graceEndsAt), 'long') })
+        rotateOpen.value = false
+        success.value = graceDays === 0
+            ? t('apiKeys.success.rotatedImmediate')
+            : t('apiKeys.success.rotated', { date: d(new Date(res.graceEndsAt), 'long') })
         await fetchData()
     } catch (e: any) {
-        error.value = t('apiKeys.errors.rotateFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
+        rotateError.value = t('apiKeys.errors.rotateFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
     } finally {
         rotatingId.value = null
     }
@@ -294,7 +328,7 @@ watch(toastMessage, (value) => {
                             size="sm"
                             :label="t('apiKeys.rotate')"
                             :loading="rotatingId === row.id"
-                            @click="rotate(row)"
+                            @click="openRotate(row)"
                         >
                             <template #icon>
                                 <CaomeiIcon :icon="RefreshCw" />
@@ -389,6 +423,67 @@ watch(toastMessage, (value) => {
                     </CaomeiButton>
                     <CaomeiButton type="submit" :loading="creating">
                         {{ t('common.actions.create') }}
+                    </CaomeiButton>
+                </div>
+            </form>
+        </CaomeiDialog>
+
+        <CaomeiDialog
+            v-model:open="rotateOpen"
+            :title="t('apiKeys.rotateTitle')"
+            modal
+            :style="{width: '440px'}"
+        >
+            <CaomeiMessage
+                v-if="rotateError"
+                tone="danger"
+                :closable="false"
+            >
+                {{ rotateError }}
+            </CaomeiMessage>
+            <form class="api-keys__form" @submit.prevent="submitRotate">
+                <p class="text-muted">
+                    {{ t('apiKeys.rotateConfirm', {name: rotateTarget?.name || rotateTarget?.start || rotateTarget?.id || ''}) }}
+                </p>
+                <div class="api-keys__field">
+                    <label for="api-key-rotate-expiry">{{ t('apiKeys.rotateExpiryLabel') }}</label>
+                    <CaomeiSelect
+                        id="api-key-rotate-expiry"
+                        :model-value="rotateExpiry"
+                        :options="[
+                            {label: t('apiKeys.expiry30'), value: '30'},
+                            {label: t('apiKeys.expiry90'), value: '90'},
+                            {label: t('apiKeys.expiry180'), value: '180'},
+                            {label: t('apiKeys.expiry365'), value: '365'},
+                            {label: t('apiKeys.expiryNever'), value: 'never'}
+                        ]"
+                        option-label="label"
+                        option-value="value"
+                        @update:model-value="onRotateExpiryChange"
+                    />
+                    <small class="text-muted">{{ t('apiKeys.rotateExpiryHint') }}</small>
+                </div>
+                <div class="api-keys__field">
+                    <label for="api-key-rotate-grace">{{ t('apiKeys.rotateGraceLabel') }}</label>
+                    <CaomeiInput
+                        id="api-key-rotate-grace"
+                        v-model="rotateGrace"
+                        inputmode="numeric"
+                        maxlength="2"
+                        required
+                    />
+                    <small class="text-muted">{{ t('apiKeys.rotateGraceHint') }}</small>
+                </div>
+                <div class="api-keys__actions">
+                    <CaomeiButton
+                        variant="ghost"
+                        type="button"
+                        @click="rotateOpen = false"
+                    >
+                        {{ t('common.actions.cancel') }}
+                    </CaomeiButton>
+                    <CaomeiButton type="submit" :loading="rotatingId === rotateTarget?.id">
+                        {{ t('apiKeys.rotate') }}
                     </CaomeiButton>
                 </div>
             </form>

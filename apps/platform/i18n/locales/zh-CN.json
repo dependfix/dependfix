@@ -865,7 +865,8 @@
         "success": {
             "created": "密钥已创建",
             "revoked": "密钥已吊销",
-            "rotated": "密钥已轮换，旧密钥将在 {date} 前继续可用"
+            "rotated": "密钥已轮换，旧密钥将在 {date} 前继续可用",
+            "rotatedImmediate": "密钥已轮换，旧密钥已立即失效"
         },
         "errors": {
             "loadFailed": "加载密钥失败：{message}",
@@ -890,7 +891,13 @@
         "noExpiry": "永不过期",
         "scopeUnknown": "未知权限",
         "rotate": "轮换",
-        "rotateConfirm": "轮换密钥「{name}」？将生成新密钥并立即显示一次明文；旧密钥默认在 7 天宽限期内仍可用。",
+        "rotateTitle": "轮换 API 密钥",
+        "rotateConfirm": "轮换密钥「{name}」将生成新密钥并立即显示一次明文；请选择新密钥有效期与旧密钥宽限期。",
+        "rotateExpiryLabel": "新密钥有效期",
+        "rotateExpiryHint": "未选择「永不过期」时，新密钥在所选天数后失效。",
+        "rotateGraceLabel": "旧密钥宽限期（天）",
+        "rotateGraceHint": "0-30 天；0 表示旧密钥立即失效，默认 7 天。",
+        "rotateGraceInvalid": "宽限期需为 0-30 的整数",
         "expiresSoon": "即将到期",
         "graceUntil": "宽限期至 {date}",
         "graceExpired": "宽限期已结束（旧密钥已失效）",

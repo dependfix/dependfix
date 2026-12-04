@@ -209,17 +209,18 @@ test.describe('API 密钥管理页面', () => {
         await expect(page.locator('.caomei-data-table')).not.toContainText(name)
     })
 
-    test('即将到期提示与页面轮换入口', async ({ page }) => {
+    test('即将到期提示与页面轮换入口（自定义 TTL / 宽限期）', async ({ page, browser }) => {
         await clearApiKeys(page.request)
         const name = `ui-rotate-${Date.now()}`
         const created = await page.request.post('/api/v1/keys', { data: { name } })
         expect(created.status()).toBe(200)
-        const oldKey = await created.json() as { id: string }
+        const oldKey = await created.json() as { id: string, key: string }
         // 轮换出的新 key 有效期 3 天 → 命中「即将到期」
         const rotated = await page.request.post(`/api/v1/keys/${oldKey.id}/rotate`, {
             data: { expiresInDays: 3, gracePeriodDays: 7 },
         })
         expect(rotated.status()).toBe(200)
+        const rotatedBody = await rotated.json() as { id: string, key: string }
 
         await page.goto('/api-keys')
         await waitForHydration(page)
@@ -228,13 +229,53 @@ test.describe('API 密钥管理页面', () => {
         const rotateButton = expiringRow.locator('button[aria-label="轮换"]')
         await expect(rotateButton).toBeVisible()
         await rotateButton.click()
-        await page.locator('.caomei-confirm-dialog__footer button').last().click()
+
+        // 页面轮换入口：显式选择新 key 有效期 30 天 + 旧 key 宽限期 0 天
+        await expect(page.locator('.caomei-dialog__header')).toContainText('轮换 API 密钥', { timeout: 15000 })
+        await page.locator('#api-key-rotate-expiry').click()
+        await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: /^\s*30 天\s*$/ }).click()
+        // 非法宽限期：31 天 → 本地错误且不发请求
+        await page.locator('#api-key-rotate-grace').fill('31')
+        await page.locator('.caomei-dialog__content button:has-text("轮换")').click()
+        await expect(page.locator('.caomei-message--danger')).toContainText('0-30', { timeout: 15000 })
+        await page.locator('#api-key-rotate-grace').fill('0')
+        const rotateRequest = page.waitForRequest((request) => request.url().includes('/rotate') && request.method() === 'POST')
+        await page.locator('.caomei-dialog__content button:has-text("轮换")').click()
+        const requestBody = (await rotateRequest).postDataJSON() as { expiresInDays?: number, gracePeriodDays?: number }
+        expect(requestBody.expiresInDays).toBe(30)
+        expect(requestBody.gracePeriodDays).toBe(0)
 
         await expect(page.locator('.caomei-dialog__header')).toContainText('密钥已轮换', { timeout: 15000 })
         const secret = (await page.locator('.api-keys__secret-value').innerText()).trim()
         expect(secret.startsWith('dfk_')).toBe(true)
         await page.locator('.caomei-dialog__close').click()
         await expect(page.locator('.caomei-message--success')).toContainText('密钥已轮换', { timeout: 15000 })
+        expect(await page.content()).not.toContain(secret)
+
+        // 新 key 有效期 ≈30 天（按 rotatedFrom 关系定位，不依赖列表排序）
+        const listBody = await (await page.request.get('/api/v1/keys')).json() as {
+            items: { id: string, name: string, expiresAt: string, rotatedFrom?: string }[]
+        }
+        const rotatedRow = listBody.items.find((item) => item.rotatedFrom === rotatedBody.id)
+        expect(rotatedRow).toBeTruthy()
+        const ttlDays = (Date.parse(rotatedRow!.expiresAt) - Date.now()) / (24 * 60 * 60 * 1000)
+        expect(ttlDays).toBeGreaterThan(29)
+        expect(ttlDays).toBeLessThan(31)
+
+        // 页面轮换的是 B（宽限期 0）→ B 立即 401；A（上一轮 7 天宽限）仍可用作对照
+        const noSession = await browser.newContext({ storageState: { cookies: [], origins: [] } })
+        try {
+            const rotatedOldResponse = await noSession.request.get('/api/v1/repos?pageSize=1', {
+                headers: { authorization: `Bearer ${rotatedBody.key}` },
+            })
+            expect(rotatedOldResponse.status()).toBe(401)
+            const firstRotationResponse = await noSession.request.get('/api/v1/repos?pageSize=1', {
+                headers: { authorization: `Bearer ${oldKey.key}` },
+            })
+            expect(firstRotationResponse.status()).toBe(200)
+        } finally {
+            await noSession.close()
+        }
     })
 
     test('viewer 直接访问显示无权限且无创建入口', async ({ browser }) => {

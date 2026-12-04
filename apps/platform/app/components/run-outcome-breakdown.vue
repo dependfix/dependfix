@@ -107,12 +107,12 @@ const reasonLabel = (key: string) => t(skipReasonI18nKey(key) ?? 'runs.breakdown
     }
 
     &__label {
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__hint {
         margin: 0;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         font-size: $font-size-sm;
     }
 }

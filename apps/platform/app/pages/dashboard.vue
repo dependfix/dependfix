@@ -325,18 +325,16 @@ const severityTagTone = (severity: string) => {
         color: $color-text;
 
         &--muted {
-            color: $color-text-muted;
+            color: var(--app-text-muted);
         }
     }
 }
 
-@include dark-mode {
-    .dashboard__chart-center-value {
-        color: $color-text-dark;
+.dark .dashboard__chart-center-value {
+    color: $color-text-dark;
+}
 
-        &--muted {
-            color: $color-text-muted;
-        }
-    }
+.dark .dashboard__chart-center-value--muted {
+    color: $color-text-muted-dark;
 }
 </style>

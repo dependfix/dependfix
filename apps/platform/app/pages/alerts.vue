@@ -663,7 +663,7 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
     &__identifier-more {
         margin-left: $space-1;
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         cursor: help;
     }
 }

@@ -767,7 +767,7 @@ watch(() => props.runId, (runId) => {
     }
 
     &__meta-label {
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         font-size: $font-size-sm;
     }
 
@@ -784,7 +784,7 @@ watch(() => props.runId, (runId) => {
         padding: $space-1 $space-2;
         background: rgba($color-primary, 0.1);
         border-radius: $radius-sm;
-        color: $color-primary;
+        color: var(--app-link);
         text-decoration: none;
         font-size: $font-size-sm;
         transition: background 0.2s;
@@ -822,7 +822,7 @@ watch(() => props.runId, (runId) => {
 
     &__failure-hint {
         margin: 0 0 $space-2;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         font-size: $font-size-sm;
     }
 
@@ -893,12 +893,12 @@ watch(() => props.runId, (runId) => {
         }
 
         &--debug {
-            color: $color-text-muted;
+            color: var(--app-text-muted);
         }
     }
 
     &__log-time {
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         white-space: nowrap;
     }
 

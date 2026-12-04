@@ -70,7 +70,7 @@ const { t } = useI18n()
 
     &__meta {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__tail {
@@ -88,7 +88,7 @@ const { t } = useI18n()
     &__empty {
         margin: 0;
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 }
 </style>

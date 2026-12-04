@@ -65,7 +65,7 @@ const { t } = useI18n()
 
     &__summary {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__actions {

@@ -708,7 +708,7 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
 
     &__stat-label {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 }
 </style>

@@ -171,7 +171,7 @@ const aiTriggerOptions = computed(() => [
 
     &__repo {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         padding: $space-1 $space-2;
         background-color: rgba($color-primary, 0.08);
         border-radius: $radius-sm;

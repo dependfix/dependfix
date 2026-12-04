@@ -628,7 +628,7 @@ const submitImport = async () => {
     // 页码报表（Paginator 无内建报表，由页面自渲染）
     &__pagination-report {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__actions {

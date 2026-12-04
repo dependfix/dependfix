@@ -28,6 +28,13 @@ export default defineNuxtConfig({
                 // iOS Safari 添加到主屏幕时强制 PNG
                 { rel: 'apple-touch-icon', sizes: '180x180', href: '/brand/apple-touch-icon.png' },
             ],
+            // 暗色偏好首帧：在 hydration 前同步写入 .dark / color-scheme，避免先亮后暗的闪白。
+            // 与 use-color-mode 使用同一个 localStorage key；CSP 收紧时改为 nonce 方案。
+            script: [
+                {
+                    innerHTML: '(function(){try{var m=localStorage.getItem(\'dependfix-color-mode\');var d=m===\'dark\'||(m!==\'light\'&&window.matchMedia(\'(prefers-color-scheme: dark)\').matches);document.documentElement.classList.toggle(\'dark\',d);document.documentElement.style.colorScheme=d?\'dark\':\'light\';}catch(e){}})();',
+                },
+            ],
         },
     },
     modules: [
@@ -67,7 +74,7 @@ export default defineNuxtConfig({
             bg: '#fff',
             'bg-elevated': '#f8fafc',
             text: '#334155',
-            'text-muted': '#94a3b8',
+            'text-muted': '#475569',
             border: '#e2e8f0',
         },
     },

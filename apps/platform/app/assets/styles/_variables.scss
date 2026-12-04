@@ -7,7 +7,18 @@ $color-surface: #f8fafc;
 $color-surface-dark: #1e293b;
 $color-text: #334155;
 $color-text-dark: #f1f5f9;
-$color-text-muted: #94a3b8;
+$color-text-muted: #475569;
+$color-text-muted-dark: #94a3b8;
+
+// 文本语义（与填充色分离）：亮色达 AA，暗色用高对比档
+$color-link: #0f766e;
+$color-link-dark: #5eead4;
+$color-danger-text: #b91c1c;
+$color-danger-text-dark: #f87171;
+$color-success-text: #15803d;
+$color-success-text-dark: #22c55e;
+$color-warning-text: #b45309;
+$color-warning-text-dark: #f59e0b;
 $color-border: #e2e8f0;
 $color-border-dark: #334155;
 $color-danger: #ef4444;

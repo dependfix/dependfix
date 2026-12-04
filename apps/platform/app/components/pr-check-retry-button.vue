@@ -97,7 +97,7 @@ const handleRetry = async () => {
 
     &__quota {
         font-size: 0.75rem;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         white-space: nowrap;
     }
 }

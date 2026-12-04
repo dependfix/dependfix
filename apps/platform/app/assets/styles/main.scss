@@ -27,12 +27,31 @@ body {
     }
 }
 
+// 跨组件语义文本：scoped 组件统一消费 CSS 变量，避免亮色单值被复用到暗色路径
+:root {
+    --app-text-muted: #{$color-text-muted};
+    --app-link: #{$color-link};
+    --app-link-hover: #115e59;
+    --app-danger-text: #{$color-danger-text};
+    --app-success-text: #{$color-success-text};
+    --app-warning-text: #{$color-warning-text};
+}
+
+.dark {
+    --app-text-muted: #{$color-text-muted-dark};
+    --app-link: #{$color-link-dark};
+    --app-link-hover: #99f6e4;
+    --app-danger-text: #{$color-danger-text-dark};
+    --app-success-text: #{$color-success-text-dark};
+    --app-warning-text: #{$color-warning-text-dark};
+}
+
 a {
-    color: $color-primary;
+    color: var(--app-link);
     text-decoration: none;
 
     &:hover {
-        color: $color-primary-dark;
+        color: var(--app-link-hover);
     }
 }
 
@@ -97,16 +116,16 @@ a {
     &__nav-link {
         font-size: $font-size-base;
         white-space: nowrap;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         padding: $space-1;
         border-radius: $radius-sm;
 
         &:hover {
-            color: $color-primary;
+            color: var(--app-link);
         }
 
         &--active {
-            color: $color-primary;
+            color: var(--app-link);
             font-weight: 500;
         }
     }
@@ -135,11 +154,11 @@ a {
         display: flex;
         align-items: center;
         gap: $space-2;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         font-size: $font-size-sm;
 
         &:hover {
-            color: $color-primary;
+            color: var(--app-link);
         }
     }
 
@@ -234,7 +253,7 @@ a {
     }
 
     &__label {
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         font-size: $font-size-sm;
     }
 
@@ -260,7 +279,7 @@ a {
     }
 }
 
-@include dark-mode {
+.dark {
     .platform-menu {
         &__link {
             color: $color-text-dark;
@@ -268,10 +287,14 @@ a {
             &:hover {
                 background-color: color-mix(in srgb, var(--caomei-color-primary) 16%, transparent);
             }
+
+            &--active {
+                color: var(--caomei-color-primary-text);
+            }
         }
 
         &__label {
-            color: $color-text-muted;
+            color: $color-text-muted-dark;
         }
 
         &__user {
@@ -325,7 +348,7 @@ a {
 
     &__subtitle {
         margin: 0 0 $space-5;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         text-align: center;
         font-size: $font-size-sm;
     }
@@ -334,19 +357,32 @@ a {
         margin-top: $space-4;
         text-align: center;
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 }
 
 // 通用工具类
 .text-muted {
-    color: $color-text-muted;
+    color: var(--app-text-muted);
 }
 
 .text-danger {
-    color: $color-danger;
+    color: var(--app-danger-text);
 }
 
 .text-success {
-    color: $color-success;
+    color: var(--app-success-text);
+}
+
+.text-warning {
+    color: var(--app-warning-text);
+}
+
+// 迁移遗留的工具类（模板复制自 Bootstrap 风格），补齐定义避免提示丢失层级
+.d-block {
+    display: block;
+}
+
+.mt-1 {
+    margin-top: $space-1;
 }

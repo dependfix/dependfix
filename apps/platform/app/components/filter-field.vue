@@ -57,7 +57,7 @@ withDefaults(defineProps<{
     }
 
     &--muted label {
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 }
 </style>

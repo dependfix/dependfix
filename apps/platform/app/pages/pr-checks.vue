@@ -661,7 +661,7 @@ const handlePoll = async () => {
     &__header p {
         margin: 0;
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     // 顶部 4 卡片统计
@@ -685,7 +685,7 @@ const handlePoll = async () => {
 
     &__summary-label {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
         margin-bottom: $space-1;
     }
 
@@ -754,7 +754,7 @@ const handlePoll = async () => {
 
     &__signals-label {
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__signals-sources {
@@ -764,7 +764,7 @@ const handlePoll = async () => {
     &__signals-empty {
         margin: 0;
         font-size: $font-size-sm;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__signal-list {
@@ -797,11 +797,11 @@ const handlePoll = async () => {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
-        color: $color-text-muted;
+        color: var(--app-text-muted);
     }
 
     &__signal-link {
-        color: $color-primary;
+        color: var(--app-link);
         text-decoration: none;
     }
 
@@ -822,7 +822,7 @@ const handlePoll = async () => {
 
     // PR 链接：与 alerts.vue colRuleId 同款视觉（外部链接打开）
     &__pr-link {
-        color: $color-primary;
+        color: var(--app-link);
         text-decoration: none;
     }
 

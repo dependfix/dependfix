@@ -46,7 +46,9 @@ const severityTagTone = (severity: string) => {
 
 <template>
     <div class="dashboard">
-        <h1 class="dashboard__title">{{ t('dashboard.title') }}</h1>
+        <h1 class="dashboard__title">
+            {{ t('dashboard.title') }}
+        </h1>
         <p class="text-muted">
             {{ t('dashboard.welcome', {email: session?.user?.email}) }}
         </p>
@@ -96,7 +98,9 @@ const severityTagTone = (severity: string) => {
             </div>
 
             <div class="dashboard__severity">
-                <h2 class="dashboard__section-title">{{ t('dashboard.severityTitle') }}</h2>
+                <h2 class="dashboard__section-title">
+                    {{ t('dashboard.severityTitle') }}
+                </h2>
                 <div class="dashboard__severity-row">
                     <span
                         v-for="severity in ['critical', 'high', 'medium', 'low', 'unknown']"
@@ -112,7 +116,9 @@ const severityTagTone = (severity: string) => {
             </div>
 
             <div class="dashboard__charts">
-                <h2 class="dashboard__section-title">{{ t('dashboard.chartTitle') }}</h2>
+                <h2 class="dashboard__section-title">
+                    {{ t('dashboard.chartTitle') }}
+                </h2>
                 <div class="dashboard__charts-grid">
                     <CaomeiCard class="dashboard__chart-card">
                         <h3 class="dashboard__chart-title">

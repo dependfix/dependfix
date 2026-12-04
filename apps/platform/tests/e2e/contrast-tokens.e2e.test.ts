@@ -46,7 +46,9 @@ const contrastOf = (page: import('@playwright/test').Page, className: string, el
         wrapper.style.cssText = `position:fixed;left:-9999px;top:0;${onElevated ? 'background:var(--caomei-color-bg-elevated)' : ''}`
         const sample = document.createElement(elementTag)
         sample.className = name
-        if (elementTag === 'a') { sample.setAttribute('href', '#') }
+        if (elementTag === 'a') {
+            sample.setAttribute('href', '#')
+        }
         sample.textContent = 'X'
         wrapper.appendChild(sample)
         document.body.appendChild(wrapper)

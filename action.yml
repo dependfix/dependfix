@@ -117,7 +117,7 @@ inputs:
     required: false
     default: ""
   mirror-ci-scripts:
-    description: "把目标仓库 CI 独有的 pnpm/npm/yarn 脚本追加到验证链（默认 false；最多 3 条、首失败即停；docker / gh / 任意 shell 与非单一形态只披露不执行；只校验命令形态与脚本存在性，不审计脚本体；与 commands 不叠加。注意每仓多跑一条完整测试链会拉长 job 时长）"
+    description: "把目标仓库 CI 独有的 pnpm/npm/yarn 脚本追加到验证链（默认 false；最多 3 条、首失败即停；docker / gh / 任意 shell 与不受支持形态只披露不执行；支持根脚本、pnpm --filter <包名（含 @scope/name）或 ./相对路径> 与 corepack pnpm@<version>（非仓库根 working-directory 下的镜像片段不执行）；只校验命令形态与脚本存在性，不审计脚本体；与 commands 不叠加。注意每仓多跑一条完整测试链会拉长 job 时长）"
     required: false
     default: "false"
   retry-failed:

@@ -38,8 +38,8 @@ export interface CiWorkflowEvidence {
 /**
  * CI 脚本镜像跳过原因。
  *
- * - `unsupported-command`：不是「包管理器 + 脚本名」形态（`docker build` / `gh` / 任意 shell / 带 filter 等）
- * - `script-not-found`：脚本名可解析，但目标仓库 `package.json#scripts` 中不存在
+ * - `unsupported-command`：不是受支持的确定形态（`docker build` / `gh` / 任意 shell / env 前缀 / 递归 / 多 filter 等）
+ * - `script-not-found`：脚本名可解析，但目标 `package.json#scripts` 中不存在（filter selector 无法定位同口径）
  * - `over-limit`：可执行候选超出单次运行上限（按 workflow 顺序取前 N 条）
  */
 export type CiMirrorSkipReason = 'unsupported-command' | 'script-not-found' | 'over-limit'

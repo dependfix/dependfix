@@ -22,7 +22,7 @@ import {
     type CiWorkflowEvidence,
     type VerifyCommandCategory,
 } from '@dependfix/core'
-import { readPackageScripts } from '../verification/validate-commands'
+import { classifyCommandFragment, isPlainPackageManagerScript, splitScriptFragments } from './ci-command'
 
 // ---------------------------------------------------------------------------
 // 常量
@@ -43,133 +43,8 @@ export const MAX_RUN_FRAGMENTS = 2000
 /** 单个 workflow 保留的未识别命令条数（PR 正文预算）。 */
 const MAX_UNRECOGNIZED_PER_WORKFLOW = 5
 
-/** 与默认验证链一致的四个语义项（install 等准备类命令不参与比对）。 */
-const SCRIPT_CATEGORY: Record<string, VerifyCommandCategory> = {
-    lint: 'lint',
-    eslint: 'lint',
-    build: 'build',
-    typecheck: 'typecheck',
-    'type-check': 'typecheck',
-    test: 'test',
-}
-
-/** 直接调用二进制（不经包管理器脚本）时的语义项。 */
-const BINARY_CATEGORY: Record<string, VerifyCommandCategory> = {
-    eslint: 'lint',
-    tsc: 'typecheck',
-    vitest: 'test',
-    jest: 'test',
-}
-
-const PACKAGE_MANAGERS = new Set(['pnpm', 'npm', 'yarn'])
-
-/**
- * 包管理器的非脚本子命令：命中即忽略（不是验证语义项），避免 `pnpm install` /
- * `pnpm audit` 等被误标为「未识别命令」。
- */
-const PM_NON_SCRIPT_SUBCOMMANDS = new Set([
-    'install', 'i', 'ci', 'add', 'remove', 'rm', 'uninstall', 'update', 'up', 'upgrade',
-    'outdated', 'why', 'list', 'ls', 'exec', 'dlx', 'create', 'init', 'link', 'unlink',
-    'prune', 'dedupe', 'store', 'config', 'setup', 'patch', 'patch-commit', 'publish',
-    'pack', 'deploy', 'licenses', 'audit', 'bin', 'root', 'help', 'import', 'rebuild',
-    'recursive', 'run-script', '-v', '--version', '-h', '--help',
-])
-
-/** 取值为独立 token 的参数（解析脚本名时连同其值一起跳过）。 */
-const FLAGS_WITH_VALUE = new Set([
-    '--filter', '-F', '--filter-prod', '--dir', '-C', '--prefix', '--workspace', '-w', '--reporter',
-])
-
-// ---------------------------------------------------------------------------
-// 命令识别
-// ---------------------------------------------------------------------------
-
-type FragmentClassification =
-    | { kind: 'category', category: VerifyCommandCategory }
-    | { kind: 'install' }
-    | { kind: 'ignore' }
-    | { kind: 'unrecognized', command: string }
-
-/** 折叠空白并去掉包裹引号（workflow 里 `run: "pnpm lint"` 等形态）。 */
-function normalizeFragment(fragment: string): string {
-    return fragment.trim().replace(/\s+/g, ' ').replace(/^['"]|['"]$/g, '').trim()
-}
-
-/** 把 `run` 脚本拆成可独立识别的命令片段（换行 / `&&` / `||` / `;`）。 */
-function splitScriptFragments(script: string): string[] {
-    return script
-        .split(/\r?\n/)
-        .flatMap((line) => line.split(/&&|\|\||;/))
-        .map(normalizeFragment)
-        .filter((fragment) => fragment.length > 0)
-}
-
-/** 从包管理器参数中取脚本名（兼容 `pnpm run x` / `pnpm -r x` / `pnpm --filter p x run x`）。 */
-function extractScriptName(args: string[]): string | undefined {
-    const runIndex = args.findIndex((token) => token === 'run' || token === 'run-script')
-    if (runIndex >= 0) {
-        return args[runIndex + 1]
-    }
-    let index = 0
-    while (index < args.length) {
-        const token = args[index]
-        if (FLAGS_WITH_VALUE.has(token)) {
-            index += 2
-            continue
-        }
-        if (token.startsWith('-')) {
-            index += 1
-            continue
-        }
-        return token
-    }
-    return undefined
-}
-
-/** 识别单个命令片段（导出以便单测锁定口径）。 */
-export function classifyCommandFragment(fragment: string): FragmentClassification {
-    const normalized = normalizeFragment(fragment)
-    if (normalized.length === 0) {
-        return { kind: 'ignore' }
-    }
-    // 去掉前置环境变量赋值（`CI=1 pnpm test`）
-    const tokens = normalized
-        .split(' ')
-        .filter((token) => !/^[A-Za-z_][A-Za-z0-9_]*=/.test(token))
-    if (tokens.length === 0) {
-        return { kind: 'ignore' }
-    }
-    let head = tokens[0].replace(/^\.\/node_modules\/\.bin\//, '')
-    let args = tokens.slice(1)
-    // `corepack pnpm@<version> …` 与 pnpm 同语义
-    if (head === 'corepack' && args[0]?.startsWith('pnpm')) {
-        head = 'pnpm'
-        args = args.slice(1)
-    }
-    if (PACKAGE_MANAGERS.has(head)) {
-        const script = extractScriptName(args)
-        if (!script) {
-            return { kind: 'ignore' }
-        }
-        if (script === 'install' || script === 'ci' || script === 'i') {
-            return { kind: 'install' }
-        }
-        if (PM_NON_SCRIPT_SUBCOMMANDS.has(script)) {
-            return { kind: 'ignore' }
-        }
-        const category = SCRIPT_CATEGORY[script]
-        return category
-            ? { kind: 'category', category }
-            : { kind: 'unrecognized', command: normalized }
-    }
-    if (head === 'npx') {
-        const binary = args.find((token) => !token.startsWith('-'))
-        const category = binary ? BINARY_CATEGORY[binary] : undefined
-        return category ? { kind: 'category', category } : { kind: 'ignore' }
-    }
-    const category = BINARY_CATEGORY[head]
-    return category ? { kind: 'category', category } : { kind: 'ignore' }
-}
+// 既有公开入口保持不变（测试 / 下游从 ci-alignment 导入）
+export { classifyCommandFragment } from './ci-command'
 
 // ---------------------------------------------------------------------------
 // workflow 解析
@@ -209,6 +84,8 @@ export interface CiRunFragment {
     command: string
     kind: 'recognized' | 'unrecognized'
     workflow: string
+    /** 步骤 / job 的 `working-directory`（未声明时缺省 = 仓库根） */
+    workingDirectory?: string
 }
 
 /**
@@ -248,13 +125,28 @@ export function parseWorkflowCommands(
             runFragmentsTruncated = true
         }
     }
+    const workflowDefaults = isRecord(document.defaults) && isRecord(document.defaults.run)
+        ? document.defaults.run['working-directory']
+        : undefined
+    const workflowWorkingDirectory = typeof workflowDefaults === 'string' ? workflowDefaults : undefined
     for (const job of Object.values(document.jobs)) {
         if (!isRecord(job) || !Array.isArray(job.steps)) {
             continue
         }
+        const jobDefaults = isRecord(job.defaults) && isRecord(job.defaults.run)
+            ? job.defaults.run['working-directory']
+            : undefined
+        const jobWorkingDirectory = typeof jobDefaults === 'string' ? jobDefaults : workflowWorkingDirectory
         for (const step of job.steps) {
             if (!isRecord(step) || typeof step.run !== 'string') {
                 continue
+            }
+            const stepWorkingDirectory = typeof step['working-directory'] === 'string'
+                ? step['working-directory']
+                : jobWorkingDirectory
+            const fragmentBase = {
+                workflow: path,
+                ...(stepWorkingDirectory ? { workingDirectory: stepWorkingDirectory } : {}),
             }
             for (const fragment of splitScriptFragments(step.run)) {
                 const classification = classifyCommandFragment(fragment)
@@ -263,12 +155,12 @@ export function parseWorkflowCommands(
                     // 带 flag / env 前缀 / corepack 钉定的语义项与默认链命令不等价：
                     // 记 recognized 会让 mirror 既不执行也不披露（口径假覆盖）
                     collect({
+                        ...fragmentBase,
                         command: fragment,
                         kind: isPlainPackageManagerScript(fragment) ? 'recognized' : 'unrecognized',
-                        workflow: path,
                     })
                 } else if (classification.kind === 'unrecognized') {
-                    collect({ command: fragment, kind: 'unrecognized', workflow: path })
+                    collect({ ...fragmentBase, command: fragment, kind: 'unrecognized' })
                     if (unrecognized.length < MAX_UNRECOGNIZED_PER_WORKFLOW) {
                         // 只做展示用途：折叠空白已在识别阶段完成，反引号替换防止破坏 PR 正文行内代码
                         unrecognized.push(classification.command.slice(0, 120).replace(/`/g, '\u0027'))
@@ -277,9 +169,9 @@ export function parseWorkflowCommands(
                     // install 视为已覆盖；其余（docker / gh / 任意 shell / 非脚本子命令）不在默认链内，
                     // 但必须进入结构化片段，供 mirror 计划逐条披露「为什么不执行」
                     collect({
+                        ...fragmentBase,
                         command: fragment,
                         kind: classification.kind === 'install' ? 'recognized' : 'unrecognized',
-                        workflow: path,
                     })
                 }
             }
@@ -355,184 +247,6 @@ export function readWorkflowSources(workDir: string): WorkflowSourceResult {
         }
     }
     return { ok: true, sources }
-}
-
-// ---------------------------------------------------------------------------
-// CI 脚本镜像（--mirror-ci-scripts）
-// ---------------------------------------------------------------------------
-
-/** 单次运行最多镜像执行的脚本条数（执行成本受控；超限部分记 `over-limit` 披露）。 */
-export const MAX_MIRROR_COMMANDS = 3
-/** 跳过量表里单条命令的最大保留长度（执行源仍用 `CiRunFragment.command` 原值）。 */
-const MAX_MIRROR_SKIP_COMMAND_LENGTH = 200
-
-/** CI 脚本镜像计划（纯计算，不执行）。 */
-export interface CiMirrorPlan {
-    /** 可执行命令（规范化为 `<包管理器> run <script>`，按 workflow 顺序去重，≤ maxCommands） */
-    runnable: string[]
-    /** 被跳过的片段与原因（已按命令 + 原因去重） */
-    skipped: CiMirrorSkipped[]
-    /** workflow 无法读取 / 解析失败的原因（此时不做任何镜像） */
-    unreadableReason?: string
-}
-
-/**
- * 把片段归一化为「包管理器 + 脚本名 + 是否单一形态」。
- *
- * 单一形态 = `pnpm|npm|yarn [run|run-script] <script>`，且**无**环境变量赋值 /
- * corepack 版本钉定 / 任何 flag / 脚本名后的额外参数。非单一形态仍返回可解析的脚本名
- * （供语义项归类判定「默认链是否等价覆盖」），由调用方决定披露口径。
- */
-interface PackageManagerInvocation {
-    packageManager: string
-    script: string
-    plain: boolean
-}
-
-function parsePackageManagerInvocation(fragment: string): PackageManagerInvocation | undefined {
-    const normalized = normalizeFragment(fragment)
-    const rawTokens = normalized.split(' ')
-    const hasEnvAssignment = rawTokens.some((token) => /^[A-Za-z_][A-Za-z0-9_]*=/.test(token))
-    const tokens = rawTokens.filter((token) => token.length > 0 && !/^[A-Za-z_][A-Za-z0-9_]*=/.test(token))
-    if (tokens.length < 2) {
-        return undefined
-    }
-    let head = tokens[0].replace(/^\.\/node_modules\/\.bin\//, '')
-    let args = tokens.slice(1)
-    let corepackPinned = false
-    if (head === 'corepack' && args[0]?.startsWith('pnpm')) {
-        // `corepack pnpm@<version>` 与裸 pnpm 不同（版本钉定改变解析 / 安装行为）→ 不归一化
-        corepackPinned = args[0] !== 'pnpm'
-        head = 'pnpm'
-        args = args.slice(1)
-    }
-    if (!PACKAGE_MANAGERS.has(head)) {
-        return undefined
-    }
-    const scriptArgs = args[0] === 'run' || args[0] === 'run-script' ? args.slice(1) : args
-    const script = scriptArgs[0]
-    if (!script) {
-        return undefined
-    }
-    const plain = !hasEnvAssignment && !corepackPinned
-        && scriptArgs.length === 1
-        && !args.some((token) => token.startsWith('-'))
-    return { packageManager: head, script, plain }
-}
-
-/** 判断片段是否为「单一形态」的包管理器脚本调用（供语义项归类判定默认链等价覆盖）。 */
-function isPlainPackageManagerScript(fragment: string): boolean {
-    return parsePackageManagerInvocation(fragment)?.plain === true
-}
-
-/**
- * 把片段归一化为可镜像的「包管理器 + 脚本名」。
- *
- * 只接受单一形态（见 `parsePackageManagerInvocation`）：任何 flag
- * （`--filter` / `-r` / `--if-present` 等）、脚本名后的额外参数、前置 env 赋值、
- * corepack 版本钉定都**不执行**（会改变执行面或语义，不猜测用户意图），
- * 由调用方记为 `unsupported-command` 披露。
- */
-function parseMirrorScript(fragment: string): { packageManager: string, script: string } | undefined {
-    const invocation = parsePackageManagerInvocation(fragment)
-    if (!invocation || !invocation.plain) {
-        return undefined
-    }
-    const { packageManager, script } = invocation
-    if (!/^[A-Za-z][A-Za-z0-9:_-]*$/.test(script)) {
-        return undefined
-    }
-    if (script === 'install' || script === 'ci' || script === 'i' || PM_NON_SCRIPT_SUBCOMMANDS.has(script)) {
-        return undefined
-    }
-    return { packageManager, script }
-}
-
-/** 跳过量表命令截断（只影响披露文本，不影响执行源）。 */
-function clipSkipCommand(command: string): string {
-    return command.length <= MAX_MIRROR_SKIP_COMMAND_LENGTH
-        ? command
-        : `${command.slice(0, MAX_MIRROR_SKIP_COMMAND_LENGTH - 1)}…`
-}
-
-/**
- * 计算 CI 脚本镜像计划：读取 workflow → 结构化片段 → 归一化 → 脚本存在性校验 → 去重 / 上限。
- *
- * 只消费 `kind === 'unrecognized'` 的片段（默认链已覆盖的语义项与 install 不重复执行）；
- * 不能归一化为受支持脚本形态的片段、脚本不存在的片段分别记 `unsupported-command` /
- * `script-not-found`，超出上限的可执行候选记 `over-limit`——全部披露，不静默丢弃。
- *
- * 本函数不执行任何命令；执行、超时、取消与基线归因由验证链统一承担。
- */
-export function planCiMirrorCommands(
-    workDir: string,
-    options: { maxCommands?: number } = {},
-): CiMirrorPlan {
-    const maxCommands = options.maxCommands ?? MAX_MIRROR_COMMANDS
-    const sourceResult = readWorkflowSources(workDir)
-    if (!sourceResult.ok) {
-        return { runnable: [], skipped: [], unreadableReason: sourceResult.reason }
-    }
-
-    const fragments: CiRunFragment[] = []
-    for (const source of sourceResult.sources) {
-        const parsed = parseWorkflowCommands(source.path, source.content, { collectRunFragments: true })
-        if (!parsed.ok) {
-            // 与口径比对同口径：任一文件不可解析 ⇒ 整体降级，不拿半个 CI 配置执行脚本
-            return { runnable: [], skipped: [], unreadableReason: parsed.reason }
-        }
-        if (parsed.runFragmentsTruncated) {
-            // 不静默截断：片段超上限时整体放弃镜像（宁可少跑，不可漏判「哪些脚本已被考虑」）
-            return {
-                runnable: [],
-                skipped: [],
-                unreadableReason: `workflow 命令片段数量超出镜像解析上限（${MAX_RUN_FRAGMENTS}，${source.path}）`,
-            }
-        }
-        fragments.push(...parsed.runFragments)
-    }
-
-    const scripts = readPackageScripts(workDir) ?? {}
-    const runnable: string[] = []
-    const skipped: CiMirrorSkipped[] = []
-    const seenCommands = new Set<string>()
-    const seenSkips = new Set<string>()
-    const addSkip = (command: string, reason: CiMirrorSkipped['reason']): void => {
-        const clipped = clipSkipCommand(command)
-        const key = `${reason}\u0000${clipped}`
-        if (seenSkips.has(key)) {
-            return
-        }
-        seenSkips.add(key)
-        skipped.push({ command: clipped, reason })
-    }
-
-    for (const fragment of fragments) {
-        if (fragment.kind !== 'unrecognized') {
-            continue
-        }
-        const target = parseMirrorScript(fragment.command)
-        if (!target) {
-            addSkip(fragment.command, 'unsupported-command')
-            continue
-        }
-        if (!Object.hasOwn(scripts, target.script) || !scripts[target.script]) {
-            addSkip(fragment.command, 'script-not-found')
-            continue
-        }
-        const command = `${target.packageManager} run ${target.script}`
-        if (seenCommands.has(command)) {
-            continue
-        }
-        seenCommands.add(command)
-        if (runnable.length >= maxCommands) {
-            addSkip(command, 'over-limit')
-            continue
-        }
-        runnable.push(command)
-    }
-
-    return { runnable, skipped }
 }
 
 // ---------------------------------------------------------------------------

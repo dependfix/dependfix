@@ -13,11 +13,9 @@ import {
     classifyCommandFragment,
     compareVerificationChains,
     fetchDefaultBranchWorkflowHealth,
-    MAX_MIRROR_COMMANDS,
     MAX_WORKFLOW_BYTES,
     MAX_WORKFLOW_FILES,
     parseWorkflowCommands,
-    planCiMirrorCommands,
     readWorkflowSources,
     type CiAlignmentLogger,
 } from './ci-alignment'
@@ -589,146 +587,5 @@ describe('buildCiAlignmentRecord', () => {
         expect(record.defaultBranchHealth).toBeUndefined()
         expect(record.healthUnavailableReason).toContain('ETIMEDOUT')
         expect(warn).toHaveBeenCalledTimes(1)
-    })
-})
-
-describe('planCiMirrorCommands', () => {
-    let workDir: string
-
-    function writePkg(scripts: Record<string, string>): void {
-        writeFileSync(join(workDir, 'package.json'), JSON.stringify({ name: 'fixture', version: '1.0.0', scripts }, null, 2))
-    }
-
-    function writeWorkflow(name: string, steps: string[]): void {
-        mkdirSync(join(workDir, '.github', 'workflows'), { recursive: true })
-        writeFileSync(join(workDir, '.github', 'workflows', name), [
-            'jobs:',
-            '  ci:',
-            '    steps:',
-            ...steps.map((step) => `      - run: ${step}`),
-        ].join('\n'))
-    }
-
-    beforeEach(() => {
-        workDir = mkdtempSync(join(tmpdir(), 'dependfix-ci-mirror-'))
-    })
-
-    afterEach(() => {
-        rmSync(workDir, { recursive: true, force: true })
-    })
-
-    it('只镜像 CI 独有脚本：默认链语义项不重复执行，docker / gh / 任意 shell 记 unsupported-command', () => {
-        writePkg({
-            lint: 'eslint .',
-            build: 'tsc',
-            coverage: 'vitest run --coverage',
-            e2e: 'playwright test',
-        })
-        writeWorkflow('ci.yml', [
-            'pnpm install --frozen-lockfile',
-            'pnpm lint',
-            'pnpm run coverage',
-            'docker build -t app .',
-            'gh release view',
-            'bash ./scripts/check.sh',
-            'pnpm run e2e',
-        ])
-
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.unreadableReason).toBeUndefined()
-        expect(plan.runnable).toEqual(['pnpm run coverage', 'pnpm run e2e'])
-        expect(plan.skipped).toEqual([
-            { command: 'docker build -t app .', reason: 'unsupported-command' },
-            { command: 'gh release view', reason: 'unsupported-command' },
-            { command: 'bash ./scripts/check.sh', reason: 'unsupported-command' },
-        ])
-    })
-
-    it('scripts 中不存在的脚本不执行（script-not-found），npm / yarn 形态归一化为 run 命令', () => {
-        writePkg({ coverage: 'vitest run --coverage' })
-        writeWorkflow('ci.yml', [
-            'npm run missing',
-            'yarn coverage',
-        ])
-
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.runnable).toEqual(['yarn run coverage'])
-        expect(plan.skipped).toEqual([{ command: 'npm run missing', reason: 'script-not-found' }])
-    })
-
-    it('去重后最多执行 3 条，超限候选记 over-limit', () => {
-        writePkg({ a: 'echo a', b: 'echo b', c: 'echo c', d: 'echo d' })
-        writeWorkflow('a.yml', ['pnpm run a', 'pnpm run b', 'pnpm run a'])
-        writeWorkflow('b.yml', ['pnpm run c', 'pnpm run d'])
-
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.runnable).toEqual(['pnpm run a', 'pnpm run b', 'pnpm run c'])
-        expect(plan.runnable).toHaveLength(MAX_MIRROR_COMMANDS)
-        expect(plan.skipped).toEqual([{ command: 'pnpm run d', reason: 'over-limit' }])
-    })
-
-    it('带 filter / recursive / 额外参数的片段不猜测意图（unsupported-command）', () => {
-        writePkg({ coverage: 'vitest run --coverage', test: 'vitest' })
-        writeWorkflow('ci.yml', [
-            'pnpm --filter app run coverage',
-            'pnpm -r coverage',
-            'pnpm run coverage -- --watch',
-            'NODE_ENV=test pnpm run coverage',
-            'pnpm run coverage FOO=1',
-            'corepack pnpm@9.15.0 run coverage',
-            'pnpm --filter app run test',
-        ])
-
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.runnable).toEqual([])
-        expect(plan.skipped.map((item) => item.reason)).toEqual([
-            'unsupported-command',
-            'unsupported-command',
-            'unsupported-command',
-            'unsupported-command',
-            'unsupported-command',
-            'unsupported-command',
-            'unsupported-command',
-        ])
-        expect(plan.skipped.map((item) => item.command)).toContain('pnpm --filter app run test')
-    })
-
-    it('无 workflow / 非法 YAML → unreadableReason，且不产生任何可执行项', () => {
-        writePkg({ coverage: 'vitest run --coverage' })
-
-        expect(planCiMirrorCommands(workDir).unreadableReason).toContain('未找到 .github/workflows')
-
-        mkdirSync(join(workDir, '.github', 'workflows'), { recursive: true })
-        writeFileSync(join(workDir, '.github', 'workflows', 'ci.yml'), 'jobs: [unclosed')
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.runnable).toEqual([])
-        expect(plan.skipped).toEqual([])
-        expect(plan.unreadableReason).toContain('YAML 解析失败')
-    })
-
-    it('maximum 命令数可注入（测试 / 未来配置复用）', () => {
-        writePkg({ a: 'echo a', b: 'echo b' })
-        writeWorkflow('ci.yml', ['pnpm run a', 'pnpm run b'])
-
-        const plan = planCiMirrorCommands(workDir, { maxCommands: 1 })
-
-        expect(plan.runnable).toEqual(['pnpm run a'])
-        expect(plan.skipped).toEqual([{ command: 'pnpm run b', reason: 'over-limit' }])
-    })
-
-    it('单 workflow 片段超上限 → 整体放弃镜像（不拿截断片段做执行计划）', () => {
-        writePkg({ a: 'echo a' })
-        writeWorkflow('ci.yml', Array.from({ length: 2001 }, (_, index) => `pnpm run s${index}`))
-
-        const plan = planCiMirrorCommands(workDir)
-
-        expect(plan.runnable).toEqual([])
-        expect(plan.skipped).toEqual([])
-        expect(plan.unreadableReason).toContain('命令片段数量超出镜像解析上限')
     })
 })

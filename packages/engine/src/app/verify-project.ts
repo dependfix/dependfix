@@ -25,7 +25,8 @@ import {
     type VerificationCommandSource,
 } from '@dependfix/core'
 import type { Octokit } from '@octokit/rest'
-import { buildCiAlignmentRecord, planCiMirrorCommands } from '../github/ci-alignment'
+import { buildCiAlignmentRecord } from '../github/ci-alignment'
+import { planCiMirrorCommands } from '../github/ci-mirror'
 import { logNetworkAudit, redactUrlForReport } from '../runners/network-audit'
 import {
     buildDefaultVerifyCommands,

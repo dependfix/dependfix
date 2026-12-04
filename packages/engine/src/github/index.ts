@@ -1,6 +1,7 @@
 export * from './client'
 export * from './attempt-history'
 export * from './ci-alignment'
+export * from './ci-mirror'
 export * from './code-quality-fetcher'
 export * from './code-scanning-fetcher'
 export * from './commit-scope'

@@ -120,7 +120,7 @@ alert ──▶ 家族解析（M48.1）──▶ 升级 + 验证（M48.2）─�
 
 ### 5.1 解析
 
-`parseWorkflowCommands` 的 ok 结果新增 `runFragments`（原始命令 + `recognized|unrecognized` + workflow）：`recognized` 为**与默认链形式等价**的单一形态语义项（lint / build / typecheck / test）与 install（install 无论 flag 均视为已覆盖，不重复执行、不披露）；带 flag / env 赋值 / corepack 钉定的语义项归 `unrecognized`（否则既不执行也不披露）。**不复用**展示用 `unrecognized`（截断 120 字符 / 每文件 5 条）。片段只在镜像计划时收集（口径比对不收集，避免大 workflow 内存占用）；单 workflow 片段超 2000 即整体降级（不拿截断结果执行）。`planCiMirrorCommands(workDir)` 只把**单一形态** `pnpm|npm|yarn [run|run-script] <script>` 且脚本存在于 `package.json#scripts` 的片段列为候选；带 flag（`--filter` / `-r` / `--if-present`）、额外参数、环境变量赋值、corepack 版本钉定、`docker` / `gh` / 任意 shell 记 `unsupported-command`，脚本不存在记 `script-not-found`，超 3 条记 `over-limit`。
+`parseWorkflowCommands` 的 ok 结果新增 `runFragments`（原始命令 + `recognized|unrecognized` + workflow）：`recognized` 为**与默认链形式等价**的单一形态语义项（lint / build / typecheck / test）与 install（install 无论 flag 均视为已覆盖，不重复执行、不披露）；带 flag / env 赋值 / corepack 钉定的语义项归 `unrecognized`（否则既不执行也不披露）。**不复用**展示用 `unrecognized`（截断 120 字符 / 每文件 5 条）。片段只在镜像计划时收集（口径比对不收集，避免大 workflow 内存占用）；单 workflow 片段超 2000 即整体降级（不拿截断结果执行）。`planCiMirrorCommands(workDir)` 把三种**确定形态**列为候选（2026-12-03 M73.1）：根脚本 `pnpm|npm|yarn [run|run-script] <script>`；`pnpm --filter <selector> [run] <script>`（selector 限包名（含 `@scope/name`）或 `./` 前缀相对路径，目标包存在该脚本才执行，归一命令保留 selector；裸相对路径 / 通配 / shell 元字符不执行，非仓库根 `working-directory` 下的镜像片段不执行）；`corepack pnpm@<version> [run] <script>`（版本钉定保留）。脚本 / selector 无法定位记 `script-not-found`；env 前缀、`-r`、多 filter、额外参数、非法 corepack 版本、`docker` / `gh` / 任意 shell 记 `unsupported-command`；超 3 条记 `over-limit`。
 
 ### 5.2 执行开关
 
@@ -347,7 +347,7 @@ type CheckAttribution = 'self_caused' | 'pre_existing' | 'external_noise' | 'can
 | registry 不可达 / 家族成员版本解析失败 | 整族放弃（未写盘），告警 failed + `FAMILY_LOCKSTEP_FAILED` | 是（本次修复失败） |
 | override-protect 命中家族成员 | 整族放弃并留痕（noOp + 跳过计数），不产生半族 PR | 否（计 skipped） |
 | CI 脚本解析失败 / 无 workflow / 超解析上限 | 不镜像，记 `unreadableReason`（缺失 workflow 记 info、解析失败 warn；**不进** `mirrorSkipped`） | 否 |
-| 无 package.json / 脚本不存在 / 非单一形态（flag / env 赋值 / 额外参数 / corepack 钉定；install 类命令除外，视为已覆盖）/ 超 3 条 | 跳过该条或整体，记 `mirrorSkipped`（`script-not-found` / `unsupported-command` / `over-limit`） | 否 |
+| 无 package.json / 脚本或 selector 不存在 / 不受支持形态（env 赋值 / 多 filter / 递归 / 额外参数 / 非法 corepack 版本；install 类命令除外，视为已覆盖）/ 超 3 条 | 跳过该条或整体，记 `mirrorSkipped`（`script-not-found` / `unsupported-command` / `over-limit`） | 否 |
 | mirror 命令基线已红（非环境受限、CI 证据不矛盾） | `preExisting`，不回滚、不改 exit code | 否 |
 | mirror 命令基线绿但本次失败 | 按本次改动归因，经验证门禁回滚 | 是（本次修复失败） |
 | 最近关闭 PR 索引失败 / 标记解析失败 | fail-open，视为未命中 | 否 |

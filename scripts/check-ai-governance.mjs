@@ -36,12 +36,17 @@ import { LINK_RE, fenceMask } from './docs/md-scan.mjs'
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 规则条数（输出计数用，新增规则须同步本常量与规范）。 */
-export const RULE_COUNT = 6
+export const RULE_COUNT = 7
 
 const KEBAB_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
 const AGENT_FILE_RE = /^([a-z0-9]+(?:-[a-z0-9]+)*)\.agent\.md$/
 const PLATFORM_DIRS = ['.claude', '.agents', '.opencode']
 const PLATFORM_LINKS = ['agents', 'skills']
+
+/** 全局 canonical 技能：项目只允许 `.ai/overrides/skills/<name>.md`，不得本地 vendor。 */
+export const GLOBAL_CANONICAL_SKILLS = ['security-guardian', 'ui-validator']
+export const OVERRIDES_DIR = '.ai/overrides/skills'
+const UPSTREAM_RE = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+@[0-9a-f]{7,40}$/
 
 /**
  * 解析最小 YAML frontmatter（仅顶层标量与一层 `metadata`）。
@@ -260,12 +265,13 @@ export function checkAgents(root) {
     return { errors, count: entries.length }
 }
 
-/** 规则 5：skill / agent 文档内相对链接 file-dead = 0。 */
+/** 规则 5：skill / agent / override 文档内相对链接 file-dead = 0。 */
 export function checkAssetLinks(root) {
     const errors = []
     const files = [
         ...listMarkdownFiles(join(root, '.github', 'skills')),
         ...listMarkdownFiles(join(root, '.github', 'agents')),
+        ...listMarkdownFiles(join(root, '.ai', 'overrides')),
     ].sort()
     for (const file of files) {
         const lines = readFileSync(file, 'utf8').split(/\r?\n/)
@@ -328,6 +334,53 @@ export function checkPlatformCopies(root) {
     return { warnings }
 }
 
+/** 规则 7：全局 canonical 技能不得本地 vendor；override 必须存在且钉定 upstream。 */
+export function checkGlobalSkillPolicy(root) {
+    const errors = []
+    let count = 0
+    for (const name of GLOBAL_CANONICAL_SKILLS) {
+        const localDir = join(root, '.github', 'skills', name)
+        if (existsSync(localDir)) {
+            errors.push({
+                file: rel(root, localDir),
+                message: `全局 canonical 技能不得在本地 vendor；改用 ${OVERRIDES_DIR}/${name}.md`,
+            })
+        }
+        const override = join(root, OVERRIDES_DIR, `${name}.md`)
+        const overrideRel = `${OVERRIDES_DIR}/${name}.md`
+        if (!existsSync(override)) {
+            errors.push({ file: overrideRel, message: '缺少项目覆盖文件' })
+            continue
+        }
+        const content = readFileSync(override, 'utf8')
+        const frontmatter = parseFrontmatter(content)
+        if (!frontmatter) {
+            errors.push({ file: overrideRel, line: 1, message: '缺少 YAML frontmatter' })
+            continue
+        }
+        const { name: frontmatterName, upstream, scope } = frontmatter.data
+        if (frontmatterName !== name) {
+            errors.push({ file: overrideRel, line: 1, message: `frontmatter name (${frontmatterName}) 与文件名不一致` })
+        }
+        if (typeof upstream !== 'string' || !UPSTREAM_RE.test(upstream)) {
+            errors.push({ file: overrideRel, line: 1, message: 'upstream 必须为 <owner>/<repo>@<commit>' })
+        }
+        if (scope !== 'project') {
+            errors.push({ file: overrideRel, line: 1, message: 'scope 必须为 project' })
+        }
+        const body = content
+            .split(/\r?\n/)
+            .slice(frontmatter.endLine)
+            .join('\n')
+            .trim()
+        if (!body) {
+            errors.push({ file: overrideRel, line: 1, message: '覆盖文件正文为空（只写项目差异）' })
+        }
+        count += 1
+    }
+    return { errors, count }
+}
+
 /**
  * 汇总检查：返回 errors / warnings / 计数。
  * @param {string} root 仓库根（测试可注入临时目录）
@@ -337,11 +390,13 @@ export function checkAiGovernance(root = REPO_ROOT) {
     const agents = checkAgents(root)
     const links = checkAssetLinks(root)
     const platform = checkPlatformCopies(root)
+    const globalSkills = checkGlobalSkillPolicy(root)
     return {
-        errors: [...skills.errors, ...agents.errors, ...links.errors],
+        errors: [...skills.errors, ...agents.errors, ...links.errors, ...globalSkills.errors],
         warnings: platform.warnings,
         skills: skills.count,
         agents: agents.count,
+        overrides: globalSkills.count,
         rules: RULE_COUNT,
         scannedLinks: links.scanned,
     }
@@ -378,7 +433,7 @@ export function main(argv = process.argv.slice(2)) {
         return 1
     }
     console.log(
-        `[check-ai-governance] OK：skills ${result.skills} / agents ${result.agents} / 规则 ${result.rules}（警告 ${result.warnings.length} 项）`,
+        `[check-ai-governance] OK：skills ${result.skills} / agents ${result.agents} / overrides ${result.overrides} / 规则 ${result.rules}（警告 ${result.warnings.length} 项）`,
     )
     return 0
 }

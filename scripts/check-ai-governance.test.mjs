@@ -9,6 +9,7 @@ import {
     checkAgents,
     checkAiGovernance,
     checkAssetLinks,
+    checkGlobalSkillPolicy,
     checkPlatformCopies,
     checkSkills,
     parseFrontmatter,
@@ -44,6 +45,20 @@ function writeAgent(root, name, { frontmatterName = '测试 Agent', description 
         `.github/agents/${name}.agent.md`,
         `---\nname: ${frontmatterName}\ndescription: ${description}\n---\n\n# Agent\n`,
     )
+}
+
+function writeOverride(
+    root,
+    name,
+    { upstream = 'CaoMeiYouRen/cmyr-skills-agents@8821168', scope = 'project', body = '# 项目差异\n' } = {},
+) {
+    write(root, `.ai/overrides/skills/${name}.md`, `---\nname: ${name}\nupstream: ${upstream}\nscope: ${scope}\n---\n\n${body}`)
+}
+
+function writeCanonicalOverrides(root) {
+    for (const name of ['security-guardian', 'ui-validator']) {
+        writeOverride(root, name)
+    }
 }
 
 function linkPlatformCopies(root) {
@@ -217,6 +232,47 @@ describe('checkAgents', () => {
     })
 })
 
+describe('checkGlobalSkillPolicy', () => {
+    it('无本地同名目录 + 两份 override → 通过', () => {
+        const root = makeRoot()
+        writeCanonicalOverrides(root)
+        const result = checkGlobalSkillPolicy(root)
+        expect(result.errors).toEqual([])
+        expect(result.count).toBe(2)
+    })
+
+    it('本地 vendor 同名技能 → 报错', () => {
+        const root = makeRoot()
+        writeCanonicalOverrides(root)
+        writeSkill(root, 'security-guardian')
+        expect(checkGlobalSkillPolicy(root).errors.map((e) => e.message)).toContain(
+            '全局 canonical 技能不得在本地 vendor；改用 .ai/overrides/skills/security-guardian.md',
+        )
+    })
+
+    it('缺少 override → 报错', () => {
+        const root = makeRoot()
+        writeOverride(root, 'security-guardian')
+        expect(checkGlobalSkillPolicy(root).errors.map((e) => e.message)).toContain('缺少项目覆盖文件')
+    })
+
+    it('name / upstream / scope 不合法 → 报错', () => {
+        const root = makeRoot()
+        writeOverride(root, 'security-guardian', { upstream: 'main', scope: 'global' })
+        writeOverride(root, 'ui-validator', { body: '' })
+        write(
+            root,
+            '.ai/overrides/skills/security-guardian.md',
+            '---\nname: other\nupstream: main\nscope: global\n---\n\n# x\n',
+        )
+        const messages = checkGlobalSkillPolicy(root).errors.map((e) => e.message)
+        expect(messages).toContain('upstream 必须为 <owner>/<repo>@<commit>')
+        expect(messages).toContain('scope 必须为 project')
+        expect(messages).toContain('frontmatter name (other) 与文件名不一致')
+        expect(messages).toContain('覆盖文件正文为空（只写项目差异）')
+    })
+})
+
 describe('checkAssetLinks', () => {
     it('skill 文档死链 → 报错并给出行号', () => {
         const root = makeRoot()
@@ -262,6 +318,7 @@ describe('checkPlatformCopies', () => {
 
     it('缺失只给 warning，不是 error', () => {
         const root = makeRoot()
+        writeCanonicalOverrides(root)
         const { warnings } = checkPlatformCopies(root)
         expect(warnings.length).toBe(6)
         expect(checkAiGovernance(root).errors).toEqual([])
@@ -316,9 +373,10 @@ describe('checkAiGovernance', () => {
         const root = makeRoot()
         writeSkill(root, 'demo-skill')
         writeAgent(root, 'demo-agent')
+        writeCanonicalOverrides(root)
         const result = checkAiGovernance(root)
-        expect(RULE_COUNT).toBe(6)
-        expect(result).toMatchObject({ skills: 1, agents: 1, rules: 6 })
+        expect(RULE_COUNT).toBe(7)
+        expect(result).toMatchObject({ skills: 1, agents: 1, overrides: 2, rules: 7 })
         expect(result.errors).toEqual([])
     })
 })

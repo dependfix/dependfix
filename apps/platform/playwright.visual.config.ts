@@ -1,5 +1,18 @@
+import { fileURLToPath } from 'node:url'
 import { defineConfig, devices } from '@playwright/test'
 import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './tests/e2e/helpers/fixtures-token'
+
+/**
+ * 字体确定性：CI（ubuntu-latest + Playwright install-deps）只有 WenQuanYi Zen Hei，
+ * 本地容器若装 Noto CJK，`html lang` 会优先选 Noto，导致同基线两边渲染不同。
+ * 视觉套件进程统一拒绝 Noto CJK，保证本地与 CI 落到同一字体。
+ */
+const visualFontConfig = fileURLToPath(new URL('./tests/visual/fontconfig.conf', import.meta.url))
+if (!process.env.FONTCONFIG_FILE || process.env.CI) {
+    process.env.FONTCONFIG_FILE = visualFontConfig
+} else if (process.env.FONTCONFIG_FILE !== visualFontConfig) {
+    console.warn(`[visual] FONTCONFIG_FILE 已被预设为 ${process.env.FONTCONFIG_FILE}，视觉基线字体可能与 CI 不一致`)
+}
 
 /**
  * dependfix 平台视觉回归（截图识别层）独立配置。

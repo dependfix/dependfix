@@ -6,7 +6,7 @@
 >
 > **审计快照**：`master` @ `edb973c8` 的 `.output` 构建产物（2026-12-04 20:36 构建），独立 SQLite（`data/ui-audit.sqlite`）+ 视觉 fixtures；Chromium 真实渲染。
 >
-> **口径**：本稿是 M74 的唯一设计事实源；`todo.md` 只保留原子目标与验收摘要，finding 证据 / 根因 / 修复方向以本稿章节为准。`ui-validator` 技能使用全局版本（与 `cmyr-skills-agents@f5e5219` 逐字节一致，无需同步）。
+> **口径**：本稿是 M74 的唯一设计事实源；原子目标与验收摘要见 [todo 归档分片](../../plan/archive/todo-archive-phases-m74.md)，finding 证据 / 根因 / 修复方向以本稿章节为准。`ui-validator` 技能使用全局版本（与 `cmyr-skills-agents@f5e5219` 逐字节一致，无需同步）。
 
 ## 1. 审计口径
 

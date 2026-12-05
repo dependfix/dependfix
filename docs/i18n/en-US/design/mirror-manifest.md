@@ -130,6 +130,7 @@
 | `docs/design/governance/platform-public-api.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-scheduled-batch-rollout.md` | 记录 / 落地分片（随主文档演进，暂不翻译） |
 | `docs/design/governance/platform-scheduled-batch.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/platform-ui-polish-m75.md` | 未重译（M75 细节体验与发布取证设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-ui-quality-remediation.md` | 未重译（M74 UI 整改设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/pnpm-store-hygiene.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/pr-build-deploy-signals.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

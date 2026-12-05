@@ -83,6 +83,7 @@
 | M72: 平台鉴权与依赖治理 | pnpm overrides 生命周期与冗余清理 + API 密钥轮换机制 + v1 鉴权 scope 必填化 + 源码与设计稿指针漂移治理（用户 2026-12-03 选方案 A） | P2-P3 | 已归档（2026-12-03；4 原子闭环，见 [roadmap 分片](archive/roadmap-phases-m72.md) + [todo 分片](archive/todo-archive-phases-m72.md)） |
 | M73: 运行面残余与凭据体验收口 | CI 镜像脚本多形态 + 白名单内预存改动归属 + overrides 生命周期 Action 入口 / kept 状态 + API 密钥到期提醒合并与转义 + 轮换页参数与状态展示（用户 2026-12-03 选方案 A） | P2-P3 | 已归档（2026-12-04；5 原子，见 [roadmap 分片](archive/roadmap-phases-m73.md) + [todo 分片](archive/todo-archive-phases-m73.md)） |
 | M74: 平台 UI 质量整改 | 移动端导航与浮层响应式 + 亮色 / 暗色对比度 + 文档语义与标题层级 + 组件可访问性 + 390 回归基建（原审计 4 blocker + 8 warning + 同源 F13） | P1-P2 | 已归档（2026-12-05；6 原子，见 [roadmap 分片](archive/roadmap-phases-m74.md) + [todo 分片](archive/todo-archive-phases-m74.md)） |
+| M75: 平台细节体验与发布窗口取证 | 表格可读性（数字列 + 横向滚动提示）+ 移动端视口单位 + 键盘与语言可访问性 + 加载态骨架屏 + 定时发布首窗口取证；caomei-ui 1.6.0 升级为追加临时待办（用户 2026-12-05 确认立项） | P2-P3 | 进行中（2026-12-05 规划；5 原子 + 1 追加，见 [todo.md](todo.md) 与 [M75 设计稿](../design/governance/platform-ui-polish-m75.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -96,21 +97,21 @@
 > M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（2026-11-21 归档批次迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（2026-11-23 归档批次迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（2026-11-25 归档批次迁出）；
 > M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；
 > M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（2026-12-03 归档批次迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（2026-12-04 归档批次迁出），M74 见 [roadmap-phases-m74.md](archive/roadmap-phases-m74.md)（2026-12-05 归档批次迁出）。
-> 主文档保留里程碑概述表；无活跃阶段（M74 已于 2026-12-05 归档）。
+> 主文档保留里程碑概述表；当前阶段 M75 进行中（2026-12-05 立项）。
 
 ## 当前阶段
 
-**无活跃阶段**（M74 平台 UI 质量整改已于 2026-12-05 归档）。下一阶段由 [backlog.md](backlog.md) 候选池重新评估后立项（需用户决策）。
+**M75 平台细节体验与发布窗口取证**（2026-12-05 确认立项）：5 原子（表格可读性 / 移动端视口 / 键盘与语言可访问性 / 加载态骨架屏 / 定时发布首窗口取证）+ 1 条追加临时待办（caomei-ui 1.6.0 升级）。任务与验收见 [todo.md](todo.md)，设计与决策见 [M75 设计稿](../design/governance/platform-ui-polish-m75.md)。
 
-M74 阶段详情见 [roadmap 分片](archive/roadmap-phases-m74.md)，逐原子任务与验收见 [todo 分片](archive/todo-archive-phases-m74.md)。
+上一阶段 M74 详情见 [roadmap 分片](archive/roadmap-phases-m74.md)，逐原子任务与验收见 [todo 分片](archive/todo-archive-phases-m74.md)。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：无活跃阶段（M74 已于 2026-12-05 归档；见 [todo.md](todo.md)）
+- 当前阶段：M75 平台细节体验与发布窗口取证（2026-12-05 立项；见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M74 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 后续阶段（未规划）：按候选池重新评估（9 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
+- 后续阶段（未规划）：按候选池重新评估（3 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

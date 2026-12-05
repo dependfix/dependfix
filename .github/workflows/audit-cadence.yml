@@ -1,0 +1,66 @@
+name: Audit Cadence
+
+# 安全 / UI 审计到期检查（口径见 docs/standards/audit.md §6）。
+# - 只提醒与机检，不执行真正的审计；审计仍由 agent / 维护者按 PDTFC+ 流程完成。
+# - 逾期、字段缺失或台账不对齐 → 失败并创建 / 更新 tracking issue。
+# - 不接在 Test / DOC_GATES：审计逾期不应阻断日常 PR 合并。
+
+on:
+  schedule:
+    # 每周一 UTC 01:00（北京时间 09:00）——与 runtime-surface-weekly 同起点
+    - cron: "0 1 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: audit-cadence
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check audit cadence
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "lts/*"
+      - name: Run audit cadence check
+        id: cadence
+        run: |
+          set +e
+          node scripts/check-audit-cadence.mjs > audit-cadence.log 2>&1
+          code=$?
+          cat audit-cadence.log
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Open or update tracking issue
+        if: steps.cadence.outputs.code != '0'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          set -euo pipefail
+          {
+            printf '自动检查未通过（run %s）。\n\n' "$RUN_ID"
+            printf '```\n'
+            cat audit-cadence.log
+            printf '```\n\n'
+            printf '完成审计后：更新 `AGENTS.md` 审计策略的 `lastAudit` / `nextAudit`，并在 `docs/design/governance/audit-ledger.md` 追加记录。口径见 `docs/standards/audit.md`。\n'
+          } > issue-body.md
+          number="$(gh issue list --state open --search '审计到期提醒 in:title' --json number --jq '.[0].number // empty')"
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file issue-body.md
+          else
+            gh issue create --title '审计到期提醒' --body-file issue-body.md
+          fi
+      - name: Fail when overdue
+        if: steps.cadence.outputs.code != '0'
+        run: exit 1

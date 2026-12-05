@@ -97,6 +97,13 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: pnpm run check:release-security
 
+      # UI 发版审计门禁（docs/standards/audit.md §5）：仅当自上个 v* tag 起命中
+      # apps/platform/app/**、tests/visual/**、public/** 时，要求台账有 pass、blocker=0
+      # 的 UI 审计记录；纯依赖 / 文档发布不额外阻断。放在 Auto version 之前，
+      # 避免版本已提升才发现缺证据。
+      - name: Check release audit evidence (UI)
+        run: pnpm run check:release-audit
+
       # 定时发布（schedule 触发时自动完成版本提升 + CHANGELOG 生成 + 提交推送）：
       # - 手动发布（workflow_dispatch）时版本已在本地通过 release:plan + release:version
       #   + pnpm changelog 提升并提交，此步骤跳过；

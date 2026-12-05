@@ -19,6 +19,7 @@
 | 测试规范 | [testing.md](testing.md) | Vitest + Playwright、测试分级、覆盖率目标 |
 | 平台规范 | [platform.md](platform.md) | Nuxt 平台架构、数据库迁移、队列执行、部署边界 |
 | 安全规范 | [security.md](security.md) | 安全红线、密钥管理、输入校验、AI 输出安全 |
+| 审计规范 | [audit.md](audit.md) | 安全 / UI 审计节奏、触发、证据台账与发版门禁 |
 | 项目规划 | [planning.md](planning.md) | 路线图维护、里程碑定义、任务分解、归档流程 |
 | Git 规范 | [git.md](git.md) | 分支策略、提交规范、Review 前置 |
 | GitHub 协作规范 | [github-collaboration.md](github-collaboration.md) | 可信提交者、issue / PR 处理、推送授权、上游反馈 |

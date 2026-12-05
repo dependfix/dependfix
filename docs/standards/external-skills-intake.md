@@ -11,6 +11,8 @@
 3. 当外部 skill 与项目规范冲突时，优先遵循本项目规范。
 4. 若某外部 skill 连续多次被依赖且需要项目特化约束，应评估是否转内部化。
 
+> `security-guardian` / `ui-validator` 属全局 canonical 技能，不在本清单登记；项目差异只写 `.ai/overrides/skills/<name>.md`，规则见 [AI 资产治理规范 §7](./ai-governance.md)。
+
 ## 已准入清单
 
 | ID | 适用范围 | 来源 | 更新频率 | 转内部化门槛 |

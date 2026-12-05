@@ -87,7 +87,7 @@ wc -l docs/design/governance/experience-archive.md
 6. **并发审计（仅大改动）**：diff 文件数 > 8 或涉及 ≥ 2 个独立模块时，按模块分区并行发起多个审计任务，汇总取最严结论；小改动不得并发。
 7. **退回策略**：发现 blocker 退回 D 或回流 P。
 
-- **技能**：[code-reviewer](../code-reviewer/SKILL.md)、[security-guardian](../security-guardian/SKILL.md)
+- **技能**：[code-reviewer](../code-reviewer/SKILL.md)、全局 `security-guardian`（项目差异见 [override](../../../.ai/overrides/skills/security-guardian.md)）
 
 ### V (Validate) — 浏览器与流程验证
 

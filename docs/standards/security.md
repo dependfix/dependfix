@@ -139,6 +139,7 @@
 - **fail-closed**：token 缺失、API 401/403/404、请求超时（10s）与 429/5xx 重试耗尽（总尝试 3 次）、响应非数组、告警级别无法判定 → 一律判失败，不得视为「无告警」（404 通常表示该仓库未启用对应告警源）。**token 按来源分离**：Dependabot 用 `GH_PAT`（classic `security_events` 或 fine-grained `Dependabot alerts: read`；`GITHUB_TOKEN` 恒 403，见 [github-action-workflow.md §7](../design/governance/github-action-workflow.md)）；Code Scanning 在 Actions 中优先用 `GITHUB_TOKEN`（受 workflow `security-events: read` 控制），本地回退 `GH_PAT` / `GH_TOKEN`。
 - **检查命令**：`pnpm run check:release-security`（等价于 `node scripts/check-release-security-alerts.mjs`；仓库 slug 取 `GITHUB_REPOSITORY` 或 `--repo`，本地可用 `GH_PAT` / `GH_TOKEN` 提供 token）。stale 台账（无匹配 high 告警）输出 warning 但放行，复核时按 `review` 条件移除。
 - **记录落点**：CI 步骤日志（run id）为放行证据；豁免与复核依据落在台账 JSON + backlog 已知边界，不要求写入发布 commit body。
+- **与 UI 审计门禁的关系**：发布前 UI 审计证据（仅 UI 改动命中）见 [审计规范](./audit.md) §5，不改变本节 critical / high 口径。
 - **自动化状态**：已在 `release.yml` 接线（2026-10-29），实现设计见 [发布前安全告警门禁设计](../design/governance/release-security-gate.md)。修改判定口径 / 台账结构 / workflow 步骤时须同步本节与 [review 检查点矩阵](../../.github/skills/code-reviewer/references/code-quality-checklist.md)，并保持「critical 禁止豁免」不可放宽。
 - **审计必查项**：critical 是否被豁免（出现即 Reject）；台账条目 9 字段（Code Scanning 含 `location`）是否齐全、`category` 与告警状态是否绑定、是否双向追踪；是否有批准痕迹（`approvedBy` 或 `reason` 内批准人，AI 自行写入即 Reject）；是否以 dismiss / `audit.ignore` / `--ignore` 绕过 critical；`release.yml` 步骤是否仍在 `release:publish` 之前且 fail-closed（token 缺失不得跳过）。
 

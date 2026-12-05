@@ -88,6 +88,7 @@
 | `docs/design/governance/ai-delivery-protocols.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/alert-outcome-writeback.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/architecture-platform.md` | 部分镜像：§平台架构 / §主要风险与应对 / §端到端 AI 研判集成 已译入 en `architecture.md`（见 §English-side sections）；其余未译 |
+| `docs/design/governance/audit-ledger.md` | 审计台账（台账表格机检依赖固定表头；结构映射口径见文档规范 §6） |
 | `docs/design/governance/c22-manifest-flow-feasibility.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/c22-pat-backward-compat-records.md` | 记录 / 落地分片（随主文档演进，暂不翻译） |
 | `docs/design/governance/c22-pat-backward-compat.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
@@ -118,6 +119,7 @@
 | `docs/design/governance/experience-archive.md` | 经验归档分片（中文判例语料，翻译无收益） |
 | `docs/design/governance/github-action-workflow.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/gitignore-management.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/global-skill-dedup-and-audit-cadence.md` | 未重译（#304 / #305 治理落地设计；结构映射口径见文档规范 §6） |
 | `docs/design/governance/mcp-server.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/override-protect-policy.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-ai-integration-governance.md` | 部分镜像：§8-§13 已译入 en `platform-ai-integration.md`（见 §English-side sections）；其余未译 |

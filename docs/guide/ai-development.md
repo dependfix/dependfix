@@ -34,6 +34,8 @@
 | 技术方案 | technical-architect |
 | 编写测试 | test-engineer |
 
+> `security-guardian` / `ui-validator` 使用全局 canonical 技能；项目差异见 `.ai/overrides/skills/`，不要在本仓库复制同名技能。本地可用 `pnpm run check:global-skills` 检查全局目录（缺失只告警）。
+
 ## 4. PDTFC+ 工作流
 
 1. **Plan**: 先核对事项是否属于 `todo.md` 当前范围；新需求默认走「评估 → backlog」，不自动升级为阶段条目。

@@ -72,6 +72,13 @@
 - **本地核对与 secret**：本地可先跑 `GH_PAT=<token> pnpm run check:release-security` 提前暴露问题（不替代 CI）；Dependabot alerts 无法用 `GITHUB_TOKEN` 读取（恒 403），仓库需配 `GH_PAT`（fine-grained 仅 `Dependabot alerts: read`，classic 需 `security_events`）；Code Scanning 用 workflow 的 `GITHUB_TOKEN` + `security-events: read`，不要求 PAT 具备该权限。
 - **豁免**：high 需在台账登记 9 个字段并同步 [backlog.md](../plan/backlog.md)；open 告警用 `no-fix` / `hard-fix`，dismissed 误报用 `false-positive`，Code Scanning 必须按实例 `location` 登记（同一 rule 不同文件分别登记）。新增条目须维护者批准（AI 不得自行豁免），见 [§5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)。复核条件满足（如上游发布修复版本）后立即移除；stale 台账只告警不阻断。
 
+### 发布前 UI 审计门禁（2026-12-05）
+
+- **口径**：[审计规范](../standards/audit.md) §5；仅在发布包含 `apps/platform/app/**`、`apps/platform/tests/visual/**` 或 `apps/platform/public/**` 改动时要求证据（`package.json` 版本号变更不算）。
+- **执行**：`release.yml` 在 `Auto version` 之前运行 `pnpm run check:release-audit`；本地发布前手动运行同一命令做早期核对。命中 UI 改动时，`docs/design/governance/audit-ledger.md` 必须有日期不早于上个 `v*` tag、结论 `pass`、`blocker=0` 的 `ui` / `both` 记录，否则中止。
+- **未命中**：纯依赖 / 文档发布不额外阻断；无历史 tag 或 git 状态不可解析时输出 warning，不得据此声称已审计。
+- **本地早期核对**：`pnpm run check:release-audit`（与 CI 同源）；审计完成后先登记台账再走发布提交。
+
 ## 前置配置（一次性）
 
 ### 1. npmjs.com 配置 Trusted Publisher

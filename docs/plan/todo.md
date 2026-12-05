@@ -8,7 +8,7 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | M75 平台细节体验与发布窗口取证（2026-12-05 确认立项）；含 1 条追加临时待办（caomei-ui 1.6.0 升级，不占条目编号） |
+| 当前阶段任务 | M75 平台细节体验与发布窗口取证（2026-12-05 确认立项）；含 2 条追加临时待办（caomei-ui 1.6.0 升级；全局技能去重与审计节奏，均不占条目编号） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M74 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M75 进行中；M0-M74 已归档） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
@@ -173,3 +173,29 @@
 - **交付物**：约 5 commits / 约 40 files（31 张为基线 PNG）——① 依赖升级 ② 日期宽度适配
   ③ 基线重建 ④ 浮层 / e2e 适配（按实测）⑤ §15.19 与 backlog 收口；
   跨 deps / 样式 / 测试 / 文档 4 个面，按 governance 阈值补设计文档并 standard 分模块审计。
+
+#### 全局技能去重与审计节奏（2026-12-05，用户明确授权；追加通道）
+
+> **状态**：🔶 执行中（实现与文档同批提交）。
+> 按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道处置，
+> 不与 [backlog.md](backlog.md) 重复登记，不占阶段条目编号与类型平衡。
+
+- **评估结论（2026-12-05）**：采纳 #305 / #304 的「部分采纳」结论；跳过项与边界见
+  [落地设计](../design/governance/global-skill-dedup-and-audit-cadence.md) §1。
+- **目标**：全局技能只保留项目差异；安全 / UI 审计有固定节奏、证据台账与发版门禁。
+- **范围**：`.ai/overrides/skills/*`、`.github/agents/*`、`docs/standards/{ai-governance,audit}.md`、
+  `docs/design/governance/{audit-ledger,global-skill-dedup-and-audit-cadence}.md`、
+  `scripts/{check-ai-governance,check-audit-cadence,check-release-audit,check-global-skills}.mjs`、
+  `.github/workflows/{audit-cadence,release}.yml`。
+- **验收标准**：① `pnpm run check:ai-governance` 7 条规则通过；② `pnpm run check:audit-cadence`
+  通过且逾期可 exit 1；③ `pnpm run check:release-audit` 对 UI 改动 / 非 UI 改动分流正确；
+  ④ 定向 vitest、`lint:md:check`、`check:docs`、`typecheck` 通过；
+  ⑤ AGENTS / agent 不再出现「禁止全局同名 skill」表述。
+- **不做什么**：不同步 `~/.claude/skills`；不改 M75 产品原子；不新增第二套安全扫描；
+  不处理 `security-auto-fix.yml` 去留（另案）。
+- **依赖与风险**：`AGENTS.md` 受保护文件已获授权；审计到期检查若接入 Test 会阻塞日常 PR → 只挂周任务；
+  UI 门禁按改动面收窄，避免拖住周发布。
+- **交付物**：3 commits / 18-22 files / 550-750 行（文档 + 覆盖层 + 4 个脚本与测试 + 2 个 workflow）。
+- **§3.1.1 容量评估**：本批估算 files / 行数超过阶段原计划 50%，按用户「落盘并执行」指示优先完成；
+  暂不移出 M75 原子（调整阶段范围需用户确认），执行后以 `git diff --shortstat` 校准，
+  若影响 M75.5 发布窗口再提交再平衡候选。

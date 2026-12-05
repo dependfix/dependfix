@@ -66,11 +66,26 @@
 
 ## 6. 机检入口
 
-`pnpm run check:ai-governance`（`scripts/check-ai-governance.mjs`）覆盖本规范的可机检项：① skill frontmatter 必填字段（`description` / `metadata.internal`）；② skill 目录名 kebab-case 且与 `name` 一致；③ agent 文件名 kebab-case 与必填字段；④ `references/` 文件被 SKILL.md 或其一跳可达的 references 索引引用；⑤ skill / agent 文档相对链接 file-dead；⑥ 平台副本符号链接指向（缺失或非链接只给 warning）。出处为 §2.1 / §2.2 / §3 与 §5 的相关项。
+`pnpm run check:ai-governance`（`scripts/check-ai-governance.mjs`）覆盖本规范的可机检项：① skill frontmatter 必填字段（`description` / `metadata.internal`）；② skill 目录名 kebab-case 且与 `name` 一致；③ agent 文件名 kebab-case 与必填字段；④ `references/` 文件被 SKILL.md 或其一跳可达的 references 索引引用；⑤ skill / agent 文档相对链接 file-dead；⑥ 平台副本符号链接指向（缺失或非链接只给 warning）；⑦ 全局 canonical 技能不得在 `.github/skills/` 下本地 vendor，`.ai/overrides/skills/<name>.md` 必须存在且 frontmatter 含 `name` / `upstream` / `scope: project`。出处为 §2.1 / §2.2 / §3 / §5 / §7 的相关项。
 
 已接入 `DOC_GATES` 与 Test job；Test 内为 workflow 级阻断信号（仓库未配置 required status checks），与其它静态检查同口径。规则条数以脚本 `RULE_COUNT` 为准，本节只做枚举概述。
 
-## 7. 相关文档
+## 7. 全局 canonical 技能与项目覆盖层
+
+`security-guardian` / `ui-validator` 等跨项目通用技能只在上游 `CaoMeiYouRen/cmyr-skills-agents` 维护正文；项目不 vendor 同名目录，只保留差异：
+
+1. **覆盖文件**：`.ai/overrides/skills/<name>.md`，frontmatter 必含 `name`、`upstream`（`<owner>/<repo>@<commit>`）、`scope: project`；正文只写项目差异，不抄通用流程。
+2. **加载优先级**：会话 > 项目覆盖 > 全局核心；项目 agent / skill 引用裸名（如 `security-guardian`），不写本地技能相对路径。
+3. **禁止**：新增「必须使用本地版本 / 禁止引用全局同名 skill」规则。
+4. **本地 preflight**：`pnpm run check:global-skills`（缺失只告警，`--strict` 退出 1）；CI 不校验全局目录（runner 无全局技能），只校验仓库内状态。
+5. **版本钉定**：期望上游 commit 记录在 override 的 `upstream` 字段；漂移由本地 preflight 提示，不进入 CI 硬门禁。
+6. **机检**：`pnpm run check:ai-governance` 规则 7 禁止 `.github/skills/` 下出现同名目录，并校验 override 存在、frontmatter 与 `upstream` 钉定。
+
+### 7.1 全局目录
+
+`~/.copilot/skills`、`~/.claude/skills`、`~/.config/opencode/skills` 是各 agent 的全局发现目录；安装 / 覆盖必须由用户明确授权（`--install`），项目不自动写入用户主目录。仓库内 `.claude/`、`.agents/`、`.opencode/` 副本仍按 §2.2 作为符号链接。
+
+## 8. 相关文档
 
 - [外部 Skills 准入清单](./external-skills-intake.md)
 - [AI 协同开发指南](../guide/ai-development.md)

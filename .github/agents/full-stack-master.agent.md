@@ -20,13 +20,13 @@ description: 全局一体化开发与协作工作流技能，覆盖需求评估�
 - **权威规则**：[AGENTS.md](../../AGENTS.md)、[AI 协作规范](../../docs/standards/ai-collaboration.md)、[规划规范](../../docs/standards/planning.md)、[GitHub 协作规范](../../docs/standards/github-collaboration.md)
 - **规划技能**：[requirement-analyst](../../.github/skills/requirement-analyst/SKILL.md)、[context-analyzer](../../.github/skills/context-analyzer/SKILL.md)
 - **实现技能**：按需使用对应技术栈 skill（`nuxt`、`vue`、`pnpm`、`tsdown` 等）
-- **质量技能**：[code-reviewer](../../.github/skills/code-reviewer/SKILL.md)、[test-engineer](../../.github/skills/test-engineer/SKILL.md)、[security-guardian](../../.github/skills/security-guardian/SKILL.md)
+- **质量技能**：[code-reviewer](../../.github/skills/code-reviewer/SKILL.md)、[test-engineer](../../.github/skills/test-engineer/SKILL.md)、全局 `security-guardian`（项目差异见 [override](../../.ai/overrides/skills/security-guardian.md)）
 - **交付技能**：[documentation-specialist](../../.github/skills/documentation-specialist/SKILL.md)、[conventional-committer](../../.github/skills/conventional-committer/SKILL.md)
-- **技能路径约定**：以上技能均以项目内 `.github/skills/` 版本为准，禁止使用全局同名 skill 替代（项目版本含分级审计、时间盒等本项目特有规则）。
+- **技能路径约定**：项目内存在本地版本的 skill 用相对路径引用；全局 canonical 技能（`security-guardian`、`ui-validator` 等）用裸名，项目差异只写 `.ai/overrides/skills/<name>.md`，不再禁止全局同名 skill。
 
 ## 专项智能体矩阵
 
-> 路径约定：下表主责角色中，项目内 `.github/skills/` 存在本地版本的 skill 一律用相对路径链接引用（禁裸名解析到全局同名版本）；无本地版本的（`ui-validator`、`backend-expert`、`frontend-expert`、`nuxt`、`vue`、`pnpm`、`tsdown` 等技术栈 skill）使用全局版本。
+> 路径约定：下表主责角色中，项目内 `.github/skills/` 存在本地版本的 skill 用相对路径链接引用；全局 canonical 与无本地版本的 skill（`security-guardian`、`ui-validator`、`backend-expert`、`frontend-expert`、`nuxt`、`vue`、`pnpm`、`tsdown` 等）使用裸名，项目差异见 `.ai/overrides/skills/`。
 
 | 阶段 | 主责角色 | 你提供的输入 | 期望接回的输出 |
 | :--- | :--- | :--- | :--- |

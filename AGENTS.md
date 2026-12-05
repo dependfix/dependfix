@@ -63,6 +63,35 @@
 
 momei 仅作为 1.0.0 前的参考蓝本，1.0.0 后按本项目自身实践演进，形成自有规范体系。
 
+## 全局技能与项目覆盖层
+
+`security-guardian` / `ui-validator` 等跨项目通用技能以全局 canonical 技能为唯一正文来源；项目不 vendor 同名技能，只维护差异：
+
+- **项目覆盖**：`.ai/overrides/skills/<name>.md`，frontmatter 含 `name` / `upstream`（`CaoMeiYouRen/cmyr-skills-agents@<commit>`）/ `scope: project`，正文只写差异。
+- **加载优先级**：会话 > 项目覆盖 > 全局核心；agent / skill 引用裸名，不写本地技能相对路径。
+- **禁止**：再新增「必须使用本地版本 / 禁止引用全局同名 skill」规则。
+- **本地 preflight**：`pnpm run check:global-skills`（缺失只告警，`--strict` 退出 1）；CI 不校验全局目录（runner 无全局技能），只校验仓库内状态。
+- **期望上游**：`8821168`；漂移由本地 preflight 提示，不进入 CI 硬门禁。
+- **机检**：`pnpm run check:ai-governance` 禁止本地同名目录，并校验 override 与 `upstream` 钉定。
+
+完整规则见 [AI 资产治理规范 §7](docs/standards/ai-governance.md)。
+
+## 审计策略
+
+| 项 | 值 |
+| :--- | :--- |
+| tier | important |
+| externalExposure | public-web |
+| securityCadence | weekly |
+| uiCadence | weekly + release |
+| lastAudit | 2026-12-05 |
+| nextAudit | 2026-12-12 |
+| confirmedBy | CaoMeiYouRen |
+| confirmedAt | 2026-12-05 |
+| evidencePath | docs/design/governance/audit-ledger.md |
+
+参数单点声明于本表（2026-12-05 项目所有者确认，未降级）。触发条件、深度映射、证据格式与发版门禁见 [审计规范](docs/standards/audit.md)；每周到期检查由 `audit-cadence` workflow 执行，发版 UI 门禁由 `pnpm run check:release-audit` 执行。
+
 ## 命名规范
 
 阶段编号分配规则：

@@ -302,13 +302,6 @@
 - **持续观察项**：① scan-config 超时点在 `openScanConfig` 的 `.caomei-data-table__row` 可见性（15s）；② repos-crud 为删除后列表刷新时序。首要假设均为 SSR hydration / 行渲染时序，其次为上一轮 e2e 数据库残留导致列表排序漂移；再次出现时保留 `test-results/` 的 error-context 与截图后定位。
 - **触发条件**：运行 `apps/platform` e2e（`test:e2e`）时再次命中上述用例。
 
-### caomei-ui 1.4.0 浮层 inert 隔离吞掉面板外首击（2026-11-22 登记，持续观察）
-
-- **背景**：caomei-ui 1.4.0 起 Select / MultiSelect / AutoComplete 展开态会给面板外兄弟节点补 `inert` + `aria-hidden`。真实用户在面板外点击的第一下只会关闭面板：文档级 `pointerdown` 先释放隔离，但事件目标已落到 `body`，被点元素收不到该次点击（第二次点击才生效）。
-- **影响面**：当前仅 `repos` 仓库表单的「来源类型」多选需要「选中后点别处收合」；其余 Select 为单选，选中即收合。平台 e2e 已改为点字段内触发器 `.caomei-multi-select__icon` 收合（`repos-crud.e2e.test.ts`），未为上游 a11y 设计做兜底封装。
-- **持续观察项**：① 用户反馈「多选展开时点保存需要两次」类问题；② 上游是否调整首击语义或隔离范围。届时按 [升级 §15.18](../design/governance/caomei-ui-migration-upgrades.md#_15-18-caomei-ui-1-4-0-升级实证-2026-11-22) 复核，若上游修复则删除本条并撤回 e2e 手势适配。
-- **触发条件**：出现上述用户反馈 / 上游发布相关变更 / 再次升级 caomei-ui 时。
-
 ### 自扫描 dogfood 基线红（2026-12-05 登记，持续观察）
 
 - **背景**：`Security Auto Fix` 定时任务在 `07eabd4f` 的 run `47481256033` 失败，日志显示 `[baseline] "pnpm test" already failing before this run (exit code 1)` 与 `Verification failed for dependfix/dependfix — skipping PR creation`；同一 sha 的 push CI Test job 全绿，该失败前连续多次 schedule 成功（最近一次 2026-12-04T11:51Z，run `47328973216`）。

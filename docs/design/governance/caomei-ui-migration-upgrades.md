@@ -1,4 +1,4 @@
-# caomei-ui 迁移：版本升级实证（§15.14-§15.18）+ 上游问题归因（§17）
+# caomei-ui 迁移：版本升级实证（§15.14-§15.19）+ 上游问题归因（§17）
 
 ## 15.14 caomei-ui 0.5.0 升级实证（M34.2，2026-10-01）
 
@@ -331,6 +331,83 @@
 - **dependabot 冷却**：默认 3 天 cooldown + 周更使升级最多滞后约 10 天（1.3.0 / 1.4.0 本轮手动越过）。是否在 `.github/dependabot.yml` 显式配置 `cooldown` 仍待用户决策；仓库已有 pnpm `minimumReleaseAge: 60` 兜底。
 - **基线重建命令口径**：本批用 `=all` 一次性重写 23 张（含阈值内变化），便于确认「全部基线落在 1.4.0 预期形态」；后续常规升级优先用默认 `test:visual:update`（只重写失配），保留「哪些基线真的变了」这一信号。
 - **backlog 观察项闭环**：「caomei-ui 0.x → 1.0 升级回归」的剩余观察随 `1.0.0`（11-08）/ `1.2.0`（11-16）/ `1.4.0`（11-22）连续升级累积完成，本批收口并从 [backlog.md](../../plan/backlog.md) 清出。
+
+## 15.19 caomei-ui 1.6.0 升级实证（2026-12-06）
+
+> **背景**：用户 2026-12-05 决策把 `1.4.0` → `1.6.0` 登记为 M75 追加临时待办（不设观察期、优先执行，按 [规划规范 §3.1](../../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道）。`1.6.0` 于 2026-12-05T10:27Z 发布，本仓 `minimumReleaseAge: 60`（分钟）已自然满足。本批不拆 `1.5.0` 单独验证：两版之间无破坏性契约，差异按 1.5.0 / 1.6.0 release notes 的「消费方可见变化」逐项核对。
+
+**1）版本与差异口径**
+
+- `apps/platform/package.json`：`caomei-ui` `1.4.0` → `1.6.0`（精确锁定）；`pnpm why caomei-ui -r` 单版本；`pnpm install` 通过。
+- 传递依赖：`reka-ui` 2.11.0 → **2.12.0**（浮层内容改为异步组件）；新增直接依赖 `@formkit/drag-and-drop` 0.9.0、`embla-carousel-vue` 8.6.0、`qrcode` ^1.5.4；`peerDependencies.vue` ^3.5.0 → ^3.5.22。
+- 包清单：`exports` 新增 7 个 locale 子路径（it-it / nl-nl / pl-pl / tr-tr / vi-vn / th-th / id-id）；其余键值不变。
+- 公开 API：`dist/index.d.ts` 233 → 330 行（additive，无删除导出）；`dist/components/` **72 → 103** 个组件目录；语义级比对：**CSS 114 → 171** 文件、**JS 180 → 257** 文件。
+- **`dist/styles/index.css` 与 1.4.0 逐字节相同**（md5 `3c97948b…`）：全局 token 语义零变化，视觉差异全部来自组件级 CSS / 引擎行为。
+
+**2）平台命中面与处置**
+
+| 类别 | 变更（来源） | 平台命中点 | 处置 |
+| :--- | :--- | :--- | :--- |
+| **DataTable 行高** | 1.5.0 把表头 / 单元格文本盒统一 `vertical-align: top`，行高回到 1.3.0（1.4.0 曾 +3px） | 所有含 DataTable 的页面：表头 / 行高 **−3px**，`alerts` 整页 1068 → 1065、`alerts-right` 740 → 737、390 组 991/967 → 988/964 | **接受**（上游修复），随基线重建 |
+| **DatePicker 宽度** | 1.5.0 默认宽度从选择器家族拆为独立 token：日期 12rem / 含时间 15rem / 区间 18rem | `run-filter-bar.vue` 两个 `show-time` 日期输入；1.4.0 依赖 `--caomei-select-max-width: none` 才保持全宽 | **适配**：`_caomei-tokens.scss` 增 `--caomei-date-picker-max-width: none`（与 1.4.0 等价）；新增 e2e 断言 `max-width`/宽度 token 均为 `none` |
+| **DatePicker 时间输入外观** | 1.5.0 重做 `date-picker/time-input`：单外壳承载段位、字号 md、居中对齐 | 扫描页日期面板；`scans-main` / `scans-run-detail` 基线 | **接受**（上游表单一致性），随基线重建 |
+| **Button 行高** | 1.6.0 文本层 `line-height: 1.25`（根仍 1，供图标 / 角标对齐） | 全部文本按钮：登录页 3 个按钮、页头「退出登录」、表单按钮、Toast | **接受**（修 1px 裁字；按钮高度不变），基线差异为文本亚像素 / 基线位移 |
+| **命中区内建化** | 1.6.0 起 DataTable 分组 / 展开按钮与 Password 显隐按钮自带 `.caomei-hit-target`（24px 伪元素） | `main.scss` 原有 3 组同源 `::after` 补位规则 | **清理**：移除 3 组 caomei 选择器，只保留平台自有 `.pr-checks__pr-link` |
+| **Password 间距** | 1.6.0 补齐显隐按钮命中区并采用方案 A（内边距 / 间距） | 登录页密码框 | **接受**，随基线重建 |
+| **非模态浮层首击** | 1.5.0 非模态浮层（MultiSelect / AutoComplete）点击背景一次即激活背景控件 | backlog「1.4.0 浮层 inert 隔离吞掉面板外首击」观察项 | **收口**：按结论关闭 backlog 条目；现有 e2e 收合手势保留（命中字段内触发器，不受影响） |
+| **reka-ui 2.12 异步浮层** | 浮层内容改异步组件，上游以 body `MutationObserver` 补隔离 | Select / Dialog / Drawer / Toast 全部浮层 | **回归覆盖**：全量 e2e 271 passed；视觉两轮 no-update 稳定 |
+
+**3）视觉基线复核（更新 + 两轮无 update 连跑）**
+
+- **口径说明**：`26 / 6` 是**用例口径**（共 32 个视觉用例），`29 / 2` 是**产物口径**（共 31 张 PNG，`alerts` 用例每主题产出整页 + 右侧表两张）；两者不矛盾。门禁阈值为 `threshold: 0.1` + `maxDiffPixels: 100`（见 `playwright.visual.config.ts`）。
+- 首轮比对（旧基线）：**26 例门禁失配 / 6 例通过**。门禁未报的 3 张为 `alerts-right-{light,dark}`（`alerts` 整页用例先失败而中止，未进入比对）与 `pr-checks-toast-light`（严格差异 2px，低于 `maxDiffPixels: 100`）。
+- 重建：`pnpm test:visual:update --update-snapshots=all` → **32 passed**；随后不带 update 连跑两轮 → **32 passed ×2**（无失配、无尺寸漂移）。
+- 逐基线量化（**严格口径** = 任一通道绝对差 > 0，取自 `git HEAD` 基线与新基线逐像素比较；尺寸失配单独标注）：
+
+| 基线 | 严格差异 | 严格占比 | bbox / 尺寸 | 归因 |
+| :--- | ---: | ---: | :--- | :--- |
+| dialog-select-open-dark / light | 24264 / 24271 px | 1.87% | (120,21)-(1407,527) | 背景表头 −3px + 面板随触发器上移 |
+| mobile-alerts-dark / light | 尺寸 991 → 988 | — | 390×988 | DataTable 行高 −3px |
+| mobile-repos-dark / light | 尺寸 967 → 964 | — | 390×964 | 同上 |
+| mobile-settings-dark / light | 1789 / 1819 px | 0.13% | (176,819)-(336,3601) | 按钮文本行高（3 处按钮） |
+| alerts-dark / light | 尺寸 1068 → 1065 | — | 1440×1065 | DataTable 行高 −3px |
+| alerts-right-dark / light | 尺寸 740 → 737 | — | 1166×737 | 同上（元素级） |
+| alerts-run-drawer-light | 85280 px | 6.58% | (120,102)-(1424,779) | 抽屉内表格行高 + 分页 / 按钮文本 |
+| batch-runs-resume-light | 737 px | 0.06% | (1018,21)-(1407,298) | 页头按钮文本 + 表头位移 |
+| dialog-import-repos-light | 712 px | 0.22% | (595,388)-(731,403) | 弹窗按钮文本行高 |
+| login-dark / light | 3179 / 3145 px | 0.25% / 0.24% | (650,508)-(790,651) | 3 个按钮文本行高 1.25 |
+| notifications-dark / light | 685 / 671 px | 0.05% | (1270,21)-(1407,753) | 页头「退出登录」与底部按钮两处文本行高 |
+| pr-checks-light | 450 px | 0.03% | (1243,21)-(1407,104) | 退出登录按钮文本 |
+| pr-checks-toast-light | 2 px | 0.00% | (1243,103)-(1245,104) | 亚像素 AA |
+| repos-dark / light | 42046 / 41855 px | 3.24% / 3.23% | (120,21)-(1407,527) | DataTable 行高 −3px（展开 / 分组按钮命中区由库内建，无像素差异） |
+| scans-main-light | 96953 px | 7.48% | (120,21)-(1407,847) | 表格行高 + 日期输入外观 |
+| scans-run-detail-light | 45131 px | 3.48% | (120,21)-(1407,847) | 弹窗内结果表行高 |
+| schedules-form-layer-dark / light | 6805 / 6788 px | 0.53% / 0.52% | (120,21)-(1407,805) | 表单控件 / 背景表头 + 按钮文本 |
+| settings-dark / light | 2068 / 2058 px | 0.08% | (706,21)-(1407,1685) | 按钮文本行高 |
+| mobile-header-dark / light | 0 | 0.00% | — | 不变 |
+
+  - 归因收敛为三层：① **DataTable 行高 −3px**（表头 / 单元格 `vertical-align: top`），表格页整体上移；② **Button 文本层行高 1.25**，所有文本按钮出现 1–2px 文本基线位移；③ **DatePicker 宽度 token / 时间输入外观**（`scans*` 与 `schedules*`）。无平台样式回退需求；`main.scss` 的命中区重复规则已随本批清理。
+
+**4）回归验证矩阵**
+
+| 检查 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 锁定 / 解析 | `pnpm install` / `pnpm why caomei-ui -r` | 通过；单版本 `1.6.0` |
+| 构建 | `pnpm --filter @dependfix/platform build` | 通过（`.output` 41.47 MB） |
+| Typecheck | `pnpm typecheck` | 7 个项目 Done，0 error |
+| Lint | `pnpm run lint:check` | 0 error（root 10 warning / budget 11；platform 8 warning） |
+| 单元 / 集成 | `pnpm --filter @dependfix/platform test` | **257 文件 / 3134 passed / 10 skipped** |
+| 全量 e2e | `CI=1 TMPDIR=/dev/shm pnpm --filter @dependfix/platform test:e2e` | **271 passed / 2 skipped**（新增日期宽度用例通过；首次运行 1 flaky：`page.goto` 服务启动竞态，重试通过） |
+| 视觉 | `=all` 重建 + 两轮 `test:visual` | 32 passed ×3 |
+| 文档门禁 | `pnpm run gates:docs` | 22 项通过 |
+
+**5）观察与遗留**
+
+- **DatePicker 宽度断言取 token 而非纯宽度**：当前筛选条单列宽 180px < 240px 上限，只断言「宽度等于容器」无法区分 token 是否生效；e2e 因此同时断言 `max-width` 与 `--caomei-date-picker-max-width` 计算值均为 `none`。
+- **Button 行高差异属上游修复**：文本层 1.25 只影响文本基线，按钮外框高度不变；后续若上游再调行高，先核对 release notes 再重建基线。
+- **`qrcode` / `embla-carousel-vue` / `@formkit/drag-and-drop` 仅安装面**：平台未使用，构建产物不含对应代码（上游摇树门禁），不新增运行时出网。
+- **reka-ui 2.12 异步浮层**：全量 e2e 覆盖 Select / Dialog / Drawer 的展开与定位；两轮视觉稳定，无平台侧适配需求。
+- **backlog 收口**：§「caomei-ui 1.4.0 浮层 inert 隔离吞掉面板外首击」按 1.5.0 首击穿透结论关闭。`repos-crud` 仍保留「点字段内触发器收合」的 e2e 手势，不回退到面板外点击：该手势不依赖上游首击时序，避免把上游浮层时序纳入平台用例。
 
 ## 17. 上游组件问题归因与 issue 上报流程
 

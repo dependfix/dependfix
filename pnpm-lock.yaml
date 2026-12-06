@@ -236,8 +236,8 @@ importers:
         specifier: ^10.0.0
         version: 10.1.0
       nock:
-        specifier: ^15.0.6
-        version: 15.0.6(supports-color@10.2.2)
+        specifier: ^15.0.7
+        version: 15.0.7(supports-color@10.2.2)
       postcss:
         specifier: ^8.5.33
         version: 8.5.33
@@ -321,8 +321,8 @@ importers:
         specifier: ^4.4.3
         version: 4.4.3(supports-color@10.2.2)
       nock:
-        specifier: ^15.0.6
-        version: 15.0.6(supports-color@10.2.2)
+        specifier: ^15.0.7
+        version: 15.0.7(supports-color@10.2.2)
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -395,8 +395,8 @@ importers:
         specifier: ^7.8.0
         version: 7.8.0
       nock:
-        specifier: ^15.0.6
-        version: 15.0.6(supports-color@10.2.2)
+        specifier: ^15.0.7
+        version: 15.0.7(supports-color@10.2.2)
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -423,8 +423,8 @@ importers:
         version: 4.6.7
     devDependencies:
       nock:
-        specifier: ^15.0.6
-        version: 15.0.6(supports-color@10.2.2)
+        specifier: ^15.0.7
+        version: 15.0.7(supports-color@10.2.2)
       rimraf:
         specifier: ^6.1.4
         version: 6.1.4
@@ -1457,8 +1457,8 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@mswjs/interceptors@0.45.12':
-    resolution: {integrity: sha512-LLttQ/SSmseGFD/sNiHv9q34hd4gmPLN9uQdIIsU/V/o2AgTJm3dWoKHA4KTj0BzAans6CoEmpHYmp80yp69VA==}
+  '@mswjs/interceptors@0.45.14':
+    resolution: {integrity: sha512-2y8lEnhEKzgxSoALB7ibIPpUJ68YqWmvGjYO2D6Z4dAmMAr7kG9Poh6HiW1poT+okHGSr6LgsbqO8rDDH7MsSg==}
     engines: {node: '>=22'}
 
   '@napi-rs/lzma-linux-x64-gnu@1.5.1':
@@ -6448,8 +6448,8 @@ packages:
       xml2js:
         optional: true
 
-  nock@15.0.6:
-    resolution: {integrity: sha512-eyOJ1wemcgJZ+PQC3lecfF3gQc2SAmGlQ4mHGfFXcOa/+7v0qjnX+ft/NV2F+4vCwzkXZqik3gS6ZIjh+QcigQ==}
+  nock@15.0.7:
+    resolution: {integrity: sha512-BH7UHCRo/zHX0PT0oyz6RH0KZwkYo6TiSF5eJ3gg8lrvtSW6aKiNAXTmWUbHxmjMfvvrTT0ygl7/WM15XoAthg==}
     engines: {node: '>=22.20.0'}
 
   node-abort-controller@3.1.1:
@@ -7071,8 +7071,8 @@ packages:
     resolution: {integrity: sha512-l+sSefzHpj5qimhFSE5a8nufZYAM3sBSVMAPtYkmC+4EH2anSGaEMXSD0izRQbu9nfyQ9y5JrVmp7E8oZrUjvA==}
     engines: {node: '>=8'}
 
-  rettime@0.11.12:
-    resolution: {integrity: sha512-5ExtR1ppiDBQkVoPw5NAqdbfH4Iq2VOmQKHMtUoaFxA9bo2krzFYBtyq6K40xxbYp+2w/YOr6D+1ToF6tTN53A==}
+  rettime@0.11.13:
+    resolution: {integrity: sha512-kzDWDmrxn6KPqqyFaBcXtV+GzaUzgYulSrWBetyxsPZjlXabWoeg3uZJU+zK/TnFUtkWC2Yw7J/VAWYnzy0tRA==}
 
   reusify@1.1.0:
     resolution: {integrity: sha512-g6QUff04oZpHs0eG5p83rFLhHeV00ug/Yf9nZM6fLeUrPguBTkTQOdpAWWspMh55TZfVQDPaN3NQJfbVRAxdIw==}
@@ -9698,14 +9698,14 @@ snapshots:
   '@msgpackr-extract/msgpackr-extract-win32-x64@3.0.7':
     optional: true
 
-  '@mswjs/interceptors@0.45.12(supports-color@10.2.2)':
+  '@mswjs/interceptors@0.45.14(supports-color@10.2.2)':
     dependencies:
       '@open-draft/until': 3.0.1
       '@types/debug': 4.1.13
       debug: 4.4.3(supports-color@10.2.2)
       is-node-process: 1.2.0
       outvariant: 1.4.3
-      rettime: 0.11.12
+      rettime: 0.11.13
     transitivePeerDependencies:
       - supports-color
 
@@ -14950,9 +14950,9 @@ snapshots:
       - vite
       - webpack
 
-  nock@15.0.6(supports-color@10.2.2):
+  nock@15.0.7(supports-color@10.2.2):
     dependencies:
-      '@mswjs/interceptors': 0.45.12(supports-color@10.2.2)
+      '@mswjs/interceptors': 0.45.14(supports-color@10.2.2)
     transitivePeerDependencies:
       - supports-color
 
@@ -15760,7 +15760,7 @@ snapshots:
       onetime: 5.1.2
       signal-exit: 3.0.7
 
-  rettime@0.11.12: {}
+  rettime@0.11.13: {}
 
   reusify@1.1.0: {}
 

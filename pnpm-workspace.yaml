@@ -54,7 +54,10 @@ overrides:
   # seroval 用 ~ 收在同一 minor，避免顺带引入未评估的 1.7.x。
   "vue-i18n": ^11.4.14
   "@intlify/core": ^11.4.14
-  "@intlify/core-base": ^11.4.14
+  # 安全补丁（GHSA-9qc3-h48f-7h96 high，patched >=11.4.19；GHSA-786j-gfwp-vhm5 medium，
+  # patched >=11.4.22）：旧锁文件残留 @intlify/devtools-types@11.4.16 携带的 core-base@11.4.16，
+  # 原 ^11.4.14 仍满足该版本故未刷新；按 advisory 声明的最小修复线钉 ^11.4.22 强制重解析。
+  "@intlify/core-base": ^11.4.22
   "@intlify/shared": ^11.4.14
   "@intlify/message-compiler": ^11.4.14
   seroval: ~1.6.11

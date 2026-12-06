@@ -51,9 +51,7 @@
 | M75.2 移动端视口单位 | — | ⬜ 待办 | — | — | 计划 1 commit / 1-2 files / 10-20 行 |
 | M75.3 键盘与语言可访问性 | — | ⬜ 待办 | — | — | 计划 2-3 commits / 5-8 files / 60-120 行 |
 | M75.4 加载态骨架屏 | — | ⬜ 待办 | — | — | 计划 2 commits / 6-10 files / 120-220 行 |
-| M75.5 定时发布首窗口取证 | — | 🔶 部分取证（首窗口失败，待下一窗口） | — | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
-| 追加：caomei-ui 1.6.0 升级 | — | ✅ 已闭环 | `269f5456` / `6e93d3af` / `8e5ba0ce` / `4cd8bb9f` / `1c9403f6` | standard Pass（两分区 + 文档复审；证据 §15.19） | 5 commits / 41 files |
-| 追加：全局技能去重与审计节奏 | — | ✅ 已闭环 | `75532ec8` / `918efb8a` / `17cbb500` / `f94aa3e3` / `b279e4bd` | standard Pass（2026-12-05）+ quick 收口复核（2026-12-06） | 实现与文档同批 |
+| M75.5 定时发布首窗口取证 | — | 🔶 执行中（首窗口失败，待下一窗口） | `78b4b155` | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
 
@@ -137,7 +135,8 @@
 #### caomei-ui 1.4.0 → 1.6.0 升级（2026-12-05，用户明确授权；追加通道）
 
 > **状态**：✅ 已闭环（2026-12-06；commits `269f5456` / `6e93d3af` / `8e5ba0ce` / `4cd8bb9f` / `1c9403f6`；
-> 实证见 [升级 §15.19](../design/governance/caomei-ui-migration-upgrades.md#_15-19-caomei-ui-1-6-0-升级实证-2026-12-06)）。
+> 实证见 [升级 §15.19](../design/governance/caomei-ui-migration-upgrades.md#_15-19-caomei-ui-1-6-0-升级实证-2026-12-06)；
+> Review Gate 两分区 standard Pass + 文档复审 Pass，工件 `artifacts/review-gate/2026-12-06-caomei-ui-1.6.0.md`）。
 > 按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道处置，
 > 不与 [backlog.md](backlog.md) 重复登记，不占阶段条目编号与类型平衡。
 
@@ -181,7 +180,9 @@
 #### 全局技能去重与审计节奏（2026-12-05，用户明确授权；追加通道）
 
 > **状态**：✅ 已闭环（2026-12-05 提交 `75532ec8` / `918efb8a` / `17cbb500` / `f94aa3e3`；
-> 2026-12-06 复核 ①–⑤ 全通过，并修正 `ai-collaboration.md` 残留的旧引用口径 `b279e4bd`）。
+> 2026-12-06 复核 ①–⑤ 全通过，并修正 `ai-collaboration.md` 残留的旧引用口径 `b279e4bd`；
+> Review Gate quick 收口复核 Pass，工件 `artifacts/review-gate/2026-12-05-global-skill-dedup-audit-cadence.md`。
+> `AGENTS.md` 为受保护文件未改，其「引用裸名」同句的适用范围限定待用户授权后同步）。
 > 按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道处置，
 > 不与 [backlog.md](backlog.md) 重复登记，不占阶段条目编号与类型平衡。
 

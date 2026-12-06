@@ -46,6 +46,35 @@ test.describe('/scans 独立页面', () => {
         await expect(page.getByText(owner).first()).toBeVisible({ timeout: 15000 })
     })
 
+    test('case 1b: 运行筛选日期时间输入随容器全宽（caomei-ui 1.6 宽度 token）', async ({ page }) => {
+        await page.goto('/scans')
+        await waitForHydration(page)
+
+        const dates = page.locator('.scans__run-date')
+        await expect(dates).toHaveCount(2, { timeout: 15000 })
+
+        /* caomei-ui 1.5.0 起 DatePicker 宽度上限从选择器家族拆为独立 token（含时间默认 15rem）。
+           平台按迁移前「随容器全宽」口径覆盖为 none——否则宽容器（> 240px）下两个日期时间输入
+           会被截断成 240px。断言 max-width 计算值而非仅宽度：当前筛选条单列宽 180px，
+           容器比上限窄时宽度断言无法区分「token 生效」与「恰好未超限」。 */
+        for (const index of [0, 1]) {
+            const date = dates.nth(index)
+            const metrics = await date.evaluate((el) => {
+                const parentWidth = el.parentElement?.getBoundingClientRect().width ?? 0
+                const style = getComputedStyle(el)
+                return {
+                    width: el.getBoundingClientRect().width,
+                    parentWidth,
+                    maxWidth: style.maxWidth,
+                    widthToken: style.getPropertyValue('--caomei-date-picker-max-width').trim(),
+                }
+            })
+            expect(metrics.maxWidth).toBe('none')
+            expect(metrics.widthToken).toBe('none')
+            expect(Math.abs(metrics.width - metrics.parentWidth)).toBeLessThanOrEqual(1)
+        }
+    })
+
     test('case 2: /scans?repository=xxx — 面包屑显示仓库 + 列表过滤', async ({ page }) => {
         const stamp = Date.now()
         const owner = `e2e-scans-repo-${stamp}`

@@ -110,8 +110,8 @@ test.describe('仓库管理 CRUD', () => {
         await page.locator('input#focusProviders').fill('Vercel, github-actions')
         await page.locator('input#focusNames').fill('Test, Preview')
         // 来源类型：多选（选中后点字段内触发器收合面板，避免 Escape 连带关闭弹窗）。
-        // caomei-ui 1.4.0 起展开态会给面板外兄弟节点补 inert（含弹窗内容），点标题会被拦截，
-        // 故改点触发器；该按钮在组件隔离面之外（字段自身保留交互）。
+        // caomei-ui 1.4.0 的展开态 inert 隔离曾拦截面板外点击；1.5.0 起非模态浮层首击已可
+        // 激活背景控件。平台仍保留「点字段内触发器收合」的手势：不依赖上游首击时序，改动面最小。
         await page.locator('#focusKinds').click()
         await page.getByRole('option', { name: 'Check', exact: true }).click()
         await page.locator('.repo-form__focus .caomei-multi-select__icon').click()

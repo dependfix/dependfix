@@ -10,7 +10,15 @@ definePageMeta({
 })
 
 const { dark, toggle, initColorMode } = useColorMode()
-const { t } = useI18n()
+const { locale, locales, setLocale, t } = useI18n()
+
+/** 语言切换：复用 setLocale（写 i18n_locale cookie 并保留当前认证页）。 */
+const switchLocale = async (code: string | number | null | undefined) => {
+    if (typeof code !== 'string') {
+        return
+    }
+    await setLocale(code as typeof locale.value)
+}
 
 onMounted(() => {
     initColorMode()
@@ -40,8 +48,12 @@ const socialProviderLabel = (provider: SocialProvider) => provider === 'oidc'
 // 与用户在站内手动 toggle 暗色模式的 .dark class 冲突，导致深色背景下显示浅色 mark
 const authLogoSrc = computed(() => dark.value ? '/brand/logo-navy.svg' : '/brand/logo-light.svg')
 
-const email = ref('')
-const password = ref('')
+/**
+ * 表单草稿放 Nuxt state：语言切换会走 locale 路由（`/en/login`）并重挂载页面，
+ * 普通 `ref` 会丢失输入；仅客户端存在，成功登录后清空，不做持久化。
+ */
+const email = useState('auth-login-email', () => '')
+const password = useState('auth-login-password', () => '')
 const loading = ref(false)
 const error = ref('')
 /** 登录被拒的原因是「邮箱未验证」：此时给重发入口，而不是让用户以为是密码错误 */
@@ -102,6 +114,9 @@ const onSubmit = async () => {
         // 刷新会话缓存后再导航：signIn 后 session atom 可能尚未就绪，
         // 立即导航会触发 auth middleware 误判未登录（与 middleware 异步等待配套）
         await refreshNuxtData('session')
+        // 成功登录后清空草稿，避免下次进入登录页回显密码
+        email.value = ''
+        password.value = ''
         await navigateTo('/dashboard')
     } finally {
         loading.value = false
@@ -111,6 +126,17 @@ const onSubmit = async () => {
 
 <template>
     <div class="auth">
+        <div class="auth__lang">
+            <CaomeiSelect
+                :model-value="locale"
+                :options="locales"
+                option-label="name"
+                option-value="code"
+                size="sm"
+                :label="t('common.nav.language')"
+                @update:model-value="switchLocale"
+            />
+        </div>
         <div class="auth__card">
             <img
                 class="auth__logo"

@@ -69,6 +69,24 @@ a {
     display: flex;
     flex-direction: column;
 
+    // 跳转链接：默认移出视口，键盘聚焦后显示在页头下方
+    &__skip-link {
+        position: absolute;
+        top: -100%;
+        left: $space-4;
+        z-index: 100;
+        padding: $space-2 $space-3;
+        border-radius: $radius-sm;
+        background: var(--caomei-color-bg-elevated);
+        color: var(--caomei-color-text);
+        box-shadow: var(--caomei-shadow-md);
+        text-decoration: none;
+
+        &:focus {
+            top: $space-2;
+        }
+    }
+
     &__header {
         height: $header-height;
         flex-shrink: 0;
@@ -191,6 +209,9 @@ a {
         padding: $space-5;
         display: flex;
         justify-content: center;
+
+        /* 当前布局 header 为常规流（非 sticky）；滚动边距作为未来吸顶化的前瞻兜底 */
+        scroll-margin-top: $header-height;
     }
 
     &__content {
@@ -324,6 +345,7 @@ a {
         min-height: 100svh;
     }
 
+    position: relative;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -332,6 +354,14 @@ a {
 
     @include dark-mode {
         background: linear-gradient(135deg, rgba($color-primary, 0.12), rgba($color-primary, 0.04));
+    }
+
+    // 认证页语言切换（右上角）：登录 / 注册共用
+    &__lang {
+        position: absolute;
+        top: $space-4;
+        right: $space-4;
+        min-width: 8rem;
     }
 
     &__card {

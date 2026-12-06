@@ -22,7 +22,8 @@
             "closeMenu": "Close menu",
             "language": "Language",
             "userAvatar": "Avatar",
-            "userSettings": "Settings"
+            "userSettings": "Settings",
+            "skipToContent": "Skip to main content"
         },
         "actions": {
             "save": "Save",

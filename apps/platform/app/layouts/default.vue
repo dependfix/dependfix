@@ -81,6 +81,10 @@ watch(() => route.fullPath, () => {
 
 <template>
     <div class="platform">
+        <!-- 键盘 / 屏幕阅读器首焦点：跳过导航直达主内容；默认视觉隐藏，聚焦可见 -->
+        <a class="platform__skip-link" href="#main-content">
+            {{ t('common.nav.skipToContent') }}
+        </a>
         <header class="platform__header">
             <div class="platform__brand">
                 <img
@@ -249,7 +253,11 @@ watch(() => route.fullPath, () => {
                 </template>
             </div>
         </header>
-        <main class="platform__body">
+        <main
+            id="main-content"
+            tabindex="-1"
+            class="platform__body"
+        >
             <div class="platform__content">
                 <slot />
             </div>

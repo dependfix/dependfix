@@ -8,16 +8,28 @@ definePageMeta({
 })
 
 const { dark, toggle, initColorMode } = useColorMode()
-const { t } = useI18n()
+const { locale, locales, setLocale, t } = useI18n()
+
+/** 语言切换：复用 setLocale（写 i18n_locale cookie 并保留当前认证页）。 */
+const switchLocale = async (code: string | number | null | undefined) => {
+    if (typeof code !== 'string') {
+        return
+    }
+    await setLocale(code as typeof locale.value)
+}
 
 onMounted(() => {
     initColorMode()
 })
 
-const email = ref('')
-const name = ref('')
-const password = ref('')
-const confirmPassword = ref('')
+/**
+ * 表单草稿放 Nuxt state：语言切换会走 locale 路由（`/en/register`）并重挂载页面，
+ * 普通 `ref` 会丢失输入；仅客户端存在，成功注册后清空，不做持久化。
+ */
+const email = useState('auth-register-email', () => '')
+const name = useState('auth-register-name', () => '')
+const password = useState('auth-register-password', () => '')
+const confirmPassword = useState('auth-register-confirm-password', () => '')
 const loading = ref(false)
 const error = ref('')
 
@@ -69,6 +81,11 @@ const onSubmit = async () => {
         // 刷新会话缓存后再导航：signUp 后 session atom 可能尚未就绪，
         // 立即导航会触发 auth middleware 误判未登录（与 middleware 异步等待配套）
         await refreshNuxtData('session')
+        // 成功注册后清空草稿，避免下次进入注册页回显密码
+        email.value = ''
+        name.value = ''
+        password.value = ''
+        confirmPassword.value = ''
         await navigateTo('/dashboard')
     } finally {
         loading.value = false
@@ -78,6 +95,17 @@ const onSubmit = async () => {
 
 <template>
     <div class="auth">
+        <div class="auth__lang">
+            <CaomeiSelect
+                :model-value="locale"
+                :options="locales"
+                option-label="name"
+                option-value="code"
+                size="sm"
+                :label="t('common.nav.language')"
+                @update:model-value="switchLocale"
+            />
+        </div>
         <div class="auth__card">
             <img
                 class="auth__logo"

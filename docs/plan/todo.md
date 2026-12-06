@@ -39,7 +39,7 @@
 >
 > **执行顺序**：追加（caomei-ui 1.6.0）→ M75.5（窗口数据落地后尽快）→ M75.1 → M75.2 → M75.4 → M75.3（视觉相关先做、无障碍最后，避免基线反复重建）。
 >
-> **D 阶段决策点**（条目已给默认值，D 阶段确认或调整并留痕）：D1 数字列用列定义 `align` + 页面 scoped `tabular-nums`，不改 DataTable 全局默认；D2 横向滚动提示用 CSS 渐变 + 共享指令（`ResizeObserver` + `scroll`）；D3 `100dvh` 优先、`100vh` 兜底；D4 skip link 放布局首元素 + `main` 锚点 + `scroll-margin-top`；D5 语言切换复用 `switchLocalePath`，不改检测优先级；D6 骨架屏复用 `CaomeiSkeleton`；D7 发布取证只读，不实现 skip 条件。
+> **D 阶段决策点**（条目已给默认值，D 阶段确认或调整并留痕）：D1 数字列用列定义 `align` + 页面 scoped `tabular-nums`，不改 DataTable 全局默认；D2 横向滚动提示用 CSS 渐变 + 共享指令（`ResizeObserver` + `scroll`）；D3 `100dvh` 优先、`100vh` 兜底；D4 skip link 放布局首元素 + `main` 锚点 + `scroll-margin-top`；D5 语言切换复用 `setLocale`（D 阶段由 `switchLocalePath` 改为 `setLocale`，见设计稿 D5 留痕），不改检测优先级；D6 骨架屏复用 `CaomeiSkeleton`；D7 发布取证只读，不实现 skip 条件。
 >
 > **前置 / 风险**：caomei-ui 1.6.0 的 `reka-ui` 2.12 浮层异步化需全量 e2e 覆盖；一次性重建 31 张基线会稀释回归信号 → 逐张归因并只重建受影响页；骨架屏可能引入 CLS → 行高对齐 + 元素级截图；发布窗口失败即登记未证实，不补发、不声称闭环。
 
@@ -92,14 +92,15 @@
 - **优先级**：P3（候选池 S03 重要 2 / 紧急 1；S05 重要 2 / 紧急 1）。
 - **范围**：`apps/platform/app/layouts/default.vue`（skip link + `main` 锚点）、`apps/platform/app/pages/login.vue` / `register.vue`（语言切换）、`i18n/locales/{zh-CN,en-US}.json`、`tests/e2e`（焦点链 / 语言切换；命名回归沿用现有 `mobile-nav.e2e.test.ts`）。
 - **验收标准**：
-  - AC1：Tab 首焦点为 skip link；激活后焦点落到 `main`，且不被 sticky header 遮挡。
+  - AC1：Tab 首焦点为 skip link；激活后焦点落到 `main`；`scroll-margin-top` 作为未来吸顶化的前瞻兜底（当前 header 非 sticky）。
   - AC2：登录 / 注册页可切换 zh / en，切换后仍停留当前页（不 404），表单输入与主题状态保留。
   - AC3：已登录页语言选择器的可访问名回归由 `mobile-nav.e2e.test.ts:107` 的 combobox「语言」断言覆盖（M74.1 `f1a637f2` 已实现），本原子不新增命名实现；断言失败按回归缺陷修复。
-  - AC4：1440 视觉无差异；现有 a11y 用例全绿。
+  - AC4：除登录页右上角语言选择器区域的两张基线外，1440 其余视觉不变；现有 a11y 用例全绿。
 - **不做什么**：不改导航结构、语言检测优先级与路由策略；不新增语言。
-- **依赖**：S03 / S05；D4 / D5；`@nuxtjs/i18n` 的 `switchLocalePath`；[设计稿 §3 M75.3](../design/governance/platform-ui-polish-m75.md#m75-3-键盘与语言可访问性-s03-s05)。
+- **依赖**：S03 / S05；D4 / D5；`@nuxtjs/i18n` 的 `setLocale`；[设计稿 §3 M75.3](../design/governance/platform-ui-polish-m75.md#m75-3-键盘与语言可访问性-s03-s05)。
 - **交付物**：2-3 commits / 5-8 files / 60-120 行——① skip link 与样式 ② 登录 / 注册语言切换 ③ e2e 覆盖（含现有命名断言回归）。
-- **风险与缓解**：焦点落到 sticky header 下 → `scroll-margin-top`；语言切换触发重定向 → 登录 / 注册 e2e；视觉隐藏方案影响可读性 → 仅聚焦可见。
+- **风险与缓解**：语言切换触发重挂载 → 表单草稿用 `useState` 保留；视觉隐藏方案影响可读性 → 仅聚焦可见。
+- **执行记录（2026-12-07）**：`default.vue` 首元素 skip link + `main#main-content tabindex=-1`；登录 / 注册右上角语言选择器用 `setLocale`，4 个字段以 `useState` 草稿跨 locale 重挂载保留、成功提交后清空；新增 `auth-a11y.e2e.test.ts`（3 passed），登录基线仅右上角 3544 px 变化；`mobile-nav` / `document-semantics` / `accessibility-details` 回归通过。
 
 ### M75.4 加载态骨架屏（P3 🎨）
 

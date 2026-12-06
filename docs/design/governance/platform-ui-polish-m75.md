@@ -30,8 +30,8 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 | D1 | 数字列用 `DataTableColumn.align` + 页面 scoped `font-variant-numeric: tabular-nums`，不改 DataTable 全局默认 | 只影响数字列；全局默认会改变所有表格的排版与基线 |
 | D2 | 横向滚动提示用 CSS 边缘渐变 + 状态类，观测逻辑放共享指令（`ResizeObserver` + `scroll`） | 不引入新依赖；只在 `scrollWidth > clientWidth` 时显示 |
 | D3 | `100dvh` 优先、`100vh` 兜底（同一声明顺序），`100svh` 仅用于认证页首屏；若构建期把同规则重复声明裁成只剩 `dvh` / `svh`，改用 `@supports` 分区保留 `vh` 基础规则 | 旧浏览器回退 `vh`；`dvh` 解决移动端 chrome 收起 / 展开跳变；2026-12-06 实测生产包会裁掉同规则重复声明，故本批采用 `@supports` 分区 |
-| D4 | skip link 放布局首个可聚焦元素，`main` 加 `id` + `tabindex="-1"`，`scroll-margin-top` 规避 sticky header | 不改变视觉布局，键盘 / 屏幕阅读器可用 |
-| D5 | 登录 / 注册页语言切换复用现有 `@nuxtjs/i18n`（`switchLocalePath`），不改语言检测优先级；已登录页选择器命名沿用 M74.1 `f1a637f2` 的实现（`label` 透传 + e2e 断言），不重复实现 | 避免第二套语言状态；登录页无默认 layout，需在页面内接线；命名能力已存在，重复实现会与现有断言冲突 |
+| D4 | skip link 放布局首个可聚焦元素，`main` 加 `id` + `tabindex="-1"`，`scroll-margin-top` 作为未来吸顶化的前瞻兜底 | 不改变视觉布局，键盘 / 屏幕阅读器可用；当前 header 为常规流，不依赖 sticky |
+| D5 | 登录 / 注册页语言切换复用现有 `@nuxtjs/i18n`（`setLocale`，写 `i18n_locale` cookie 并保留当前认证页），不改语言检测优先级；已登录页选择器命名沿用 M74.1 `f1a637f2` 的实现（`label` 透传 + e2e 断言），不重复实现 | 避免第二套语言状态；`setLocale` 与 `default.vue` 既有实现一致且额外持久化偏好；表单草稿用 `useState` 跨 locale 重挂载保留，成功提交后清空 |
 | D6 | 骨架屏复用 `CaomeiSkeleton`（caomei-ui 1.6 已提供），不新增自建组件 | 尺寸 / 主题 / 暗色由库承担，减少自维护面 |
 | D7 | M75.5 只读取证，不实现发布 skip 条件、不引入新 registry | 构建复用取证仍在 backlog，等读数齐备后独立评估 |
 
@@ -54,9 +54,10 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 ### M75.3 键盘与语言可访问性（S03 + S05）
 
 - **skip link**：布局首个可聚焦元素「跳到主内容」，默认视觉隐藏、聚焦可见；激活后焦点落到 `main`。
-- **语言切换**：登录 / 注册页提供 zh / en 切换（复用 `switchLocalePath`，保留当前页）。已登录页语言选择器命名已由 M74.1 `f1a637f2` 实现（`default.vue:117` / `:203` 传 `:label`，`mobile-nav.e2e.test.ts:107` 断言），本阶段只保留回归断言，不新增实现。
-- **验收**：Tab 首焦点为 skip link，激活后焦点入 `main`；登录页切换语言不 404 且主题 / 表单状态保留；现有「语言」combobox 名称断言保持通过（回归）；1440 视觉不变。
-- **风险**：焦点落到 sticky header 下 → `scroll-margin-top`；语言切换触发重定向 → 登录 / 注册页 e2e；视觉隐藏方案需保证聚焦可见。
+- **语言切换**：登录 / 注册页提供 zh / en 切换（复用 `setLocale`，保留当前页并写 `i18n_locale` cookie）。已登录页语言选择器命名已由 M74.1 `f1a637f2` 实现（`default.vue:117` / `:203` 传 `:label`，`mobile-nav.e2e.test.ts:107` 断言），本阶段只保留回归断言，不新增实现。
+- **验收**：Tab 首焦点为 skip link，激活后焦点入 `main`；登录页切换语言不 404 且主题 / 表单状态保留；现有「语言」combobox 名称断言保持通过（回归）；除登录页右上角语言选择器区域的两张基线外，1440 其余视觉不变。
+- **风险**：语言切换触发重挂载 → 表单草稿用 `useState` 保留；视觉隐藏方案需保证聚焦可见。
+- **D 阶段留痕（2026-12-07）**：实现用 `setLocale`（非 `switchLocalePath`），与既有布局一致并写 `i18n_locale` cookie；登录 / 注册 4 个表单字段以 `useState` 草稿跨重挂载保留、成功提交后清空；登录基线变化仅 `login-{light,dark}` 右上角 3544 px（bbox 1296,16–1424,44）。
 
 ### M75.4 加载态骨架屏（S06）
 
@@ -114,6 +115,6 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 | caomei-ui 1.6.0 基线大范围变化稀释回归信号 | 逐张归因 + 两轮 no-update 连跑；后续 UI 原子只重建受影响页 |
 | 骨架屏引入 CLS | 固定骨架行高 / 尺寸与真实内容对齐；元素级截图复核 |
 | 横向滚动提示误显示 | 以 `scrollWidth > clientWidth` 为唯一条件；端点上隐藏；暗色 token |
-| skip link 焦点被 sticky header 遮住 | `scroll-margin-top` + 焦点可见性断言 |
+| 未来 header 吸顶化后焦点被遮挡 | `scroll-margin-top` 前瞻兜底 + `scrollMarginTop` 断言（当前 header 非 sticky） |
 | 发布窗口失败 / 延期 | 记录未证实，不补发、不声称闭环；等待下一个窗口 |
 | 自扫描 dogfood 基线红（2026-12-05 连续多次 schedule 成功后的 1 次失败） | 登记 backlog 观察项；复现时按 self-scan 环境差异排查，不在本阶段修复 |

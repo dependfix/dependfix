@@ -182,9 +182,10 @@ const severityTagTone = (severity: string) => {
                 </div>
             </div>
         </template>
-        <p v-else-if="loading" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton
+            v-else-if="loading"
+            :label="t('common.empty.loading')"
+        />
     </div>
 </template>
 

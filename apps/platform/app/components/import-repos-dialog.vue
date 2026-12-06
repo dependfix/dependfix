@@ -373,9 +373,11 @@ const submitImport = async () => {
                 {{ importSuccess }}
             </CaomeiMessage>
 
-            <div v-if="importLoading" class="text-muted">
-                {{ t('common.empty.loading') }}
-            </div>
+            <loading-skeleton
+                v-if="importLoading"
+                :rows="4"
+                :label="t('common.empty.loading')"
+            />
             <template v-else-if="importableRepos.length">
                 <!-- 四维过滤 -->
                 <div class="import-form__filters">

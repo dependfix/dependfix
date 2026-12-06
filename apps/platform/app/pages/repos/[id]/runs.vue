@@ -251,9 +251,7 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
                 </template>
             </CaomeiDataTable>
         </CaomeiCard>
-        <p v-else class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton v-else :label="t('common.empty.loading')" />
 
         <CaomeiDialog
             v-model:open="detailVisible"
@@ -261,9 +259,11 @@ const resultsColumns = computed<DataTableColumn<RunResultView>[]>(() => [
             modal
             :style="{'--caomei-dialog-width': '720px'}"
         >
-            <div v-if="detailLoading" class="text-muted">
-                {{ t('common.empty.loading') }}
-            </div>
+            <loading-skeleton
+                v-if="detailLoading"
+                :rows="4"
+                :label="t('common.empty.loading')"
+            />
             <div v-else-if="detail">
                 <CaomeiDataTable
                     :data="runResults"

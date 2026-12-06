@@ -351,9 +351,7 @@ watch(toastMessage, (value) => {
                 </template>
             </CaomeiDataTable>
         </CaomeiCard>
-        <p v-else class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton v-else :label="t('common.empty.loading')" />
 
         <CaomeiDialog
             v-model:open="createOpen"

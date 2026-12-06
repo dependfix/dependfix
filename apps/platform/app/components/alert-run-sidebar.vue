@@ -120,9 +120,11 @@ const columns = computed<DataTableColumn<AlertSidebarRun>[]>(() => [
                     total: runs.length
                 }) }}
             </p>
-            <div v-if="loading" class="text-muted">
-                {{ t('common.empty.loading') }}
-            </div>
+            <loading-skeleton
+                v-if="loading"
+                :rows="4"
+                :label="t('common.empty.loading')"
+            />
             <CaomeiDataTable
                 v-else-if="runs.length > 0"
                 :data="runs"

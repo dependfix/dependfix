@@ -727,9 +727,11 @@ onMounted(() => {
             </CaomeiCard>
 
             <CaomeiCard :title="t('settings.notifications.card')">
-                <div v-if="notificationLoading" class="text-muted">
-                    {{ t('common.empty.loading') }}
-                </div>
+                <loading-skeleton
+                    v-if="notificationLoading"
+                    :rows="3"
+                    :label="t('common.empty.loading')"
+                />
                 <div v-else class="settings-form">
                     <div class="settings-form__field">
                         <label>{{ t('settings.notifications.platformIncident') }}</label>
@@ -769,9 +771,7 @@ onMounted(() => {
                 :organization-id="currentOrganizationId"
             />
         </div>
-        <p v-else class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton v-else :label="t('common.empty.loading')" />
     </div>
 </template>
 

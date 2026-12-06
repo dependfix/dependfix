@@ -316,9 +316,11 @@ watch(() => props.runId, (runId) => {
         :style="{'--caomei-dialog-width': '720px'}"
         @hide="reset"
     >
-        <div v-if="loading" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </div>
+        <loading-skeleton
+            v-if="loading"
+            :rows="4"
+            :label="t('common.empty.loading')"
+        />
         <CaomeiMessage
             v-else-if="error"
             tone="danger"

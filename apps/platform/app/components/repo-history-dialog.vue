@@ -330,9 +330,11 @@ watch(() => route.query[props.queryKey], async (newVal) => {
         :style="{'--caomei-dialog-width': '720px'}"
         @hide="closeDialog"
     >
-        <div v-if="loading && runs.length === 0 && !detailMode" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </div>
+        <loading-skeleton
+            v-if="loading && runs.length === 0 && !detailMode"
+            :rows="4"
+            :label="t('common.empty.loading')"
+        />
         <CaomeiMessage
             v-else-if="error && !detailMode"
             tone="danger"
@@ -340,9 +342,11 @@ watch(() => route.query[props.queryKey], async (newVal) => {
         >
             {{ error }}
         </CaomeiMessage>
-        <div v-else-if="detailLoading" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </div>
+        <loading-skeleton
+            v-else-if="detailLoading"
+            :rows="4"
+            :label="t('common.empty.loading')"
+        />
         <CaomeiMessage
             v-else-if="detailError"
             tone="danger"

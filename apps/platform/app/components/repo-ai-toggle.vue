@@ -83,9 +83,11 @@ onMounted(fetchConfig)
 
 <template>
     <CaomeiCard :title="t('ai.repoSection')">
-        <div v-if="loading" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </div>
+        <loading-skeleton
+            v-if="loading"
+            :rows="3"
+            :label="t('common.empty.loading')"
+        />
         <CaomeiMessage
             v-else-if="error"
             tone="danger"

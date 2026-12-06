@@ -116,7 +116,7 @@
 - **依赖**：S06；D6；caomei-ui 1.6 的 `CaomeiSkeleton`（追加待办先执行）；[设计稿 §3 M75.4](../design/governance/platform-ui-polish-m75.md#m75-4-加载态骨架屏-s06)。
 - **交付物**：2 commits / 6-10 files / 120-220 行。
 - **风险与缓解**：骨架尺寸造成 CLS → 固定行高 / 尺寸对齐；22 处分批 → 按高流量页优先并登记残余；loading 闪烁 → 沿用页面既有 loading 判定，不加新防抖。
-- **执行记录（2026-12-07，批 1）**：新增 `loading-skeleton`（CaomeiSkeleton 行占位 + `role=status`），覆盖 alerts / repos / scans / batch-runs / notifications 5 处；其余 17 处登记为显式残余；e2e 延迟 `/api/repos` 验证「骨架 → 表格」切换；视觉 32 passed（骨架仅瞬时态，无基线变更）。**AC1 元素级截图 / AC2 暗色与 390 骨架截图、CLS 观测延期至收尾批次**，本批不声称闭环。
+- **执行记录（2026-12-07）**：新增 `loading-skeleton`（CaomeiSkeleton 行占位 + `role=status`），22 处 `common.empty.loading` 全部替换（含对话框 / 侧栏 / 表单内嵌加载态）；e2e 延迟 `/api/repos` 验证「骨架 → 表格」，并取证 light / dark / 390 元素级截图与 CLS 断言（< 0.1）；视觉 32 passed（骨架仅瞬时态，无基线变更）；旧文案键保留供空态使用。
 
 ### M75.5 定时发布首窗口取证（P2 🚀）
 

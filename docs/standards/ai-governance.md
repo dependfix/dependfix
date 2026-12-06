@@ -75,7 +75,7 @@
 `security-guardian` / `ui-validator` 等跨项目通用技能只在上游 `CaoMeiYouRen/cmyr-skills-agents` 维护正文；项目不 vendor 同名目录，只保留差异：
 
 1. **覆盖文件**：`.ai/overrides/skills/<name>.md`，frontmatter 必含 `name`、`upstream`（`<owner>/<repo>@<commit>`）、`scope: project`；正文只写项目差异，不抄通用流程。
-2. **加载优先级**：会话 > 项目覆盖 > 全局核心；项目 agent / skill 引用裸名（如 `security-guardian`），不写本地技能相对路径。
+2. **加载优先级**：会话 > 项目覆盖 > 全局核心；**全局 canonical 技能**按裸名引用（如 `security-guardian`），**项目内自维护 skill** 写相对路径链接（`.github/skills/<name>/SKILL.md`），两者不混用。
 3. **禁止**：新增「必须使用本地版本 / 禁止引用全局同名 skill」规则。
 4. **本地 preflight**：`pnpm run check:global-skills`（缺失只告警，`--strict` 退出 1）；CI 不校验全局目录（runner 无全局技能），只校验仓库内状态。
 5. **版本钉定**：期望上游 commit 记录在 override 的 `upstream` 字段；漂移由本地 preflight 提示，不进入 CI 硬门禁。

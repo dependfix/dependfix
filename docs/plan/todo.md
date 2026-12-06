@@ -51,7 +51,9 @@
 | M75.2 移动端视口单位 | — | ⬜ 待办 | — | — | 计划 1 commit / 1-2 files / 10-20 行 |
 | M75.3 键盘与语言可访问性 | — | ⬜ 待办 | — | — | 计划 2-3 commits / 5-8 files / 60-120 行 |
 | M75.4 加载态骨架屏 | — | ⬜ 待办 | — | — | 计划 2 commits / 6-10 files / 120-220 行 |
-| M75.5 定时发布首窗口取证 | — | ⬜ 待办 | — | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
+| M75.5 定时发布首窗口取证 | — | 🔶 部分取证（首窗口失败，待下一窗口） | — | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
+| 追加：caomei-ui 1.6.0 升级 | — | ✅ 已闭环 | `269f5456` / `6e93d3af` / `8e5ba0ce` / `4cd8bb9f` / `1c9403f6` | standard Pass（两分区 + 文档复审；证据 §15.19） | 5 commits / 41 files |
+| 追加：全局技能去重与审计节奏 | — | ✅ 已闭环 | `75532ec8` / `918efb8a` / `17cbb500` / `f94aa3e3` / `b279e4bd` | standard Pass（2026-12-05）+ quick 收口复核（2026-12-06） | 实现与文档同批 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
 
@@ -128,12 +130,14 @@
 - **依赖**：2026-12-05 窗口；`create-release-plan.mjs --check`；[发布指南](../../docs/guide/release.md)；[设计稿 §7](../design/governance/platform-ui-polish-m75.md#_7-发布窗口取证口径)。
 - **交付物**：1-2 commits / 2-4 files / 80-150 行（证据表 + 文档回填 + backlog 闭环）。
 - **风险与缓解**：窗口失败 / 延期 → 记录未证实，不补发；OIDC 权限异常 → 记录失败点；证据时点 → 以 run 永久链接与 commit 为锚。
+- **首窗口读数（2026-12-06 取证，未闭环）**：run [`47560880522`](https://github.com/dependfix/dependfix/actions/runs/47560880522)（`schedule`，headSha `f94aa3e3`，实际启动 2026-12-05T19:39Z / 2026-12-06 03:39 CST，较名义窗口延迟约 7h39m）。`Release probe` 输出「5 个包有版本变更」，`has_changes=true`（AC1 已取）；`Release` job 在 `Pre-check release security alerts` 失败：新披露 high 告警 GHSA-9qc3-h48f-7h96（`@intlify/core-base`，Dependabot #137）未登记豁免，后续质量门 / 发布步骤全部跳过。该告警已由 `bcffd768` 修复，按 D7 不补发、不声称闭环；AC2 待下一窗口（名义 2026-12-12 12:00 UTC）回填。
 
 ### 追加临时待办（不占阶段条目编号）
 
 #### caomei-ui 1.4.0 → 1.6.0 升级（2026-12-05，用户明确授权；追加通道）
 
-> **状态**：⬜ 待执行（用户 2026-12-05 决策「不设观察期，尽快执行」）。
+> **状态**：✅ 已闭环（2026-12-06；commits `269f5456` / `6e93d3af` / `8e5ba0ce` / `4cd8bb9f` / `1c9403f6`；
+> 实证见 [升级 §15.19](../design/governance/caomei-ui-migration-upgrades.md#_15-19-caomei-ui-1-6-0-升级实证-2026-12-06)）。
 > 按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道处置，
 > 不与 [backlog.md](backlog.md) 重复登记，不占阶段条目编号与类型平衡。
 
@@ -176,7 +180,8 @@
 
 #### 全局技能去重与审计节奏（2026-12-05，用户明确授权；追加通道）
 
-> **状态**：🔶 执行中（实现与文档同批提交）。
+> **状态**：✅ 已闭环（2026-12-05 提交 `75532ec8` / `918efb8a` / `17cbb500` / `f94aa3e3`；
+> 2026-12-06 复核 ①–⑤ 全通过，并修正 `ai-collaboration.md` 残留的旧引用口径 `b279e4bd`）。
 > 按 [规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 追加通道处置，
 > 不与 [backlog.md](backlog.md) 重复登记，不占阶段条目编号与类型平衡。
 

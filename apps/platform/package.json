@@ -75,7 +75,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.65.2",
-    "@sentry/core": "^11.19.0",
+    "@sentry/core": "^11.23.0",
     "@types/better-sqlite3": "^9.6.0",
     "@types/ms": "^2.1.0",
     "@types/nodemailer": "^8.0.2",

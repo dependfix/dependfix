@@ -64,6 +64,7 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 - 列表 / 卡片首屏 loading 分支（当前 22 处纯文本 `common.empty.loading`）分批替换为 `CaomeiSkeleton` 结构化占位，尺寸接近真实行高；请求 <300ms 时不闪烁的策略由页面既有 loading 状态控制，不新增防抖层。
 - **验收**：加载 >300ms 显示结构化占位；暗色 / 390 可用；不引入布局跳动（CLS 观测）；不改变请求与缓存策略。
 - **风险**：骨架尺寸与真实内容差异造成 CLS → 按实际行高设计并元素级截图；22 处分批，避免一次全改；迁移后旧文本键保留供空态使用。
+- **本批覆盖（2026-12-07）**：新增 `loading-skeleton` 组件（`CaomeiSkeleton` + `role=status`），覆盖 alerts / repos / scans / batch-runs / notifications 5 处高流量列表页；其余 17 处（含对话框与次级页）登记为显式残余，下一批继续。
 
 ### M75.5 定时发布首窗口取证（延期项）
 

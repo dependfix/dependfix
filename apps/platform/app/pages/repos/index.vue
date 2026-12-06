@@ -497,9 +497,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                 </template>
             </CaomeiDataTable>
         </CaomeiCard>
-        <p v-else class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton v-else :label="t('common.empty.loading')" />
 
         <repo-form-dialog
             v-model:visible="repoDialogVisible"

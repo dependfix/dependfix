@@ -569,9 +569,7 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
                 </CaomeiDataTable>
             </table-scroll-hint>
         </CaomeiCard>
-        <p v-else class="text-muted">
-            {{ t('common.empty.loading') }}
-        </p>
+        <loading-skeleton v-else :label="t('common.empty.loading')" />
 
         <!-- 详情侧栏（抽出为 components/alert-run-sidebar.vue，audit max-lines 触发） -->
         <alert-run-sidebar

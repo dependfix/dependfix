@@ -202,9 +202,7 @@ onMounted(load)
             {{ t('notifications.channelUnavailable') }}
         </CaomeiMessage>
 
-        <div v-if="loading" class="text-muted">
-            {{ t('common.empty.loading') }}
-        </div>
+        <loading-skeleton v-if="loading" :label="t('common.empty.loading')" />
         <div v-else class="notifications-page__grid">
             <CaomeiCard :title="t('notifications.categoriesCard')">
                 <div class="notifications-form">

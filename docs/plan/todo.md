@@ -50,7 +50,7 @@
 | M75.1 表格可读性收口 | — | ✅ 已闭环 | `255c794d` | standard Pass（R1 Pass / R2 Reject / R3 Pass） | 实际 1 commit / 17 files |
 | M75.2 移动端视口单位 | — | ✅ 已闭环 | `00c45be9` | quick Pass（R1 Reject → R2 Pass） | 实际 1 commit / 3 files |
 | M75.3 键盘与语言可访问性 | — | ✅ 已闭环 | `766e906f` | quick Pass（R1 Pass → R2 Reject → R3 Pass） | 实际 1 commit / 11 files |
-| M75.4 加载态骨架屏 | — | ⬜ 待办 | — | — | 计划 2 commits / 6-10 files / 120-220 行 |
+| M75.4 加载态骨架屏 | — | 🔶 执行中（5/22，残余 17） | `【待回填】` | quick Pass（本批） | 计划 2 commits / 6-10 files / 120-220 行 |
 | M75.5 定时发布首窗口取证 | — | 🔶 执行中（首窗口失败，待下一窗口） | `78b4b155` | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
@@ -116,6 +116,7 @@
 - **依赖**：S06；D6；caomei-ui 1.6 的 `CaomeiSkeleton`（追加待办先执行）；[设计稿 §3 M75.4](../design/governance/platform-ui-polish-m75.md#m75-4-加载态骨架屏-s06)。
 - **交付物**：2 commits / 6-10 files / 120-220 行。
 - **风险与缓解**：骨架尺寸造成 CLS → 固定行高 / 尺寸对齐；22 处分批 → 按高流量页优先并登记残余；loading 闪烁 → 沿用页面既有 loading 判定，不加新防抖。
+- **执行记录（2026-12-07，批 1）**：新增 `loading-skeleton`（CaomeiSkeleton 行占位 + `role=status`），覆盖 alerts / repos / scans / batch-runs / notifications 5 处；其余 17 处登记为显式残余；e2e 延迟 `/api/repos` 验证「骨架 → 表格」切换；视觉 32 passed（骨架仅瞬时态，无基线变更）。**AC1 元素级截图 / AC2 暗色与 390 骨架截图、CLS 观测延期至收尾批次**，本批不声称闭环。
 
 ### M75.5 定时发布首窗口取证（P2 🚀）
 

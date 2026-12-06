@@ -401,7 +401,7 @@ const columns = computed<DataTableColumn<BatchRunView>[]>(() => [
     { key: 'source', header: t('batchRuns.colSource'), sortable: true },
     { key: 'createdAt', header: t('batchRuns.colCreatedAt'), sortable: true },
     { key: 'params', header: t('batchRuns.colParams') },
-    { key: 'repositoryCount', header: t('batchRuns.colProgress'), sortable: true },
+    { key: 'repositoryCount', header: t('batchRuns.colProgress'), sortable: true, align: 'right', headerClass: 'batch-runs__num', bodyClass: 'batch-runs__num' },
     { key: '_statusRank', header: t('batchRuns.colStatus'), sortable: true },
     { key: 'finishedAt', header: t('batchRuns.colFinishedAt'), sortable: true },
 ])
@@ -414,7 +414,7 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
     { key: 'repo', header: t('runs.colRepo') },
     { key: 'runStatus', header: t('runs.colStatus') },
     { key: 'executor', header: t('runs.colExecutor') },
-    { key: 'alerts', header: t('runs.colAlerts') },
+    { key: 'alerts', header: t('runs.colAlerts'), align: 'right', headerClass: 'batch-runs__num', bodyClass: 'batch-runs__num' },
     { key: 'result', header: t('runs.colResult') },
 ])
 </script>
@@ -709,6 +709,11 @@ const nestedColumns = computed<DataTableColumn<BatchRunRun>[]>(() => [
     &__stat-label {
         font-size: $font-size-sm;
         color: var(--app-text-muted);
+    }
+
+    // 数字列等宽数字：进度与告警数跨行快速比对；右对齐由列定义 align=right 负责
+    :deep(.batch-runs__num) {
+        font-variant-numeric: tabular-nums;
     }
 }
 </style>

@@ -316,9 +316,9 @@ const columns = computed<DataTableColumn<AlertView>[]>(() => {
         { key: 'recommendedVersion', header: t('alerts.colRecommended'), sortable: true },
         { key: '_fixStatusRank', header: t('alerts.colStatus'), sortable: true },
         { key: 'aiEvaluated', header: t('ai.alertsEvaluatedColumn') },
-        { key: 'occurrenceCount', header: t('alerts.colOccurrenceCount'), sortable: true },
-        { key: 'firstSeenAt', header: t('alerts.colFirstSeenAt'), sortable: true },
-        { key: 'lastSeenAt', header: t('alerts.colLastSeenAt'), sortable: true },
+        { key: 'occurrenceCount', header: t('alerts.colOccurrenceCount'), sortable: true, align: 'right', headerClass: 'alerts__num', bodyClass: 'alerts__num' },
+        { key: 'firstSeenAt', header: t('alerts.colFirstSeenAt'), sortable: true, align: 'right', headerClass: 'alerts__num', bodyClass: 'alerts__num' },
+        { key: 'lastSeenAt', header: t('alerts.colLastSeenAt'), sortable: true, align: 'right', headerClass: 'alerts__num', bodyClass: 'alerts__num' },
         { key: 'link', header: t('alerts.colLink') },
         { key: 'actions', header: t('common.actions.details'), width: '100px' },
     ]
@@ -373,199 +373,201 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
         </CaomeiMessage>
 
         <CaomeiCard v-if="!loading" class="alerts__table">
-            <CaomeiDataTable
-                :data="alerts"
-                :columns="columns"
-                row-key="id"
-                striped
-                sort-mode="multiple"
-                :multi-sort-meta="multiSortMeta"
-                :row-group-mode="dataTableAttrs.rowGroupMode"
-                :group-rows-by="dataTableAttrs.groupRowsBy"
-                :expandable-row-groups="dataTableAttrs.expandableRowGroups"
-                :expanded-row-groups="expandedPackages"
-                :empty-text="t('alerts.empty')"
-                @update:multi-sort-meta="onUpdateMultiSortMeta"
-                @update:expanded-row-groups="onUpdateExpandedRowGroups"
-            >
-                <template v-if="viewMode !== 'none'" #groupheader="{data}">
-                    <span
-                        class="alerts__group-header"
-                        role="button"
-                        tabindex="0"
-                        :aria-expanded="isPackageExpanded(groupHeaderLabel(data))"
-                        @click="togglePackage(groupHeaderLabel(data))"
-                        @keydown.enter.prevent="togglePackage(groupHeaderLabel(data))"
-                        @keydown.space.prevent="togglePackage(groupHeaderLabel(data))"
-                    >
-                        <strong>{{ groupHeaderLabel(data) }}</strong>
-                        <CaomeiTag
-                            v-if="viewMode === 'package' && groupMaxSeverity(data)"
-                            :tone="alertsSeverityTone(groupMaxSeverity(data) ?? 'unknown')"
+            <table-scroll-hint>
+                <CaomeiDataTable
+                    :data="alerts"
+                    :columns="columns"
+                    row-key="id"
+                    striped
+                    sort-mode="multiple"
+                    :multi-sort-meta="multiSortMeta"
+                    :row-group-mode="dataTableAttrs.rowGroupMode"
+                    :group-rows-by="dataTableAttrs.groupRowsBy"
+                    :expandable-row-groups="dataTableAttrs.expandableRowGroups"
+                    :expanded-row-groups="expandedPackages"
+                    :empty-text="t('alerts.empty')"
+                    @update:multi-sort-meta="onUpdateMultiSortMeta"
+                    @update:expanded-row-groups="onUpdateExpandedRowGroups"
+                >
+                    <template v-if="viewMode !== 'none'" #groupheader="{data}">
+                        <span
+                            class="alerts__group-header"
+                            role="button"
+                            tabindex="0"
+                            :aria-expanded="isPackageExpanded(groupHeaderLabel(data))"
+                            @click="togglePackage(groupHeaderLabel(data))"
+                            @keydown.enter.prevent="togglePackage(groupHeaderLabel(data))"
+                            @keydown.space.prevent="togglePackage(groupHeaderLabel(data))"
                         >
-                            {{ groupMaxSeverity(data) }}
-                        </CaomeiTag>
-                        <span class="alerts__group-count text-muted">
-                            {{ t('alerts.groupHeaderCount', {count: groupCounts.get(groupHeaderLabel(data)) ?? 0}) }}
+                            <strong>{{ groupHeaderLabel(data) }}</strong>
+                            <CaomeiTag
+                                v-if="viewMode === 'package' && groupMaxSeverity(data)"
+                                :tone="alertsSeverityTone(groupMaxSeverity(data) ?? 'unknown')"
+                            >
+                                {{ groupMaxSeverity(data) }}
+                            </CaomeiTag>
+                            <span class="alerts__group-count text-muted">
+                                {{ t('alerts.groupHeaderCount', {count: groupCounts.get(groupHeaderLabel(data)) ?? 0}) }}
+                            </span>
                         </span>
-                    </span>
-                </template>
-                <template #cell-_severityRank="{row}">
-                    <CaomeiTag :tone="alertsSeverityTone(row.severity)">
-                        {{ severityLabel(row.severity) }}
-                    </CaomeiTag>
-                </template>
-                <template #cell-source="{row}">
-                    <CaomeiTag tone="neutral">
-                        {{ row.source }}
-                    </CaomeiTag>
-                </template>
-                <template #cell-identifiers="{row}">
-                    <!-- 依赖类告警：GHSA 优先（fetcher 透传到 ScanResult.ghsaId，reconcile 写入 DB） -->
-                    <a
-                        v-if="row.ghsaId"
-                        :href="alertGhsaUrl(row.ghsaId)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="alerts__identifier-link"
-                        :title="row.ghsaId"
-                    >
-                        <CaomeiTag tone="success">
-                            {{ row.ghsaId }}
+                    </template>
+                    <template #cell-_severityRank="{row}">
+                        <CaomeiTag :tone="alertsSeverityTone(row.severity)">
+                            {{ severityLabel(row.severity) }}
                         </CaomeiTag>
-                    </a>
-                    <!-- 无 GHSA 但有 CVE：fallback 显示第一个 CVE -->
-                    <a
-                        v-else-if="row.cveIds && row.cveIds.length > 0"
-                        :href="alertCveUrl(row.cveIds[0] ?? '')"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="alerts__identifier-link"
-                        :title="row.cveIds[0] ?? ''"
-                    >
+                    </template>
+                    <template #cell-source="{row}">
+                        <CaomeiTag tone="neutral">
+                            {{ row.source }}
+                        </CaomeiTag>
+                    </template>
+                    <template #cell-identifiers="{row}">
+                        <!-- 依赖类告警：GHSA 优先（fetcher 透传到 ScanResult.ghsaId，reconcile 写入 DB） -->
+                        <a
+                            v-if="row.ghsaId"
+                            :href="alertGhsaUrl(row.ghsaId)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="alerts__identifier-link"
+                            :title="row.ghsaId"
+                        >
+                            <CaomeiTag tone="success">
+                                {{ row.ghsaId }}
+                            </CaomeiTag>
+                        </a>
+                        <!-- 无 GHSA 但有 CVE：fallback 显示第一个 CVE -->
+                        <a
+                            v-else-if="row.cveIds && row.cveIds.length > 0"
+                            :href="alertCveUrl(row.cveIds[0] ?? '')"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="alerts__identifier-link"
+                            :title="row.cveIds[0] ?? ''"
+                        >
+                            <CaomeiTag tone="warning">
+                                {{ row.cveIds[0] ?? '' }}
+                            </CaomeiTag>
+                        </a>
+                        <!-- 多 CVE：剩余 N 个折叠显示（hover title 展示完整列表） -->
+                        <span
+                            v-if="row.cveIds && row.cveIds.length > 1"
+                            class="alerts__identifier-more"
+                            :title="row.cveIds.slice(1).join(', ')"
+                        >
+                            +{{ row.cveIds.length - 1 }}
+                        </span>
+                        <!-- code-scanning / code-quality 源无 GHSA/CVE 概念 -->
+                        <span
+                            v-if="!row.ghsaId && (!row.cveIds || row.cveIds.length === 0)"
+                            class="text-muted"
+                        >—</span>
+                    </template>
+                    <template #cell-ruleId="{row}">
+                        <!-- 实测反馈：alert 行展示 GHSA/CVE/rule id；htmlUrl 存在时点击跳 advisory 详情 -->
+                        <a
+                            v-if="row.ruleId && row.htmlUrl"
+                            :href="safeHref(row.htmlUrl)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="alerts__ruleid-link"
+                            :title="row.ruleId"
+                        >
+                            <CaomeiTag :tone="alertsRuleIdTone(row.source)">
+                                {{ row.ruleId }}
+                            </CaomeiTag>
+                        </a>
+                        <span
+                            v-else-if="row.ruleId"
+                            class="alerts__ruleid-plain"
+                            :title="row.ruleId"
+                        >
+                            <CaomeiTag :tone="alertsRuleIdTone(row.source)">
+                                {{ row.ruleId }}
+                            </CaomeiTag>
+                        </span>
+                        <span v-else class="text-muted">—</span>
+                    </template>
+                    <template #cell-fixable="{row}">
+                        <CaomeiTag :tone="row.fixable ? 'success' : 'neutral'">
+                            {{ row.fixable ? t('common.yes') : t('common.no') }}
+                        </CaomeiTag>
+                    </template>
+                    <template #cell-_fixStatusRank="{row}">
+                        <CaomeiTag tone="neutral">
+                            {{ statusLabel(row) }}
+                        </CaomeiTag>
+                    </template>
+                    <template #cell-aiEvaluated="{row}">
+                        <CaomeiTag
+                            v-if="row.aiEvaluated"
+                            tone="primary"
+                        >
+                            {{ t('ai.alertsEvaluatedTag') }}
+                        </CaomeiTag>
+                        <span
+                            v-else-if="row.aiEvaluated === false"
+                            class="text-muted"
+                        >—</span>
+                        <span
+                            v-else
+                            class="text-muted"
+                        >—</span>
+                    </template>
+                    <!-- per-alert 模型下 ScanResult 字段直接绑定为默认列 -->
+                    <template #cell-occurrenceCount="{row}">
                         <CaomeiTag tone="warning">
-                            {{ row.cveIds[0] ?? '' }}
+                            {{ String(row.occurrenceCount ?? 1) }}
                         </CaomeiTag>
-                    </a>
-                    <!-- 多 CVE：剩余 N 个折叠显示（hover title 展示完整列表） -->
-                    <span
-                        v-if="row.cveIds && row.cveIds.length > 1"
-                        class="alerts__identifier-more"
-                        :title="row.cveIds.slice(1).join(', ')"
-                    >
-                        +{{ row.cveIds.length - 1 }}
-                    </span>
-                    <!-- code-scanning / code-quality 源无 GHSA/CVE 概念 -->
-                    <span
-                        v-if="!row.ghsaId && (!row.cveIds || row.cveIds.length === 0)"
-                        class="text-muted"
-                    >—</span>
-                </template>
-                <template #cell-ruleId="{row}">
-                    <!-- 实测反馈：alert 行展示 GHSA/CVE/rule id；htmlUrl 存在时点击跳 advisory 详情 -->
-                    <a
-                        v-if="row.ruleId && row.htmlUrl"
-                        :href="safeHref(row.htmlUrl)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="alerts__ruleid-link"
-                        :title="row.ruleId"
-                    >
-                        <CaomeiTag :tone="alertsRuleIdTone(row.source)">
-                            {{ row.ruleId }}
-                        </CaomeiTag>
-                    </a>
-                    <span
-                        v-else-if="row.ruleId"
-                        class="alerts__ruleid-plain"
-                        :title="row.ruleId"
-                    >
-                        <CaomeiTag :tone="alertsRuleIdTone(row.source)">
-                            {{ row.ruleId }}
-                        </CaomeiTag>
-                    </span>
-                    <span v-else class="text-muted">—</span>
-                </template>
-                <template #cell-fixable="{row}">
-                    <CaomeiTag :tone="row.fixable ? 'success' : 'neutral'">
-                        {{ row.fixable ? t('common.yes') : t('common.no') }}
-                    </CaomeiTag>
-                </template>
-                <template #cell-_fixStatusRank="{row}">
-                    <CaomeiTag tone="neutral">
-                        {{ statusLabel(row) }}
-                    </CaomeiTag>
-                </template>
-                <template #cell-aiEvaluated="{row}">
-                    <CaomeiTag
-                        v-if="row.aiEvaluated"
-                        tone="primary"
-                    >
-                        {{ t('ai.alertsEvaluatedTag') }}
-                    </CaomeiTag>
-                    <span
-                        v-else-if="row.aiEvaluated === false"
-                        class="text-muted"
-                    >—</span>
-                    <span
-                        v-else
-                        class="text-muted"
-                    >—</span>
-                </template>
-                <!-- per-alert 模型下 ScanResult 字段直接绑定为默认列 -->
-                <template #cell-occurrenceCount="{row}">
-                    <CaomeiTag tone="warning">
-                        {{ String(row.occurrenceCount ?? 1) }}
-                    </CaomeiTag>
-                </template>
-                <!-- 首次发现 / 最近见到时间：值派生自 fixtures 注入时间，属视觉回归的动态区域，
-                     以 data-visual-mask 显式遮蔽（selector 见 apps/platform/tests/visual/helpers/visual.ts），
-                     不依赖像素容差兜底 -->
-                <template #cell-firstSeenAt="{row}">
-                    <span
-                        v-if="row.firstSeenAt"
-                        class="text-muted"
-                        data-visual-mask
-                    >
-                        {{ d(new Date(row.firstSeenAt), 'long') }}
-                    </span>
-                    <span v-else class="text-muted">—</span>
-                </template>
-                <template #cell-lastSeenAt="{row}">
-                    <span
-                        v-if="row.lastSeenAt"
-                        class="text-muted"
-                        data-visual-mask
-                    >
-                        {{ d(new Date(row.lastSeenAt), 'long') }}
-                    </span>
-                    <span v-else class="text-muted">—</span>
-                </template>
-                <template #cell-link="{row}">
-                    <a
-                        v-if="safeHref(row.htmlUrl)"
-                        :href="safeHref(row.htmlUrl)"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                    >
-                        {{ t('alerts.view') }}
-                    </a>
-                    <span v-else class="text-muted">—</span>
-                </template>
-                <template #cell-actions="{row}">
-                    <CaomeiButton
-                        variant="ghost"
-                        rounded
-                        size="sm"
-                        :label="t('common.actions.details')"
-                        @click="openRunSidebar(row)"
-                    >
-                        <template #icon>
-                            <CaomeiIcon :icon="List" />
-                        </template>
-                    </CaomeiButton>
-                </template>
-            </CaomeiDataTable>
+                    </template>
+                    <!-- 首次发现 / 最近见到时间：值派生自 fixtures 注入时间，属视觉回归的动态区域，
+                         以 data-visual-mask 显式遮蔽（selector 见 apps/platform/tests/visual/helpers/visual.ts），
+                         不依赖像素容差兜底 -->
+                    <template #cell-firstSeenAt="{row}">
+                        <span
+                            v-if="row.firstSeenAt"
+                            class="text-muted"
+                            data-visual-mask
+                        >
+                            {{ d(new Date(row.firstSeenAt), 'long') }}
+                        </span>
+                        <span v-else class="text-muted">—</span>
+                    </template>
+                    <template #cell-lastSeenAt="{row}">
+                        <span
+                            v-if="row.lastSeenAt"
+                            class="text-muted"
+                            data-visual-mask
+                        >
+                            {{ d(new Date(row.lastSeenAt), 'long') }}
+                        </span>
+                        <span v-else class="text-muted">—</span>
+                    </template>
+                    <template #cell-link="{row}">
+                        <a
+                            v-if="safeHref(row.htmlUrl)"
+                            :href="safeHref(row.htmlUrl)"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                        >
+                            {{ t('alerts.view') }}
+                        </a>
+                        <span v-else class="text-muted">—</span>
+                    </template>
+                    <template #cell-actions="{row}">
+                        <CaomeiButton
+                            variant="ghost"
+                            rounded
+                            size="sm"
+                            :label="t('common.actions.details')"
+                            @click="openRunSidebar(row)"
+                        >
+                            <template #icon>
+                                <CaomeiIcon :icon="List" />
+                            </template>
+                        </CaomeiButton>
+                    </template>
+                </CaomeiDataTable>
+            </table-scroll-hint>
         </CaomeiCard>
         <p v-else class="text-muted">
             {{ t('common.empty.loading') }}
@@ -665,6 +667,11 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
         font-size: $font-size-sm;
         color: var(--app-text-muted);
         cursor: help;
+    }
+
+    // 数字列等宽数字：跨行快速比对；右对齐由列定义 align=right 负责
+    :deep(.alerts__num) {
+        font-variant-numeric: tabular-nums;
     }
 }
 </style>

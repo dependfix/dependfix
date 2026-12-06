@@ -200,6 +200,7 @@ const severityTagTone = (severity: string) => {
     &__stat-value {
         font-size: 1.75rem;
         font-weight: 700;
+        font-variant-numeric: tabular-nums;
 
         &--sm {
             font-size: 1.125rem;
@@ -242,6 +243,7 @@ const severityTagTone = (severity: string) => {
     &__severity-count {
         font-size: $font-size-lg;
         font-weight: 600;
+        font-variant-numeric: tabular-nums;
     }
 
     &__charts {

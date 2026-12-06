@@ -436,8 +436,8 @@ const runListColumns = computed<DataTableColumn<RunView>[]>(() => [
     { key: 'threshold', header: t('runs.colThreshold') },
     { key: 'executor', header: t('runs.colExecutor') },
     { key: 'startedAt', header: t('runs.colStartedAt'), sortable: true },
-    { key: 'alerts', header: t('runs.colAlerts') },
-    { key: 'fixed', header: t('runs.colFixed') },
+    { key: 'alerts', header: t('runs.colAlerts'), align: 'right', headerClass: 'scans__num', bodyClass: 'scans__num' },
+    { key: 'fixed', header: t('runs.colFixed'), align: 'right', headerClass: 'scans__num', bodyClass: 'scans__num' },
     { key: 'actions', header: t('runs.colActions'), width: '120px' },
 ])
 
@@ -638,124 +638,126 @@ onMounted(refresh)
                     @export-page="exportCurrentPage"
                 />
                 <CaomeiCard v-if="!firstLoad" class="scans__run-list">
-                    <CaomeiDataTable
-                        :data="runs"
-                        :columns="runListColumns"
-                        row-key="id"
-                        lazy
-                        paginator
-                        :page="page"
-                        :rows="pageSize"
-                        :total-records="total"
-                        :rows-per-page-options="[10, 25, 50]"
-                        :loading="loading"
-                        striped
-                        :sort-field="sortField"
-                        :sort-order="sortOrder"
-                        :empty-text="t('scans.runList.empty')"
-                        @page="onPage"
-                        @sort="onSort"
-                    >
-                        <template #cell-repo="{row}">
-                            <span v-if="row.owner && row.name">{{ row.owner }}/{{ row.name }}</span>
-                            <span v-else class="text-muted">—</span>
-                        </template>
-                        <template #cell-status="{row}">
-                            <div class="scans__status-tags">
-                                <span
-                                    v-if="row.error"
-                                    class="scans__status-wrap"
-                                    :title="row.error.message"
-                                >
-                                    <CaomeiTag :tone="statusTone(row.status)">
+                    <table-scroll-hint>
+                        <CaomeiDataTable
+                            :data="runs"
+                            :columns="runListColumns"
+                            row-key="id"
+                            lazy
+                            paginator
+                            :page="page"
+                            :rows="pageSize"
+                            :total-records="total"
+                            :rows-per-page-options="[10, 25, 50]"
+                            :loading="loading"
+                            striped
+                            :sort-field="sortField"
+                            :sort-order="sortOrder"
+                            :empty-text="t('scans.runList.empty')"
+                            @page="onPage"
+                            @sort="onSort"
+                        >
+                            <template #cell-repo="{row}">
+                                <span v-if="row.owner && row.name">{{ row.owner }}/{{ row.name }}</span>
+                                <span v-else class="text-muted">—</span>
+                            </template>
+                            <template #cell-status="{row}">
+                                <div class="scans__status-tags">
+                                    <span
+                                        v-if="row.error"
+                                        class="scans__status-wrap"
+                                        :title="row.error.message"
+                                    >
+                                        <CaomeiTag :tone="statusTone(row.status)">
+                                            {{ statusLabelWithStage(row.status, row.failureStage) }}
+                                        </CaomeiTag>
+                                    </span>
+                                    <CaomeiTag
+                                        v-else
+                                        :tone="statusTone(row.status)"
+                                    >
                                         {{ statusLabelWithStage(row.status, row.failureStage) }}
                                     </CaomeiTag>
-                                </span>
-                                <CaomeiTag
-                                    v-else
-                                    :tone="statusTone(row.status)"
-                                >
-                                    {{ statusLabelWithStage(row.status, row.failureStage) }}
+                                    <span
+                                        v-if="environmentalFailureCount(row) > 0"
+                                        :title="t('runs.environmentalFailuresHint')"
+                                    >
+                                        <CaomeiTag tone="warning">
+                                            {{ t('runs.environmentalFailures', {count: environmentalFailureCount(row)}) }}
+                                        </CaomeiTag>
+                                    </span>
+                                </div>
+                            </template>
+                            <template #cell-mode="{row}">
+                                {{ runModeLabel(row.mode, t) }}
+                            </template>
+                            <template #cell-threshold="{row}">
+                                {{ scanSeverityLabel(row.severityThreshold, t) }}
+                            </template>
+                            <template #cell-executor="{row}">
+                                <CaomeiTag tone="neutral">
+                                    {{ runExecutorLabel(row.executorKind, t) }}
                                 </CaomeiTag>
+                            </template>
+                            <template #cell-startedAt="{row}">
+                                {{ row.startedAt ? d(new Date(row.startedAt), 'long') : '—' }}
+                            </template>
+                            <template #cell-alerts="{row}">
                                 <span
-                                    v-if="environmentalFailureCount(row) > 0"
-                                    :title="t('runs.environmentalFailuresHint')"
+                                    v-if="isRunResultMissing(row)"
+                                    class="text-muted"
+                                    :title="t('runs.resultMissingHint')"
                                 >
-                                    <CaomeiTag tone="warning">
-                                        {{ t('runs.environmentalFailures', {count: environmentalFailureCount(row)}) }}
-                                    </CaomeiTag>
+                                    {{ t('runs.resultMissing') }}
                                 </span>
-                            </div>
-                        </template>
-                        <template #cell-mode="{row}">
-                            {{ runModeLabel(row.mode, t) }}
-                        </template>
-                        <template #cell-threshold="{row}">
-                            {{ scanSeverityLabel(row.severityThreshold, t) }}
-                        </template>
-                        <template #cell-executor="{row}">
-                            <CaomeiTag tone="neutral">
-                                {{ runExecutorLabel(row.executorKind, t) }}
-                            </CaomeiTag>
-                        </template>
-                        <template #cell-startedAt="{row}">
-                            {{ row.startedAt ? d(new Date(row.startedAt), 'long') : '—' }}
-                        </template>
-                        <template #cell-alerts="{row}">
-                            <span
-                                v-if="isRunResultMissing(row)"
-                                class="text-muted"
-                                :title="t('runs.resultMissingHint')"
-                            >
-                                {{ t('runs.resultMissing') }}
-                            </span>
-                            <span v-else class="scans__alerts-wrap">
-                                <span>{{ alertsFound(row.summary) }}</span>
-                                <span
-                                    v-if="unfixedAlerts(row.summary) > 0"
-                                    :title="t('runs.unfixedAlertsHint')"
+                                <span v-else class="scans__alerts-wrap">
+                                    <span>{{ alertsFound(row.summary) }}</span>
+                                    <span
+                                        v-if="unfixedAlerts(row.summary) > 0"
+                                        :title="t('runs.unfixedAlertsHint')"
+                                    >
+                                        <CaomeiTag tone="warning">
+                                            {{ t('runs.unfixedAlerts', {count: unfixedAlerts(row.summary)}) }}
+                                        </CaomeiTag>
+                                    </span>
+                                    <span
+                                        v-if="truncatedTotal(row.summary) > 0 || skippedTotal(row.summary) > 0"
+                                        :title="t('runs.breakdown.listHint')"
+                                    >
+                                        <CaomeiTag tone="neutral">
+                                            {{ breakdownTag(row.summary) }}
+                                        </CaomeiTag>
+                                    </span>
+                                    <span
+                                        v-if="deliverySkipped(row.summary) > 0"
+                                        :title="t('runs.deliverySkippedHint')"
+                                    >
+                                        <CaomeiTag tone="warning">
+                                            {{ t('runs.deliverySkipped', {count: deliverySkipped(row.summary)}) }}
+                                        </CaomeiTag>
+                                    </span>
+                                </span>
+                            </template>
+                            <template #cell-fixed="{row}">
+                                <span v-if="isRunResultMissing(row)" class="text-muted">—</span>
+                                <span v-else>{{ summaryNumber(row.summary, 'alertsFixed') }}</span>
+                            </template>
+                            <template #cell-actions="{row}">
+                                <CaomeiButton
+                                    variant="ghost"
+                                    rounded
+                                    size="sm"
+                                    :label="t('runs.actionViewDetail')"
+                                    :title="t('runs.actionViewDetail')"
+                                    @click="openRunDetail(row.id)"
                                 >
-                                    <CaomeiTag tone="warning">
-                                        {{ t('runs.unfixedAlerts', {count: unfixedAlerts(row.summary)}) }}
-                                    </CaomeiTag>
-                                </span>
-                                <span
-                                    v-if="truncatedTotal(row.summary) > 0 || skippedTotal(row.summary) > 0"
-                                    :title="t('runs.breakdown.listHint')"
-                                >
-                                    <CaomeiTag tone="neutral">
-                                        {{ breakdownTag(row.summary) }}
-                                    </CaomeiTag>
-                                </span>
-                                <span
-                                    v-if="deliverySkipped(row.summary) > 0"
-                                    :title="t('runs.deliverySkippedHint')"
-                                >
-                                    <CaomeiTag tone="warning">
-                                        {{ t('runs.deliverySkipped', {count: deliverySkipped(row.summary)}) }}
-                                    </CaomeiTag>
-                                </span>
-                            </span>
-                        </template>
-                        <template #cell-fixed="{row}">
-                            <span v-if="isRunResultMissing(row)" class="text-muted">—</span>
-                            <span v-else>{{ summaryNumber(row.summary, 'alertsFixed') }}</span>
-                        </template>
-                        <template #cell-actions="{row}">
-                            <CaomeiButton
-                                variant="ghost"
-                                rounded
-                                size="sm"
-                                :label="t('runs.actionViewDetail')"
-                                :title="t('runs.actionViewDetail')"
-                                @click="openRunDetail(row.id)"
-                            >
-                                <template #icon>
-                                    <CaomeiIcon :icon="Eye" />
-                                </template>
-                            </CaomeiButton>
-                        </template>
-                    </CaomeiDataTable>
+                                    <template #icon>
+                                        <CaomeiIcon :icon="Eye" />
+                                    </template>
+                                </CaomeiButton>
+                            </template>
+                        </CaomeiDataTable>
+                    </table-scroll-hint>
                 </CaomeiCard>
                 <p
                     v-else
@@ -843,6 +845,11 @@ onMounted(refresh)
         flex-wrap: wrap;
         align-items: center;
         gap: $space-1;
+    }
+
+    // 运行列表告警数 / 已修复列等宽数字；右对齐由列定义 align=right 负责
+    :deep(.scans__num) {
+        font-variant-numeric: tabular-nums;
     }
 }
 </style>

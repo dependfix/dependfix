@@ -39,10 +39,11 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 
 ### M75.1 表格可读性收口（S01 + S04）
 
-- **数字列**：alerts（出现次数 / 首次发现 / 最近发现）、batch-runs（告警数 / 已修复 / 进度）、dashboard 统计数字等，列定义补 `align: 'end'`，页面 scoped 样式加 `font-variant-numeric: tabular-nums`；表头与单元格同源，避免只对齐一侧。
-- **横向滚动提示**：表格容器外层加共享类与指令，观测 `scrollWidth / clientWidth`，溢出时显示左右边缘渐变；滚动到对应端点后对应侧提示消失；暗色用主题 token。
+- **数字列**：alerts（出现次数 / 首次发现 / 最近发现）、batch-runs（进度 / 嵌套告警数）、scans（告警数 / 已修复）、dashboard 统计数字等，列定义补 `align: 'right'`（caomei-ui 1.6 的 `DataTableAlign` 仅 `left / center / right`，无 `end`），页面 scoped 样式加 `font-variant-numeric: tabular-nums`；表头与单元格同源，避免只对齐一侧。
+- **横向滚动提示**：表格容器外层新增 `table-scroll-hint` 组件（非指令），观测 `scrollWidth / clientWidth`，溢出时显示左右边缘渐变；滚动到对应端点后对应侧提示消失；暗色用主题 token；渐变高度扣除分页器高度，不覆盖每页条数选择器。
 - **验收**：数字列表头与单元格右对齐且 `getComputedStyle` 含 `tabular-nums`；提示仅在溢出时出现、端点上消失、暗色可见；1440 / 390 基线只出现预期对齐变化。
 - **风险**：列宽变化连带基线 → 只重建受影响页；`ResizeObserver` 泄漏 → 指令卸载时断开。
+- **D 阶段留痕（2026-12-06）**：caomei-ui 1.6 的 `DataTableColumn.align` 取值为 `left / center / right`（设计稿原写 `end`，实际用 `right`）；横向提示实现为 `table-scroll-hint` 组件（非指令），渐变高度按分页器高度回退，避免覆盖每页条数选择器。数字列覆盖 alerts（出现次数 / 首末发现）、batch-runs（进度 / 嵌套告警数）、scans（告警数 / 已修复）、dashboard 统计值。
 
 ### M75.2 移动端视口单位（S02）
 

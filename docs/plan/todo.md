@@ -133,6 +133,7 @@
 - **交付物**：1-2 commits / 2-4 files / 80-150 行（证据表 + 文档回填 + backlog 闭环）。
 - **风险与缓解**：窗口失败 / 延期 → 记录未证实，不补发；OIDC 权限异常 → 记录失败点；证据时点 → 以 run 永久链接与 commit 为锚。
 - **首窗口读数（2026-12-06 取证，未闭环）**：run [`47560880522`](https://github.com/dependfix/dependfix/actions/runs/47560880522)（`schedule`，headSha `f94aa3e3`，实际启动 2026-12-05T19:39Z / 2026-12-06 03:39 CST，较名义窗口延迟约 7h39m）。`Release probe` 输出「5 个包有版本变更」，`has_changes=true`（AC1 已取）；`Release` job 在 `Pre-check release security alerts` 失败：新披露 high 告警 GHSA-9qc3-h48f-7h96（`@intlify/core-base`，Dependabot #137）未登记豁免，后续质量门 / 发布步骤全部跳过。该告警已由 `bcffd768` 修复，按 D7 不补发、不声称闭环；AC2 待下一窗口（名义 2026-12-12 12:00 UTC）回填。
+- **手动发布记录（2026-12-07，用户指令「周回归通过后发布」）**：Weekly Regression run [`47683363943`](https://github.com/dependfix/dependfix/actions/runs/47683363943) success；发布提交 `2cf2a161`（1.3.0），release run [`47684420367`](https://github.com/dependfix/dependfix/actions/runs/47684420367) success；tag / GitHub Release `v1.3.0`，npm `@dependfix/core` / `@dependfix/engine` / `dependfix` 1.3.0 + `@dependfix/mcp` 1.2.1，`@dependfix/platform` tag-only（1.3.0）；Docker run [`47685053870`](https://github.com/dependfix/dependfix/actions/runs/47685053870) success。本次为手动通道，不替代 schedule 首窗口取证，M75.5 仍待下一窗口。
 
 ### 追加临时待办（不占阶段条目编号）
 

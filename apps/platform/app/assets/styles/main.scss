@@ -362,17 +362,13 @@ a {
 }
 
 // 通用工具类
-// 触控命中区：库内 13-14px 的小控件（表格展开 / 密码显示）与行内 PR 链接统一补 24px 伪元素命中区
-.caomei-data-table__row-group-toggle,
-.caomei-data-table__row-expander,
-.caomei-password__toggle,
+// 触控命中区：caomei-ui 1.6.0 起表格展开 / 分组 / 密码显隐按钮自带 `.caomei-hit-target`
+// （24px 伪元素，见库内 `styles/index.css`），平台侧只保留自己的行内 PR 链接补位；
+// 同源的三组 caomei 选择器已随升级移除，避免与库内规则重复声明。
 .pr-checks__pr-link {
     position: relative;
 }
 
-.caomei-data-table__row-group-toggle::after,
-.caomei-data-table__row-expander::after,
-.caomei-password__toggle::after,
 .pr-checks__pr-link::after {
     content: '';
     position: absolute;

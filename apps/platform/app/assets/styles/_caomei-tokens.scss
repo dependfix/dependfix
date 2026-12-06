@@ -36,6 +36,14 @@
     --caomei-select-max-width: none;
 }
 
+// 日期选择器：caomei-ui 1.5.0 起宽度上限从选择器家族拆出为独立 token
+// （`--caomei-date-picker-max-width`，默认档位日期 12rem / 含时间 15rem），触发器自身声明 `max-width`。
+// 扫描页运行过滤的两个日期时间输入沿用迁移前「随容器全宽」布局（`run-filter-bar.vue` 的
+// `.scans__run-date { width: 100% }`），故覆盖为 none；宽度约束仍由外层容器承担。
+:root:root {
+    --caomei-date-picker-max-width: none;
+}
+
 // 语义文本角色（caomei-ui 1.0.0 起 Tag / Badge / Message / Tabs / Toast / 指示器等把「文本色」从
 // `--caomei-color-primary` 拆到 `--caomei-color-primary-text`）：库内亮色档为该角色给了静态值
 // `#1d4ed8`（蓝），与平台把 `--caomei-color-primary` 改为 teal-600 的事实脱钩——不覆盖就会出现

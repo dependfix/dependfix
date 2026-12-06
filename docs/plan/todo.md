@@ -49,7 +49,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M75.1 表格可读性收口 | — | ✅ 已闭环 | `255c794d` | standard Pass（R1 Pass / R2 Reject / R3 Pass） | 实际 1 commit / 17 files |
 | M75.2 移动端视口单位 | — | ✅ 已闭环 | `00c45be9` | quick Pass（R1 Reject → R2 Pass） | 实际 1 commit / 3 files |
-| M75.3 键盘与语言可访问性 | — | ⬜ 待办 | — | — | 计划 2-3 commits / 5-8 files / 60-120 行 |
+| M75.3 键盘与语言可访问性 | — | ✅ 已闭环 | `766e906f` | quick Pass（R1 Pass → R2 Reject → R3 Pass） | 实际 1 commit / 11 files |
 | M75.4 加载态骨架屏 | — | ⬜ 待办 | — | — | 计划 2 commits / 6-10 files / 120-220 行 |
 | M75.5 定时发布首窗口取证 | — | 🔶 执行中（首窗口失败，待下一窗口） | `78b4b155` | — | 计划 1-2 commits / 2-4 files / 80-150 行 |
 

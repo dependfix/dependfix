@@ -57,7 +57,7 @@
   "devDependencies": {
     "nock": "^15.0.7",
     "rimraf": "^6.1.4",
-    "tsdown": "^0.23.7",
+    "tsdown": "^0.23.8",
     "typescript": "^6.0.3"
   },
   "publishConfig": {

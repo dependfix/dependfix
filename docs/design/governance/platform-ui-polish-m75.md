@@ -29,7 +29,7 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 |:--|:--|:--|
 | D1 | 数字列用 `DataTableColumn.align` + 页面 scoped `font-variant-numeric: tabular-nums`，不改 DataTable 全局默认 | 只影响数字列；全局默认会改变所有表格的排版与基线 |
 | D2 | 横向滚动提示用 CSS 边缘渐变 + 状态类，观测逻辑放共享指令（`ResizeObserver` + `scroll`） | 不引入新依赖；只在 `scrollWidth > clientWidth` 时显示 |
-| D3 | `100dvh` 优先、`100vh` 兜底（同一声明顺序），`100svh` 仅用于认证页首屏 | 旧浏览器回退 `vh`；`dvh` 解决移动端 chrome 收起 / 展开跳变 |
+| D3 | `100dvh` 优先、`100vh` 兜底（同一声明顺序），`100svh` 仅用于认证页首屏；若构建期把同规则重复声明裁成只剩 `dvh` / `svh`，改用 `@supports` 分区保留 `vh` 基础规则 | 旧浏览器回退 `vh`；`dvh` 解决移动端 chrome 收起 / 展开跳变；2026-12-06 实测生产包会裁掉同规则重复声明，故本批采用 `@supports` 分区 |
 | D4 | skip link 放布局首个可聚焦元素，`main` 加 `id` + `tabindex="-1"`，`scroll-margin-top` 规避 sticky header | 不改变视觉布局，键盘 / 屏幕阅读器可用 |
 | D5 | 登录 / 注册页语言切换复用现有 `@nuxtjs/i18n`（`switchLocalePath`），不改语言检测优先级；已登录页选择器命名沿用 M74.1 `f1a637f2` 的实现（`label` 透传 + e2e 断言），不重复实现 | 避免第二套语言状态；登录页无默认 layout，需在页面内接线；命名能力已存在，重复实现会与现有断言冲突 |
 | D6 | 骨架屏复用 `CaomeiSkeleton`（caomei-ui 1.6 已提供），不新增自建组件 | 尺寸 / 主题 / 暗色由库承担，减少自维护面 |

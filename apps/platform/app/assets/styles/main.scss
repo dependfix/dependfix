@@ -57,7 +57,15 @@ a {
 
 // 平台布局
 .platform {
+    // 视口单位：移动端浏览器地址栏收起 / 展开时 dvh 跟随动态视口。
+    // 生产构建会裁掉同规则内的重复声明（实测只剩 100dvh），故 vh 兜底与 dvh 用 @supports 分开，
+    // 保证不支持 dvh 的浏览器仍有高度。
     min-height: 100vh;
+
+    @supports (height: 100dvh) {
+        min-height: 100dvh;
+    }
+
     display: flex;
     flex-direction: column;
 
@@ -309,7 +317,13 @@ a {
 
 // 认证页（登录/注册）
 .auth {
+    // 首屏用 svh（地址栏展开时仍完整可见）；vh 兜底与 svh 用 @supports 分开，避免构建期被裁掉。
     min-height: 100vh;
+
+    @supports (height: 100svh) {
+        min-height: 100svh;
+    }
+
     display: flex;
     align-items: center;
     justify-content: center;

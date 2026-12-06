@@ -47,7 +47,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M75.1 表格可读性收口 | — | ⬜ 待办 | — | — | 计划 2 commits / 4-8 files / 80-160 行 |
+| M75.1 表格可读性收口 | — | ✅ 已闭环 | `255c794d` | standard Pass（R1 Pass / R2 Reject / R3 Pass） | 实际 1 commit / 17 files |
 | M75.2 移动端视口单位 | — | ✅ 已闭环 | `00c45be9` | quick Pass（R1 Reject → R2 Pass） | 实际 1 commit / 3 files |
 | M75.3 键盘与语言可访问性 | — | ⬜ 待办 | — | — | 计划 2-3 commits / 5-8 files / 60-120 行 |
 | M75.4 加载态骨架屏 | — | ⬜ 待办 | — | — | 计划 2 commits / 6-10 files / 120-220 行 |
@@ -69,6 +69,7 @@
 - **依赖**：S01 / S04；D1 / D2；`DataTableColumn.align` 与 `scrollWidth` 观测能力；[设计稿 §3 M75.1](../design/governance/platform-ui-polish-m75.md#m75-1-表格可读性收口-s01-s04)。
 - **交付物**：2 commits / 4-8 files / 80-160 行——① 数字列样式与列定义 ② 滚动提示组件 / 指令与测试。
 - **风险与缓解**：列宽变化连带多页基线 → 只重建受影响页并逐张归因；`ResizeObserver` 泄漏 → 指令卸载时断开；提示在无溢出时误显示 → 以单一条件渲染。
+- **执行记录（2026-12-06）**：`DataTableColumn.align` 取 `right`（库类型无 `end`）；alerts（出现次数 / 首末发现）、batch-runs（进度 / 嵌套告警数）、scans（告警数 / 已修复）、dashboard 统计值启用 `tabular-nums`；新增 `table-scroll-hint` 组件（溢出渐变、端点消失、按分页器高度回退）；e2e `table-readability` 4 passed、视觉 32 passed ×3；重建 10 张受影响基线（alerts 数字列、390 alerts 右缘渐变、batch-runs 进度列、scans 数字列），其余基线未动。
 
 ### M75.2 移动端视口单位（P3 🎨）
 

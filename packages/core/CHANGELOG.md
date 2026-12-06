@@ -1,5 +1,17 @@
 # @dependfix/core
 
+# [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.2.0...@dependfix/core@1.3.0) (2026-12-06)
+
+
+### ✨ 新功能
+
+* **core:** overrides 生命周期接入 Action 并区分 kept 状态 ([0bce0bd](https://github.com/dependfix/dependfix/commit/0bce0bd))
+* **core:** 区分无补丁版本告警与不可自动修复 ([d22b8af](https://github.com/dependfix/dependfix/commit/d22b8af))
+* **core:** 报告披露验证跳过的交付影响与未交付结论 ([3790a5d](https://github.com/dependfix/dependfix/commit/3790a5d))
+* **engine:** CI 镜像脚本支持 filter 与 corepack 形态 ([60b382c](https://github.com/dependfix/dependfix/commit/60b382c))
+* **engine:** overrides 试删实证与整批回滚 ([ca89f09](https://github.com/dependfix/dependfix/commit/ca89f09))
+* **engine:** 补录受信 registry 的 tarball 302 跨域跳转 ([6b31257](https://github.com/dependfix/dependfix/commit/6b31257))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.1.0...@dependfix/core@1.2.0) (2026-11-21)
 
 

@@ -1,5 +1,12 @@
 # dependfix
 
+# [1.3.0](https://github.com/dependfix/dependfix/compare/dependfix@1.2.0...dependfix@1.3.0) (2026-12-06)
+
+
+### ✨ 新功能
+
+* **engine:** 接入 overrides 生命周期清理开关 ([b910361](https://github.com/dependfix/dependfix/commit/b910361))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/dependfix@1.1.0...dependfix@1.2.0) (2026-11-21)
 
 

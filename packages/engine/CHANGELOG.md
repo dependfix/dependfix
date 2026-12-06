@@ -1,5 +1,63 @@
 # @dependfix/engine
 
+# [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.2.0...@dependfix/engine@1.3.0) (2026-12-06)
+
+
+### ⏪ 回退
+
+* Revert "test(engine): 补计划器成员归属与路径归一用例" ([69ea74f](https://github.com/dependfix/dependfix/commit/69ea74f))
+
+
+### ✨ 新功能
+
+* **core:** 区分无补丁版本告警与不可自动修复 ([d22b8af](https://github.com/dependfix/dependfix/commit/d22b8af))
+* **engine:** CI 镜像脚本支持 filter 与 corepack 形态 ([60b382c](https://github.com/dependfix/dependfix/commit/60b382c))
+* **engine:** overrides 试删实证与整批回滚 ([ca89f09](https://github.com/dependfix/dependfix/commit/ca89f09))
+* **engine:** peer-only 三态接入报告与运行详情 ([0c247c7](https://github.com/dependfix/dependfix/commit/0c247c7))
+* **engine:** peer-only 同 major 回退到提升 manifest 直接依赖 ([b95754e](https://github.com/dependfix/dependfix/commit/b95754e))
+* **engine:** 分组升级接入组内合批与失败回退 ([ffa821b](https://github.com/dependfix/dependfix/commit/ffa821b))
+* **engine:** 区分运行前预存改动与本次修复提交 ([3273004](https://github.com/dependfix/dependfix/commit/3273004))
+* **engine:** 平台接管交付时支持基线红草稿提交 ([8a2e788](https://github.com/dependfix/dependfix/commit/8a2e788))
+* **engine:** 接入 overrides 生命周期清理开关 ([b910361](https://github.com/dependfix/dependfix/commit/b910361))
+* **engine:** 新增 overrides 冗余只读判定 ([970735e](https://github.com/dependfix/dependfix/commit/970735e))
+* **engine:** 新增 provider 日志富化契约与适配器 ([4e6cbf6](https://github.com/dependfix/dependfix/commit/4e6cbf6))
+* **engine:** 新增同 manifest 变更单元合批助手 ([addef07](https://github.com/dependfix/dependfix/commit/addef07))
+* **engine:** 新增同 manifest 可批处理单元计划器 ([355925b](https://github.com/dependfix/dependfix/commit/355925b))
+* **engine:** 补录受信 registry 的 tarball 302 跨域跳转 ([6b31257](https://github.com/dependfix/dependfix/commit/6b31257))
+* **engine:** 默认验证链对根级 Nuxt 仓库插入 prepare ([c153fa9](https://github.com/dependfix/dependfix/commit/c153fa9))
+
+
+### 🐛 Bug 修复
+
+* **docs,engine:** 返工独立审查的一项阻断与八项警告 ([ea8dbad](https://github.com/dependfix/dependfix/commit/ea8dbad))
+* **engine:** checkpoint 未知失败补一次有界重试与可判读证据 ([55dca03](https://github.com/dependfix/dependfix/commit/55dca03))
+* **engine:** 修复 CodeQL 高危告警（不完整转义 / 夹具反射） ([5af977e](https://github.com/dependfix/dependfix/commit/5af977e))
+* **engine:** 原生构建失败提示指向 full 工具链变体 ([a87da34](https://github.com/dependfix/dependfix/commit/a87da34))
+* **engine:** 拒绝 lockfile 越界 manifest 路径 ([932a8c6](https://github.com/dependfix/dependfix/commit/932a8c6))
+* **engine:** 支持 IPv6 混合记法并校正补录容量口径 ([9bd0262](https://github.com/dependfix/dependfix/commit/9bd0262))
+* **engine:** 收口分组合批的类型与接线注释 ([2495738](https://github.com/dependfix/dependfix/commit/2495738))
+* **engine:** 收紧交付前验证证据并阻断未验证交付 ([08b686e](https://github.com/dependfix/dependfix/commit/08b686e))
+* **engine:** 收紧批次短路原因与验证契约注释 ([dfc1294](https://github.com/dependfix/dependfix/commit/dfc1294))
+* **engine:** 清理计划器测试注释中的审查编号 ([172d9d1](https://github.com/dependfix/dependfix/commit/172d9d1)), closes [#285](https://github.com/dependfix/dependfix/issues/285)
+* **engine:** 补录探测预算与 IPv6 内嵌判定收口 ([1ea627f](https://github.com/dependfix/dependfix/commit/1ea627f))
+* **engine:** 补录目标域排除内网主机并收紧探测预算 ([8bb9c47](https://github.com/dependfix/dependfix/commit/8bb9c47))
+* **engine:** 补录目标增加 DNS 面判定并响应复审问题 ([f437a7e](https://github.com/dependfix/dependfix/commit/f437a7e))
+* **engine:** 补计划器安全守卫用例并修正测试与导入 ([1624325](https://github.com/dependfix/dependfix/commit/1624325))
+* **engine:** 补齐 overrides 首条注释取证 ([e9fd314](https://github.com/dependfix/dependfix/commit/e9fd314))
+* **engine:** 计划器 packageAlerts 对齐仓库级口径并补真实 lockfile 用例 ([f61916b](https://github.com/dependfix/dependfix/commit/f61916b))
+* **engine:** 计划器排除非 semver 协议声明并收敛探测异常 ([cd64953](https://github.com/dependfix/dependfix/commit/cd64953))
+* **engine:** 计划器根 manifest 归属改用仓库级口径 ([fcd4f78](https://github.com/dependfix/dependfix/commit/fcd4f78))
+* **platform:** GitHub App 提交归属到安装 bot ([fd833a0](https://github.com/dependfix/dependfix/commit/fd833a0))
+
+
+### 📦 代码重构
+
+* **engine:** 决策段迁入 classifyFamilyUpgrade 并改 classify 到 apply ([e88821a](https://github.com/dependfix/dependfix/commit/e88821a))
+* **engine:** 把 git-signing 更名为 git-isolation ([1ae063c](https://github.com/dependfix/dependfix/commit/1ae063c))
+* **engine:** 抽出单包升级安全性判定并接入计划器 ([3d6db91](https://github.com/dependfix/dependfix/commit/3d6db91))
+* **engine:** 抽出告警升级的 action 构造与可批处理判定 ([b5bdab8](https://github.com/dependfix/dependfix/commit/b5bdab8))
+* **engine:** 抽出家族锁步分类类型与结果构造 helper ([d3496dc](https://github.com/dependfix/dependfix/commit/d3496dc))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.1.0...@dependfix/engine@1.2.0) (2026-11-21)
 
 

@@ -1,5 +1,12 @@
 # @dependfix/mcp
 
+## [1.2.1](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@1.2.0...@dependfix/mcp@1.2.1) (2026-12-06)
+
+
+### 🐛 Bug 修复
+
+* **mcp:** pnpm_audit 移除 GitHub token 依赖以恢复本地回退 ([1447005](https://github.com/dependfix/dependfix/commit/1447005))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@1.1.0...@dependfix/mcp@1.2.0) (2026-11-21)
 
 

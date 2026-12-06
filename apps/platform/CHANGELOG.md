@@ -1,5 +1,91 @@
 # @dependfix/platform
 
+# [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@1.2.0...@dependfix/platform@1.3.0) (2026-12-06)
+
+
+### ✨ 新功能
+
+* **engine:** 区分运行前预存改动与本次修复提交 ([3273004](https://github.com/dependfix/dependfix/commit/3273004))
+* **platform:** API 密钥到期提醒合并为单封并转义 ([0cd3705](https://github.com/dependfix/dependfix/commit/0cd3705))
+* **platform:** API 密钥可选权限范围与有效期 ([a6a1bf9](https://github.com/dependfix/dependfix/commit/a6a1bf9))
+* **platform:** API 密钥轮换与到期提醒 ([dbda91a](https://github.com/dependfix/dependfix/commit/dbda91a))
+* **platform:** API 密钥页接入轮换与到期提示 ([537ea30](https://github.com/dependfix/dependfix/commit/537ea30))
+* **platform:** API 密钥页轮换支持 TTL 与宽限期 ([b420855](https://github.com/dependfix/dependfix/commit/b420855))
+* **platform:** GitHub App 凭据编辑页补官方创建文档链接 ([b7a0732](https://github.com/dependfix/dependfix/commit/b7a0732))
+* **platform:** PR Check 页面增加行内重试入口与配额提示 ([6f86633](https://github.com/dependfix/dependfix/commit/6f86633))
+* **platform:** PR 反馈关闭后回收 head 分支 ([bc330b7](https://github.com/dependfix/dependfix/commit/bc330b7))
+* **platform:** push_failed 细分为 non-FF / 凭据 / 网络 ([916aad2](https://github.com/dependfix/dependfix/commit/916aad2))
+* **platform:** v1 鉴权 scope 必填化 ([3921d4e](https://github.com/dependfix/dependfix/commit/3921d4e))
+* **platform:** 仓库表单与运行详情展示基线红载体 ([9a7c127](https://github.com/dependfix/dependfix/commit/9a7c127))
+* **platform:** 修正亮暗主题文本对比度与首帧主题 ([6a81708](https://github.com/dependfix/dependfix/commit/6a81708))
+* **platform:** 入口检出遗留 pnpm store 并更正回退落点 ([b7f58e3](https://github.com/dependfix/dependfix/commit/b7f58e3))
+* **platform:** 基线红载体接入执行器交付链 ([21f2b70](https://github.com/dependfix/dependfix/commit/21f2b70))
+* **platform:** 增加列表加载骨架屏 ([5fc6654](https://github.com/dependfix/dependfix/commit/5fc6654))
+* **platform:** 增加跳转链接与认证页语言切换 ([766e906](https://github.com/dependfix/dependfix/commit/766e906))
+* **platform:** 孤儿运行记录无执行日志证据 ([06c7cef](https://github.com/dependfix/dependfix/commit/06c7cef))
+* **platform:** 展示 provider 日志与配置入口 ([8b6ab91](https://github.com/dependfix/dependfix/commit/8b6ab91))
+* **platform:** 平台镜像默认切换 slim 并保留 full 工具链变体 ([b937f85](https://github.com/dependfix/dependfix/commit/b937f85))
+* **platform:** 扩展 provider 日志数据模型与迁移 ([f48ddce](https://github.com/dependfix/dependfix/commit/f48ddce))
+* **platform:** 扫描偏好接入账号跨设备默认与来源提示 ([fb9d65a](https://github.com/dependfix/dependfix/commit/fb9d65a))
+* **platform:** 批次续跑加进程内互斥防并发重复派发 ([fe6cb15](https://github.com/dependfix/dependfix/commit/fe6cb15))
+* **platform:** 接入 Sentry 模块与初始化闸门 ([ca9cf8a](https://github.com/dependfix/dependfix/commit/ca9cf8a))
+* **platform:** 接入生命周期事件转发点 ([6285fac](https://github.com/dependfix/dependfix/commit/6285fac))
+* **platform:** 新增 API 密钥管理页 ([382b782](https://github.com/dependfix/dependfix/commit/382b782))
+* **platform:** 新增 PR Check 人工重试端点与配额视图 ([2e6f61f](https://github.com/dependfix/dependfix/commit/2e6f61f))
+* **platform:** 新增 PR Check 重试配额与派发服务 ([a7e3c05](https://github.com/dependfix/dependfix/commit/a7e3c05))
+* **platform:** 新增 provider 只读凭据与写入审计 ([e11e97a](https://github.com/dependfix/dependfix/commit/e11e97a))
+* **platform:** 新增仓库 provider 日志目标配置 ([3bb06e1](https://github.com/dependfix/dependfix/commit/3bb06e1))
+* **platform:** 新增仓库级基线红交付载体配置 ([2aaabcf](https://github.com/dependfix/dependfix/commit/2aaabcf))
+* **platform:** 新增健康检查与 readiness 端点 ([52598aa](https://github.com/dependfix/dependfix/commit/52598aa))
+* **platform:** 新增可观测性运行时与事件脱敏 ([49fef9c](https://github.com/dependfix/dependfix/commit/49fef9c))
+* **platform:** 新增沙箱镜像双架构自包含冒烟 ([9c90eda](https://github.com/dependfix/dependfix/commit/9c90eda))
+* **platform:** 新增用户级扫描偏好读写 API ([ea3ba7c](https://github.com/dependfix/dependfix/commit/ea3ba7c))
+* **platform:** 暴露 provider 日志视图并约束 v1 边界 ([eb76275](https://github.com/dependfix/dependfix/commit/eb76275))
+* **platform:** 浮层改用 CSS 变量并补响应式断言 ([117a8df](https://github.com/dependfix/dependfix/commit/117a8df))
+* **platform:** 登记 API 密钥生命周期审计 ([ca9fc24](https://github.com/dependfix/dependfix/commit/ca9fc24))
+* **platform:** 移动端导航与 320 宽页面溢出收口 ([f1a637f](https://github.com/dependfix/dependfix/commit/f1a637f))
+* **platform:** 补齐小控件命中区与 en-US 列宽 ([16a1234](https://github.com/dependfix/dependfix/commit/16a1234))
+* **platform:** 补齐文档语言、页级标题与 H1 层级 ([50199f5](https://github.com/dependfix/dependfix/commit/50199f5))
+* **platform:** 表格数字列对齐与横向滚动提示 ([255c794](https://github.com/dependfix/dependfix/commit/255c794))
+* **platform:** 覆盖剩余加载态骨架屏 ([54c92f2](https://github.com/dependfix/dependfix/commit/54c92f2))
+* **platform:** 记录 v1 无效密钥尝试日志 ([8df962f](https://github.com/dependfix/dependfix/commit/8df962f))
+* **platform:** 运行详情展示孤儿无日志排查提示 ([eed3926](https://github.com/dependfix/dependfix/commit/eed3926))
+* **platform:** 运行详情展示无补丁版本与 dismiss 建议 ([a5c2a4b](https://github.com/dependfix/dependfix/commit/a5c2a4b))
+* **platform:** 运行详情展示验证跳过的交付影响 ([94d4f2a](https://github.com/dependfix/dependfix/commit/94d4f2a))
+* **platform:** 采集并持久化 provider 失败日志 ([7825610](https://github.com/dependfix/dependfix/commit/7825610))
+
+
+### 🐛 Bug 修复
+
+* **docker:** 镜像冒烟测试注入认证基址 ([c2c9768](https://github.com/dependfix/dependfix/commit/c2c9768))
+* **platform:** GitHub App 仓库列表全量翻页并按更新时间倒序 ([1eb4f05](https://github.com/dependfix/dependfix/commit/1eb4f05))
+* **platform:** GitHub App 提交归属到安装 bot ([fd833a0](https://github.com/dependfix/dependfix/commit/fd833a0))
+* **platform:** 修复 GitHub App 凭据导入与扫描认证 ([f187433](https://github.com/dependfix/dependfix/commit/f187433))
+* **platform:** 修正密钥页提示与导航布局 ([9f4da62](https://github.com/dependfix/dependfix/commit/9f4da62))
+* **platform:** 关闭 Sentry 构建期依赖插桩 ([02167df](https://github.com/dependfix/dependfix/commit/02167df))
+* **platform:** 加固 e2e fixtures 门控 ([eb5d7d1](https://github.com/dependfix/dependfix/commit/eb5d7d1))
+* **platform:** 加固认证基线并补安全响应头 ([fda6328](https://github.com/dependfix/dependfix/commit/fda6328))
+* **platform:** 区分 provider 日志折叠区样式类名 ([2ecc412](https://github.com/dependfix/dependfix/commit/2ecc412))
+* **platform:** 同步 env-events 审计类型数量断言 ([37c408b](https://github.com/dependfix/dependfix/commit/37c408b))
+* **platform:** 备份残片回收增加年龄门槛 ([6a178ef](https://github.com/dependfix/dependfix/commit/6a178ef))
+* **platform:** 外链 scheme 白名单与 AI 端点校验 ([d349b62](https://github.com/dependfix/dependfix/commit/d349b62))
+* **platform:** 批次通知链接兼容重定向与深链定位 ([567666d](https://github.com/dependfix/dependfix/commit/567666d))
+* **platform:** 收口 PR Check 重试的竞态与审计类型消费面 ([808e209](https://github.com/dependfix/dependfix/commit/808e209))
+* **platform:** 收敛 viewer 对仓库与凭据的读面 ([9d8d7ae](https://github.com/dependfix/dependfix/commit/9d8d7ae))
+* **platform:** 收紧 401 尝试日志口径并补审计断言 ([7bf1900](https://github.com/dependfix/dependfix/commit/7bf1900))
+* **platform:** 收紧 SMTP 传输超时并断言周报节拍 ([087c945](https://github.com/dependfix/dependfix/commit/087c945))
+* **platform:** 沙箱冒烟脚本补架构断言与失败区分 ([fa93135](https://github.com/dependfix/dependfix/commit/fa93135))
+* **platform:** 登记 VERIFICATION_INCOMPLETE 失败分类 ([05267b9](https://github.com/dependfix/dependfix/commit/05267b9))
+* **platform:** 补 provider token 官方获取文档链接 ([c1d7266](https://github.com/dependfix/dependfix/commit/c1d7266))
+* **platform:** 补 v1 会话限流与非容器部署告警 ([6206a5d](https://github.com/dependfix/dependfix/commit/6206a5d))
+* **platform:** 补仓库 AI 配置端点会话鉴权 ([fb6fe2a](https://github.com/dependfix/dependfix/commit/fb6fe2a))
+* **platform:** 适配 typescript-eslint 8.74.0 新增检查 ([343fdb7](https://github.com/dependfix/dependfix/commit/343fdb7))
+
+
+### 📦 代码重构
+
+* **engine:** 把 git-signing 更名为 git-isolation ([1ae063c](https://github.com/dependfix/dependfix/commit/1ae063c))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@1.1.0...@dependfix/platform@1.2.0) (2026-11-21)
 
 

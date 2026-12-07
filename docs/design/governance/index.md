@@ -57,7 +57,7 @@
 | [运行面漏洞周检](./runtime-surface-weekly-scan.md) | 专项设计（M68.2：Node / Alpine 数据源实证 + 判定语义 + fail-closed 退出码 + 豁免路径 + weekly workflow） | ✅ 已落地（2026-11-26） |
 | [部署运维实测记录（2026-10-31）](./deployment-ops-drills.md) | 实测证据（R1-R7：镜像启动 / 备份恢复 / 迁移前后滚 / 队列收敛 / 发布 dry-run / 两处阻断缺陷；自部署指南迁出） | ✅ 已迁出（2026-12-01，内容保序） |
 | [平台 UI 质量整改（M74 设计稿）](./platform-ui-quality-remediation.md) | 专项设计（原审计 4 blocker + 8 warning + 同源 F13 的根因 / 修复面 / 390 基线与对比度守卫） | ✅ 已落地（2026-12-05；M74） |
-| [平台细节体验与发布窗口取证（M75 设计稿）](./platform-ui-polish-m75.md) | 专项设计（6 条 UI suggest 合并为 4 原子 + 发布窗口取证；决策 D1–D7、基线策略、测试与门禁） | 🔶 进行中（2026-12-05 规划；M75） |
+| [平台细节体验与发布窗口取证（M75 设计稿）](./platform-ui-polish-m75.md) | 专项设计（6 条 UI suggest 合并为 4 原子 + 发布窗口取证；决策 D1–D7、基线策略、测试与门禁） | ✅ 已归档（2026-12-07；M75.5 移 backlog） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |
 

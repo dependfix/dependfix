@@ -321,9 +321,9 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 启用步骤（进度以标注为准）：
 
-1. ✅ **配置已解注释（2026-12-01），待推送 master 后生效**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册——**未推送 master 前，首个窗口不会发生**，下方「2026-12-05」表述均以推送为前提。
-2. ⏳ **待首个窗口（2026-12-05 12:00 UTC，前提：本 commit 已推 master）**：观察定时窗口——`gh run list --workflow=release.yml --limit 5` 应出现 `schedule` 事件 run；`Auto version & changelog` 步骤产出 `chore(release): x.y.z [skip ci]` 提交，后续步骤走完整质量门与 OIDC 发布。
-3. ⏳ **待首个窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
+1. ✅ **配置已解注释并推送 master（2026-12-01 起生效）**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册。
+2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一窗口 2026-12-12 12:00 UTC 由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证。
+3. ⏳ **无变更短路仍待后续窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
 5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。
 

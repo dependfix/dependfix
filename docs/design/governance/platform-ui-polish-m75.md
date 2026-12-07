@@ -1,8 +1,8 @@
 # 平台细节体验与发布窗口取证（M75 设计稿）
 
-> **状态**：2026-12-05 立项（M75）。**来源**：用户 2026-12-05 确认「平台细节体验与发布窗口取证」阶段组合——上收 M74 留在 backlog 的 6 条 UI suggest（S01–S06）、1 条发布窗口延期项，并接入已登记的 caomei-ui 1.6.0 升级追加待办。
+> **状态**：2026-12-05 立项 / 2026-12-07 归档（M75；M75.1–M75.4 + 2 条追加闭环，M75.5 移入 backlog 延期项）。**来源**：用户 2026-12-05 确认「平台细节体验与发布窗口取证」阶段组合——上收 M74 留在 backlog 的 6 条 UI suggest（S01–S06）、1 条发布窗口延期项，并接入已登记的 caomei-ui 1.6.0 升级追加待办。
 >
-> **口径**：本稿是 M75 的唯一设计事实源。原子目标 / 验收摘要见 [todo.md](../../plan/todo.md)，建议来源（S01–S06 的原始证据）见 [平台 UI 质量整改设计稿](./platform-ui-quality-remediation.md) §5。S01–S06 在 M74 归档后仍原样保留为候选，本次上收不改写原始审计证据。
+> **口径**：本稿是 M75 的唯一设计事实源。原子目标 / 验收摘要见 [todo 归档分片](../../plan/archive/todo-archive-phases-m75.md)，建议来源（S01–S06 的原始证据）见 [平台 UI 质量整改设计稿](./platform-ui-quality-remediation.md) §5。S01–S06 在 M74 归档后仍原样保留为候选，本次上收不改写原始审计证据。
 
 ## 1. 背景与范围
 
@@ -19,7 +19,7 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 | S05 登录页语言切换与选择器命名 | M75.3（与 S03 合并；命名半已由 M74.1 `f1a637f2` 落地，仅保留回归断言） |
 | S06 加载态骨架屏 | M75.4 |
 | 延期项「定时发布启用与首窗口取证」 | M75.5 |
-| caomei-ui 1.6.0 升级 | 追加临时待办（阶段首位，见 todo.md） |
+| caomei-ui 1.6.0 升级 | 追加临时待办（阶段首位，见 [todo 归档分片](../../plan/archive/todo-archive-phases-m75.md)） |
 
 **范围外**（保持 backlog / 暂缓）：Axiom 日志聚合（外部账号阻塞）、en-US 设计镜像全量翻译（成本高于收益）、major tag 自动更新（用户倾向不实施）、发布构建复用取证（依赖 M75.5 读数，独立评估）、管理端代发验证邮件（需方案决策）、兼容路由物理删除（需 AI 开关迁移决策）。
 
@@ -66,7 +66,7 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 - **风险**：骨架尺寸与真实内容差异造成 CLS → 按实际行高设计并元素级截图；22 处分批，避免一次全改；迁移后旧文本键保留供空态使用。
 - **落地（2026-12-07）**：新增 `loading-skeleton` 组件（`CaomeiSkeleton` 行占位 + `role=status` + `aria-label`），22 处纯文本 `common.empty.loading` 全部替换（页面 / 对话框 / 侧栏 / 表单内嵌加载态）；e2e 取证 light / dark / 390 元素级截图与骨架 → 表格切换期 CLS（断言 < 0.1）；视觉 32 passed 无基线变化（骨架仅瞬时态）。
 
-### M75.5 定时发布首窗口取证（延期项）
+### M75.5 定时发布首窗口取证（延期项，2026-12-07 移入 backlog）
 
 - 首个 `schedule` 窗口：2026-12-05 12:00 UTC（20:00 CST，周六）。本地 `create-release-plan.mjs --check` 于规划期实测 `has_changes=true`（platform / core / engine / dependfix minor，mcp patch），预期为**有变更轮**。
 - **取证项**：schedule run 的 probe 输出；release job 的质量门与 OIDC 发布；`chore(release): x.y.z [skip ci]` 提交；版本与 tag 列表；CHANGELOG 段；构建时长与 registry 回读原始读数（供「发布构建复用取证」后续使用，不关闭该项）。
@@ -106,7 +106,7 @@ M74 完成 4 blocker + 9 warning 的整改后，UI 审计剩余 6 条 suggest（
 ## 7. 发布窗口取证口径
 
 - 只读取证：不修改 `.github/workflows/release.yml`，不补发版本。
-- 证据落点：`docs/design/governance/release-pipeline.md` 的窗口记录段 + 本稿 §7 读数表（run id / 版本 / tag / 时长）；证据闭环即完成该项（该 backlog 条目已于立项时移出，无对应条目可再闭环）。
+- 证据落点：`docs/design/governance/release-pipeline.md` §4.8、[todo 归档分片](../../plan/archive/todo-archive-phases-m75.md) 与 [backlog 延期项](../../plan/backlog.md#延期-暂缓项)（run id / 版本 / tag / 时长）；M75.5 已转 backlog，证据闭环以该项回填为准。
 - 分支覆盖：本次为有变更轮（预计覆盖 AC②）；无变更短路（AC①）登记待后续窗口或用户已批准的 dry-run 方案，不写成闭环。
 
 ## 8. 风险与边界

@@ -268,7 +268,7 @@ tag，失败前已推送的 digest 对已发布产物无实际收益——故「
 - **fail-open**：git 不可用 / 脚本异常时输出 `::warning::` 与 `has_changes=true`，release 走全量，不误短路；探测 job 异常时 release 仍经 `!cancelled()` 执行（`cancel-in-progress: false`，手动取消不启动发布）。probe 失败会保留一个红 job，但 release 可能已成功——按「红 run ≠ 未发布」核对产物。
 - **自愈补扫（范围有限）**：无新 bump 提交但当前 core 版本尚无 `v<version>` / `*@<version>` 任一 tag 时，probe 输出 `has_changes=true`。这仅覆盖「版本已推送、且自基线以来无新 bump 提交」的窗口；若仍有未发布的 feat / fix，正常推导会给出新 bump（既有行为，不补跳过版本），tag 丢失用 `pnpm tag:released` 兜底。版本同步以 core 为基准。
 - **顺序不变**：`verify:changelog --fresh` 与 `check:release-security` 在 release job 内的相对顺序不变；有变更轮次的步骤集合与现流程等价。
-- **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 12:00 UTC；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。真实无事可发轮次与有变更轮次的 run 时长对照、probe 短路实证**待首个窗口回填**（run id / job 状态 / 步骤数）；回填前按「未证实」处理，不写成闭环。
+- **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 12:00 UTC；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。首个窗口 run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 release job 在 `Pre-check release security alerts` 失败（新披露 high `GHSA-9qc3-h48f-7h96`，已由 `bcffd768` 修复）；未产出发布提交 / tag。2026-12-07 用户指令「周回归通过后发布」：Weekly Regression `47683363943` success，手动发布 1.3.0（发布提交 `2cf2a161`，release run `47684420367` success，GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only）——该轮为 `workflow_dispatch`，**不替代 schedule 首窗口取证**。M75 归档时 M75.5 移入 [backlog 延期项](../../plan/backlog.md#延期-暂缓项)，等待 2026-12-12 下一窗口回填有变更轮全链读数；无变更短路分支仍待后续窗口。
 
 ## 5. 文件映射
 

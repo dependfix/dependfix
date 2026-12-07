@@ -195,6 +195,13 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 
 **已知限制**：见根 CHANGELOG 1.2.0「已知限制」段（真实环境矩阵 pending / 沙箱 fix 全链未取证 / MCP remote 仅 mock / PR Check provider 原生日志未接入 / ACR arm64 未实测 / 镜像冒烟失败分支无样本）。
 
+### 1.3.0 发布记录（2026-12-07 手动发布）
+
+- **发布方式**：用户指令「周回归通过后发布」；Weekly Regression run `47683363943` success 后手动 `workflow_dispatch`（非 schedule 自动版本轮）。
+- **版本**：`dependfix` / `@dependfix/core` / `@dependfix/engine` / `@dependfix/platform` 1.3.0（platform tag-only）；`@dependfix/mcp` 1.2.1。
+- **证据**：发布提交 `2cf2a161`；release run [`47684420367`](https://github.com/dependfix/dependfix/actions/runs/47684420367)；GitHub Release [`v1.3.0`](https://github.com/dependfix/dependfix/releases/tag/v1.3.0)；Docker run `47685053870` success；npm 版本已回读可解析。
+- **说明**：本次为手动通道，不改变 `schedule` 首窗口的失败记录；定时窗口取证由 backlog 延期项继续。
+
 ### 定时发布启用记录（2026-12-01 已启用）
 
 > 目的：把定时自动发布从「配置内嵌但注释」转为受控启用，使每周发布不再依赖人工 dispatch，同时保留一键恢复手动的回滚开关。**执行方式 = 本地提交 workflow 与文档，推送 master 后生效**（用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，观察窗 2026-11-29 到期；1.2.0 已于 2026-11-21 发布）。
@@ -227,8 +234,10 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - 逐面回退命令（恢复手动 / git tag / npm 弃用 / 镜像 tag 重派 / Release 状态）已登记；证据与命令表落 `artifacts/m71.1/rollback-check.md`（gitignored，与 m54.4 同口径）。
 - **未执行**任何破坏性回滚步骤（删 tag / unpublish / 删 Release）。
 
-**首个窗口预期与待取证项**
+**首个窗口实测与后续取证**
 
-- 2026-12-01 探测：`node scripts/create-release-plan.mjs --check` → `has_changes=true`（platform / engine / core minor、mcp patch），故 **2026-12-05 预计为「有变更轮次」**：将产出 `chore(release): 1.3.0 [skip ci]` 并走完整质量门 + OIDC 发布（AC2 路径）。
-- **待回填**：AC1（`schedule` 事件 run 出现、无变更轮 `probe` 在 install 前短路）与 AC2（run id / 版本 / tag）须以真实窗口 run 取证；无变更轮次需等无新提交的窗口，最多等 2 个窗口，之后按 backlog「发布构建复用取证与发布提交 skip 条件」的 dry-run 方案处置。回填点：[发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
-- 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖本轮窗口，已登记 [backlog 延期项](../plan/backlog.md#延期-暂缓项)，读数在该项内回填。
+- 2026-12-01 探测：`node scripts/create-release-plan.mjs --check` → `has_changes=true`（platform / engine / core minor、mcp patch），2026-12-05 首窗口为「有变更轮次」。
+- **首窗口失败（2026-12-06 实测）**：run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96`（`@intlify/core-base`，#137）失败，未产出发布提交 / tag；该告警已由 `bcffd768` 修复。
+- **1.3.0 为手动发布（2026-12-07，用户指令「周回归通过后发布」）**：Weekly Regression `47683363943` success；发布提交 `2cf2a161`，release run `47684420367` success；GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only；Docker `47685053870` success。该轮为 `workflow_dispatch`，**不替代** schedule 首窗口取证。
+- **待回填**：schedule 有变更轮全链读数（AC2）与无变更短路轮（AC1）仍待下一窗口；[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖窗口，读数在该项内回填。

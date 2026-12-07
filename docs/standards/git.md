@@ -214,7 +214,7 @@ BREAKING CHANGE: <破坏面说明>
 
 **执行分工**：A 阶段只核验「是否破坏性」并提示记录格式——消息在 A 阶段之后才生成，记录本体由 `conventional-committer` 在提交前写入，提交后用 `git log -1 --format=%B` 复核。
 
-**机检状态（2026-11-25 已落地）**：`commit-msg` 与 CI 共用 `scripts/check-breaking-commit.mjs`——本地经 `.husky/commit-msg` 的 `--message-file`，CI 经 `--range`（push 取 `before..HEAD`、PR 取 `base.sha..HEAD`、dispatch 跳过）。机检只校验记录与 `Migration:` 的存在、位置与格式，不替代人工确认，也不追溯历史提交；机器人 PR（Dependabot / dependfix）的合并路径不受本条约束。
+**机检状态（2026-11-25 已落地）**：`commit-msg` 与 CI 共用 `scripts/check-breaking-commit.mjs`——本地经 `.husky/commit-msg` 的 `--message-file`，CI 经 `--range`（push 取 `before..HEAD`、PR 取 `base.sha..HEAD`、dispatch 跳过；范围为完整 SHA 且起点不可解析时——强推 / 未 fetch——跳过该校验并打印告警，非法 rev 与环境错误仍按 exit 2 中断）。机检只校验记录与 `Migration:` 的存在、位置与格式，不替代人工确认，也不追溯历史提交；机器人 PR（Dependabot / dependfix）的合并路径不受本条约束。
 
 ## 4. AI 行为准则
 

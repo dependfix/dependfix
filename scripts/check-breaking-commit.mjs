@@ -27,6 +27,8 @@ const REVIEW_RE = /^Breaking-Review:[ \t]+(\S+)[ \t]+(\d{4}-\d{2}-\d{2})[ \t]+(\
 const MIGRATION_RE = /^Migration:[ \t]*(\S.*)$/
 /** footer 行形态（`Token: value`；含 `BREAKING CHANGE:` 这类带空格的 token）。 */
 const TRAILER_LINE_RE = /^[A-Za-z][A-Za-z0-9-]*(?:[ ][A-Za-z][A-Za-z0-9-]*)*:[ \t]*/
+/** 完整对象 sha（GitHub `before` / `base.sha` 恒为完整 sha；兼容 sha256 仓库）。 */
+const FULL_SHA_RE = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/i
 
 const USAGE = `破坏性提交机检（docs/standards/git.md §3.9）
 
@@ -170,6 +172,38 @@ export function inspectMessage(message) {
 }
 
 /**
+ * 范围起点是否为「强推后已不可达的完整 SHA」。
+ *
+ * 强推（Dependabot 分支同步、PR 分支 rebase）后，`github.event.before` /
+ * `base.sha` 指向的旧提交可能已不可达且未被 fetch，此时范围本身不可计算。
+ * 只有「完整 sha 形态 + `git rev-parse` 判定找不到该对象」才算这种情况：
+ * 非法 rev 与 git / 目录等环境错误一律返回 false，交由调用方按 exit 2 中断，
+ * 避免把 fail-closed 的门禁降级为静默通过。
+ *
+ * @param {string} range git rev 范围
+ * @param {string} [cwd] 仓库目录（测试注入）
+ * @returns {boolean} 起点为不可达的完整 SHA 时为 true
+ */
+export function isUnreachableRangeStart(range, cwd = process.cwd()) {
+    const start = range.split('..')[0]
+    if (!start || !FULL_SHA_RE.test(start)) {
+        return false
+    }
+    try {
+        execFileSync('git', ['rev-parse', '--verify', '--quiet', `${start}^{commit}`], {
+            cwd,
+            stdio: ['ignore', 'pipe', 'ignore'],
+        })
+        return false
+    } catch (error) {
+        if (error?.status === 1) {
+            return true
+        }
+        throw error
+    }
+}
+
+/**
  * 校验 git 提交范围（`a..b`）。
  *
  * @param {string} range git rev 范围
@@ -251,6 +285,19 @@ export function main(argv = process.argv.slice(2), options = {}) {
     try {
         failures = checkRange(range, options.cwd)
     } catch (error) {
+        // 强推后旧 before / base.sha 不可达时没有可校验的范围（与全零 before 同口径跳过）；
+        // 非法 rev、git 缺失、目录不存在等错误仍按环境错误退出 2，避免门禁静默失效。
+        let unreachable = false
+        try {
+            unreachable = isUnreachableRangeStart(range, options.cwd)
+        } catch {
+            // 判定本身不可执行（git 缺失 / 目录不存在）时保持 fail-closed
+            unreachable = false
+        }
+        if (unreachable) {
+            warnLine(`[breaking-commit] 范围 ${range} 的起点（完整 SHA）在本地不可解析（强推 / 未 fetch），本轮跳过范围校验`)
+            return 0
+        }
         console.error(`[breaking-commit] 无法校验范围 ${range}：${error instanceof Error ? error.message : String(error)}`)
         return 2
     }
@@ -270,6 +317,15 @@ function valueOf(argv, flag) {
         return ''
     }
     return argv[index + 1] ?? ''
+}
+
+/** 打印跳过的告警；CI 中升级为 annotation（workflow command 走 stdout），避免放行信号被绿色日志淹没。 */
+function warnLine(message) {
+    if (process.env.GITHUB_ACTIONS === 'true') {
+        console.log(`::warning::${message}`)
+        return
+    }
+    console.warn(message)
 }
 
 /** 打印违规说明。 */

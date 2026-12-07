@@ -23,7 +23,8 @@ jobs:
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # 破坏性提交机检（docs/standards/git.md §3.9）：只校验本次 push / PR 范围，不追溯历史；
-      # workflow_dispatch 跳过；新分支 push 的 before 为全零 sha 时跳过（无可用范围）。
+      # workflow_dispatch 跳过；新分支 push 的 before 为全零 sha 时跳过（无可用范围）；
+      # 起点为完整 sha 但不可解析（强推 / 未 fetch）时由脚本跳过并输出告警，其余错误仍中断。
       # 阻断强度：workflow 级阻断信号（仓库未配置 required status checks，与 visual job 同口径）。
       - name: Check breaking commit records
         if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') }}

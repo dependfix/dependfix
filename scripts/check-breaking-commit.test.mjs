@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkRange, inspectMessage, isValidDate, main } from './check-breaking-commit.mjs'
+import { checkRange, inspectMessage, isUnreachableRangeStart, isValidDate, main } from './check-breaking-commit.mjs'
 
 const validMessage = `feat(core)!: 移除旧接口
 
@@ -124,6 +124,40 @@ describe('inspectMessage', () => {
 })
 
 describe('checkRange / main', () => {
+    it('完整 SHA 起点可解析时不跳过，缺失 SHA 判定为不可达', () => {
+        const dir = makeRepo()
+        const head = commit(dir, 'feat(core): 初始提交')
+
+        expect(isUnreachableRangeStart(`${head}..HEAD`, dir)).toBe(false)
+        expect(isUnreachableRangeStart(`${'0'.repeat(40)}..HEAD`, dir)).toBe(true)
+        expect(isUnreachableRangeStart(`${'0'.repeat(39)}..HEAD`, dir)).toBe(false)
+        expect(isUnreachableRangeStart(`${'a'.repeat(41)}..HEAD`, dir)).toBe(false)
+        expect(isUnreachableRangeStart(`${'0'.repeat(64)}..HEAD`, dir)).toBe(true)
+        expect(isUnreachableRangeStart('garbage..HEAD', dir)).toBe(false)
+    })
+
+    it('强推后起点不可达（旧 before SHA）跳过而非报错', () => {
+        const dir = makeRepo()
+        commit(dir, 'feat(core): 初始提交')
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+        expect(main(['--range', `${'0'.repeat(40)}..HEAD`], { cwd: dir })).toBe(0)
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('跳过'))
+        expect(errorSpy).not.toHaveBeenCalled()
+    })
+
+    it('非法 rev 与终点不可解析仍以 exit 2 中断（不静默放行）', () => {
+        const dir = makeRepo()
+        const head = commit(dir, 'feat(core): 初始提交')
+        const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+
+        expect(main(['--range', 'garbage..HEAD'], { cwd: dir })).toBe(2)
+        expect(main(['--range', `${head}..deadbeefdeadbeef`], { cwd: dir })).toBe(2)
+        expect(main(['--range', `${'0'.repeat(40)}..HEAD`], { cwd: join(dir, 'missing') })).toBe(2)
+        expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('无法校验范围'))
+    })
+
     it('范围内任一笔违规即返回该 commit hash', () => {
         const dir = makeRepo()
         commit(dir, 'feat(core): 初始提交')

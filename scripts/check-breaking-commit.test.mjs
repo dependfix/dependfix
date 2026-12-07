@@ -139,12 +139,58 @@ describe('checkRange / main', () => {
     it('强推后起点不可达（旧 before SHA）跳过而非报错', () => {
         const dir = makeRepo()
         commit(dir, 'feat(core): 初始提交')
-        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+        // 告警流随环境变化（CI 走 stdout annotation，本地走 stderr），断言不绑定具体流
+        const output = []
+        const spy = (stream) => vi.spyOn(console, stream).mockImplementation((...args) => {
+            output.push(args.join(' '))
+        })
+        spy('log')
+        spy('warn')
         const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => undefined)
 
         expect(main(['--range', `${'0'.repeat(40)}..HEAD`], { cwd: dir })).toBe(0)
-        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('跳过'))
+        expect(output.join('\n')).toContain('跳过')
         expect(errorSpy).not.toHaveBeenCalled()
+    })
+
+    it('CI 中跳过告警以 ::warning:: annotation 输出', () => {
+        const dir = makeRepo()
+        commit(dir, 'feat(core): 初始提交')
+        const previous = process.env.GITHUB_ACTIONS
+        try {
+            process.env.GITHUB_ACTIONS = 'true'
+            const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+            expect(main(['--range', `${'0'.repeat(40)}..HEAD`], { cwd: dir })).toBe(0)
+            expect(logSpy).toHaveBeenCalledWith(expect.stringContaining('::warning::'))
+            expect(warnSpy).not.toHaveBeenCalled()
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GITHUB_ACTIONS
+            } else {
+                process.env.GITHUB_ACTIONS = previous
+            }
+        }
+    })
+
+    it('本地跳过告警走 stderr', () => {
+        const dir = makeRepo()
+        commit(dir, 'feat(core): 初始提交')
+        const previous = process.env.GITHUB_ACTIONS
+        try {
+            delete process.env.GITHUB_ACTIONS
+            const logSpy = vi.spyOn(console, 'log').mockImplementation(() => undefined)
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+            expect(main(['--range', `${'0'.repeat(40)}..HEAD`], { cwd: dir })).toBe(0)
+            expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('跳过'))
+            expect(logSpy).not.toHaveBeenCalled()
+        } finally {
+            if (previous === undefined) {
+                delete process.env.GITHUB_ACTIONS
+            } else {
+                process.env.GITHUB_ACTIONS = previous
+            }
+        }
     })
 
     it('非法 rev 与终点不可解析仍以 exit 2 中断（不静默放行）', () => {

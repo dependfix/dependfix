@@ -84,13 +84,13 @@ jobs:
         # `CONNECT <proxy>/api.github.com:443` 并报 `Nock: Disallowed net connect`，
         # 导致 `pnpm test` 在修复前基线即假红；默认分支 CI 全绿时既有失败豁免被否决，
         # 自动修复改为「跳过 PR 创建」。这里把被 mock 的 api.github.com 放入 no_proxy
-        # （大小写两套键都写；审计代理会把回环基线一并合并）——该域本就在默认白名单内，
-        # deny-by-default 策略面不变，但该域不再进入代理记录面（多仓 repos 输入下同样生效）。
+        # ——该域本就在默认白名单内，deny-by-default 策略面不变，但该域不再进入代理记录面
+        # （多仓 repos 输入下同样生效）。Actions 的 env 键按大小写不敏感处理（同名会报
+        # already defined），故只写小写键；审计代理注入子进程时会同时生成 NO_PROXY / no_proxy。
         # 本 step 的 env 是覆盖语义：ubuntu-latest 不预置 NO_PROXY；若换自托管 runner
         # 且其自带 bypass 列表，需通过 vars / 仓库变量显式提供合并后的值，或在 runner 侧收敛列表。
         # 详见 docs/design/modules/dependency-fixer-records.md §12.9。
         env:
-          NO_PROXY: api.github.com
           no_proxy: api.github.com
         uses: ./
         with:

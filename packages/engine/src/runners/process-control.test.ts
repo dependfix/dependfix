@@ -7,7 +7,7 @@
 import { readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { describe, expect, it, beforeEach, vi } from 'vitest'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import {
     getAbortReason,
     getEnvHardeningSnapshot,
@@ -381,6 +381,38 @@ async function waitFor(predicate: () => boolean, timeoutMs = 5_000): Promise<voi
 
 describe('resolveTrackedCommandEnv', () => {
     const proxyEnv = { HTTPS_PROXY: 'http://127.0.0.1:1', HTTP_PROXY: 'http://127.0.0.1:1' }
+
+    /**
+     * 宿主代理 env 隔离：dependfix 的验证子进程会被注入审计代理（HTTP(S)_PROXY +
+     * NODE_USE_ENV_PROXY），「工具验证自身」时本文件的 `paramsEnv = undefined` 用例会继承
+     * 该代理而假红（2026-12-07 自仓 Security Auto Fix 基线与本地复现均命中）。用例前快照
+     * 清空、用例后逐键还原，保持「父环境无代理」的断言基线。
+     */
+    const HOST_PROXY_KEYS = [
+        'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
+        'http_proxy', 'https_proxy', 'all_proxy',
+        'NO_PROXY', 'no_proxy', 'NODE_USE_ENV_PROXY',
+    ] as const
+    let hostProxySnapshot: Record<string, string | undefined> = {}
+
+    beforeEach(() => {
+        hostProxySnapshot = {}
+        for (const key of HOST_PROXY_KEYS) {
+            hostProxySnapshot[key] = process.env[key]
+            delete process.env[key]
+        }
+    })
+
+    afterEach(() => {
+        for (const key of HOST_PROXY_KEYS) {
+            const value = hostProxySnapshot[key]
+            if (value === undefined) {
+                delete process.env[key]
+            } else {
+                process.env[key] = value
+            }
+        }
+    })
 
     it('keeps the parent environment (PATH included) when injecting the audit proxy', () => {
         const env = resolveTrackedCommandEnv(undefined, proxyEnv)

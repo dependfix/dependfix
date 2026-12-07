@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-07 M75 归档后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；剩余为 Axiom 远程日志聚合（外部账号阻塞）、en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-07 M76 立项后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-07 M76 立项的来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；剩余为 Axiom 远程日志聚合（外部账号阻塞）、en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -138,7 +138,7 @@
 
 #### M62 归档残余（2026-11-19 登记）
 
-- **展示与性能残余（P3 🎨🛠️）** —— `/scans` 单 run 详情（`repo-history-dialog`）未展示资源 / OOM 项；报告 `## Command OOM` 段未区分 `preExisting`；`assessLockfileWork` 与链路重复读 lockfile / manifest（性能项）。触发：下一阶段评估平台可观测面或告警多的仓库成本。
+- **展示与性能残余（P3 🎨🛠️）** —— `/scans` 单 run 详情（`repo-history-dialog`）未展示资源 / OOM 项；报告 `## Command OOM` 段未区分 `preExisting`；`assessLockfileWork` 与链路重复读 lockfile / manifest（性能项）。触发：下一阶段评估平台可观测面或告警多的仓库成本。**（展示 / OOM 面由 M76.4 承接，2026-12-07；性能项保留。）**
 
 #### M63 归档残余（2026-11-20 登记）
 
@@ -292,12 +292,16 @@
 
 ### 全量 vitest 偶发失败（单次未复现，持续观察）
 
+> **M76.3 承接（2026-12-07）**：迁移测试并发失败与既有观察项统一收口。
+
 - **背景**：2026-10-14 M44.4 批次② 的一次全量 `pnpm test` 出现失败，但输出被调用方截断、失败明细未捕获；随后同一工作区（仅文档与注释变更）连续多次复跑均全绿，未能复现（按 [AI 协作规范 §4.7](../standards/ai-collaboration.md) 阶段 3 登记根因观察项）。
 - **持续观察项**：① 再次出现时须捕获完整失败明细后定位（首要假设：vitest worker 并发 / 资源竞争；其次：既有时序敏感用例）；② 长期不复现则维持观察。
 - **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。
 - **触发条件**：再次出现同形失败（本地或 CI）。
 
 ### 平台 e2e 偶发等待超时（scan-config / repos-crud，持续观察）
+
+> **M76.3 承接（2026-12-07）**：等待超时观察项与迁移 / auth-flow flake 同批收口。
 
 - **背景**：2026-10-26 M49.2a 依赖升级后连续两次运行 `pnpm --filter @dependfix/platform test:e2e`，`scan-config.e2e.test.ts` 的「扫描偏好：记住上次选择（重开 + 刷新生效）」均为 1 flaky（等待仓库行可见超时，重试通过）。M49.2b 升级 nuxt 4.6.2 后：第一轮除 scan-config 外新增 1 例 `repos-crud.e2e.test.ts`「删除仓库：列表移除」flaky（重试通过）；第二轮仅 scan-config flaky，其余 204 例全绿。
 - **持续观察项**：① scan-config 超时点在 `openScanConfig` 的 `.caomei-data-table__row` 可见性（15s）；② repos-crud 为删除后列表刷新时序。首要假设均为 SSR hydration / 行渲染时序，其次为上一轮 e2e 数据库残留导致列表排序漂移；再次出现时保留 `test-results/` 的 error-context 与截图后定位。
@@ -311,6 +315,8 @@
 - **触发条件**：下一次 schedule 复现同一 `pnpm test` 基线红，或出现 dogfood 交付被阻断的用户可见影响。
 
 ### 依赖审计豁免复核（minimatch，持续观察）
+
+> **M76.2 承接（2026-12-07）**：11.x 覆盖与 readdir-glob 4 评估纳入阶段。
 
 - **背景**：2026-10-05 weekly regression 因 `security:audit-deps` 阻断失败——node-forge ≤ 1.4.0（GHSA-86w9-cpqp-85rv）与 braces ≤ 3.0.3（GHSA-vfj7-8cjw-p6xm）为 high，但 advisory 声明的 patched 版本（1.4.1 / 3.0.4）**尚未发布**，overrides / `pnpm update` 无法解析。经用户决策（方案 A，调整为配置文件实现）在 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `audit.ignore` 显式豁免。
 - **机制与复核**：以 `pnpm-workspace.yaml` `audit.ignore` 显式豁免（只过滤列表内编号，未列入的新漏洞仍使 `pnpm audit` exit 1）；机制、禁止项与复核条件以 [security.md §5.7](../standards/security.md#_5-7-无可用修复版本漏洞的审计豁免-audit-ignore-2026-10-05) 为唯一权威，本条不重复。
@@ -353,11 +359,15 @@
 
 ### 沙箱路径超时日志回传不全（2026-11-18 登记，持续观察）
 
+> **M76.4 承接（2026-12-07）**：空回传诊断行补全纳入阶段 M76.4。
+
 - 现象：`sandbox-executor` 仅在 `transportExitCode === 124` 且容器有输出时回传 `logsJson`；`125`（镜像不可用）与「未回传显式结果」分支不回传，落库后 `logs_json` 为空，运行详情与导出只剩「无执行日志」。容器执行器超时路径不受影响（catch 恒带 `logsJson`）。
 - 影响：沙箱超时 / 镜像不可用的现场不可离线归因，且与容器路径的取证口径不一致；本机库 3 条沙箱 run 的 `logs_json` 均为 null（2 条命中上述分支）。
 - 处置：待评估「空输出也回传诊断行（退出码 / 阶段 / 镜像引用）」的补全方案，避免与「结果缺失」混淆；登记为无阶段编号候选，随下次沙箱批次承接。
 
 ### 归档链接与 MCP 归档取数的两类盲区（2026-11-16 登记，持续观察）
+
+> **M76.5 承接（2026-12-07）**：仅「`docs/` 内相对链接指向 `docs/` 外目标」形态纳入阶段；「链接文字点名已迁出章节」语义盲区与 MCP 取数面保留。
 
 - **归档链接**：`check:docs` 的 links 面已覆盖 `docs/plan/archive/**` 并修净 file-dead / 锚点形态，但仍有两类盲区：① 目标在 `docs/` 之外的相对链接在 GitHub 可跳转、VitePress 产物 404（`links` 只核磁盘路径）；② 链接文字点名已迁出章节（如 `§M7.2` / `C66-C`）而目标仅为文件顶部，门禁只看目标存在性。处置：下次归档批次或文档站治理时统一改为 GitHub 绝对 URL 或在规范声明源码路径以仓库视图为准；全归档面同类外链未逐一计数。
 - **MCP `get_last_report`**：实现取报告目录字典序最后一个 `.json`，标准归档布局下恒为顶层 `index.json`（趋势索引），不是最近 RunResult；REFERENCES 已按实际行为描述。需要单次 RunResult 时改为跳过 `index.json` 并递归取最新 `summary.json`，同步补月目录用例与断言行。
@@ -382,7 +392,7 @@
 ### 出站补录可复算性与编号检测口径（2026-12-02 登记）
 
 - **平台侧补录明细不可复算**：`scan_run` 只落 `summaryJson` 与计数，`networkAudit` 明细不落库，运行详情只展示注入状态与违规计数；「受信 registry 的 tarball 302 跨域补录」在平台路径因此只能看到计数。CLI / Action 路径可经 `RunResult.networkAudit` + 引擎日志映射复算。恢复条件：需要在平台复核补录来源时，评估明细落库（或导出）与运行详情展示；在此之前文档口径限定为「CLI / Action 可复算」。
-- **`check:orphan-ids` 未覆盖 `AC\d`**：验收标准编号（`AC1` / `AC2` 等）不在 `PLANNING_ID_RE` 内，注释里的验收编号会漏检；仓内既有若干处（`api-keys.vue` / `repos/*.ts` / `pr-check-logs`）需先评估兼容再扩展正则。恢复条件：做一次注释编号清理批次时同批扩展正则并清存量。
+- **`check:orphan-ids` 未覆盖 `AC\d`**：验收标准编号（`AC1` / `AC2` 等）不在 `PLANNING_ID_RE` 内，注释里的验收编号会漏检；仓内实测 14 个编号 / 9 文件 / 12 行（生产 4 + 测试 5，`rg -n "AC[0-9]" packages apps scripts --glob '!**/node_modules/**'`）需先评估兼容再扩展正则。恢复条件：做一次注释编号清理批次时同批扩展正则并清存量。**（M76.5 承接，2026-12-07。）**
 
 ### M67 阶段残余（2026-11-26 登记，持续观察）
 
@@ -423,9 +433,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M75 已于 2026-12-07 归档；下一阶段待用户决策，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | 无活跃阶段（M75 已于 2026-12-07 归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M76 验证链兼容与安全债收口（5 原子，2026-12-07 立项，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | M76 进行中（2026-12-07 立项，5 原子待执行）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M75 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M75 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M76；M0-M75 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

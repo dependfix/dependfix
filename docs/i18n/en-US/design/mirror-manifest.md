@@ -157,6 +157,7 @@
 | `docs/design/governance/source-pointer-governance.md` | 未重译（源码 / 设计稿指针治理策略；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/standards-experience-refactor.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/verification-ci-alignment.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/verification-compat-security-debt-m76.md` | 未重译（M76 验证链兼容与安全债收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

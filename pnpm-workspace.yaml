@@ -75,6 +75,7 @@ overrides:
   # 安全补丁（GHSA-37g9-w4hg-h9qr，high）：ws <8.23.0 自动 pong 无上限导致内存耗尽；
   # 消费者为 nuxt > @nuxt/devtools > @nuxt/devtools-onboard（同 major 补丁线）。
   ws: ^8.23.1
+  minimatch@11: ^11.0.10
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

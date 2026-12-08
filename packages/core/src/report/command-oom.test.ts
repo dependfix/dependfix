@@ -26,6 +26,7 @@ describe('generateMarkdownReport — Command OOM', () => {
                     target: 'pnpm build',
                     success: false,
                     oomKilled: true,
+                    preExisting: true,
                 },
             ],
         }
@@ -33,8 +34,9 @@ describe('generateMarkdownReport — Command OOM', () => {
         const md = generateMarkdownReport(result)
 
         expect(md).toContain('## Command OOM')
-        expect(md).toContain('| `foo/bar` | `pnpm test` |')
-        expect(md).toContain('| `foo/bar` | `pnpm build` |')
+        expect(md).toContain('| `foo/bar` | `pnpm test` | — |')
+        // 既有失败（preExisting）单独标识：不得与本次引入的 OOM 混读
+        expect(md).toContain('| `foo/bar` | `pnpm build` | yes |')
         // 段内不得出现运行级口径（本段只承载命令级事实）
         expect(md).not.toContain('运行级 OOM')
     })

@@ -149,7 +149,8 @@ function egressInjectionLabel(status: NonNullable<RunResult['networkAuditInjecti
  * Egress Audit 条件性小节：代理未处于 `injected` 状态，或存在操作者级 no-proxy 豁免时渲染。
  *
  * 「未拦截」不等于「没有外联」——既有代理 / 关闭 / 启动失败三种情况下 deny-by-default
- * 不生效，必须在可外发报告中披露，避免读者把空 violations 读成安全结论。
+ * 不生效，必须在可外发报告中披露，避免读者把空 violations 读成安全结论。豁免 host 同理：
+ * 它们不经代理记录，读者需要知道覆盖边界。
  */
 function pushEgressAuditSection(sections: string[], result: RunResult): void {
     const injection = result.networkAuditInjection
@@ -202,7 +203,8 @@ function pushEnvHardeningSection(sections: string[], result: RunResult): void {
  *
  * 分层理由：运行级 `oomKilled` 由执行器 cgroup 计数得出（执行窗口内有进程被 OOM 杀），
  * 与「运行被 OOM 终止」不是同一事实；命令级 OOM 常出现在 `completed` 运行里，
- * 写成「OOM 终止」会让离线复盘误判交付结论。命令级 OOM 不改变运行失败率。
+ * 写成「OOM 终止」会让离线复盘误判交付结论。命令级 OOM 不改变运行失败率；
+ * `preExisting` 列区分「修复前基线即 OOM」与本次改动引入，避免把既有问题算成回归。
  */
 function appendCommandOomSection(sections: string[], actions: FixAction[]): void {
     const oomActions = actions.filter((action) => action.oomKilled === true)
@@ -215,11 +217,11 @@ function appendCommandOomSection(sections: string[], actions: FixAction[]): void
         '> 下列命令判定为**命令级 OOM**（SIGKILL / 退出码 137 / 堆错误文本）：运行终态仍可能是 `completed`，',
         '> 不得读成「运行 OOM 终止」；该命令的验证结论按失败处理，但不改变运行失败率。',
         '',
-        '| Repository | Command |',
-        '|------------|---------|',
+        '| Repository | Command | Pre-existing |',
+        '|------------|---------|--------------|',
     )
     for (const action of oomActions) {
-        sections.push(`| \`${escapeMd(action.repository)}\` | \`${escapeMd(action.target)}\` |`)
+        sections.push(`| \`${escapeMd(action.repository)}\` | \`${escapeMd(action.target)}\` | ${action.preExisting ? 'yes' : '—'} |`)
     }
     sections.push('')
 }

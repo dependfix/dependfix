@@ -85,6 +85,7 @@
 | M74: 平台 UI 质量整改 | 移动端导航与浮层响应式 + 亮色 / 暗色对比度 + 文档语义与标题层级 + 组件可访问性 + 390 回归基建（原审计 4 blocker + 8 warning + 同源 F13） | P1-P2 | 已归档（2026-12-05；6 原子，见 [roadmap 分片](archive/roadmap-phases-m74.md) + [todo 分片](archive/todo-archive-phases-m74.md)） |
 | M75: 平台细节体验与发布窗口取证 | 表格可读性（数字列 + 横向滚动提示）+ 移动端视口单位 + 键盘与语言可访问性 + 加载态骨架屏；caomei-ui 1.6.0 升级与全局技能收口为追加临时待办；定时发布首窗口取证移出至 backlog（用户 2026-12-07 归档） | P2-P3 | 已归档（2026-12-07；4 原子 + 2 追加闭环、M75.5 移出，见 [roadmap 分片](archive/roadmap-phases-m75.md) + [todo 分片](archive/todo-archive-phases-m75.md)） |
 | M76: 验证链兼容与安全债收口 | 审计代理与 HTTP mock 兼容（操作者 no-proxy + 报告披露）+ minimatch 安全面收口 + 测试稳定性（迁移 / auth-flow / e2e）+ 运行详情残余可观测性 + 文档门禁尾部（AC\d 与外链盲区）（用户 2026-12-07 选方案 A） | P1-P3 | 已归档（2026-12-08；5 原子，见 [roadmap 分片](archive/roadmap-phases-m76.md) + [todo 分片](archive/todo-archive-phases-m76.md)） |
+| M77: 平台可观测性与 UX 补齐 + 文档预算收口 | 运行日志复盘视觉 / API 密钥页视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收与 flake 收口 / 规范预算与门禁规则校准（用户 2026-12-08 选 A+B） | P2 | 进行中（2026-12-08 立项；5 原子，见 [todo.md](todo.md) 与 [设计稿](../design/governance/platform-observability-ux-and-doc-budget-m77.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -98,19 +99,25 @@
 > M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（2026-11-21 归档批次迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（2026-11-23 归档批次迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（2026-11-25 归档批次迁出）；
 > M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；
 > M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（2026-12-03 归档批次迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（2026-12-04 归档批次迁出），M74 见 [roadmap-phases-m74.md](archive/roadmap-phases-m74.md)（2026-12-05 归档批次迁出），M75 见 [roadmap-phases-m75.md](archive/roadmap-phases-m75.md)（2026-12-07 归档批次迁出），M76 见 [roadmap-phases-m76.md](archive/roadmap-phases-m76.md)（2026-12-08 归档批次迁出）。
-> 主文档保留里程碑概述表；当前无活跃阶段。
+> 主文档保留里程碑概述表；当前进行中阶段为 M77（2026-12-08 立项）。
 
 ## 当前阶段
 
-**无活跃阶段**（M76 已于 2026-12-08 归档；下一阶段待用户从 backlog 候选池决策）。
+**M77 平台可观测性与 UX 补齐 + 文档预算收口**（2026-12-08 用户选定 A+B，5 原子待执行）。
 
-最近归档阶段 M76 详情见 [roadmap 分片](archive/roadmap-phases-m76.md)，逐原子任务与验收见 [todo 分片](archive/todo-archive-phases-m76.md)；上上阶段 M75 见 [M75 roadmap 分片](archive/roadmap-phases-m75.md)。
+最近归档阶段 M76 详情见 [roadmap 分片](archive/roadmap-phases-m76.md)，逐原子任务与验收见 [todo 分片](archive/todo-archive-phases-m76.md)；上上阶段 M75 见 [M75 roadmap 分片](archive/roadmap-phases-m75.md)。M77 任务与验收见 [todo.md](todo.md)，设计决策见 [M77 设计稿](../design/governance/platform-observability-ux-and-doc-budget-m77.md)。
+
+**阶段目标**：补齐运行日志与 API 密钥页的视觉 / 无障碍守卫，把队列降级与 e2e 列表假设收口为可观测 / 可回归项，并等量压缩规范预算、校准文档门禁规则。
+
+**执行顺序**：M77.1 → M77.2 → M77.3 → M77.4 → M77.5。
+
+**阶段边界**：不改日志聚合 / 密钥 / 队列判定语义；不重写全部 e2e；不调高文档阈值。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：无活跃阶段（M76 已于 2026-12-08 归档）
+- 当前阶段：M77 平台可观测性与 UX 补齐 + 文档预算收口（5 原子，见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M76 已归档；分片治理见 [archive/index.md](archive/index.md)）
 - 后续阶段（未规划）：按候选池重新评估（3 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)

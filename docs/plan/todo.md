@@ -8,12 +8,123 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | 无活跃阶段（M76 已于 2026-12-08 归档；下一阶段待用户决策） |
+| 当前阶段任务 | M77 平台可观测性与 UX 补齐 + 文档预算收口（2026-12-08 立项，5 原子） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M76 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M76 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M77） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
 | 历史归档索引 | [archive/index.md](archive/index.md) |
 
 ---
 
-> 当前无活跃阶段。下一阶段由用户从 backlog 候选池决策后开启；M76 归档正文见 [archive/todo-archive-phases-m76.md](archive/todo-archive-phases-m76.md)。
+## 当前阶段：M77 平台可观测性与 UX 补齐 + 文档预算收口（2026-12-08 用户选定 A+B）
+
+> **目标**：补齐运行日志与 API 密钥页的视觉 / 无障碍守卫，把队列降级与 e2e 列表假设从「已知边界」收口为可观测 / 可回归项，并等量压缩规范预算、校准文档门禁规则。
+>
+> **来源**：M76 归档后 backlog 已知边界（M63 日志聚合边界、M73 API 密钥视觉与可达性、Redis 同步降级提示缺口、M62 列表假设同根因族、规范预算贴顶与 archive-log 规则漂移）。用户 2026-12-08 选择 A+B 合并推进。
+>
+> **§3.4 交叉核验（2026-12-08 实测）**：
+> ① 归档扫描：`rg -l "日志头部视觉|api-keys.*基线|Redis 同步降级|batch.e2e|archive-log.*400" docs/plan/archive docs/plan/todo-archive.md` 仅命中 M73/M72/M46/M76 与 `todo-archive-phases-m6-m7-t711` 的残余 / 历史登记与 M76 列表 flake 结论，无同题实现提交；
+> ② git log：`api-keys.vue` 最近 `61296650`（注释清理）、`view/health.ts` 最近 `52598aaa`（M65 health 新增）、`batch.e2e.test.ts` 最近 `59d4cbdd`（注释清理）——均非同题；
+> ③ 代码 anchor：`repo-history-dialog.vue:525` / `run-detail-dialog.vue:650` 日志头存在且无视觉基线；`tests/visual/helpers/fixtures.ts` run 0 无 `logs`；`api-keys.vue` 轮换弹窗存在但无视觉基线、TTL hint 无 `aria-describedby`；`health.get.ts` 仅版本 / schema；`batch.e2e.test.ts:90-100` 仍用 `rows.nth`；`security.md` 25,401 字符、`dependency-fixer-records.md` 39,981 字符；`doc-governance.md:59` archive-log 400 字符说明与存量不符；
+> ④ 决策前提：D1–D5 见 [M77 设计稿](../design/governance/platform-observability-ux-and-doc-budget-m77.md#_3-设计决策)；
+> ⑤ backlog 同步：M63 日志聚合边界 / M73 API 密钥视觉 / Redis 降级 / M62 列表假设登记 M77 承接标记；候选池 3 条不纳入。
+>
+> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：阶段合计 **10 commits / 28-31 files / 440-650 行**（新增行；M77.5 删除约 160-250 行、净负）。逐原子：M77.1 2 commits / 5 files / 90-120 行；M77.2 2 / 8-10 / 110-150；M77.3 3 / 8-9 / 120-180；M77.4 1 / 3 / 40；M77.5 2 / 4 / 新增 80-160 + 删除 160-250。**类型（按主类型计数）**：🎨2（M77.1 / M77.2）+ 🚀1（M77.3）+ 🧪1（M77.4）+ 📚1（M77.5）；技术债与测试覆盖由各原子的定向用例与视觉 / e2e 守卫承担（不重复计入主类型）。
+>
+> **用户可达性判定（规划规范 §2.6）**：M77.1 / M77.2 为平台 UI 可达；M77.3 为运维 / 编排器可达；M77.4 / M77.5 为测试与治理面（用户不可直接感知）。
+>
+> **执行顺序**：M77.1 → M77.2 → M77.3 → M77.4 → M77.5（视觉批次先行；文档规则最后，避免规则漂移）。
+>
+> **D 阶段决策点**（条目已给默认值，D 阶段确认或调整并留痕）：D1 日志视觉取景（fixture 注入 logs + light/dark）；D2 API 密钥视觉与 `aria-describedby`、viewer 断言；D3 health `queue` 快照不触发 probe；D4 batch.e2e 迁 `findRepoRow` + abort 固定复跑；D5 文档等量压缩与 archive-log 规则修订。
+>
+> **前置 / 风险**：视觉基线连带变化 → 只重建受影响张并逐张归因；API 密钥视觉数据不得落真实 secret；health 字段多实例口径 → 只披露本实例；文档压缩可能删掉判据 → 逐段保留规则与触发条件。
+
+### 进度总览
+
+| 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
+|:--|:--|:--|:--|:--|:--|
+| M77.1 运行日志复盘体验 | — | ⏳ 待开始 | — | — | 计划 2 commits / 5 files / 90-120 行 |
+| M77.2 API 密钥页视觉与无障碍 | — | ⏳ 待开始 | — | — | 计划 2 / 8-10 / 110-150 |
+| M77.3 队列降级可观测性 | — | ⏳ 待开始 | — | — | 计划 3 / 8-9 / 120-180 |
+| M77.4 e2e 列表假设清收与 flake 收口 | — | ⏳ 待开始 | — | — | 计划 1 / 3 / 40 |
+| M77.5 文档预算与门禁规则校准 | — | ⏳ 待开始 | — | — | 计划 2 / 4 / 新增 80-160 + 删除 160-250（净负） |
+
+> 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
+
+### M77.1 运行日志复盘体验（P2 🎨）
+
+- **目标**：运行详情日志区在 light / dark 下有视觉基线，日志头（标题 / 丢弃提示 / 聚合-原始切换）与 Tag 对比度可回归。
+- **优先级**：P2（离线复盘体验；M63 日志聚合边界残余）。
+- **范围**：`apps/platform/tests/visual/helpers/fixtures.ts`（run 0 注入 `logs` 与 `logsDropped`）、`apps/platform/tests/visual/platform-pages.visual.test.ts`（scans 运行详情 light/dark 用例与前置断言）、`apps/platform/tests/visual/README.md`（覆盖边界）、`apps/platform/tests/visual/__screenshots__/` 受影响基线。必要时只读核对 `repo-history-dialog.vue` / `run-detail-dialog.vue` 的日志头样式。
+- **验收标准**：
+  - AC1：视觉 fixture run 0 含 ≥3 条确定性日志（info / warn / error）且 `logsDropped > 0`；截图前断言日志区、丢弃 Tag、聚合 / 原始切换均可见（假绿防护）。
+  - AC2：`scans-run-detail` light 基线更新并新增 dark 基线，两张均覆盖日志头与 Tag；受影响基线逐张归因（仅日志区变化）。
+  - AC3：暗色下丢弃 Tag 文本与背景计算对比度 ≥ 4.5:1（在 `platform-pages.visual.test.ts` 内复用 `contrast-tokens.e2e.test.ts` 的计算样式断言方式，机检而非仅人工记录；不新增测试文件）。
+  - AC4：`test:visual` 连跑两遍通过；既有 `/scans?run=` 日志功能 e2e 不回归。
+- **不做什么**：不改日志聚合算法 / 日志接口 / 运行终态；不重排详情布局；不为过绿放宽视觉阈值或 mask 真实差异。
+- **依赖**：M76.4 详情结构；M63 日志聚合边界残余；`logs` fixture 字段（M63 e2e 已用）。
+- **交付物**：2 commits / 5 files / 约 100 行（fixtures + 用例 + 2 张基线 + README）。
+- **风险与缓解**：暗色基线受字体 / 主题 token 影响 → 与既有 visual 环境一致并连跑两遍；日志区高度变化连带布局 → 前置断言锁定内容后只归因日志块。
+
+### M77.2 API 密钥页视觉与无障碍（P2 🎨♿）
+
+- **目标**：api-keys 页有视觉基线；TTL / 宽限期提示可被读屏关联；viewer 只读入口有 e2e 断言。
+- **优先级**：P2（M73 残余；凭据管理可达性）。
+- **范围**：`apps/platform/app/pages/api-keys.vue`（`aria-describedby` / 只读隐藏逻辑，如缺）、`apps/platform/i18n/locales/{zh-CN,en-US}.json`（必要时提示文案）、`apps/platform/server/api/e2e/fixtures.post.ts`（仅测试可达的 apiKeys 夹具：固定 `start` / `createdAt` / `expiresAt`）、`apps/platform/tests/e2e/helpers/fixtures.helper.ts`（类型）、`apps/platform/tests/visual/helpers/fixtures.ts`（VISUAL_FIXTURES）与 `platform-pages.visual.test.ts`、`apps/platform/tests/e2e/api-keys.e2e.test.ts`（viewer 只读 / 关联断言）、视觉基线。
+- **验收标准**：
+  - AC1：fixtures 端点新增仅测试可达的 `apiKeys`（固定 `id` / `start` / `createdAt` / `expiresAt`，key 为占位哈希、不落真实 secret；按固定 id upsert，重复运行不新增行），VISUAL_FIXTURES 注入正常 / 即将到期两条；新增 list light/dark 与轮换弹窗 light 基线；截图前断言行数与到期标签，并断言第二次运行仍为 2 行。
+  - AC2：TTL / 宽限期提示与输入框有 `aria-describedby` 关联（组件断言或 e2e `toHaveAttribute`）。
+  - AC3：viewer 上下文打开 `/api-keys`：无创建 / 轮换按钮，页内 403 提示可见（e2e 断言）。
+  - AC4：`test:visual` 连跑两遍通过；`api-keys.e2e` 既有用例不回归。
+- **不做什么**：不改密钥生成 / 轮换 / 权限模型；不新增密钥管理能力；不在视觉数据中使用真实密钥。
+- **依赖**：M73.4 / M73.5 残余；`tests/visual/.auth/admin.json` 与 viewer storageState；api-keys e2e 既有写入路径。
+- **交付物**：2 commits / 8 files / 约 110-150 行（页面 / i18n / fixtures 端点 + 类型 / visual 用例 / 2-3 张基线）。
+- **风险与缓解**：视觉数据泄露 → 仅占位哈希与固定前缀；动态字段（start / 日期）由 fixtures 钉死，避免二次运行漂移；viewer 上下文缺 storageState → 用既有 viewer 文件并前置断言登录态；基线连带 → 只重建 api-keys 张。
+
+### M77.3 队列降级可观测性（P2 🚀）
+
+- **目标**：运维可从 `/api/health` 判断当前队列模式与降级原因，且不新增 Redis 连接或探测副作用。
+- **优先级**：P2（部署可观测性；Redis 同步降级提示缺口）。
+- **范围**：`apps/platform/server/services/queue/queue.service.ts`（暴露上次解析快照）、`apps/platform/server/services/view/health.ts`、`apps/platform/server/api/health.get.ts`、`apps/platform/server/schemas/api-v1-fields.ts`（**v1 白名单保持不含 queue**）、health / v1 单测；`docs/standards/platform.md §10.7`、`docs/design/governance/platform-observability.md §5.1` 与 §7（字段集合与预算口径）、`docs/guide/deployment.md`（health 探针字段）、`docs/design/governance/run-failure-taxonomy.md §5.12`（health 字段口径指针）。
+- **验收标准**：
+  - AC1：health 返回 `queue: { mode: 'async' | 'sync' | 'unknown', degradedReason?: 'redis_unavailable' | 'redis_version_too_old' | 'no_consumer' }`；`reason` 只来自固定枚举，不含连接串 / 版本原文。
+  - AC2：字段读取**不触发**新的 Redis 探测 / 连接（单测 mock 计数 0）；health 原有字段与 readiness 判定不变；**v1 `/api/v1/health` 响应集合不变**（白名单不含 queue，契约测试通过）。
+  - AC3：队列尚未初始化时返回 `unknown`；已初始化且 sync 降级时 reason 与启动日志口径一致。
+  - AC4：定向单测通过；`platform typecheck` / `lint` 通过。
+- **不做什么**：不改 async/sync 判定语义；不新增健康检查失败条件；不暴露 Redis 地址 / 版本原文。
+- **依赖**：M65 health 端点；`queue.service.ts:47-56` 降级分支。
+- **交付物**：3 commits / 8 files / 约 120-180 行（服务快照 + view + API + 单测 + v1 白名单断言 + 4 处文档）。
+- **风险与缓解**：health 被编排器高频调用 → 只读内存快照；多实例口径不同 → 文档声明「本实例」；快照过期 → 在启动 / 降级时更新；v1 免认证暴露 → 决策为不加入白名单并以契约测试锁定。
+
+### M77.4 e2e 列表假设清收与 flake 收口（P2 🧪）
+
+- **目标**：清除 `batch.e2e` 的「新仓库恒排最前」假设，给 abort 观察项一个固定复跑入口与证据登记。
+- **优先级**：P2（测试可信度；M76.3 同根因族）。
+- **范围**：`apps/platform/tests/e2e/batch.e2e.test.ts`、`docs/standards/testing.md §6.18`（补 abort 复跑入口 / 本次证据）、必要时 `findRepoRow` 复用。
+- **验收标准**：
+  - AC1：`batch.e2e` 改为按 `owner + name` 定位两行（`findRepoRow`）后勾选，不再使用 `rows.nth(0)/nth(1)` 假设；用例连续两遍通过。
+  - AC2：abort 观察项登记固定复跑命令与本次实测结果（未复现需写恢复条件，不静默 skip）。
+  - AC3：全量 e2e 定向（batch + scans）通过；不降低超时阈值、不新增 skip。
+- **不做什么**：不重写全部 e2e 列表用例；不放宽断言；不把未复现写成已修复。
+- **依赖**：M76.3 `findRepoRow`；`testing.md §6.18` 恢复条件。
+- **交付物**：1 commit / 3 files / 约 40 行。
+- **风险与缓解**：`batch.e2e` 位于 `/repos` 且复用同一搜索框 → 直接使用 `findRepoRow`，无需新选择器；abort 仍偶发 → 保留观察与日志，不阻塞其余原子。
+
+### M77.5 文档预算与门禁规则校准（P2 📚）
+
+- **目标**：把 `security.md` 压回健康线、`dependency-fixer-records` 留出余量、`archive-log` 规则与实际一致，且不丢规则判据。
+- **优先级**：P2（治理债务；M76 归档遗留）。
+- **范围**：`docs/standards/security.md`、`docs/design/modules/dependency-fixer-records.md`、`docs/design/governance/doc-governance.md`、`docs/plan/archive/archive-log.md` 说明或 `.github/skills/code-reviewer/references/code-quality-checklist.md`（如新增检查点）。
+- **验收标准**：
+  - AC1：`security.md` ≤ 24,000 字符，`check-doc-governance` warning 归零；压缩只删重复叙事 / 历史案例，保留规则、阈值、触发与判据。
+  - AC2：`dependency-fixer-records.md` ≤ 39,700 字符（余量 ≥300）；章节结构与历史记录链接不破坏。
+  - AC3：`doc-governance.md:59` 中 archive-log 的「单条 ≤400 字符」说明按 §6「规则连续未命中 → 降级 / 删除」处置：删除该未执行阈值，保留「追加到顶部 / 年份分片」规则并写明长度由文档字符预算与人工分片管理；`doc-governance.md:59` 同步。
+  - AC4：`gates:docs`、`check-doc-governance`、`check-doc-size`、`check:orphan-ids`、`lint:md:check` 全绿。
+- **不做什么**：不调高阈值；不改安全规范条款语义；不重写历史归档正文。
+- **依赖**：M76 归档后读数；`doc-governance` 字符预算表。
+- **交付物**：2 commits / 4 files / 新增约 80-160 行 + 删除约 160-250 行（净负）。
+- **风险与缓解**：压缩丢判据 → 逐段 diff 审阅并保留检查点矩阵引用；规则修订影响后续批次 → 只校准说明口径，不改执行逻辑。
+
+### 追加临时待办（不占阶段条目编号）
+
+> 暂无。

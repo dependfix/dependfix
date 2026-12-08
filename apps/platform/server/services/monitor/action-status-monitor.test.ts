@@ -705,7 +705,7 @@ describe('ActionStatusMonitor', () => {
             }))
             const saved = prCheckSave.mock.calls[0]?.[0]
             expect(JSON.parse(saved.providerLogsJson)).toEqual(record)
-            // AC1/AC3：采集日志不得改变聚合结论、失败源与告警状态机
+            // 采集日志不得改变聚合结论、失败源与告警状态机
             expect(saved.overallStatus).toBe('failure')
             expect(saved.alertFiring).toBe(true)
             expect(JSON.parse(saved.failureSourcesJson)).toContainEqual(expect.objectContaining({ provider: 'vercel' }))

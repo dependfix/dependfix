@@ -357,7 +357,7 @@ describe('/api/repos/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
         await expect(callId('PUT', `/api/repos/${created.id}`, { note: 'org-override' }, { id: created.id }))
             .rejects.toMatchObject({ statusCode: 403 })
     })
-    it('PUT 只改 note 不重置执行器与四个执行超时（AC7）', async () => {
+    it('PUT 只改 note 不重置执行器与四个执行超时', async () => {
         // 隔离上一用例残留的 once mock（requireOrgResource）
         mockRequireOrgResource.mockReset()
         mockRequireOrgResource.mockImplementation(async () => undefined)
@@ -379,7 +379,7 @@ describe('/api/repos/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
         expect(detail.note).toBe('仅改备注')
     })
 
-    it('仓库执行上限超过平台封顶 → 400 且不落库（AC2）', async () => {
+    it('仓库执行上限超过平台封顶 → 400 且不落库', async () => {
         mockRequireOrgResource.mockReset()
         mockRequireOrgResource.mockImplementation(async () => undefined)
         const created = await callIndex('POST', '/api/repos', { ...basePayload, name: 'ceiling-check' }) as { id: string }
@@ -395,7 +395,7 @@ describe('/api/repos/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
         expect(detail.executionTimeoutMs).toBeNull()
     })
 
-    it('执行超时实际变化时登记 execution_limits_update 审计（AC9）', async () => {
+    it('执行超时实际变化时登记 execution_limits_update 审计', async () => {
         mockRequireOrgResource.mockReset()
         mockRequireOrgResource.mockImplementation(async () => undefined)
         const created = await callIndex('POST', '/api/repos', { ...basePayload, name: 'limits-audit' }) as { id: string }

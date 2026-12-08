@@ -130,7 +130,7 @@ test.describe('批量扫描（sync 降级模式）', () => {
         await expect(page.locator('.batch-runs__detail')).toContainText(owner)
 
         // 批次级续跑入口：详情 GET 已把聚合计数写回 BatchRun，重载列表取最新计数。
-        // 本批两个子项都是确定性失败（无凭据交付失败）→ resumableCount=0：入口可见但禁用并给原因（AC3）
+        // 本批两个子项都是确定性失败（无凭据交付失败）→ resumableCount=0：入口可见但禁用并给原因
         await page.reload()
         await waitForHydration(page)
         const refreshedRow = page.locator('.caomei-data-table__row').first()

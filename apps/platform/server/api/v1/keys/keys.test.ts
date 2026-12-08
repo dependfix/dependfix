@@ -202,7 +202,7 @@ describe('/api/v1/keys key 管理', () => {
         const ds = await ensureDatabaseInitialized()
         const storedOld = await ds.getRepository(ApiKey).findOneOrFail({ where: { id: old.id } })
         expect(storedOld.enabled).toBe(true)
-        // AC3：轮换不改变旧 key 的 scope / 自身有效期语义
+        // 轮换不改变旧 key 的 scope / 自身有效期语义
         expect(storedOld.expiresAt?.toISOString()).toBe(old.expiresAt?.toISOString())
         const metadata = JSON.parse(storedOld.metadata!) as Record<string, unknown>
         expect(metadata).toMatchObject({ scopes: ['logs'] })

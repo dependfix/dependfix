@@ -12,8 +12,8 @@ import {
 /**
  * Layer 5 契约与 adapter 单测（无网络：注入 fetch stub）。
  *
- * 覆盖 AC1（无 token / 无目标 → 零请求）、AC2（尾部 ≤ 8 KB + 真实生成值脱敏）、
- * AC3（401 / 429 / 超时降级不抛错）。
+ * 覆盖：无 token / 无目标 → 零请求、尾部 ≤ 8 KB + 真实生成值脱敏、
+ * 401 / 429 / 超时降级不抛错。
  */
 const TOKEN = 'vercel_live_AbCdEfGhIjKlMnOpQrStUvWx'
 const HEAD_SHA = 'abcdef0123456789abcdef0123456789abcdef01'

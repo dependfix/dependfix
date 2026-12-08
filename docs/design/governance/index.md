@@ -59,6 +59,7 @@
 | [平台 UI 质量整改（M74 设计稿）](./platform-ui-quality-remediation.md) | 专项设计（原审计 4 blocker + 8 warning + 同源 F13 的根因 / 修复面 / 390 基线与对比度守卫） | ✅ 已落地（2026-12-05；M74） |
 | [平台细节体验与发布窗口取证（M75 设计稿）](./platform-ui-polish-m75.md) | 专项设计（6 条 UI suggest 合并为 4 原子 + 发布窗口取证；决策 D1–D7、基线策略、测试与门禁） | ✅ 已归档（2026-12-07；M75.5 移 backlog） |
 | [验证链兼容与安全债收口（M76 设计稿）](./verification-compat-security-debt-m76.md) | 专项设计（M76：审计代理 × HTTP mock 兼容、minimatch 安全面、测试稳定性、运行详情残余、文档门禁尾部；决策 D1–D7） | ✅ 已闭环（2026-12-08 归档，5 原子；见 [todo 分片](../../plan/archive/todo-archive-phases-m76.md)） |
+| [平台可观测性与 UX 补齐 + 文档预算收口（M77 设计稿）](./platform-observability-ux-and-doc-budget-m77.md) | 专项设计（M77：运行日志视觉 / API 密钥视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收 / 规范预算与门禁规则；决策 D1–D5） | 🔶 进行中（2026-12-08 用户选 A+B，5 原子） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |
 

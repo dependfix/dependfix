@@ -466,12 +466,19 @@ describe.skipIf(!hasCurl)('startNetworkAudit blocks real curl to non-allowlisted
 
         // 异步 spawn（spawnSync 会阻塞代理服务器事件循环导致连接无法处理）
         // https 走 CONNECT 隧道：代理返回 502 → curl 在 stderr 报错且退出码非 0
+        //
+        // 大小写两套键都要覆盖：dependfix 验证链注入审计代理时会同时写 NO_PROXY / no_proxy 等两套键，
+        // 而 curl 优先取小写（https_proxy / all_proxy）。只覆盖大写会继承宿主的**外层**代理，
+        // CONNECT 被外层拦下并计入外层审计——本用例的 `audit.violations` 因此为空而假红。
         const child = spawn('curl', ['-sS', '-m', '10', 'https://evil.example.com/'], {
             env: {
                 ...process.env,
                 HTTP_PROXY: audit.proxyUrl!,
                 HTTPS_PROXY: audit.proxyUrl!,
                 ALL_PROXY: audit.proxyUrl!,
+                http_proxy: audit.proxyUrl!,
+                https_proxy: audit.proxyUrl!,
+                all_proxy: audit.proxyUrl!,
                 NO_PROXY: '',
                 no_proxy: '',
             },

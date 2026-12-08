@@ -38,6 +38,23 @@ function requestViaProxy(proxyUrl: string, target: string): Promise<number> {
     })
 }
 
+/**
+ * 清空大小写两套代理变量（无既有代理的基线）。
+ *
+ * `hasExistingProxy()` 同时读大写与小写键；dependfix 验证链注入审计代理时会写两套，
+ * 只清大写会残留宿主小写代理 → 被判定「已有代理」而跳过注入，注入断言假红。
+ * 一并清 `NO_PROXY` / `no_proxy`：宿主若直连 `*` 或测试目标域，子进程用例会绕过代理。
+ */
+function stubNoAmbientProxy(): void {
+    for (const key of [
+        'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
+        'http_proxy', 'https_proxy', 'all_proxy',
+        'NO_PROXY', 'no_proxy',
+    ]) {
+        vi.stubEnv(key, '')
+    }
+}
+
 afterEach(async () => {
     vi.unstubAllEnvs()
     await stopRunEgressAudit()
@@ -46,9 +63,7 @@ afterEach(async () => {
 
 describe('startRunEgressAudit', () => {
     it('injects proxy env and records deny-by-default violations', async () => {
-        vi.stubEnv('HTTP_PROXY', '')
-        vi.stubEnv('HTTPS_PROXY', '')
-        vi.stubEnv('ALL_PROXY', '')
+        stubNoAmbientProxy()
         await startRunEgressAudit()
 
         expect(hasActiveEgressAudit()).toBe(true)
@@ -92,9 +107,7 @@ describe('startRunEgressAudit', () => {
 
 describe('NODE_USE_ENV_PROXY 覆盖（真实子进程）', () => {
     it('子进程 fetch 也经审计代理，非白名单目标落违规', async () => {
-        vi.stubEnv('HTTP_PROXY', '')
-        vi.stubEnv('HTTPS_PROXY', '')
-        vi.stubEnv('ALL_PROXY', '')
+        stubNoAmbientProxy()
         await startRunEgressAudit()
         const proxyUrl = getEgressProxyUrl()
         expect(proxyUrl).toBeTruthy()
@@ -129,9 +142,7 @@ describe('NO_PROXY 语义', () => {
 
 describe('process-control proxy injection', () => {
     it('passes the audit proxy env to managed commands', async () => {
-        vi.stubEnv('HTTP_PROXY', '')
-        vi.stubEnv('HTTPS_PROXY', '')
-        vi.stubEnv('ALL_PROXY', '')
+        stubNoAmbientProxy()
         await startRunEgressAudit()
         const proxyUrl = getEgressProxyUrl()
 
@@ -148,9 +159,7 @@ describe('process-control proxy injection', () => {
 
 describe('verification chain reuse', () => {
     it('reuses the run-level proxy and does not stop it', async () => {
-        vi.stubEnv('HTTP_PROXY', '')
-        vi.stubEnv('HTTPS_PROXY', '')
-        vi.stubEnv('ALL_PROXY', '')
+        stubNoAmbientProxy()
         await startRunEgressAudit()
 
         const result = await runVerification({

@@ -138,7 +138,7 @@
 
 #### M62 归档残余（2026-11-19 登记）
 
-- **展示与性能残余（P3 🎨🛠️）** —— `/scans` 单 run 详情（`repo-history-dialog`）未展示资源 / OOM 项；报告 `## Command OOM` 段未区分 `preExisting`；`assessLockfileWork` 与链路重复读 lockfile / manifest（性能项）。触发：下一阶段评估平台可观测面或告警多的仓库成本。**（展示 / OOM 面由 M76.4 承接，2026-12-07；性能项保留。）**
+- **展示与性能残余（P3 🎨🛠️）** —— `/scans` 单 run 详情（`repo-history-dialog`）未展示资源 / OOM 项；报告 `## Command OOM` 段未区分 `preExisting`；`assessLockfileWork` 与链路重复读 lockfile / manifest（性能项）。触发：下一阶段评估平台可观测面或告警多的仓库成本。**（展示 / OOM 面已于 M76.4 闭环，2026-12-08；性能项保留。）**
 
 #### M63 归档残余（2026-11-20 登记）
 
@@ -292,20 +292,20 @@
 
 ### 全量 vitest 偶发失败（单次未复现，持续观察）
 
-> **M76.3 承接（2026-12-07）**：迁移测试并发失败与既有观察项统一收口。
+> **M76.3 已定性（2026-12-08）**：迁移测试 10 轮隔离 + 3 轮 × 8 进程并发 + 平台全量 2 轮未复现；恢复条件与复跑命令见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。
 
 - **背景**：2026-10-14 M44.4 批次② 的一次全量 `pnpm test` 出现失败，但输出被调用方截断、失败明细未捕获；随后同一工作区（仅文档与注释变更）连续多次复跑均全绿，未能复现（按 [AI 协作规范 §4.7](../standards/ai-collaboration.md) 阶段 3 登记根因观察项）。
-- **持续观察项**：① 再次出现时须捕获完整失败明细后定位（首要假设：vitest worker 并发 / 资源竞争；其次：既有时序敏感用例）；② 长期不复现则维持观察。
-- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。
+- **持续观察项**：① 再次出现时须捕获完整失败明细 + worker 编号后定位（M76.3 已对迁移测试做 10 轮 + 24 次并发定性，未复现；首要假设仍为 vitest worker 并发 / 资源竞争，其次时序敏感用例）；② 长期不复现则维持观察，恢复条件见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。
+- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。**
 - **触发条件**：再次出现同形失败（本地或 CI）。
 
-### 平台 e2e 偶发等待超时（scan-config / repos-crud，持续观察）
+### 平台 e2e 列表行定位残余观察（scan-config / repos-crud 已处置，2026-12-08）
 
-> **M76.3 承接（2026-12-07）**：等待超时观察项与迁移 / auth-flow flake 同批收口。
+> **M76.3 已定位并处置**：根因为客户端分页 + `createdAt` 秒级并列（新建仓库可能不在第 1 页）；行定位已统一为 `findRepoRow`，证据见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。`batch.e2e.test.ts` 等仍依赖「新仓库排最前」的用例属同根因族，后续触及该文件时一并迁到 helper。
 
 - **背景**：2026-10-26 M49.2a 依赖升级后连续两次运行 `pnpm --filter @dependfix/platform test:e2e`，`scan-config.e2e.test.ts` 的「扫描偏好：记住上次选择（重开 + 刷新生效）」均为 1 flaky（等待仓库行可见超时，重试通过）。M49.2b 升级 nuxt 4.6.2 后：第一轮除 scan-config 外新增 1 例 `repos-crud.e2e.test.ts`「删除仓库：列表移除」flaky（重试通过）；第二轮仅 scan-config flaky，其余 204 例全绿。
-- **持续观察项**：① scan-config 超时点在 `openScanConfig` 的 `.caomei-data-table__row` 可见性（15s）；② repos-crud 为删除后列表刷新时序。首要假设均为 SSR hydration / 行渲染时序，其次为上一轮 e2e 数据库残留导致列表排序漂移；再次出现时保留 `test-results/` 的 error-context 与截图后定位。
-- **触发条件**：运行 `apps/platform` e2e（`test:e2e`）时再次命中上述用例。
+- **已定位根因（2026-12-08）**：客户端分页（每页 10 条）+ SQLite `createdAt` 秒级精度使同秒创建的仓库排序并列，新建仓库可能落在后续页；并行 worker 共享账号级扫描偏好会放大串扰。处置：`findRepoRow` 搜索定位 + 同 owner 多仓库传 `name`；`--repeat-each=3 --workers=1` 66 passed、全量 e2e 284 passed / 2 skipped。
+- **触发条件**：运行 `apps/platform` e2e 时再次命中同类「列表行不可见」；恢复条件：保留 `test-results/` 的 error-context，并确认该用例已使用 `findRepoRow`。
 
 ### 自扫描 dogfood 基线红（2026-12-05 登记，持续观察）
 
@@ -365,11 +365,11 @@
 - 影响：沙箱超时 / 镜像不可用的现场不可离线归因，且与容器路径的取证口径不一致；本机库 3 条沙箱 run 的 `logs_json` 均为 null（2 条命中上述分支）。
 - 处置：待评估「空输出也回传诊断行（退出码 / 阶段 / 镜像引用）」的补全方案，避免与「结果缺失」混淆；登记为无阶段编号候选，随下次沙箱批次承接。
 
-### 归档链接与 MCP 归档取数的两类盲区（2026-11-16 登记，持续观察）
+### 归档链接语义盲区与 MCP 归档取数（2026-11-16 登记，持续观察）
 
-> **M76.5 承接（2026-12-07）**：仅「`docs/` 内相对链接指向 `docs/` 外目标」形态纳入阶段；「链接文字点名已迁出章节」语义盲区与 MCP 取数面保留。
+> **M76.5 已收口「`docs/` 内相对链接指向 `docs/` 外目标」形态（2026-12-08）**；「链接文字点名已迁出章节」语义盲区与 MCP 取数面保留。
 
-- **归档链接**：`check:docs` 的 links 面已覆盖 `docs/plan/archive/**` 并修净 file-dead / 锚点形态，但仍有两类盲区：① 目标在 `docs/` 之外的相对链接在 GitHub 可跳转、VitePress 产物 404（`links` 只核磁盘路径）；② 链接文字点名已迁出章节（如 `§M7.2` / `C66-C`）而目标仅为文件顶部，门禁只看目标存在性。处置：下次归档批次或文档站治理时统一改为 GitHub 绝对 URL 或在规范声明源码路径以仓库视图为准；全归档面同类外链未逐一计数。
+- **归档链接语义盲区**：`check:docs` 的 links 面已覆盖 `docs/plan/archive/**` 并修净 file-dead / 锚点形态，`guide-external-links` 已覆盖用户可见指南的站外相对链接（M76.5，2026-12-08）；仍保留一类盲区：链接文字点名已迁出章节（如 `§M7.2` / `C66-C`）而目标仅为文件顶部，门禁只看目标存在性。内部文档（plan / standards / design / research）的仓库相对路径作为源码指针属有意保留，不在站点 404 收口面内。
 - **MCP `get_last_report`**：实现取报告目录字典序最后一个 `.json`，标准归档布局下恒为顶层 `index.json`（趋势索引），不是最近 RunResult；REFERENCES 已按实际行为描述。需要单次 RunResult 时改为跳过 `index.json` 并递归取最新 `summary.json`，同步补月目录用例与断言行。
 
 ### 设计文档「文件级指针」漂移（2026-11-23 登记，持续观察）
@@ -389,10 +389,9 @@
 - **`docs/guide/deployment.md` 已超行数健康线**：2026-11-30 实测 525 行（健康窗口 ≤500；M68.1 镜像变体文档同步推高），`check-doc-size` 处于 warning 带；**已随 M71.5 闭环**（外移「提交卫生」旁支，2026-12-01；见 [todo 归档分片](archive/todo-archive-phases-m71.md)），不再列入 warning。
 - **Dependabot moderate #127（minimatch）**：默认分支现存 1 个 moderate 告警，不阻断发布门禁（`check:release-security` 只拦 critical / 未豁免 high）；随下一依赖批次升级处理。该告警的豁免口径沿本文件「依赖审计豁免复核（minimatch）」小节，不在此重复。
 
-### 出站补录可复算性与编号检测口径（2026-12-02 登记）
+### 出站补录可复算性（2026-12-02 登记）
 
 - **平台侧补录明细不可复算**：`scan_run` 只落 `summaryJson` 与计数，`networkAudit` 明细不落库，运行详情只展示注入状态与违规计数；「受信 registry 的 tarball 302 跨域补录」在平台路径因此只能看到计数。CLI / Action 路径可经 `RunResult.networkAudit` + 引擎日志映射复算。恢复条件：需要在平台复核补录来源时，评估明细落库（或导出）与运行详情展示；在此之前文档口径限定为「CLI / Action 可复算」。
-- **`check:orphan-ids` 未覆盖 `AC\d`**：验收标准编号（`AC1` / `AC2` 等）不在 `PLANNING_ID_RE` 内，注释里的验收编号会漏检；仓内实测 14 个编号 / 9 文件 / 12 行（生产 4 + 测试 5，`rg -n "AC[0-9]" packages apps scripts --glob '!**/node_modules/**'`）需先评估兼容再扩展正则。恢复条件：做一次注释编号清理批次时同批扩展正则并清存量。**（M76.5 承接，2026-12-07。）**
 
 ### M67 阶段残余（2026-11-26 登记，持续观察）
 

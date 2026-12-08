@@ -231,7 +231,7 @@ export const toAvailable = (
 /**
  * 拉取某条失败信号的 provider 原生日志尾部。
  *
- * - provider 不支持 / token 缺失 / 缺目标配置 → 直接返回不可用（**零请求**，满足 AC1 的「未配置零出网」）；
+ * - provider 不支持 / token 缺失 / 缺目标配置 → 直接返回不可用（**零请求**，未配置即零出网）；
  * - adapter 内部异常与 HTTP 失败均由各 adapter 降级，不向调用方抛错；
  * - 结果 `tail` 已脱敏并按字节上限截尾。
  */

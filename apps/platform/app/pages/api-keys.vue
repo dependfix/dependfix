@@ -4,7 +4,7 @@ import { Copy, Plus, RefreshCw, Trash } from '@lucide/vue'
 import type { DataTableColumn } from 'caomei-ui'
 import type { ApiKeyView } from '~/types/platform'
 
-// 故意不加 roles meta：viewer 直访时在页内显示 403 提示，而不是被重定向（AC3）
+// 故意不加 roles meta：viewer 直访时在页内显示 403 提示，而不是被重定向
 definePageMeta({
     middleware: 'auth',
 })

@@ -99,6 +99,25 @@ describe('analyzeContent', () => {
         expect(analyzeContent('// 关键决策 D3：ack 不修改 conclusion\n', '.ts').hits).toHaveLength(1)
     })
 
+    it('识别无文档指针的验收编号', () => {
+        const { hits } = analyzeContent('// 封顶校验（AC2）：超限 400 且不落库\n', '.ts')
+        expect(hits).toHaveLength(1)
+        expect(hits[0].ids).toContain('AC2')
+    })
+
+    it('普通单词前缀不是验收编号', () => {
+        // ACME / ACID / AC 等不含数字后缀，不得误伤
+        expect(analyzeContent('// ACME ACID AC 前缀与超长编号 AC1234\n', '.ts').hits).toHaveLength(0)
+    })
+
+    it('区间与点号形态不在检测面（与 C1-C3 同族边界）', () => {
+        expect(analyzeContent('// 覆盖 AC1-AC3 三条\n// 子项 AC1.1 另计\n', '.ts').hits).toHaveLength(0)
+    })
+
+    it('带文档指针的验收编号合规', () => {
+        expect(analyzeContent('// AC2 验收口径见 docs/plan/todo.md\n', '.ts').hits).toHaveLength(0)
+    })
+
     it('测试名中的编号同样检测', () => {
         const { hits } = analyzeContent('it(\'默认响应包含 M20.3 新增字段\', () => {})\n', '.ts')
         expect(hits).toHaveLength(1)

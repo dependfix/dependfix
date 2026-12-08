@@ -74,8 +74,10 @@ export const DOC_POINTER_RE = /docs\/|\.md\b|§|todo\.md|todo-archive|backlog|ro
  * （`UX-R` 变体 / `RG-Bxx` 审计项 / `D\d` 决策 / `W\d` 警告项 / `S\d` 建议项，其中 S 兼容
  * 带连字符与裸编号两种写法）。M 编号兼容子任务字母后缀（`M43.2a`）；位数范围限定
  * （M0–M99 / T100–T9999 / W、S 1–99），不试图与任意宽度的编号完全等价。
+ * `AC\d{1,3}` 同样受 `(?![\w.-])` 边界约束：`AC1-AC3` 区间与 `AC1.1` 不命中（与既有
+ * `C1-C3` 同族）；单编号 `AC1` / `AC2` 命中。
  */
-export const PLANNING_ID_RE = /(?<![\w.-])(UX-R\d+|RG-[BWS]?\d+|T\d{3,4}|P[0-3](?:-\d+)?|C\d{1,3}|G[1-7]|R[1-9]|M\d{1,2}(?:\.(?:\d{1,2}|x)[a-z]?)?|B[1-9]|D\d{1,2}|W\d{1,2}|S-?\d{1,2})(?![\w.-])/g
+export const PLANNING_ID_RE = /(?<![\w.-])(UX-R\d+|RG-[BWS]?\d+|AC\d{1,3}|T\d{3,4}|P[0-3](?:-\d+)?|C\d{1,3}|G[1-7]|R[1-9]|M\d{1,2}(?:\.(?:\d{1,2}|x)[a-z]?)?|B[1-9]|D\d{1,2}|W\d{1,2}|S-?\d{1,2})(?![\w.-])/g
 
 /** 真常量白名单：命中该 token 即忽略（大小写敏感）。按实测命中的真实常量维护。 */
 export const WHITELIST = new Set([

@@ -50,7 +50,7 @@ const createRepository = async (event: H3Event) => {
         })
     }
 
-    // 封顶校验（AC2）：仓库值不得超过平台封顶，超限 400 且不落库
+    // 封顶校验：仓库值不得超过平台封顶，超限 400 且不落库
     const ceilingMs = resolveExecutionCeilingMs(process.env)
     const requestedExecutionTimeoutMs = parsed.data.executionTimeoutMs
     if (requestedExecutionTimeoutMs !== null && requestedExecutionTimeoutMs !== undefined

@@ -167,6 +167,16 @@
 - 失败路径（401 / 429 / 超时 / 非 JSON）必须断言降级结果对象且不抛错。
 - 注入方式用依赖注入 stub（fetch / init / sink），不引入全局网络拦截。
 
+### 6.18 e2e 列表行定位与 flake 定性口径（2026-12-08）
+
+- **列表行定位必须用列表搜索，不得只按行文本等待**：仓库列表是**客户端分页**（每页 10 条），服务端按 `createdAt DESC` 排序；SQLite `createdAt` 为秒级精度，同一秒内创建的多个仓库排序并列，新建仓库可能落在后续页 → 按行文本等待会超时。统一用 `tests/e2e/helpers/repo-row.helper.ts#findRepoRow(page, owner, name?)`（填充 `#repos-filter-search` 后断言搜索值再生效，同 owner 多仓库必须传 `name` 收窄），scan-config / repos-crud 的行定位调用点已替换；新增用例沿用该 helper。
+- **flake 定性顺序**（重复部分见 §6.1）：先隔离 N 轮，再并发 N 进程，最后全量轮次；能复现则修根因，不能复现则登记「未复现 + 已跑轮次 + **恢复条件**」，不得静默 skip 或写成已修复。
+- **2026-12-08 实测结论**（证据与命令记录：`artifacts/m76.3/evidence.md`）：
+  - 迁移登记测试：10 轮隔离 + **3 轮 × 8 进程（24 次）并发** + 平台全量 2 轮全部通过，原 `STACK_TRACE_ERROR` 未复现。恢复条件：再次出现时保留完整 `vitest` 日志与 worker 编号，按堆栈定位并发资源竞争；复跑命令 `pnpm --filter @dependfix/platform exec vitest run server/database/migrations/migrations-registry.test.ts`。
+  - `auth-flow`：10 轮隔离 + 8 进程并发通过，原 `expected 501 to be 401` 未复现。恢复条件：保留 nock 日志与断言上下文，复跑 `pnpm exec vitest run packages/engine/src/auth/auth-flow.test.ts`。
+  - scan-config / repos-crud：首轮 `--repeat-each=3`（未限 worker）复现 **2 failed / 4 flaky**，定位为「客户端分页 + `createdAt` 秒级并列」+ 并行 worker 共享账号级扫描偏好；改为 helper 行定位后 `--repeat-each=3 --workers=1` **66 passed**、全量 e2e **284 passed / 2 skipped**（`--workers=1` 与 CI 同构，且避免账号级偏好跨 worker 串扰）。恢复条件：新增列表行断言仍须走 helper，不得回退整表 `toContainText` 等待。
+  - `abort.test.ts`：全量 `pnpm test` 出现 1 次失败、单跑 4 passed、随后全量复跑通过。恢复条件：再次出现时保留 `vitest` 日志与 worker 编号。
+
 ## 7. 测试代码质量
 
 - 测试代码本身也需通过 lint + typecheck；测试描述（`it('does X')`）聚焦业务行为、使用清晰语言；避免过度耦合内部实现细节。

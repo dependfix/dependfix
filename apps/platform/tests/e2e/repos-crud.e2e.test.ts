@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { authedCookieHeader } from './helpers/auth-cookie.helper'
 import { waitForHydration } from './helpers/hydration.helper'
+import { findRepoRow } from './helpers/repo-row.helper'
 
 /**
  * 仓库管理页面 CRUD e2e：
@@ -37,9 +38,10 @@ test.describe('仓库管理 CRUD', () => {
         await waitForHydration(page)
         await expect(page.locator('h1')).toContainText('仓库管理', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).toBeVisible()
-        await expect(page.locator('.caomei-data-table')).toContainText(owner, { timeout: 15000 })
         // repos.vue 列定义：Owner / 仓库(name) 两列分别渲染，无斜杠拼接
-        await expect(page.locator('.caomei-data-table')).toContainText(repoName)
+        const row = await findRepoRow(page, owner, repoName)
+        await expect(row).toContainText(owner)
+        await expect(row).toContainText(repoName)
     })
 
     test('创建仓库：Dialog 填写 → 保存 → 列表新增', async ({ page }) => {
@@ -57,8 +59,9 @@ test.describe('仓库管理 CRUD', () => {
         // 成功提示
         await expect(page.locator('.caomei-message--success')).toContainText('仓库已添加', { timeout: 15000 })
         // 列表新增（repos.vue owner/name 两列分别渲染，无 / 拼接）
-        await expect(page.locator('.caomei-data-table')).toContainText(owner, { timeout: 15000 })
-        await expect(page.locator('.caomei-data-table')).toContainText(name)
+        const row = await findRepoRow(page, owner, name)
+        await expect(row).toContainText(owner)
+        await expect(row).toContainText(name)
     })
 
     test('自定义验证命令：Dialog 填写 → 保存 → API 落库 → 编辑回显（docs/standards/platform.md §3.8）', async ({ page }) => {
@@ -90,7 +93,7 @@ test.describe('仓库管理 CRUD', () => {
             .toEqual(['pnpm install --frozen-lockfile', 'pnpm test'])
 
         // 编辑弹窗回显：数组 join('\n') 还原为多行文本
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
+        const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="编辑"]').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('编辑仓库', { timeout: 15000 })
         await expect(page.locator('textarea#verifyCommands'))
@@ -133,7 +136,7 @@ test.describe('仓库管理 CRUD', () => {
         })
 
         // 编辑弹窗回显（数组 join(', ') 还原为文本；归一后的 provider 小写）
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
+        const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="编辑"]').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('编辑仓库', { timeout: 15000 })
         await expect(page.locator('input#focusProviders')).toHaveValue('vercel, github-actions')
@@ -205,7 +208,7 @@ test.describe('仓库管理 CRUD', () => {
         expect(created?.baselineRedCarrier).toBe('issue')
 
         // 编辑回显：毫秒还原为可读单位
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
+        const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="编辑"]').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('编辑仓库', { timeout: 15000 })
         await expect(page.locator('input#executionTimeout')).toHaveValue('45m')
@@ -272,9 +275,8 @@ test.describe('仓库管理 CRUD', () => {
 
         await page.goto('/repos')
         await waitForHydration(page)
-        await expect(page.locator('.caomei-data-table')).toContainText(owner, { timeout: 15000 })
-        // 点击编辑按钮
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
+        // 点击编辑按钮（搜索定位，避免客户端分页 + createdAt 秒级并列导致的跨页漏行）
+        const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="编辑"]').click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('编辑仓库', { timeout: 15000 })
         // 改 defaultBranch（input#defaultBranch）
@@ -305,10 +307,9 @@ test.describe('仓库管理 CRUD', () => {
 
         await page.goto('/repos')
         await waitForHydration(page)
-        await expect(page.locator('.caomei-data-table')).toContainText(owner, { timeout: 15000 })
         // 删除无页面内二次确认；保留 native dialog 兜底，避免意外弹窗阻塞点击
         page.once('dialog', (dialog) => dialog.accept())
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
+        const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="删除"]').click()
         await expect(page.locator('.caomei-message--success')).toContainText('仓库已删除', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).not.toContainText(owner)
@@ -435,8 +436,7 @@ test.describe('仓库管理 CRUD', () => {
 
         await page.goto('/repos')
         await waitForHydration(page)
-        const row = page.locator('.caomei-data-table__row', { hasText: owner })
-        await expect(row).toBeVisible({ timeout: 15000 })
+        const row = await findRepoRow(page, owner)
         await expect(row).toContainText('独立沙箱容器')
 
         // 编辑：执行方式保持 sandbox（不再自动迁移 container）；沙箱镜像字段可见

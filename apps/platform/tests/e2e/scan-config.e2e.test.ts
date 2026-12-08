@@ -1,5 +1,6 @@
 import { test, expect } from '@playwright/test'
 import { waitForHydration } from './helpers/hydration.helper'
+import { findRepoRow } from './helpers/repo-row.helper'
 import { E2E_FIXTURES_TOKEN, E2E_FIXTURES_TOKEN_HEADER } from './helpers/fixtures-token'
 
 /**
@@ -51,8 +52,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         await page.goto(`/repos?_=${stamp}`)
         await waitForHydration(page)
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
-        const row = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-        await expect(row).toBeVisible({ timeout: 15000 })
+        const row = await findRepoRow(page, owner)
 
         // 3) 点击 pi-play → 打开单仓库扫描配置 Dialog
         await row.locator('button[title="触发扫描"]').click()
@@ -118,8 +118,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         await page.goto(`/repos?_=${stamp}`)
         await waitForHydration(page)
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
-        const row = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-        await expect(row).toBeVisible({ timeout: 15000 })
+        const row = await findRepoRow(page, owner)
 
         // 点击 pi-play → 打开 Dialog
         await row.locator('button[title="触发扫描"]').click()
@@ -187,8 +186,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         const openScanConfig = async () => {
             await page.goto(`/repos?_=${stamp}`)
             await waitForHydration(page)
-            const row = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-            await expect(row).toBeVisible({ timeout: 15000 })
+            const row = await findRepoRow(page, owner)
             await row.locator('button[title="触发扫描"]').click()
             await expect(page.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
         }
@@ -207,14 +205,14 @@ test.describe('单仓库扫描配置 Dialog', () => {
         await expect(page.locator('.caomei-dialog__header')).not.toBeVisible({ timeout: 15000 })
 
         // 3) 同页重开（不刷新）：打开 → 记住上次选择 → 取消关闭 → 再打开 → 仍记住
-        const rowTrigger = () => page.locator('.caomei-data-table__row').filter({ hasText: owner }).locator('button[title="触发扫描"]')
-        await rowTrigger().click()
+        const rowTrigger = (await findRepoRow(page, owner)).locator('button[title="触发扫描"]')
+        await rowTrigger.click()
         await expect(page.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
         await expect(page.locator('#scanConfigMode')).toContainText('修复并建 PR')
         await expect(page.locator('#scanConfigSeverity')).toContainText('全部')
         await page.locator('.scan-config-form button:has-text("取消")').click()
         await expect(page.locator('.caomei-dialog__header')).not.toBeVisible({ timeout: 15000 })
-        await rowTrigger().click()
+        await rowTrigger.click()
         await expect(page.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
         await expect(page.locator('#scanConfigMode')).toContainText('修复并建 PR')
         await expect(page.locator('#scanConfigSeverity')).toContainText('全部')
@@ -227,8 +225,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         // 5) 批量扫描弹窗共享同一偏好（单仓库 + 批量同源解析）
         await page.goto(`/repos?_=${stamp}`)
         await waitForHydration(page)
-        const prefRow = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-        await expect(prefRow).toBeVisible({ timeout: 15000 })
+        const prefRow = await findRepoRow(page, owner)
         await prefRow.locator('.caomei-checkbox__control').click()
         await page.locator('button:has-text("批量扫描")').click()
         await expect(page.locator('#batchMode')).toContainText('修复并建 PR')
@@ -289,8 +286,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         const openScanConfig = async () => {
             await page.goto(`/repos?_=${stamp}`)
             await waitForHydration(page)
-            const row = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-            await expect(row).toBeVisible({ timeout: 15000 })
+            const row = await findRepoRow(page, owner)
             await row.locator('button[title="触发扫描"]').click()
             await expect(page.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
         }
@@ -351,8 +347,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         const openScanConfig = async (target: typeof page) => {
             await target.goto(`/repos?_=${stamp}`)
             await waitForHydration(target)
-            const row = target.locator('.caomei-data-table__row').filter({ hasText: owner })
-            await expect(row).toBeVisible({ timeout: 15000 })
+            const row = await findRepoRow(target, owner)
             await row.locator('button[title="触发扫描"]').click()
             await expect(target.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })
         }
@@ -382,7 +377,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
             await expect(page2.locator('.caomei-dialog__header')).not.toBeVisible({ timeout: 15000 })
 
             // 2b) 批量弹窗同源：打开前 await 账号默认，不能被「未加载完」降级成兜底
-            await page2.locator('.caomei-data-table__row').filter({ hasText: owner }).locator('.caomei-checkbox__control').click()
+            await (await findRepoRow(page2, owner)).locator('.caomei-checkbox__control').click()
             await page2.locator('button:has-text("批量扫描")').click()
             await expect(page2.locator('#batchMode')).toContainText('修复')
             await expect(page2.locator('#batchSeverity')).toContainText('全部')
@@ -557,8 +552,7 @@ test.describe('单仓库扫描配置 Dialog', () => {
         await page.goto(`/repos?_=${stamp}`)
         await waitForHydration(page)
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
-        const row = page.locator('.caomei-data-table__row').filter({ hasText: owner })
-        await expect(row).toBeVisible({ timeout: 15000 })
+        const row = await findRepoRow(page, owner)
 
         await row.locator('button[title="触发扫描"]').click()
         await expect(page.locator('.caomei-dialog__header')).toBeVisible({ timeout: 15000 })

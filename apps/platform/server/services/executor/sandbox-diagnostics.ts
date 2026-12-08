@@ -1,6 +1,18 @@
 // sandbox-diagnostics.ts — 沙箱执行的输出诊断辅助（与执行流程解耦，便于单测与会话日志复用）。
 
+import { AUDIT_NO_PROXY_ENV, resolveAuditNoProxyHosts } from '@dependfix/engine'
 import { sanitizeString } from '../../utils/sanitize'
+
+/**
+ * 容器内 CLI 的操作者级审计 no-proxy 豁免（`DEPENDFIX_AUDIT_NO_PROXY`）。
+ *
+ * 容器不继承宿主 env：fix 类需显式转发，否则目标仓库 nock 等 mock 套件经审计代理假红。
+ * 校验 / 裁剪复用 engine 单一实现；无配置时返回空对象（不写空值键）。
+ */
+export function auditNoProxyEnv(env: NodeJS.ProcessEnv = process.env): Record<string, string> {
+    const hosts = resolveAuditNoProxyHosts(env)
+    return hosts.length > 0 ? { [AUDIT_NO_PROXY_ENV]: hosts.join(',') } : {}
+}
 
 /**
  * registry URL → 主机名，用于把镜像站并入出站白名单。

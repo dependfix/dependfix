@@ -114,6 +114,8 @@ export default defineConfig([
             '**/node_modules/**',
             // 沙箱自包含 CLI 产物（打包生成的 bin.mjs；flat config 不读 .gitignore 需显式排除）
             'packages/cli/sandbox/**',
+            // 会话运行态（定时任务 / 并行会话的临时脚本与日志，非仓库源码）
+            '.session/**',
             '**/.nuxt/**',
             '**/.output/**',
             '**/.data/**',

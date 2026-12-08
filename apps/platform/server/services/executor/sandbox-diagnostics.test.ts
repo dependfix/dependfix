@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildLogsJson, lastLines, registryHostname } from './sandbox-diagnostics'
+import { auditNoProxyEnv, buildLogsJson, lastLines, registryHostname } from './sandbox-diagnostics'
 
 describe('registryHostname', () => {
     it('extracts the host of an https registry', () => {
@@ -12,6 +12,19 @@ describe('registryHostname', () => {
         expect(registryHostname('https://user:pass@registry.example.com')).toBeNull()
         expect(registryHostname('not-a-url')).toBeNull()
         expect(registryHostname('')).toBeNull()
+    })
+})
+
+describe('auditNoProxyEnv', () => {
+    it('returns the validated bare hosts as one env entry', () => {
+        expect(auditNoProxyEnv({ DEPENDFIX_AUDIT_NO_PROXY: 'api.github.com, https://bad.example.com, *.x.example.com' }))
+            .toEqual({ DEPENDFIX_AUDIT_NO_PROXY: 'api.github.com' })
+    })
+
+    it('returns an empty object when unset or all entries are invalid', () => {
+        expect(auditNoProxyEnv({})).toEqual({})
+        expect(auditNoProxyEnv({ DEPENDFIX_AUDIT_NO_PROXY: '' })).toEqual({})
+        expect(auditNoProxyEnv({ DEPENDFIX_AUDIT_NO_PROXY: 'https://x.example.com, *.x.example.com' })).toEqual({})
     })
 })
 

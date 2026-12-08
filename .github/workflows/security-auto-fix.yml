@@ -78,24 +78,21 @@ jobs:
         # schedule 触发时 inputs 为空 → 下方回退值生效（fix-and-pr / high / 20 / cleanup=false），
         # 设计意图：定时巡检保守（聚焦 high+、不自动清理分支）；手动触发可用 inputs 覆盖（可更激进）
         #
-        # 自仓测试面兼容（2026-12-07 根因取证 / 2026-12-08 补齐）：验证链子进程会被注入审计代理
-        # （HTTP(S)_PROXY + NODE_USE_ENV_PROXY=1，使 Node 内置 fetch/http 也走代理）。
-        # ① 本仓库 engine 测试用 nock 拦截 GitHub API，代理下 nock 只能看到
-        #    `CONNECT <proxy>/api.github.com:443` 并报 `Nock: Disallowed net connect`，
-        #    导致 `pnpm test` 在修复前基线即假红；默认分支 CI 全绿时既有失败豁免被否决，
-        #    自动修复改为「跳过 PR 创建」。
-        # ② 平台 OIDC 测试（server/utils/auth.test.ts）刻意让 discovery 请求失败以验证
-        #    accountIssuer 兜底；代理下该请求变成可记录外联，`CONNECT idp.example.com:443`
-        #    记为 network_violation，即使测试全绿本次运行仍 exit 1（运行级审计口径）。
-        # 两个域都放入 no_proxy：默认 allowlist 未扩，仅该占位域与已白名单域退出代理记录面
-        # （多仓 repos 输入下同样生效）。Actions 的 env 键按大小写不敏感处理
-        # （同名会报 already defined），故只写小写键；审计代理注入子进程时会同时生成 NO_PROXY / no_proxy。
-        # 本 step 的 env 是覆盖语义：ubuntu-latest 不预置 NO_PROXY；若换自托管 runner
-        # 且其自带 bypass 列表，需通过 vars / 仓库变量显式提供合并后的值，或在 runner 侧收敛列表。
-        # 产品级通用面（目标仓库自定义 mock host）待操作者级配置面落地后承担，当前仍是已知边界，
-        # 见 docs/design/modules/dependency-fixer-records.md §12.9。
+        # 自仓测试面兼容（2026-12-07 根因取证 / 2026-12-08 补齐 / 2026-12-08 产品化）：
+        # 验证链子进程会被注入审计代理（HTTP(S)_PROXY + NODE_USE_ENV_PROXY=1，使 Node 内置
+        # fetch/http 也走代理）。① 本仓库 engine 测试用 nock 拦截 GitHub API，代理下 nock 只能
+        # 看到 `CONNECT <proxy>/api.github.com:443` 并报 `Nock: Disallowed net connect`，导致
+        # `pnpm test` 在修复前基线即假红；默认分支 CI 全绿时既有失败豁免被否决，自动修复改为
+        # 「跳过 PR 创建」。② 平台 OIDC 测试（server/utils/auth.test.ts）刻意让 discovery 请求
+        # 失败以验证 accountIssuer 兜底；代理下该请求变成可记录外联，`CONNECT idp.example.com:443`
+        # 记为 network_violation，即使测试全绿本次运行仍 exit 1（运行级审计口径）。
+        # 两个域都经产品化的 `DEPENDFIX_AUDIT_NO_PROXY` 声明（只写裸 host；引擎校验后并入
+        # NO_PROXY / no_proxy，实际生效面写入报告 networkAuditExemptHosts）。默认 allowlist 未扩，
+        # 仅该占位域与被 mock 域退出代理记录面（多仓 repos 输入下同样生效）。
+        # 回退路径：若该产品通道不可用，可临时改回 step 级 `no_proxy: api.github.com,idp.example.com`
+        # 止血（Actions env 键大小写不敏感，同名会报 already defined，故只写一个小写键）。
         env:
-          no_proxy: api.github.com,idp.example.com
+          DEPENDFIX_AUDIT_NO_PROXY: api.github.com,idp.example.com
         uses: ./
         with:
           mode: ${{ inputs.mode || 'fix-and-pr' }}

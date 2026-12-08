@@ -508,6 +508,23 @@ describe('SandboxExecutor', () => {
             expect(spec.env?.NODE_USE_ENV_PROXY).toBeUndefined()
         })
 
+        it('forwards the operator audit no-proxy exemption only for fix modes', () => {
+            vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', 'api.github.com, https://bad.example.com, *.wild.example.com')
+            try {
+                const executor = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter() })
+                const fixSpec = executor.buildSpec(makeCtx({ config: { ...defaultRuntimeConfig, mode: 'fix' } }))
+                // URL / 通配条目由 engine 单一实现丢弃，只转发裸 host；report-only 不注入
+                expect(fixSpec.env?.DEPENDFIX_AUDIT_NO_PROXY).toBe('api.github.com')
+                expect(executor.buildSpec(makeCtx()).env?.DEPENDFIX_AUDIT_NO_PROXY).toBeUndefined()
+                // 空值（未设置 / 显式置空）不写键
+                vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', '')
+                const emptySpec = executor.buildSpec(makeCtx({ config: { ...defaultRuntimeConfig, mode: 'fix' } }))
+                expect(emptySpec.env?.DEPENDFIX_AUDIT_NO_PROXY).toBeUndefined()
+            } finally {
+                vi.unstubAllEnvs()
+            }
+        })
+
         it('clones into the container-private repo dir before running the CLI', () => {
             const executor = new SandboxExecutor({
                 runtimeAdapter: new SpyRuntimeAdapter(),

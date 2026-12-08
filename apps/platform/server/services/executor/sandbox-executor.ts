@@ -6,7 +6,7 @@ import {
 } from '@dependfix/core'
 import type { ExecutorResourceUsage, ScanExecutor, ScanExecutorContext, ScanExecutorResult } from './types'
 import { resolveDefaultSandboxImage, resolveSandboxImageCandidates, resolveImagePullTimeoutMs } from './sandbox-image'
-import { buildLogsJson, buildResourceSamplerScript, lastLines, registryHostname } from './sandbox-diagnostics'
+import { auditNoProxyEnv, buildLogsJson, buildResourceSamplerScript, lastLines, registryHostname } from './sandbox-diagnostics'
 import { classifyError, probeUnavailableResult, registryUnreachableResult, withTimeout } from './sandbox-errors'
 
 export { deriveSandboxRepoFromPlatformImage, resolveDefaultSandboxImage, resolveSandboxImageCandidates } from './sandbox-image'
@@ -407,7 +407,7 @@ export class SandboxExecutor implements ScanExecutor {
                     && { DEPENDFIX_COMMIT_AUTHOR: JSON.stringify(ctx.commitAuthor) }),
                 // fix 类：把出站策略交给容器内 CLI（其运行级审计代理按此白名单做 deny-by-default）
                 ...(ctx.config.mode !== SANDBOX_REPORT_ONLY && {
-                    DEPENDFIX_ALLOWED_DOMAINS: this.egress.allowlist.join(','),
+                    DEPENDFIX_ALLOWED_DOMAINS: this.egress.allowlist.join(','), ...auditNoProxyEnv(),
                 }),
                 // Node 内置 fetch（undici）默认不读代理 env：放行 fix 类时显式启用环境代理，
                 // 使 CLI 内 node fetch 也受 deny-by-default 约束（Node 22/24/26 实测支持，

@@ -392,6 +392,9 @@ describe('resolveTrackedCommandEnv', () => {
         'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
         'http_proxy', 'https_proxy', 'all_proxy',
         'NO_PROXY', 'no_proxy', 'NODE_USE_ENV_PROXY',
+        // 操作者级 no-proxy 豁免会并入 NO_PROXY；dogfood workflow 设置该 env 时
+        // 精确断言必须基于干净基线（2026-12-08 A 阶段实测）。
+        'DEPENDFIX_AUDIT_NO_PROXY',
     ] as const
     let hostProxySnapshot: Record<string, string | undefined> = {}
 

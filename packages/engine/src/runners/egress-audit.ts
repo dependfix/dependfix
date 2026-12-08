@@ -12,9 +12,10 @@
 
 import type { NetworkAuditEntry } from '@dependfix/core'
 import { startNetworkAudit, type NetworkAudit } from './network-audit'
-import { AUDIT_LOOPBACK_NO_PROXY, mergeNoProxy } from './env-hardening'
+import { AUDIT_LOOPBACK_NO_PROXY, mergeNoProxy, resolveAuditNoProxyHosts } from './env-hardening'
 
 export { AUDIT_LOOPBACK_NO_PROXY, mergeNoProxy }
+export { AUDIT_NO_PROXY_ENV, parseAuditNoProxyHosts, resolveAuditNoProxyHosts } from './env-hardening'
 
 /**
  * 审计代理注入状态（运行结果披露用）：
@@ -27,6 +28,8 @@ export interface RunEgressSnapshot {
     entries: NetworkAuditEntry[]
     violations: NetworkAuditEntry[]
     injection: EgressInjectionStatus
+    /** 本次实际合入 `NO_PROXY` 的操作者级豁免 host（未注入时为空数组）。 */
+    exemptHosts: string[]
 }
 
 interface ActiveEgress {
@@ -34,13 +37,20 @@ interface ActiveEgress {
     /** 注入给子进程的代理地址（未注入时为 undefined：环境已有代理） */
     proxyUrl?: string
     injection: EgressInjectionStatus
+    /** 实际生效的操作者级 no-proxy 豁免（仅注入时非空）。 */
+    exemptHosts: string[]
 }
 
 /**
- * 构造审计代理 env（含大小写两套键）。`existingNoProxy` 为用户已有值，与回环项合并而非覆盖。
+ * 构造审计代理 env（含大小写两套键）。`existingNoProxy` 为用户已有值，与操作者级豁免
+ * （`DEPENDFIX_AUDIT_NO_PROXY`）和回环项合并而非覆盖。
  */
-export function buildAuditProxyEnv(proxyUrl: string, existingNoProxy?: string): NodeJS.ProcessEnv {
-    const noProxy = mergeNoProxy(existingNoProxy)
+export function buildAuditProxyEnv(
+    proxyUrl: string,
+    existingNoProxy?: string,
+    exemptHosts?: readonly string[],
+): NodeJS.ProcessEnv {
+    const noProxy = mergeNoProxy(existingNoProxy, exemptHosts)
     return {
         HTTP_PROXY: proxyUrl,
         HTTPS_PROXY: proxyUrl,
@@ -85,10 +95,12 @@ export async function startRunEgressAudit(options: { extraAllowedDomains?: strin
         return
     }
     const useExistingProxy = hasExistingProxy()
+    const exemptHosts = useExistingProxy ? [] : resolveAuditNoProxyHosts()
     active = {
         audit,
         ...(useExistingProxy ? {} : { proxyUrl: audit.proxyUrl }),
         injection: useExistingProxy ? 'existing-proxy' : 'injected',
+        exemptHosts,
     }
 }
 
@@ -100,14 +112,19 @@ export function getEgressProxyUrl(): string | undefined {
 /**
  * 注入子进程的代理环境变量（无生效代理时返回 undefined，调用方保持原有 env）。
  *
- * `NO_PROXY` 保留回环：审计代理自身与本地服务不经二次转发。
+ * `NO_PROXY` 保留回环与操作者级豁免（`DEPENDFIX_AUDIT_NO_PROXY`）：审计代理自身、
+ * 本地服务与目标仓库 mock host 不经二次转发。
  */
 export function getEgressProxyEnv(): NodeJS.ProcessEnv | undefined {
     const proxyUrl = active?.proxyUrl
     if (!proxyUrl) {
         return undefined
     }
-    return buildAuditProxyEnv(proxyUrl, process.env.NO_PROXY || process.env.no_proxy)
+    return buildAuditProxyEnv(
+        proxyUrl,
+        process.env.NO_PROXY || process.env.no_proxy,
+        active?.exemptHosts,
+    )
 }
 
 /** 运行级审计是否处于活动状态（验证链据此复用代理而非自建）。 */
@@ -139,6 +156,7 @@ export function getRunEgressSnapshot(): RunEgressSnapshot | undefined {
         entries: [...active.audit.entries],
         violations: [...active.audit.violations],
         injection: active.injection,
+        exemptHosts: [...active.exemptHosts],
     }
 }
 
@@ -151,6 +169,7 @@ export async function stopRunEgressAudit(): Promise<RunEgressSnapshot | undefine
         entries: [...active.audit.entries],
         violations: [...active.audit.violations],
         injection: active.injection,
+        exemptHosts: [...active.exemptHosts],
     }
     const { audit } = active
     active = undefined

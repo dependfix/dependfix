@@ -13,4 +13,7 @@ export {
     DEFAULT_DENIED_ENV_PREFIXES,
     DEFAULT_PRESERVED_ENV_KEYS,
     DEFAULT_PRESERVED_ENV_PREFIXES,
+    AUDIT_NO_PROXY_ENV,
+    parseAuditNoProxyHosts,
+    resolveAuditNoProxyHosts,
 } from './env-hardening'

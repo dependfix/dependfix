@@ -133,6 +133,9 @@ const PROXY_ENV_KEYS = [
     'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
     'http_proxy', 'https_proxy', 'all_proxy',
     'NO_PROXY', 'no_proxy',
+    // 操作者级 no-proxy 豁免同样会并入 NO_PROXY；dogfood workflow 会设置该 env，
+    // 不清空会让本文件「父环境无代理」的精确断言假红（2026-12-08 A 阶段实测）。
+    'DEPENDFIX_AUDIT_NO_PROXY',
 ] as const
 
 let proxyEnvSnapshot: Record<string, string | undefined> = {}

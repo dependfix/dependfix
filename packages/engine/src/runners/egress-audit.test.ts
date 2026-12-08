@@ -11,6 +11,7 @@ import {
     getRunEgressSnapshot,
     hasActiveEgressAudit,
     mergeNoProxy,
+    parseAuditNoProxyHosts,
     resetRunEgressAuditStateForTest,
     startRunEgressAudit,
     stopRunEgressAudit,
@@ -50,6 +51,8 @@ function stubNoAmbientProxy(): void {
         'HTTP_PROXY', 'HTTPS_PROXY', 'ALL_PROXY',
         'http_proxy', 'https_proxy', 'all_proxy',
         'NO_PROXY', 'no_proxy',
+        // 宿主若设置了操作者级豁免，用例的精确 NO_PROXY 断言会假红；一并清空。
+        'DEPENDFIX_AUDIT_NO_PROXY',
     ]) {
         vi.stubEnv(key, '')
     }
@@ -140,6 +143,38 @@ describe('NO_PROXY 语义', () => {
     })
 })
 
+describe('操作者级 no-proxy 豁免（DEPENDFIX_AUDIT_NO_PROXY）', () => {
+    it('accepts bare hosts and drops URL / wildcard / port / path / whitespace entries', () => {
+        expect(parseAuditNoProxyHosts('api.github.com, idp.example.com'))
+            .toEqual(['api.github.com', 'idp.example.com'])
+        expect(parseAuditNoProxyHosts('*.example.com,https://api.github.com,api.github.com:443,api.github.com/x,,127.0.0.1,::1,fe80::1%eth0'))
+            .toEqual(['127.0.0.1', '::1'])
+        expect(parseAuditNoProxyHosts('API.GitHub.com,api.github.com')).toEqual(['API.GitHub.com'])
+        expect(parseAuditNoProxyHosts('exa mple.com,-bad.com,bad-.com,.example.com')).toEqual([])
+        expect(parseAuditNoProxyHosts(undefined)).toEqual([])
+    })
+
+    it('merges exempt hosts into NO_PROXY / no_proxy when the audit proxy is injected', async () => {
+        stubNoAmbientProxy()
+        vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', 'api.github.com, bogus.example.com:443')
+        await startRunEgressAudit()
+
+        const env = getEgressProxyEnv()
+        expect(env?.NO_PROXY).toBe('api.github.com,127.0.0.1,localhost,::1')
+        expect(env?.no_proxy).toBe(env?.NO_PROXY)
+        expect(getRunEgressSnapshot()?.exemptHosts).toEqual(['api.github.com'])
+    })
+
+    it('does not apply exempt hosts when an existing proxy suppresses injection', async () => {
+        vi.stubEnv('HTTPS_PROXY', 'http://user-proxy:3128')
+        vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', 'api.github.com')
+        await startRunEgressAudit()
+
+        expect(getEgressProxyEnv()).toBeUndefined()
+        expect(getRunEgressSnapshot()?.exemptHosts).toEqual([])
+    })
+})
+
 describe('process-control proxy injection', () => {
     it('passes the audit proxy env to managed commands', async () => {
         stubNoAmbientProxy()
@@ -154,6 +189,25 @@ describe('process-control proxy injection', () => {
         })
 
         expect(outcome.stdout.trim()).toBe(proxyUrl)
+    })
+
+    it('passes operator no-proxy exemptions to managed commands (both case variants)', async () => {
+        stubNoAmbientProxy()
+        vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', 'api.github.com')
+        await startRunEgressAudit()
+
+        const outcome = await runTrackedCommand({
+            binary: process.execPath,
+            args: ['-e', 'console.log(process.env.NO_PROXY + "|" + process.env.no_proxy)'],
+            cwd: process.cwd(),
+            timeoutMs: 10_000,
+        })
+
+        const [upper, lower] = outcome.stdout.trim().split('|')
+        for (const value of [upper, lower]) {
+            expect(value.split(',')).toEqual(expect.arrayContaining(['api.github.com', '127.0.0.1', 'localhost']))
+        }
+        expect(upper).toBe(lower)
     })
 })
 
@@ -173,5 +227,23 @@ describe('verification chain reuse', () => {
         expect(hasActiveEgressAudit()).toBe(true)
         const snapshot = await stopRunEgressAudit()
         expect(snapshot).toBeDefined()
+    })
+
+    it('passes operator no-proxy exemptions into the verification subprocess env', async () => {
+        stubNoAmbientProxy()
+        vi.stubEnv('DEPENDFIX_AUDIT_NO_PROXY', 'api.github.com,idp.example.com')
+        await startRunEgressAudit()
+
+        const result = await runVerification({
+            workDir: process.cwd(),
+            commands: [`${process.execPath} -e "console.log(process.env.no_proxy)"`],
+            stopOnFailure: true,
+        })
+
+        expect(result.success).toBe(true)
+        const noProxy = result.commandResults[0].stdout.trim().split(',')
+        expect(noProxy).toEqual(expect.arrayContaining([
+            'api.github.com', 'idp.example.com', '127.0.0.1', 'localhost', '::1',
+        ]))
     })
 })

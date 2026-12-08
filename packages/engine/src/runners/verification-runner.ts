@@ -17,7 +17,7 @@ import {
     trackChildProcess,
     untrackChildProcess,
 } from './process-control'
-import { sanitizeCommandEnv } from './env-hardening'
+import { resolveAuditNoProxyHosts, sanitizeCommandEnv } from './env-hardening'
 import { sanitizeOutput } from './output-sanitizer'
 import { discoverRegistryHosts } from './registry-discovery'
 import { buildRedirectAuditEntries, discoverTarballRedirectHosts } from './tarball-redirect-discovery'
@@ -543,8 +543,12 @@ function buildSpawnEnv(proxyUrl?: string): NodeJS.ProcessEnv {
         }
     }
     if (proxyUrl) {
-        // NO_PROXY 与运行级代理同一语义：保留用户直连域并并入回环项（不置空）
-        Object.assign(env, buildAuditProxyEnv(proxyUrl, env.NO_PROXY || env.no_proxy))
+        // NO_PROXY 与运行级代理同一语义：保留用户直连域、操作者级豁免并并入回环项（不置空）
+        Object.assign(env, buildAuditProxyEnv(
+            proxyUrl,
+            env.NO_PROXY || env.no_proxy,
+            resolveAuditNoProxyHosts(env),
+        ))
     }
     return env
 }

@@ -10,6 +10,8 @@
 //
 // 边界：只约束**平台进程的继承面**，不清洗目标仓库自带的同名变量。
 
+import { isIP } from 'node:net'
+
 /**
  * 平台密钥类环境变量的默认拒绝前缀（大小写不敏感）。
  *
@@ -57,14 +59,90 @@ export const DEFAULT_PRESERVED_ENV_PREFIXES = ['PNPM_CONFIG_', 'NPM_CONFIG_'] as
 export const AUDIT_LOOPBACK_NO_PROXY = '127.0.0.1,localhost,::1'
 
 /**
- * 合并用户已有 NO_PROXY 与审计回环项（去重、保序：用户项在前）。
+ * 操作者级审计 no-proxy 豁免环境变量（逗号分隔裸 host）。
+ *
+ * 目标仓库的验证链可能用 nock 等 HTTP mock 拦截特定 host；审计代理注入后这些请求会经
+ * 代理的 `CONNECT`，mock 不再命中而假红。该变量让操作者声明「哪些 host 退出代理记录面」，
+ * 不扩默认 allowlist、不做目标仓库自声明——豁免面在报告中披露（`networkAuditExemptHosts`）。
+ */
+export const AUDIT_NO_PROXY_ENV = 'DEPENDFIX_AUDIT_NO_PROXY'
+
+/** 域名标签：字母数字开头结尾，中间允许连字符（大小写不敏感）。 */
+const HOSTNAME_LABEL_RE = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
+
+/**
+ * 校验单个 no-proxy 条目是否为裸 host（域名 / IPv4 / IPv6 字面量）。
+ *
+ * 拒绝 URL（`://`）、通配（`*`）、路径、端口、空白与其它分隔形态：这些写法会让
+ * `NO_PROXY` 的匹配语义偏离授权面（例如 `*` 等于关闭代理审计）。IPv6 只接受裸字面量
+ * （`::1`），不支持 `[::1]` / `host:port` / zone id。
+ *
+ * 私网 / 回环 / 单标签 host 有意放行：这是操作者的显式声明（本地 mock 服务常见形态），
+ * 与 registry 302 补录的「自动发现外联目标」口径不同——后者才拒绝内网段。
+ */
+function isValidNoProxyHost(host: string): boolean {
+    if (!host || host.length > 253) {
+        return false
+    }
+    // `%` 排除 IPv6 zone id（`fe80::1%eth0` 的接口名无法在容器 / 其它宿主重现）。
+    if (/[\s/\\*@?#%]/.test(host)) {
+        return false
+    }
+    const ipVersion = isIP(host)
+    if (ipVersion === 6) {
+        return true
+    }
+    if (host.includes(':')) {
+        return false
+    }
+    if (ipVersion === 4) {
+        return true
+    }
+    return host.split('.').every((label) => HOSTNAME_LABEL_RE.test(label))
+}
+
+/**
+ * 解析操作者级 no-proxy 豁免：去空白、去重（大小写不敏感）、丢弃非法条目。
+ *
+ * 返回值为**实际生效面**（非法条目被拒绝而非放行），由报告字段披露，避免「配了但没生效」
+ * 只能靠红绿猜测。空值 / 全非法 → 空数组（行为与未设置一致）。
+ */
+export function parseAuditNoProxyHosts(raw?: string): string[] {
+    const hosts: string[] = []
+    const seen = new Set<string>()
+    for (const item of (raw ?? '').split(',')) {
+        const host = item.trim()
+        if (!host || !isValidNoProxyHost(host)) {
+            continue
+        }
+        const key = host.toLowerCase()
+        if (seen.has(key)) {
+            continue
+        }
+        seen.add(key)
+        hosts.push(host)
+    }
+    return hosts
+}
+
+/** 从给定环境读取操作者级 no-proxy 豁免（已校验）。 */
+export function resolveAuditNoProxyHosts(env: NodeJS.ProcessEnv = process.env): string[] {
+    return parseAuditNoProxyHosts(env[AUDIT_NO_PROXY_ENV])
+}
+
+/**
+ * 合并用户已有 NO_PROXY、操作者级豁免与审计回环项（去重、保序：用户项在前）。
  *
  * 运行级代理 env（`egress-audit`）与受管命令 / 验证链共用同一实现——此前验证链在
  * 注入代理时把 `NO_PROXY` 置空，受管命令路径又会整体覆盖审计回环项，两端语义不一致。
  */
-export function mergeNoProxy(existing?: string): string {
+export function mergeNoProxy(existing?: string, extra?: readonly string[]): string {
     const entries = new Set<string>()
-    for (const item of [...(existing ?? '').split(','), ...AUDIT_LOOPBACK_NO_PROXY.split(',')]) {
+    for (const item of [
+        ...(existing ?? '').split(','),
+        ...(extra ?? []),
+        ...AUDIT_LOOPBACK_NO_PROXY.split(','),
+    ]) {
         const trimmed = item.trim()
         if (trimmed) {
             entries.add(trimmed)

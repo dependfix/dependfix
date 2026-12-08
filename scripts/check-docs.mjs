@@ -5,6 +5,8 @@
  * - **links**：本地相对链接存在性 / 锚点匹配 / 绝对路径拒绝 /
  *   路径穿越拒绝 / gitignored 路径拒绝 / 正文个人机器路径拒绝
  *   （从原 scripts/check-links.mjs 迁移；功能与输出格式保持一致）
+ * - **guide-external-links**：用户可见指南（`docs/guide/**` 与 en-US 镜像）的相对链接
+ *   不得逃出 `docs/`（VitePress 产物 404，站点 `ignoreDeadLinks: true` 会静默放过）
  * - **vue-interp**：docs/ 下 inline code 是否含 Vue 插值 {{...}}（VitePress
  *   编译失败模式，从原 scripts/check-md-vue-interp.mjs 迁移）
  * - **link-text**：链接文本 §N ↔ 目标锚点编号一致性（文本与锚点编号互为前缀即通过）
@@ -48,6 +50,9 @@ import { getCliArgs, isDirectExecution } from './shared/cli.mjs'
 import { isGitIgnored, isInsideGitWorkTree, REPO_ROOT, walkMdFiles } from './shared/md-walk.mjs'
 import { EXTERNAL_LINK_RE, FENCE_RE, LINK_RE, fenceMask, looseNorm, forEachProseLine, RUNTIME_EXCLUDED_PATHS } from './docs/md-scan.mjs'
 import { collectFileHeadings } from './docs/vitepress-slug.mjs'
+import { checkGuideExternalLinks } from './docs/guide-external-links.mjs'
+
+export { checkGuideExternalLinks }
 
 const repoRoot = REPO_ROOT
 
@@ -792,6 +797,7 @@ export function checkAnchorIds(repoRoot) {
 
 const RULES = {
     links: { run: checkLinks, label: 'links' },
+    'guide-external-links': { run: checkGuideExternalLinks, label: 'guide-external-links' },
     'vue-interp': { run: checkVueInterp, label: 'vue-interp' },
     'link-text': { run: checkLinkText, label: 'link-text' },
     'link-syntax': { run: checkLinkSyntax, label: 'link-syntax' },

@@ -47,7 +47,7 @@ dependfix is built on the Node.js runtime + TypeScript stack, with the following
 
 ## Platform dependencies (`apps/platform`)
 
-Versions are **not** duplicated here — [`apps/platform/package.json`](../../../../apps/platform/package.json) is the single source of truth; module-type dependencies are wired in `apps/platform/nuxt.config.ts` (`modules`).
+Versions are **not** duplicated here — [`apps/platform/package.json`](https://github.com/dependfix/dependfix/blob/master/apps/platform/package.json) is the single source of truth; module-type dependencies are wired in `apps/platform/nuxt.config.ts` (`modules`).
 
 | Dependency | Purpose |
 |:-----------|:--------|

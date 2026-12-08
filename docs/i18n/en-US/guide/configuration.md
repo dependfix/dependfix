@@ -166,7 +166,7 @@ curl -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 |:---|:---|:---|
 | `403 / Resource not accessible by integration` | Token lacks `Dependabot alerts: Read`, or the repo is outside the token scope | Recreate the PAT and confirm Dependabot alerts:Read + repository authorization |
 | `401 / Bad credentials` | Token expired / revoked / mistyped | Regenerate and check the `ghp_xxx` / `github_pat_xxx` prefix |
-| `git push` hangs at `Username for 'https://github.com':` | No HTTPS credential; dependfix uses `stdio: 'pipe'` (see [engine/src/runners/process-control.ts](../../../../packages/engine/src/runners/process-control.ts)) so stdin is unreachable → hangs forever | Set the `GITHUB_TOKEN` env var or configure a git credential helper (interactive input is not recommended) |
+| `git push` hangs at `Username for 'https://github.com':` | No HTTPS credential; dependfix uses `stdio: 'pipe'` (see [engine/src/runners/process-control.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/runners/process-control.ts)) so stdin is unreachable → hangs forever | Set the `GITHUB_TOKEN` env var or configure a git credential helper (interactive input is not recommended) |
 | `pulls.create` returns `422 Validation Failed: head` | Token lacks Contents:Write, or the branch already exists | Upgrade to Contents:Read+write or use a different branch name |
 | `secondary rate limit` 403/429 | High-frequency API calls in a short window | Tune `DEPENDFIX_MAX_CONCURRENCY` (default 1, conservative sequential) + `DEPENDFIX_MAX_RETRIES` (default 3 exponential backoff) |
 

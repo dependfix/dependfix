@@ -95,11 +95,11 @@ pull_request_rules:
 
 | 触发 | 链路 | 落地位置 |
 |---|---|---|
-| dependfix 创建 PR | `fix-and-pr` 模式 → `createPullRequest` | [packages/engine/src/github/pr-creator.ts](../../packages/engine/src/github/pr-creator.ts) |
-| dependfix 打 `duplicate` label | 重复 PR 场景（M19.3 闭环） | [packages/engine/src/github/pr-creator.ts](../../packages/engine/src/github/pr-creator.ts) `addLabelToPullRequest` |
-| CI Test job 通过 | GitHub Actions workflow | [`.github/workflows/test.yml`](../../.github/workflows/test.yml) |
+| dependfix 创建 PR | `fix-and-pr` 模式 → `createPullRequest` | [packages/engine/src/github/pr-creator.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/github/pr-creator.ts) |
+| dependfix 打 `duplicate` label | 重复 PR 场景（M19.3 闭环） | [packages/engine/src/github/pr-creator.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/github/pr-creator.ts) `addLabelToPullRequest` |
+| CI Test job 通过 | GitHub Actions workflow | [`.github/workflows/test.yml`](https://github.com/dependfix/dependfix/blob/master/.github/workflows/test.yml) |
 | mergify 自动合并 | bot author + check-success 命中 | 本文档 |
-| 合并门禁一致性机检 | `pnpm run check:mergify`（CI Test job 阻断） | [scripts/check-mergify-conditions.mjs](../../scripts/check-mergify-conditions.mjs) |
+| 合并门禁一致性机检 | `pnpm run check:mergify`（CI Test job 阻断） | [scripts/check-mergify-conditions.mjs](https://github.com/dependfix/dependfix/blob/master/scripts/check-mergify-conditions.mjs) |
 
 ## 自定义（按需调整 conditions）
 

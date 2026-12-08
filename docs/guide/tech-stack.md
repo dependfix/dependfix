@@ -28,7 +28,7 @@
 
 ### 核心框架
 
-> 版本以 [`apps/platform/package.json`](../../apps/platform/package.json) 为准：本表只声明依赖与用途，不写具体版本号（避免依赖升级后与本表漂移）；模块类依赖的接线位置为 `apps/platform/nuxt.config.ts` 的 `modules`。
+> 版本以 [`apps/platform/package.json`](https://github.com/dependfix/dependfix/blob/master/apps/platform/package.json) 为准：本表只声明依赖与用途，不写具体版本号（避免依赖升级后与本表漂移）；模块类依赖的接线位置为 `apps/platform/nuxt.config.ts` 的 `modules`。
 
 | 依赖 | 用途 |
 |------|------|
@@ -116,7 +116,7 @@
 | conventional-changelog + conventional-changelog-cmyr-config | CHANGELOG 生成（`pnpm changelog`，momei 同款格式） |
 | commitizen + cz-conventional-changelog-cmyr | 交互式提交 |
 
-> 仓库级脚本（发布链路 / 文档检查 / AI 治理）完整清单与调用方式见 [scripts/README.md](../../scripts/README.md)。
+> 仓库级脚本（发布链路 / 文档检查 / AI 治理）完整清单与调用方式见 [scripts/README.md](https://github.com/dependfix/dependfix/blob/master/scripts/README.md)。
 
 ### 发布策略
 

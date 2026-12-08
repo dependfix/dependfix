@@ -4,7 +4,7 @@
 
 ## 发布包清单
 
-> **包清单单点声明**：发布包列表定义在 [scripts/packages.config.mjs](../../scripts/packages.config.mjs)（`publishable: true` 的包进入发布链路，`npmPublishable !== false` 的包进入 npm 发布）。
+> **包清单单点声明**：发布包列表定义在 [scripts/packages.config.mjs](https://github.com/dependfix/dependfix/blob/master/scripts/packages.config.mjs)（`publishable: true` 的包进入发布链路，`npmPublishable !== false` 的包进入 npm 发布）。
 > 新增发布包时：① 在该文件登记；② 补充包 README；其余（changelog 生成、release 计划映射、CI 校验）自动生效。
 
 当前 Monorepo 的发布单元：
@@ -66,7 +66,7 @@
 
 每次发布（首次手动发布、`release:version` + `workflow_dispatch`、定时发布）都必须通过安全告警门禁。规则权威声明见 [安全规范 §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)；完整阻断顺序清单（含依赖审计与平台构建）与实测时长见 [发布管线设计 §4.5](../design/governance/release-pipeline.md#_4-5-发布前门禁清单与实测时长-2026-11-12-m58-2)。
 
-- **CI 强制**：`release.yml` 在 `Auto version` 之前做只读预检、在 `release:publish` 之前做阻断判定（均为 `pnpm run check:release-security`）；critical 一律阻断（含 dismissed，禁止豁免），high 只有登记在 [`.github/release-security-exemptions.json`](../../.github/release-security-exemptions.json) 台账才放行（dismissed 同样需要），moderate / low 不阻断。token 缺失 / API 401·403·404 / 超时 / 级别无法判定均 fail-closed，不会当作「无告警」。
+- **CI 强制**：`release.yml` 在 `Auto version` 之前做只读预检、在 `release:publish` 之前做阻断判定（均为 `pnpm run check:release-security`）；critical 一律阻断（含 dismissed，禁止豁免），high 只有登记在 [`.github/release-security-exemptions.json`](https://github.com/dependfix/dependfix/blob/master/.github/release-security-exemptions.json) 台账才放行（dismissed 同样需要），moderate / low 不阻断。token 缺失 / API 401·403·404 / 超时 / 级别无法判定均 fail-closed，不会当作「无告警」。
 - **本地备用通道同样强制**：`pnpm release:publish` 在真正执行 `pnpm publish` / 打 tag 前自动运行同一门禁脚本，非零即中止——不再依赖人工「记得先跑一次」。dry-run 与纯跳过轮次（无 npm 发布、无新包 tag）不执行门禁，避免无谓消耗外部 API。**唯一绕过**是 `pnpm release:publish --skip-security=<理由>`：缺理由 / 空理由直接非零退出；带理由时理由进终端摘要，**必须**写入发布证据——绕过不等于通过。
 - **采集时点**：门禁输出的**首行**固定为 `[release-security] 采集时点 <UTC ISO 8601>`（PASS / FAIL / token 缺失 / 仓库未定 / 台账异常 / 拉取异常均同格式；参数错误在 stderr 流内首行），落盘输出即可自证「什么时候查的」，不再靠文件 mtime 推断。
 - **本地核对与 secret**：本地可先跑 `GH_PAT=<token> pnpm run check:release-security` 提前暴露问题（不替代 CI）；Dependabot alerts 无法用 `GITHUB_TOKEN` 读取（恒 403），仓库需配 `GH_PAT`（fine-grained 仅 `Dependabot alerts: read`，classic 需 `security_events`）；Code Scanning 用 workflow 的 `GITHUB_TOKEN` + `security-events: read`，不要求 PAT 具备该权限。
@@ -297,7 +297,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 `release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 UTC+0 12:00 = UTC+8 20:00，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
 
-1. `release:plan`（推导计划，无推导结果则跳过）+ `release:version`（消费计划提升版本）+ `pnpm changelog`（生成日志）+ 提交并推送 master（semantic-release 风格提交：`chore(release): x.y.z [skip ci]` + 根 CHANGELOG 版本段全文）——全流程由 `pnpm release:auto-version` 脚本化执行（无变更安全 no-op，见 [scripts/README.md](../../scripts/README.md)；schedule 无变更轮次会在此前被 probe 短路，不会进入本步）；
+1. `release:plan`（推导计划，无推导结果则跳过）+ `release:version`（消费计划提升版本）+ `pnpm changelog`（生成日志）+ 提交并推送 master（semantic-release 风格提交：`chore(release): x.y.z [skip ci]` + 根 CHANGELOG 版本段全文）——全流程由 `pnpm release:auto-version` 脚本化执行（无变更安全 no-op，见 [scripts/README.md](https://github.com/dependfix/dependfix/blob/master/scripts/README.md)；schedule 无变更轮次会在此前被 probe 短路，不会进入本步）；
 2. 随后执行与手动发布相同的完整流程：质量门 → changelog 校验 → `release:publish`（OIDC）→ push tags。
 
 手动发布（`workflow_dispatch`）时跳过自动版本提升步骤（版本已在本地提升并提交）。

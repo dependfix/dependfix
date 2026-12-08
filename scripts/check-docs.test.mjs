@@ -9,6 +9,7 @@ import {
     checkAnchorIds,
     checkArchiveAnchors,
     checkEmphasis,
+    checkGuideExternalLinks,
     checkLinkSyntax,
     checkLinkText,
     checkLinks,
@@ -93,6 +94,44 @@ describe('collectTitles', () => {
 // ============================================================
 // ============         links 规则测试                =========
 // ============================================================
+
+describe('checkGuideExternalLinks', () => {
+    it('reports guide links that escape docs/ (with or without an anchor)', () => {
+        write('docs/guide/a.md', '[scripts](../../scripts/x.mjs)\n\n[脚本段](../../scripts/x.mjs#usage)\n\n[内部](../standards/api.md)')
+        write('docs/standards/api.md', '# api')
+        const { files, errors } = checkGuideExternalLinks(root)
+        expect(files.length).toBe(1)
+        expect(errors).toHaveLength(2)
+        expect(errors[0]).toContain('docs/ 之外')
+        expect(errors[0]).toContain('../../scripts/x.mjs')
+        expect(errors[1]).toContain('#usage')
+    })
+
+    it('reports directory targets outside docs/ and covers the en-US guide mirror', () => {
+        write('docs/guide/a.md', '[platform](../../apps/platform)')
+        write('docs/i18n/en-US/guide/b.md', '[platform](../../../../apps/platform)')
+        const { files, errors } = checkGuideExternalLinks(root)
+        expect(files.length).toBe(2)
+        expect(errors).toHaveLength(2)
+        expect(errors.every((e) => e.includes('docs/ 之外'))).toBe(true)
+    })
+
+    it('ignores fenced code blocks and inline code examples', () => {
+        write('docs/guide/a.md', '```md\n[code](../../scripts/x.mjs)\n```\n\n示例 `[code](../../scripts/x.mjs)` 不校验')
+        expect(checkGuideExternalLinks(root).errors).toEqual([])
+    })
+
+    it('accepts GitHub absolute URLs and internal docs links', () => {
+        write('docs/guide/a.md', '[code](https://github.com/dependfix/dependfix/blob/master/scripts/x.mjs)\n\n[api](../standards/api.md#api)')
+        write('docs/standards/api.md', '# api')
+        expect(checkGuideExternalLinks(root).errors).toEqual([])
+    })
+
+    it('does not police internal design / standards docs', () => {
+        write('docs/design/a.md', '[code](../../packages/engine/src/x.ts)')
+        expect(checkGuideExternalLinks(root).errors).toEqual([])
+    })
+})
 
 describe('checkLinks', () => {
     it('passes valid relative links with existing anchors', () => {
@@ -759,11 +798,12 @@ describe('checkArchiveAnchors', () => {
 // ============================================================
 
 describe('_internals 正则常量回归', () => {
-    it('RULES 暴露八条规则', () => {
+    it('RULES 暴露九条规则', () => {
         expect(Object.keys(_internals.RULES).sort()).toEqual([
             'anchor-id',
             'archive-anchors',
             'emphasis',
+            'guide-external-links',
             'link-syntax',
             'link-text',
             'links',

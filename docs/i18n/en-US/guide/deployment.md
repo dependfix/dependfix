@@ -259,7 +259,7 @@ pnpm db:migrate:revert -- --yes # revert the last one (double-gated)
 pnpm db:doctor                  # database self-check (file / PRAGMA / row counts / verdict)
 ```
 
-> The runtime image (`.output`-only) does not include `tsx` or the ops scripts, so these commands cannot run inside the container. In containers use `./docker/init-db.sh`; for `db:doctor` use a source checkout. See [`server/database/scripts/README.md`](../../../../apps/platform/server/database/scripts/README.md) for details.
+> The runtime image (`.output`-only) does not include `tsx` or the ops scripts, so these commands cannot run inside the container. In containers use `./docker/init-db.sh`; for `db:doctor` use a source checkout. See [`server/database/scripts/README.md`](https://github.com/dependfix/dependfix/blob/master/apps/platform/server/database/scripts/README.md) for details.
 
 ## Schema drift recovery checklist (`no such column`)
 

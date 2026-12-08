@@ -261,7 +261,7 @@ pnpm db:migrate:revert -- --yes # 回退最近一次（双门控）
 pnpm db:doctor                  # 数据库自检（文件 / PRAGMA / 各表行数 / 结论）
 ```
 
-> 运行期镜像（`.output`-only）不含 `tsx` 与运维脚本，容器内无法直接跑上述命令；容器场景用 `./docker/init-db.sh` 或 `pnpm db:doctor`（源码环境）。运维脚本详述见 [`server/database/scripts/README.md`](../../apps/platform/server/database/scripts/README.md)。
+> 运行期镜像（`.output`-only）不含 `tsx` 与运维脚本，容器内无法直接跑上述命令；容器场景用 `./docker/init-db.sh` 或 `pnpm db:doctor`（源码环境）。运维脚本详述见 [`server/database/scripts/README.md`](https://github.com/dependfix/dependfix/blob/master/apps/platform/server/database/scripts/README.md)。
 
 ## schema 漂移恢复清单（`no such column`）
 

@@ -1,7 +1,7 @@
 /**
  * md-scan.mjs —— markdown 扫描的共享底层（链接正则 / 宽松归一化 / 逐行遍历）。
  *
- * 从 `scripts/check-docs.mjs` 抽出：`check-docs` 已承载 8 条规则，文件逼近 `max-lines`
+ * 从 `scripts/check-docs.mjs` 抽出：`check-docs` 已承载 9 条规则，文件逼近 `max-lines`
  * 上限；把与规则无关的扫描原语下沉，规则文件只保留判定逻辑。
  * `docs/` 下其它脚本（锚点迁移 / 产物复核）复用同一组原语，避免链接正则各自维护。
  */

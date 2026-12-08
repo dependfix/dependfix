@@ -55,7 +55,7 @@
 
 - M76.1：`DEPENDFIX_AUDIT_NO_PROXY` 操作者级豁免（host 校验 / NO_PROXY 合并 / 沙箱 buildSpec 转发 / 报告 `networkAuditExemptHosts` / workflow 接线 / 契约与配置文档）+ 集成用例；A 阶段 deep R1 Reject（dogfood 测试不免疫、compose 未转发）→ R2 Pass（条件放行）。AC4 的 post-push run 证据待推送后回填。
 - M76.2：`overrides.minimatch@11: ^11.0.10` + `overrides.readdir-glob: ^4.0.0`；锁内 11.0.9 / 10.2.6 消失，两条 `audit.ignore` 移除，`security:audit-deps` 转 clean；install / 全量 test / typecheck / packages build / platform build 全绿。
-- M76.5：`PLANNING_ID_RE` 扩展 `AC\d{1,3}`（含负例与区间边界）+ 存量 14 个编号清零；新增 `guide-external-links` 门禁（指南 16 个 md）+ 14 处站外链接改 GitHub 绝对 URL；A 阶段 standard R1 Reject（规则清单三处八类、backlog 未整段收口）→ R2 内容 Pass（B03 提交计划待收口）。
+- M76.5：`PLANNING_ID_RE` 扩展 `AC\d{1,3}`（含负例与区间边界）+ 存量 14 个编号清零；新增 `guide-external-links` 门禁（指南 16 个 md）+ 14 处站外链接改 GitHub 绝对 URL；A 阶段 standard R1 Reject（规则清单三处八类、backlog 未整段收口）→ R2 内容 Pass（B03 提交计划待收口）→ R3 Pass；checklist 检查点行随 `76c8829e` 提交（`testing.md §6.18` 行属 M76.3），M76.5 计数 30 不含该共享 hunk。
 - M76.3：迁移 / auth-flow / e2e 三类 flake 定性——迁移 10 轮隔离 + 24 进程并发、auth-flow 10 轮隔离 + 8 进程并发均未复现；scan-config / repos-crud 定位为客户端分页 + `createdAt` 秒级并列导致新建仓库行跨页，新增 `findRepoRow`（列表搜索）替换等待，`--repeat-each=3 --workers=1` 66 passed、全量 e2e 284 passed / 2 skipped；观察记录已落 `testing.md §6.18`。
 - M76.4：`repo-history-dialog` 复用 `useRunOom` 展示内存上限 / 峰值 / 命令级与运行级 OOM（`/scans?run=` 与 report 同源）；`## Command OOM` 增 `Pre-existing` 列；沙箱 125 / 无显式结果分支统一 `sandboxFailureResult` 诊断行（退出码 / 阶段 / 镜像 + 空输出合成日志）；e2e 正 / 负成对用例（含「无数据不渲染」）+ `scans-run-detail-light.png` 基线重建（仅该张，连跑两遍 32 passed）。
 

@@ -73,6 +73,11 @@ export const VISUAL_FIXTURES: FixturesPayload = {
             },
             exitCode: 1,
             environmentalFailureCount: 1,
+            // 资源 / OOM 归因（运行详情视觉基线）：内存上限 + 峰值标签需进入取景
+            memoryMaxBytes: 536870912,
+            peakRssBytes: 268435456,
+            oomKilled: false,
+            resource: { degradedReason: null },
             createdAt: '2026-08-20T01:59:50.000Z',
             startedAt: '2026-08-20T02:00:00.000Z',
             finishedAt: '2026-08-20T02:00:12.000Z',

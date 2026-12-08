@@ -21,12 +21,14 @@ import {
     deliverySkipIssues,
     deliverySkipped,
     environmentalFailureCount,
+    formatBytes,
     isRunResultMissing,
     unfixedAlerts,
     verificationSkipSummary,
     verificationsSkipped,
 } from '~/utils/run-view'
 import { useRunLogDigest } from '~/composables/use-run-log-digest'
+import { useRunOom } from '~/composables/use-run-oom'
 
 const props = withDefaults(defineProps<{
     /**
@@ -92,8 +94,15 @@ interface DetailView {
     logsText?: string | null
     /** 采集侧丢弃数（三态：null / 0 / >0） */
     logsDropped?: number | null
+    /** 执行资源 / OOM 归因（与 `/api/runs` 列表视图同源；null = 不可采集） */
+    memoryMaxBytes?: number | null
+    peakRssBytes?: number | null
+    oomKilled?: boolean | null
+    resource?: { degradedReason?: string | null } | null
 }
 const detail = ref<DetailView | null>(null)
+/** OOM 分层展示（与 run-detail-dialog 同一 composable，避免两处口径分叉） */
+const { commandOomCount, commandOomText, commandOomVisible, runLevelOomVisible } = useRunOom(detail)
 const {
     mode: logMode,
     droppedBefore: logsDropped,
@@ -471,6 +480,44 @@ watch(() => route.query[props.queryKey], async (newVal) => {
                 <CaomeiTag v-if="!isRunResultMissing(detail) && detail.exitCode !== null && detail.exitCode !== undefined" tone="neutral">
                     {{ t('runs.exitCode') }}: {{ detail.exitCode }}
                 </CaomeiTag>
+                <span
+                    v-if="detail.memoryMaxBytes !== null && detail.memoryMaxBytes !== undefined"
+                    :title="t('runs.memoryLimit')"
+                >
+                    <CaomeiTag tone="neutral">{{ t('runs.memoryLimit') }}: {{ formatBytes(detail.memoryMaxBytes) }}</CaomeiTag>
+                </span>
+                <span
+                    v-if="(detail.peakRssBytes !== null && detail.peakRssBytes !== undefined) || detail.oomKilled !== null || detail.resource?.degradedReason"
+                    :title="detail.resource?.degradedReason || t('runs.peakMemoryHint')"
+                >
+                    <CaomeiTag tone="neutral">{{ t('runs.peakMemory') }}: {{ detail.peakRssBytes !== null && detail.peakRssBytes !== undefined ? formatBytes(detail.peakRssBytes) : t('runs.resourceUnavailable') }}</CaomeiTag>
+                </span>
+                <span
+                    v-if="commandOomVisible"
+                    :title="t('runs.commandOomHint')"
+                >
+                    <CaomeiTag tone="warning">
+                        {{ t('runs.commandOom') }}: {{ t('runs.commandOomCount', {count: commandOomCount}) }}
+                        <template v-if="commandOomText">
+                            · {{ commandOomText }}
+                        </template>
+                    </CaomeiTag>
+                </span>
+                <span
+                    v-if="runLevelOomVisible"
+                    :title="t('runs.oomKilledHint')"
+                >
+                    <CaomeiTag v-if="typeof detail.oomKilled === 'boolean'" :tone="detail.oomKilled ? 'danger' : 'neutral'">
+                        {{ t('runs.oomKilled') }}: {{ detail.oomKilled ? t('common.yes') : t('common.no') }}
+                    </CaomeiTag>
+                    <CaomeiTag
+                        v-else
+                        tone="neutral"
+                        :title="detail.resource?.degradedReason || ''"
+                    >
+                        {{ t('runs.oomKilled') }}: {{ t('runs.resourceUnavailable') }}
+                    </CaomeiTag>
+                </span>
             </div>
             <run-outcome-breakdown v-if="!isRunResultMissing(detail)" :summary="detail.summary ?? null" />
             <!-- 日志区域（原生滚动容器 + CSS） -->

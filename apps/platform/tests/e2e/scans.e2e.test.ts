@@ -771,6 +771,88 @@ test.describe('/scans viewer 角色可见', () => {
 })
 
 /**
+ * 资源 / OOM 分层：`/scans?run=` 实际挂载的 repo-history 详情与 run-detail 同源展示。
+ * completed + 命令级 OOM 已归因时不单列运行级；failed 运行两类并列。
+ */
+test('/scans?run= 资源 / OOM：命令级与运行级分层展示', async ({ page }) => {
+    const stamp = Date.now()
+    const owner = `e2e-scans-resource-${stamp}`
+    const name = `app-${stamp}`
+    const created = await page.request.post('/api/e2e/fixtures', {
+        data: {
+            repos: [{ owner, name }],
+            scanRuns: [
+                {
+                    repositoryOwner: owner,
+                    repositoryName: name,
+                    status: 'completed',
+                    summary: {
+                        alertsFound: 0,
+                        alertsFixed: 0,
+                        commandOomKills: 1,
+                        commandOomCommands: ['pnpm test'],
+                    },
+                    memoryMaxBytes: 536870912,
+                    peakRssBytes: 268435456,
+                    oomKilled: false,
+                },
+                {
+                    repositoryOwner: owner,
+                    repositoryName: name,
+                    status: 'failed',
+                    summary: { alertsFound: 0, alertsFixed: 0 },
+                    memoryMaxBytes: 268435456,
+                    peakRssBytes: null,
+                    oomKilled: true,
+                    resource: { degradedReason: 'cgroup memory 不可读' },
+                    error: { code: 'execution_failed', message: '命令被 OOM 杀死' },
+                },
+                {
+                    // 负向：无资源 / OOM 数据时不得渲染任何新标签（避免空块）
+                    repositoryOwner: owner,
+                    repositoryName: name,
+                    status: 'completed',
+                    summary: { alertsFound: 0, alertsFixed: 0 },
+                },
+            ],
+        },
+    })
+    expect(created.status()).toBe(200)
+    const { scanRuns } = await created.json() as { scanRuns: { id: string }[] }
+    const [completedRun, failedRun, emptyRun] = scanRuns
+
+    await page.goto(`/scans?run=${completedRun!.id}`)
+    await waitForHydration(page)
+    const dialog = page.locator('.caomei-dialog__content')
+    await expect(dialog).toBeVisible({ timeout: 15000 })
+    const outcome = dialog.locator('.repo-history__outcome')
+    await expect(outcome).toContainText('内存上限: 512.0 MiB')
+    await expect(outcome).toContainText('峰值内存: 256.0 MiB')
+    await expect(outcome).toContainText('命令级 OOM: 1 次')
+    await expect(outcome).toContainText('pnpm test')
+    // completed + 命令级已归因：不单列运行级，避免把 cgroup 计数误读成运行终止
+    await expect(outcome).not.toContainText('运行级 OOM')
+
+    await page.goto(`/scans?run=${failedRun!.id}`)
+    await waitForHydration(page)
+    await expect(dialog).toBeVisible({ timeout: 15000 })
+    const failedOutcome = dialog.locator('.repo-history__outcome')
+    await expect(failedOutcome).toContainText('峰值内存: 不可采集')
+    await expect(failedOutcome).toContainText('运行级 OOM: 是')
+    // 降级原因来自 resourceJson（title 属性），验证字段真实透传而非同文案兜底
+    await expect(failedOutcome.locator('span[title="cgroup memory 不可读"]')).toHaveCount(1)
+
+    await page.goto(`/scans?run=${emptyRun!.id}`)
+    await waitForHydration(page)
+    await expect(dialog).toBeVisible({ timeout: 15000 })
+    const emptyOutcome = dialog.locator('.repo-history__outcome')
+    await expect(emptyOutcome).not.toContainText('内存上限')
+    await expect(emptyOutcome).not.toContainText('峰值内存')
+    await expect(emptyOutcome).not.toContainText('命令级 OOM')
+    await expect(emptyOutcome).not.toContainText('运行级 OOM')
+})
+
+/**
  * 兜底：若 storageState 缺失 viewer（CI 缓存丢失），跳过 viewer 用例而非失败
  */
 test.beforeAll(async () => {

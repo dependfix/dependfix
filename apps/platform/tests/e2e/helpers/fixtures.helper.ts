@@ -71,6 +71,11 @@ export interface ScanRunFixture {
     exitCode?: number | null
     /** 环境性失败计数列（缺省 null） */
     environmentalFailureCount?: number | null
+    /** 执行资源 / OOM 归因（与端点 schema、ScanRun 实体列同口径；缺省 null = 不可采集） */
+    memoryMaxBytes?: number | null
+    peakRssBytes?: number | null
+    oomKilled?: boolean | null
+    resource?: { degradedReason?: string | null }
     /** 执行级错误（写入 `errorJson`；详情弹窗失败横幅据此渲染，与 `failureCode` 同源） */
     error?: { code: string, message: string }
     /** 失败分类三列（复用服务端枚举，避免与端点校验的类型漂移） */

@@ -159,6 +159,13 @@ const scanRunSchema = z.object({
     logsDropped: z.number().int().min(0).nullable().optional(),
     /** 进程级退出码（缺省 null；视觉基线可钉死非 null 值） */
     exitCode: z.number().int().min(0).max(255).nullable().optional(),
+    /** 执行资源 / OOM 归因（运行详情 e2e / 视觉基线；缺省 null = 不可采集） */
+    memoryMaxBytes: z.number().int().min(0).nullable().optional(),
+    peakRssBytes: z.number().int().min(0).nullable().optional(),
+    oomKilled: z.boolean().nullable().optional(),
+    resource: z.object({
+        degradedReason: z.string().max(200).nullable().optional(),
+    }).optional(),
     /** 环境性失败计数列（缺省 null；与 summary.environmentalFailures 同源） */
     environmentalFailureCount: z.number().int().min(0).nullable().optional(),
     /** 失败分类（运行失败筛选 e2e 基线；与 ScanRun.failureCode / failureStage / failureKind 对齐） */
@@ -440,6 +447,10 @@ export default defineEventHandler(async (event) => {
                 summaryJson: sr.summary ? JSON.stringify(sr.summary) : null,
                 exitCode: sr.exitCode ?? null,
                 environmentalFailureCount: sr.environmentalFailureCount ?? null,
+                memoryMaxBytes: sr.memoryMaxBytes ?? null,
+                peakRssBytes: sr.peakRssBytes ?? null,
+                oomKilled: sr.oomKilled ?? null,
+                resourceJson: sr.resource ? JSON.stringify(sr.resource) : null,
                 errorJson: sr.error ? JSON.stringify(sr.error) : null,
                 failureCode: sr.failureCode ?? null,
                 failureStage: sr.failureStage ?? null,

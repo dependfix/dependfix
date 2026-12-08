@@ -98,14 +98,15 @@
 - **配置位置**：`pnpm-workspace.yaml` 顶层 `audit.ignore`（GHSA 列表）；脚本命令见 [§5.6](#_5-6-依赖审计阻断语义-信号级-→-阻断的转正条件-2026-09-30-用户决策方案-c)（2026-10-27 起随 prod 阻断转正）。
 - **禁止用 `--ignore` / `--ignore-unfixable` 进脚本**：pnpm 的 `--ignore` 是「一次性配置写入器」——只把编号写回配置并直接 exit 0（不执行审计），写进 CI 或 npm script 会使审计步骤恒为 exit 0、门禁彻底失效；`--ignore-unfixable` 还依赖 advisory 的 patched 元数据，对「声明了 patched 版本但未发布」的条目判为可修复、实际不写入任何编号。
 - **保留阻断强度**：`audit.ignore` 仅过滤列表内编号，未列入的新漏洞仍使 `pnpm audit` exit 1。
-- **对 §5.6 阻断判据的影响（2026-10-27 起）**：`audit.ignore` 在册时日志通常为两行（`N vulnerabilities found` + `Severity: ... (N ignored)`），不再依赖 `No known vulnerabilities found` 字面串；§5.6 判据已修订为「阻断步骤 exit 0 **且日志含审计结果行**（ignored 不参与阻断）」。node-forge 已于 1.4.2 修复并移除豁免、glob 已通过 override 修复（2026-10-31 升到 `^14.0.3`，2026-12-02 上提到 `^14.0.6` 闭合 `GHSA-qxr8-q827-836c`）；当前在册仅 minimatch，上游发布兼容修复版本后按上表移除并复跑。
+- **对 §5.6 阻断判据的影响（2026-10-27 起）**：`audit.ignore` 在册时日志通常为两行（`N vulnerabilities found` + `Severity: ... (N ignored)`），不再依赖 `No known vulnerabilities found` 字面串；§5.6 判据已修订为「阻断步骤 exit 0 **且日志含审计结果行**（ignored 不参与阻断）」。node-forge 已于 1.4.2 修复并移除豁免、glob 已通过 override 修复（2026-10-31 升到 `^14.0.3`，2026-12-02 上提到 `^14.0.6` 闭合 `GHSA-qxr8-q827-836c`）；minimatch 两条（`GHSA-g3hv-75wg-m249` / `GHSA-c859-jr93-m5j4`）已于 2026-12-08（M76.2）随 `minimatch@11` 与 `readdir-glob@4` 覆盖移除；当前 `audit.ignore` 在册 1 条 `picomatch`（high，按 §5.9 台账登记，复核见 backlog）。
 - **当前豁免清单与依据**（每条必须登记 GHSA + 依赖路径 + 复核条件，禁止只写编号）：
 
 | GHSA | 包 / 受影响范围 | 依赖路径 | 复核条件（满足即移除） |
 |:--|:--|:--|:--|
-| GHSA-g3hv-75wg-m249 | minimatch < 11.0.1 | `@nuxtjs/i18n > @intlify/unplugin-vue-i18n > eslint`（3.1.5）；`nuxt > nitropack > archiver > readdir-glob`（10.2.6）；`@typescript-eslint/typescript-estree`（10.2.6） | 消费者上游改用 minimatch ≥ 11.0.1（eslint / readdir-glob / typescript-estree 放弃 v3/v5/v10 API）；当前仅构建期工具链路径 |
 
-> 原 `GHSA-vfj7-8cjw-p6xm`（braces ≤ 3.0.3）因 advisory 于 2026-10-23 撤回而移除；原 `GHSA-86w9-cpqp-85rv`（node-forge ≤ 1.4.0）因上游 1.4.2 发布、原 `GHSA-3g3m-2fjr-6pw4`（glob ≥ 9.0.0、≤ 14.0.1）因 `overrides.glob` 升到 `^14.0.3` 验证通过，均于 2026-10-31 移除（复核记录见 [backlog.md](../plan/backlog.md)）。本表当前条目为 **moderate**，按 §5.9 不入发布豁免台账；若升级为 high 须按 `hard-fix` 登记。
+> 当前本表无条目。minimatch 两条（`GHSA-g3hv-75wg-m249` / `GHSA-c859-jr93-m5j4`）已于 2026-12-08（M76.2）随 `overrides.minimatch@11: ^11.0.10` 与 `overrides.readdir-glob: ^4.0.0` 移除并复跑 audit；`picomatch`（high）按 §5.9 台账登记，复核见 backlog，不在本表重复。
+
+> 原 `GHSA-vfj7-8cjw-p6xm`（braces ≤ 3.0.3）因 advisory 于 2026-10-23 撤回而移除；原 `GHSA-86w9-cpqp-85rv`（node-forge ≤ 1.4.0）因上游 1.4.2 发布、原 `GHSA-3g3m-2fjr-6pw4`（glob ≥ 9.0.0、≤ 14.0.1）因 `overrides.glob` 升到 `^14.0.3` 验证通过，均于 2026-10-31 移除（复核记录见 [backlog.md](../plan/backlog.md)）。本表当前无 moderate 条目；新增 moderate / low 条目按本节登记即可，若属 high 须按 `hard-fix` 走 §5.9 台账。
 
 - **复核节奏**：条目同步登记于 [backlog.md 已知边界](../plan/backlog.md)（持续观察）；每周回归或依赖升级时复查上游是否已发布修复版本，发布后立即移除豁免并复跑 `pnpm audit`。advisory 被**撤回**或受影响范围不再匹配（`withdrawn_at` / range 变更）时，同样移除对应条目并记录依据——撤回表示该漏洞不再有效，不能以「无修复版本」为由继续挂账。
 - **审计必查项**：新增 `audit.ignore` 条目必须同时给出 GHSA + 依赖路径 + 复核条件；禁止把 `--ignore` / `--ignore-unfixable` 写入任何 CI workflow 或 npm script；上游发布**兼容**修复版本后必须移除对应豁免条目，不得长期挂账。

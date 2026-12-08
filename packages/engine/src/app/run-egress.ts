@@ -73,6 +73,12 @@ export function attachRunEgressResult(
             : {}),
     }
     runResult.summary.networkAuditInjection = status
+    // 豁免面只在代理实际注入时才有意义：既有代理 / 关闭 / 不可用时 NO_PROXY 未参与注入。
+    const exemptHosts = status === 'injected' ? (snapshot?.exemptHosts ?? []) : []
+    if (exemptHosts.length > 0) {
+        runResult.networkAuditExemptHosts = [...exemptHosts]
+        runResult.summary.networkAuditExemptHosts = exemptHosts.length
+    }
     if (!snapshot || snapshot.entries.length === 0) {
         return false
     }

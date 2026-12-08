@@ -35,4 +35,24 @@ describe('generateMarkdownReport — Egress Audit 注入状态', () => {
         })).not.toContain('## Egress Audit')
         expect(generateMarkdownReport(EMPTY_RUN_RESULT)).not.toContain('## Egress Audit')
     })
+
+    it('注入生效但有 no-proxy 豁免时披露实际生效面', () => {
+        const md = generateMarkdownReport({
+            ...EMPTY_RUN_RESULT,
+            networkAuditInjection: { status: 'injected' },
+            networkAuditExemptHosts: ['api.github.com', 'idp.example.com'],
+        })
+        expect(md).toContain('## Egress Audit')
+        expect(md).toContain('操作者级 no-proxy 豁免')
+        expect(md).toContain('`api.github.com`')
+        expect(md).toContain('`idp.example.com`')
+    })
+
+    it('空豁免数组不渲染', () => {
+        expect(generateMarkdownReport({
+            ...EMPTY_RUN_RESULT,
+            networkAuditInjection: { status: 'injected' },
+            networkAuditExemptHosts: [],
+        })).not.toContain('## Egress Audit')
+    })
 })

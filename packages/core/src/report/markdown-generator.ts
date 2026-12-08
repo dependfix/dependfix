@@ -146,22 +146,34 @@ function egressInjectionLabel(status: NonNullable<RunResult['networkAuditInjecti
 }
 
 /**
- * Egress Audit 条件性小节：仅当代理未处于 `injected` 状态时渲染。
+ * Egress Audit 条件性小节：代理未处于 `injected` 状态，或存在操作者级 no-proxy 豁免时渲染。
  *
  * 「未拦截」不等于「没有外联」——既有代理 / 关闭 / 启动失败三种情况下 deny-by-default
  * 不生效，必须在可外发报告中披露，避免读者把空 violations 读成安全结论。
  */
 function pushEgressAuditSection(sections: string[], result: RunResult): void {
     const injection = result.networkAuditInjection
-    if (!injection || injection.status === 'injected') {
+    const exemptHosts = result.networkAuditExemptHosts ?? []
+    const injectionHidden = !injection || injection.status === 'injected'
+    if (injectionHidden && exemptHosts.length === 0) {
         return
     }
-    sections.push(
-        '## Egress Audit',
-        '',
-        `> 审计注入状态：\`${injection.status}\` —— ${injection.note ?? egressInjectionLabel(injection.status)}。`,
-        '',
-    )
+    sections.push('## Egress Audit', '')
+    if (!injectionHidden) {
+        sections.push(
+            `> 审计注入状态：\`${injection.status}\` —— ${injection.note ?? egressInjectionLabel(injection.status)}。`,
+            '',
+        )
+    } else if (exemptHosts.length > 0) {
+        sections.push(`> 审计注入状态：\`injected\` —— ${egressInjectionLabel('injected')}。`, '')
+    }
+    if (exemptHosts.length > 0) {
+        sections.push(
+            `> 操作者级 no-proxy 豁免：${exemptHosts.map((host) => `\`${escapeMd(host)}\``).join('、')}`
+            + ' —— 这些 host **完全绕过审计代理**：既不被记录，也不受 deny-by-default 阻断。',
+            '',
+        )
+    }
 }
 
 /**

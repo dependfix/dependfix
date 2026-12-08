@@ -120,6 +120,8 @@ export interface RunSummary {
     envFilteredKeys?: number
     /** 审计代理注入状态（`injected` / `existing-proxy` / `disabled` / `unavailable`）。 */
     networkAuditInjection?: NetworkAuditInjectionStatus
+    /** 本次实际生效的操作者级 no-proxy 豁免 host 数（`DEPENDFIX_AUDIT_NO_PROXY`；未设置 / 未注入时省略）。 */
+    networkAuditExemptHosts?: number
 }
 
 

@@ -387,6 +387,13 @@ export interface RunResult {
      */
     networkAuditInjection?: NetworkAuditInjectionRecord
     /**
+     * 操作者级审计 no-proxy 豁免（`DEPENDFIX_AUDIT_NO_PROXY`；仅代理实际注入且配置生效时存在）。
+     *
+     * 这些 host 不经审计代理、不进入 `networkAudit` 记录；字段即**实际生效面**（非法条目
+     * 已被 host 校验丢弃）。报告与平台据此披露审计覆盖范围；未设置时字段省略、空数组不渲染。
+     */
+    networkAuditExemptHosts?: string[]
+    /**
      * 执行子进程环境硬化记录（仅本次运行实际过滤过平台密钥类变量时存在）。
      *
      * 只记录**计数**，不记录键名：键名本身会提示平台密钥的命名与存在面。

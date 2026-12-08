@@ -14,7 +14,12 @@ const violation = {
     violation: true,
 }
 
-const injected = { entries: [] as typeof violation[], violations: [] as typeof violation[], injection: 'injected' as const }
+const injected = {
+    entries: [] as typeof violation[],
+    violations: [] as typeof violation[],
+    injection: 'injected' as const,
+    exemptHosts: [] as string[],
+}
 
 describe('attachRunEgressResult', () => {
     it('records the injection status even when there is no audit entry', () => {
@@ -25,7 +30,12 @@ describe('attachRunEgressResult', () => {
         expect(result.networkAuditInjection).toEqual({ status: 'unavailable' })
         expect(result.summary.networkAuditInjection).toBe('unavailable')
 
-        expect(attachRunEgressResult(result, { entries: [], violations: [], injection: 'existing-proxy' }, errors)).toBe(false)
+        expect(attachRunEgressResult(result, {
+            entries: [],
+            violations: [],
+            injection: 'existing-proxy',
+            exemptHosts: [],
+        }, errors)).toBe(false)
         expect(result.networkAuditInjection?.status).toBe('existing-proxy')
         expect(result.summary.networkAuditInjection).toBe('existing-proxy')
         expect(result.networkAudit).toBeUndefined()
@@ -35,7 +45,7 @@ describe('attachRunEgressResult', () => {
     it('records entries, counts and a redacted violation error', () => {
         const result = baseResult()
         const errors: FixError[] = []
-        const snapshot = { entries: [violation], violations: [violation], injection: 'injected' as const }
+        const snapshot = { entries: [violation], violations: [violation], injection: 'injected' as const, exemptHosts: [] as string[] }
 
         expect(attachRunEgressResult(result, snapshot, errors)).toBe(true)
         expect(result.networkAudit).toHaveLength(1)
@@ -59,5 +69,22 @@ describe('attachRunEgressResult', () => {
         expect(result.summary.networkAudited).toBe(1)
         expect(result.summary.networkViolations).toBe(0)
         expect(errors).toHaveLength(0)
+    })
+
+    it('reports the applied no-proxy exemptions only when the proxy was injected', () => {
+        const result = baseResult()
+        expect(attachRunEgressResult(result, { ...injected, exemptHosts: ['api.github.com'] })).toBe(false)
+        expect(result.networkAuditExemptHosts).toEqual(['api.github.com'])
+        expect(result.summary.networkAuditExemptHosts).toBe(1)
+
+        const existing = baseResult()
+        attachRunEgressResult(existing, {
+            entries: [],
+            violations: [],
+            injection: 'existing-proxy',
+            exemptHosts: ['api.github.com'],
+        })
+        expect(existing.networkAuditExemptHosts).toBeUndefined()
+        expect(existing.summary.networkAuditExemptHosts).toBeUndefined()
     })
 })

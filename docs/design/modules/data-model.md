@@ -228,6 +228,7 @@ interface RunResult {
   networkAudit?: NetworkAuditEntry[]  // 执行期外联记录（只含方法 + 目标）
   networkViolations?: NetworkAuditEntry[] // 非白名单拦截（networkAudit 子集）
   networkAuditInjection?: NetworkAuditInjectionRecord // 代理注入状态（injected / existing-proxy / disabled / unavailable）
+  networkAuditExemptHosts?: string[]  // 操作者级 no-proxy 豁免实际生效面（仅注入时；DEPENDFIX_AUDIT_NO_PROXY）
   envHardening?: EnvHardeningRecord   // 执行子进程环境过滤计数（不记键名）
   // 其余可选段：ciAlignment / attemptTracking / prCheckWatch / supplyChainWarnings / alertsDisabled / delivery
 }

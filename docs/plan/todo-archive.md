@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M76 | 验证链兼容与安全债收口 | [M76](archive/todo-archive-phases-m76.md) | 2026-12-08 |
 | M75 | 平台细节体验与发布窗口取证 | [M75](archive/todo-archive-phases-m75.md) | 2026-12-07 |
 | M74 | 平台 UI 质量整改 | [M74](archive/todo-archive-phases-m74.md) | 2026-12-05 |
 | M73 | 运行面残余与凭据体验收口 | [M73](archive/todo-archive-phases-m73.md) | 2026-12-04 |

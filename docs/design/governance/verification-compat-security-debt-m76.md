@@ -1,6 +1,6 @@
 # M76 验证链兼容与安全债收口设计
 
-> **状态**：规划（2026-12-07 用户选方案 A）
+> **状态**：已闭环（2026-12-08 归档；5 原子全部交付，审计终态见 [todo 归档分片](../../plan/archive/todo-archive-phases-m76.md)）
 > **定位**：跨模块专项设计（engine / core / platform / scripts / docs）。阶段 5 原子，覆盖验证链与 HTTP mock 兼容、minimatch 安全面、测试稳定性、运行详情残余与文档门禁尾部。
 > **来源**：2026-12-07 自仓 Security Auto Fix 根因取证、Dependabot 现存告警、backlog 持续观察项与 M62 / M59 残余。
 

@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-07 M76 立项后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-07 M76 立项的来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；剩余为 Axiom 远程日志聚合（外部账号阻塞）、en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-08 M76 归档后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-07 M76 立项的来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；剩余为 Axiom 远程日志聚合（外部账号阻塞）、en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -314,22 +314,6 @@
 - **持续观察项**：① 再次失败时保留完整失败用例名（当前 action 日志把 vitest 输出截断在 JSON message 内）；② 对比沙箱 Node / pnpm / 环境变量与 CI 差异；③ 若连续复现，评估在 self-scan 中排除环境相关用例或提升基线判定的可观测性。
 - **触发条件**：下一次 schedule 复现同一 `pnpm test` 基线红，或出现 dogfood 交付被阻断的用户可见影响。
 
-### 依赖审计豁免复核（minimatch，持续观察）
-
-> **M76.2 承接（2026-12-07）**：11.x 覆盖与 readdir-glob 4 评估纳入阶段。
-
-- **背景**：2026-10-05 weekly regression 因 `security:audit-deps` 阻断失败——node-forge ≤ 1.4.0（GHSA-86w9-cpqp-85rv）与 braces ≤ 3.0.3（GHSA-vfj7-8cjw-p6xm）为 high，但 advisory 声明的 patched 版本（1.4.1 / 3.0.4）**尚未发布**，overrides / `pnpm update` 无法解析。经用户决策（方案 A，调整为配置文件实现）在 [pnpm-workspace.yaml](../../pnpm-workspace.yaml) `audit.ignore` 显式豁免。
-- **机制与复核**：以 `pnpm-workspace.yaml` `audit.ignore` 显式豁免（只过滤列表内编号，未列入的新漏洞仍使 `pnpm audit` exit 1）；机制、禁止项与复核条件以 [security.md §5.7](../standards/security.md#_5-7-无可用修复版本漏洞的审计豁免-audit-ignore-2026-10-05) 为唯一权威，本条不重复。
-- **复核条件**：消费者上游改用 minimatch ≥ 11.0.1（或 eslint / readdir-glob / typescript-estree 放弃 v3/v5/v10 API）后，移除 `pnpm-workspace.yaml` 对应条目并复跑 `pnpm audit --prod --audit-level=moderate --registry=https://registry.npmjs.org`。glob 同类条目已于 2026-10-31 通过 `overrides.glob` 升到 `^14.0.3` 验证通过后移除。
-- **复核记录（2026-10-17）**：周回归 `38929908272` 新增 3 critical / 5 high（`simple-git` ×2 / `@simple-git/argv-parser` / `shell-quote` / `seroval`，均经 `apps/platform > nuxt > @nuxt/devtools|@nuxt/vite-builder`）——patched 版本均已发布，按「升级优先」用锁文件提升闭合（`@nuxt/devtools` 3.4.3 / `seroval` 1.6.9 / `shell-quote` 1.12.0），**未新增豁免条目**；本清单两条仍按上述复核条件保持活跃。
-- **复核记录（2026-10-26，M49.2a）**：braces 条目对应 advisory `GHSA-vfj7-8cjw-p6xm` 已于 2026-10-23 **撤回**（`withdrawn_at`），advisory 撤回后该路径不再有有效漏洞 → 移除 `audit.ignore` 条目与 §5.7 行；node-forge 最新版仍为 1.4.0（`npm view node-forge version`），继续豁免。
-- **转正记录（2026-10-27，M49.3）**：prod 审计已转阻断（`--ignore-registry-errors --registry=https://registry.npmjs.org`）；`audit.ignore` 保留 node-forge（latest 1.4.0，仍无修复版本），§5.6 clean 判据改为阻断步骤 exit 0 且日志含审计结果行（ignored 不参与阻断）。
-- **发布门禁关联**：§5.9 台账当前为空（node-forge 已修复）；在册 minimatch 为 moderate，按 §5.9 不入台账。若该条升级为 high，须以 `hard-fix` 登记 [`.github/release-security-exemptions.json`](../../.github/release-security-exemptions.json) 并同步本节。
-- **触发条件**：每周回归 / 依赖升级 / 上游发布修复版本时复查。
-- **复核记录（2026-10-31，Test run 41160837415 修复）**：node-forge 1.4.2 发布（2026-10-27）→ 升 `node-forge: ^1.4.2` 并移除 `GHSA-86w9-cpqp-85rv`（§5.7 行与 §5.9 台账同步清空）；`nuxt` 4.6.2 → 4.6.3 修复 `@nuxt/vite-builder` / `@nuxt/nitro-server` / `nuxt` 三条 moderate；glob 通过 `overrides.glob: ^14.0.3`（build / e2e / 视觉验证通过）移除 `GHSA-3g3m-2fjr-6pw4`，未挂豁免；仅保留 `GHSA-g3hv-75wg-m249`（minimatch，消费者仍用 v3/v5/v10 API）。另观察 `deepmerge` 4.3.1 low（advisory patched 4.3.2 尚未发布，不阻断、不入台账）。
-- **复核记录（2026-12-02，Dependabot Updates run 46725287536 修复）**：`overrides.glob` 由 `^14.0.3` 上提到 `^14.0.6`（锁 14.0.6），一次性闭合两条新告警——`GHSA-qxr8-q827-836c`（glob `>=13.0.5 <=14.0.5`，moderate，Dependabot #130）与 `GHSA-cf2h-pxjq-68xw`（minimatch `>=11.0.0 <=11.0.6`，**high**，Dependabot #133，来自 glob@14.0.3 携带的 minimatch 11.0.3）。锁文件只删不增（`@isaacs/nonrecursive-glob-match@1.0.3` / `brace-expansion@5.0.12` / `glob@14.0.3` / `minimatch@11.0.3` 四项出栈），glob 仍为 14.x，未新增 `audit.ignore` 条目。`GHSA-g3hv-75wg-m249`（minimatch v3/v5/v10 消费者）保持豁免不变。
-- **可选增强**：以调度任务自动比对 `npm view <pkg> version` 探测上游修复发布，避免豁免长期挂账（暂未实现）。
-
 ### 依赖审计豁免复核（picomatch，持续观察）
 
 - **背景（2026-11-18）**：`master` push 的 Test job（run `44148812786`）在 prod 阻断审计失败——新发布的 `GHSA-fc5q-39xc-vjpf`（picomatch ≤ 4.0.7，**high**，单分支重复 extglob 的 ReDoS）声明 patched `>=4.0.8`，但 registry 最新仍为 4.0.7（4.0.8 未发布），overrides / `pnpm update` / `pnpm audit --fix` 均无法落地。依赖路径：`apps/platform > @nuxtjs/i18n > @intlify/unplugin-vue-i18n > @rollup/pluginutils / tinyglobby > picomatch`（构建期工具链，不进请求处理路径）。
@@ -338,15 +322,6 @@
 - **现状说明（2026-11-18）**：`check:release-security` 实跑 PASS（critical 0 / high 0），台账条目暂为 **stale warning**——仓库 Dependabot 尚未生成该 advisory 的告警行（advisory 已发布、告警未同步）；待告警生成后自动匹配，stale 警告消失。
 - **触发条件**：每周回归 / 依赖升级 / `npm view picomatch version` 变化时复查。
 
-### 依赖审计新增告警（tar / ws / minimatch，2026-12-02 评估；minimatch 部分 2026-12-08 收口）
-
-- **背景（2026-12-02）**：`pnpm run security:audit-deps` 在 `master`（`9bd0262`）转为红——`17 high + 3 moderate`（摘要计数含 1 条已 `audit.ignore` 的 `GHSA-g3hv-75wg-m249`，其不参与阻断），阻断项为 17 high + 1 moderate，全部落在 prod 图的构建期 / 工具链传递依赖：`tar`（16 high + 1 moderate，路径 `apps/platform > nuxt > @nuxt/nitro-server > nitropack > @vercel/nft > @mapbox/node-pre-gyp > tar@7.5.24`，advisory 声明 patched `>=8.0.0`，其中 `GHSA-7c32-79xj-j3jp` 为 `>=8.0.2`）、`ws`（1 high，路径 `apps/platform > nuxt > @nuxt/devtools-onboard > @nuxt/devtools > ws@8.22.1`，patched `>=8.23.0`）、`minimatch`（1 moderate `GHSA-c859-jr93-m5j4`，路径 `apps/platform > nuxt > @nuxt/nitro-server > nitropack > archiver > readdir-glob@3.0.0 > minimatch@10.2.6`，patched `>=11.0.8`）。
-- **时序（为什么此前 CI 是绿的）**：相关 advisory 在 2026-12-01T18:00Z 至 2026-12-02T01:10Z 之间集中发布（`GHSA-37g9` ws 18:12、`GHSA-c859` minimatch 18:06、`GHSA-cf2h` minimatch 18:00、`GHSA-25mm` tar 19:27、`GHSA-mhqm` tar 次日 01:10），最后一次 Test run（`46723984046`，12-01T19:14Z）早于 tar 批次。**下一次任意 push 的 Test job 会在 prod 阻断审计步失败**，周六发布窗口同样会失败。
-- **为什么未随本轮巡检修复**：`ws` 是同 major 补丁线（`overrides.ws: ^8.23.1`）可低风险覆盖；`tar` 的 patched 线是 8.x，而 node-tar 8.0.0 **重写 API**（移除回调与 Node 流、移除 `sync` 选项），直接消费方 `@mapbox/node-pre-gyp@2.0.3` 声明 `tar: ^7.4.0`，覆盖会破坏其解包路径；`minimatch` 的 patched 线是 11.x，而 minimatch 11 移除 `makeRe()` / `Minimatch#regexp` / `AST`，直接消费方 `readdir-glob@3.0.0` 声明 `minimatch: ^10.2.2`（`readdir-glob@4` 才改用 `^11.0.1`）。两者均属跨 major breaking 面，按 [development §5.1.56](../standards/development.md) 与 [security.md §5.7](../standards/security.md) 需先评估，且 high 豁免须走 §5.9 台账并经维护者批准，不在无人值守巡检内自行决定。
-- **处置选项**：① `ws` 直接加 `overrides.ws: ^8.23.1`（同 major，无 breaking 面）；② `readdir-glob` 评估升到 4.x（API 为单一函数导出，archiver 侧按 `pnpm why` 复核）后随 `pnpm update` 收敛 `GHSA-c859`，不可行则按 §5.7 以「仅跨大版本修复」登记 `audit.ignore`（moderate 无需台账）并写明复核条件 `minimatch ≥ 11.0.8`；③ `tar` 等待 `@vercel/nft` / `node-pre-gyp` 换代（当前最新 `@vercel/nft@1.11.18` 仍间接要求 tar 7.x），在此之前由维护者按 §5.9 决定是否以 `hard-fix` 登记 16 条 high 台账后放行发布。
-- **处置记录（2026-12-02，push 后 Test 失败即修）**：① `overrides.ws: ^8.23.1`（锁 8.23.1）；② `overrides.tar: ^8.0.5`（锁 8.0.5）——**tar 实为死依赖**：唯一消费者 `@mapbox/node-pre-gyp` 仅被 `@vercel/nft` 引用，nft 只 *require* 其 `lib/util/versioning` / `lib/util/napi`（`out/utils/binary-locators.js`），不触 tar；本树也没有触发 node-pre-gyp install 的安装脚本，故跨大版本覆盖无运行时面。已实证 `pnpm install` / 全量 test / typecheck / `apps/platform` Nuxt build（nft 参与 tracing）全部通过；③ `GHSA-c859-jr93-m5j4`（minimatch moderate）按 §5.7 入 `audit.ignore`（readdir-glob 3.x 仍用 v10 API，archiver 未升级；复核条件 `archiver → readdir-glob 4.x / minimatch ≥11.0.8`）。复跑 prod 阻断审计 exit 0（`2 moderate (2 ignored)`）。**不采用** high 豁免路径，未新增 §5.9 台账条目。
-- **处置记录（2026-12-08，M76.2 收口 `GHSA-g3hv` / `GHSA-c859`）**：① 新增 `overrides.minimatch@11: ^11.0.10`（锁 11.0.10；glob 14.0.6 / 14.0.7 与 typescript-estree 全部收敛，11.0.9 消失）；② 新增 `overrides.readdir-glob: ^4.0.0`（锁 4.0.0；4.0.0 仍导出 default / `ReaddirGlob` / `readdirGlob`，archiver 只在本仓构建期（zip / nft tracing）使用，install / 全量 test / platform build 已实证），消除唯一 minimatch 10.2.6 实例；③ 两条 `audit.ignore` 移除后 `security:audit-deps` 从 `2 moderate (2 ignored)` 转 `No known vulnerabilities found`；证据：install、全量 test 507 files / 7178 passed、typecheck、packages build、platform build 全绿。§5.7 表同步移除 minimatch 行。Dependabot #136 / #135 / #127 待推送后由平台重算关闭。
-
 ### 依赖安全补丁的 overrides 钉定（vue-i18n 家族 / seroval，持续观察）
 
 - **背景（2026-10-29）**：prod 阻断审计因 `vue-i18n` 家族（`GHSA-83rm-6c8r-g728`，high）与 `seroval`（`GHSA-f86p-h4j2-7qgj` / `GHSA-9wx9-5pv9-3349`，moderate）失败；advisory 声明的最小修复版本为 `vue-i18n` 家族 11.4.14、`seroval` 1.6.11（`GHSA-f86p-h4j2-7qgj` 的 patched 是 1.6.11，`GHSA-9wx9-5pv9-3349` 为 1.6.10）。
@@ -354,16 +329,6 @@
 - **范围事实**：`seroval` 钉在 `~1.6.11`（latest 已到 1.7.x，跨 minor 不会被自动采纳），`vue-i18n` 家族钉在 `^11.4.14`；同范围内的新补丁由 `pnpm update` 正常跟进，跨 minor 或放宽范围需要人工修改此处。
 - **复核条件**：上游在 `vue-i18n` 家族或 `seroval` 发布新的安全修复时，评估升至该版本并同步此条；连续两个发布周期无新 advisory 时可评估放宽为上游范围。
 - **触发条件**：周回归 / 依赖升级 / 审计失败定位到上述包时。
-
----
-
-### 沙箱路径超时日志回传不全（2026-11-18 登记，持续观察）
-
-> **M76.4 承接（2026-12-07）**：空回传诊断行补全纳入阶段 M76.4。
-
-- 现象：`sandbox-executor` 仅在 `transportExitCode === 124` 且容器有输出时回传 `logsJson`；`125`（镜像不可用）与「未回传显式结果」分支不回传，落库后 `logs_json` 为空，运行详情与导出只剩「无执行日志」。容器执行器超时路径不受影响（catch 恒带 `logsJson`）。
-- 影响：沙箱超时 / 镜像不可用的现场不可离线归因，且与容器路径的取证口径不一致；本机库 3 条沙箱 run 的 `logs_json` 均为 null（2 条命中上述分支）。
-- 处置：待评估「空输出也回传诊断行（退出码 / 阶段 / 镜像引用）」的补全方案，避免与「结果缺失」混淆；登记为无阶段编号候选，随下次沙箱批次承接。
 
 ### 归档链接语义盲区与 MCP 归档取数（2026-11-16 登记，持续观察）
 
@@ -387,7 +352,6 @@
 
 - **engine `auth-flow.test.ts` 偶发超时**：连续全量中出现 1 次 `expected 501 to be 401` 的 10s 超时（单跑 13 passed，与 M66 改动无 import 关系）；判为既有 flake。恢复条件：CI 复现或下次触及该文件时一并定性，不阻塞发布。
 - **`docs/guide/deployment.md` 已超行数健康线**：2026-11-30 实测 525 行（健康窗口 ≤500；M68.1 镜像变体文档同步推高），`check-doc-size` 处于 warning 带；**已随 M71.5 闭环**（外移「提交卫生」旁支，2026-12-01；见 [todo 归档分片](archive/todo-archive-phases-m71.md)），不再列入 warning。
-- **Dependabot moderate #127（minimatch）**：默认分支现存 1 个 moderate 告警，不阻断发布门禁（`check:release-security` 只拦 critical / 未豁免 high）；随下一依赖批次升级处理。该告警的豁免口径沿本文件「依赖审计豁免复核（minimatch）」小节，不在此重复。
 
 ### 出站补录可复算性（2026-12-02 登记）
 
@@ -432,9 +396,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M76 验证链兼容与安全债收口（5 原子，2026-12-07 立项，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M76 进行中（2026-12-07 立项，5 原子待执行）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M75 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M76；M0-M75 已归档） |
+| 当前阶段活跃任务 | 无活跃阶段（M76 已于 2026-12-08 归档，正文见 [archive/todo-archive-phases-m76.md](archive/todo-archive-phases-m76.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | 无活跃阶段（M76 已归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M76 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M76 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

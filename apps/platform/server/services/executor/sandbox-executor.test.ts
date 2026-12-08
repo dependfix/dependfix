@@ -110,7 +110,6 @@ describe('SandboxExecutor', () => {
             const executor = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter() })
             expect(executor.kind).toBe('sandbox')
         })
-
         it('coexists with ContainerExecutor via distinct kind identifier', async () => {
             const sandbox = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter() })
             const { ContainerExecutor } = await import('./container-executor')
@@ -126,7 +125,6 @@ describe('SandboxExecutor', () => {
             const executor = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter({ available: true }) })
             expect(await executor.isAvailable()).toBe(true)
         })
-
         it('returns false when RuntimeAdapter is unavailable (caller should fallback to ContainerExecutor)', async () => {
             const executor = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter({ available: false }) })
             expect(await executor.isAvailable()).toBe(false)
@@ -144,7 +142,6 @@ describe('SandboxExecutor', () => {
             expect(call?.spec.mounts).toBeUndefined()
             expect(call?.spec.image).toBe('dependfix:test')
         })
-
         it('passes sandboxLimits through to ContainerSpec', async () => {
             const adapter = new SimulatedSandboxAdapter()
             const executor = new SandboxExecutor({
@@ -156,7 +153,6 @@ describe('SandboxExecutor', () => {
             expect(call?.spec.memoryMb).toBe(1024)
             expect(call?.spec.cpu).toBe(0.5)
         })
-
         it('cgroup 限额透传——memoryMb / cpu 通过 DockerAdapter.buildRunArgs 落到 docker CLI', async () => {
             const { DockerAdapter } = await import('./runtime-adapter')
             const executor = new SandboxExecutor({
@@ -172,7 +168,6 @@ describe('SandboxExecutor', () => {
             expect(args[cpuIdx + 1]).toBe('2')
             expect(args.join(' ')).not.toContain(':1024')
         })
-
         it('injects GITHUB_TOKEN and skills dir via spec.env (not via cmd argv)', async () => {
             const adapter = new SimulatedSandboxAdapter()
             const executor = new SandboxExecutor({ runtimeAdapter: adapter })
@@ -182,7 +177,6 @@ describe('SandboxExecutor', () => {
             expect(call?.spec.env?.DEPENDFIX_SKILLS_DIR).toBe('/app/sandbox/skills')
             expect(call?.cmd.join(' ')).not.toContain('ghp_SECRET')
         })
-
         it('report-only 不注入组织级 AI Key（最小注入）', async () => {
             const adapter = new SimulatedSandboxAdapter()
             const executor = new SandboxExecutor({ runtimeAdapter: adapter })
@@ -203,7 +197,6 @@ describe('SandboxExecutor', () => {
             expect(env.DEPENDFIX_AI).toBeUndefined()
             expect(env.DEPENDFIX_AI_API_KEY).toBeUndefined()
         })
-
         it('fix 模式 buildSpec 保留 AI env 注入（当前执行前被 mode 闸拒绝）', () => {
             const executor = new SandboxExecutor({ runtimeAdapter: new SpyRuntimeAdapter() })
             const spec = executor.buildSpec(makeCtx({
@@ -225,14 +218,12 @@ describe('SandboxExecutor', () => {
             expect(spec.env?.DEPENDFIX_AI_PROVIDER).toBe('anthropic')
             expect(spec.env?.DEPENDFIX_AI_API_URL).toBe('https://api.anthropic.com/v1/messages')
         })
-
         it('report-only 使用 bridge：GitHub API 拉取告警需要出站', async () => {
             const adapter = new SimulatedSandboxAdapter()
             const executor = new SandboxExecutor({ runtimeAdapter: adapter })
             await executor.execute(makeCtx())
             expect(adapter.calls[0]?.spec.network).toBe('bridge')
         })
-
         it('parses sentinel-delimited result as structured success result', async () => {
             const ctx = makeCtx()
             const adapter = new SimulatedSandboxAdapter({ stdout: wrapWithSentinel(legalPayload(ctx)) })
@@ -767,6 +758,9 @@ describe('SandboxExecutor', () => {
             const result = await executor.execute(makeCtx())
             expect(result.exitCode).toBe(2)
             expect(result.error?.code).toBe('sandbox_image_unavailable')
+            expect(result.error?.message).toContain('docker exit 125')
+            expect(result.error?.message).toContain('stage=image-preflight')
+            expect(result.logsJson).toBeTruthy()
         })
 
         it('returns execution_failed when result sentinel is missing', async () => {
@@ -776,6 +770,17 @@ describe('SandboxExecutor', () => {
             expect(result.exitCode).toBe(2)
             expect(result.error?.code).toBe('execution_failed')
             expect(result.error?.message).toContain('未回传显式结果')
+            expect(result.error?.message).toContain('stage=execution')
+            expect(result.logsJson).toContain('plain logs only')
+        })
+
+        it('synthesizes a diagnostic log line when the container returns nothing (exit 125)', async () => {
+            const adapter = new SimulatedSandboxAdapter({ transportExitCode: 125, stdout: '', stderr: '' })
+            const executor = new SandboxExecutor({ runtimeAdapter: adapter })
+            const result = await executor.execute(makeCtx())
+            expect(result.error?.code).toBe('execution_failed')
+            expect(result.error?.message).toContain('stage=startup')
+            expect(result.logsJson).toContain('无执行输出')
         })
 
         it('sanitizes credentials in stdout/stderr when result is missing', async () => {

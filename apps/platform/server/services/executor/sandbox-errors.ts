@@ -6,7 +6,51 @@
 
 import type { RegistryProbeFailure } from '@dependfix/core'
 import { sanitizeString } from '../../utils/sanitize'
+import { buildLogsJson } from './sandbox-diagnostics'
 import type { ExecutorResourceUsage, ScanExecutorResult } from './types'
+
+/**
+ * 沙箱启动 / 结果回传失败的统一诊断（退出码 + 阶段 + 镜像 + 可回传日志）。
+ *
+ * 只给「空日志 = 不可归因」兜底：容器无任何输出时合成一条诊断行，避免运行详情只剩
+ * 「无执行日志」；有输出时按既有 tail 口径落日志。
+ */
+export function sandboxFailureResult(input: {
+    code: 'sandbox_image_unavailable' | 'execution_failed'
+    stage: 'image-preflight' | 'startup' | 'execution'
+    transportExitCode: number
+    image: string
+    stdout: string
+    stderr: string
+    message: string
+    resource: ExecutorResourceUsage
+    startedAt: string
+}): ScanExecutorResult {
+    const image = sanitizeString(input.image)
+    const stageHint = input.stage === 'image-preflight'
+        ? `docker exit 125（stage=${input.stage}，镜像 ${image}）`
+        : `transport exitCode ${input.transportExitCode}（stage=${input.stage}，镜像 ${image}）`
+    const hasOutput = Boolean(input.stdout.trim() || input.stderr.trim())
+    const logs = hasOutput
+        ? buildLogsJson(input.stdout, input.stderr)
+        : {
+            logsJson: JSON.stringify([{
+                timestamp: new Date().toISOString(),
+                level: 'error',
+                message: `无执行输出；${stageHint}`,
+            }]),
+            dropped: 0,
+        }
+    return {
+        exitCode: 2,
+        error: { code: input.code, message: `${input.message}；${stageHint}` },
+        resource: input.resource,
+        startedAt: input.startedAt,
+        finishedAt: new Date().toISOString(),
+        logsJson: logs.logsJson,
+        logsDropped: logs.dropped,
+    }
+}
 
 /** 错误分类:统一从 catch 分支调用,避免错误分类逻辑散落 */
 export function classifyError(error: unknown, timeoutMs: number, startedAt: string, outputTail?: string): ScanExecutorResult {

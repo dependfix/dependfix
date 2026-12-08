@@ -7,7 +7,7 @@ import {
 import type { ExecutorResourceUsage, ScanExecutor, ScanExecutorContext, ScanExecutorResult } from './types'
 import { resolveDefaultSandboxImage, resolveSandboxImageCandidates, resolveImagePullTimeoutMs } from './sandbox-image'
 import { auditNoProxyEnv, buildLogsJson, buildResourceSamplerScript, lastLines, registryHostname } from './sandbox-diagnostics'
-import { classifyError, probeUnavailableResult, registryUnreachableResult, withTimeout } from './sandbox-errors'
+import { classifyError, probeUnavailableResult, registryUnreachableResult, sandboxFailureResult, withTimeout } from './sandbox-errors'
 
 export { deriveSandboxRepoFromPlatformImage, resolveDefaultSandboxImage, resolveSandboxImageCandidates } from './sandbox-image'
 import { DockerAdapter, SANDBOX_DEFAULTS, type ContainerRunResult, type ContainerSpec, type RuntimeAdapter, type RuntimeProbe } from './runtime-adapter'
@@ -662,17 +662,16 @@ export class SandboxExecutor implements ScanExecutor {
 
         // 镜像缺失 / 无法拉取：docker run 返回 125，错误文本指向镜像而非代码
         if (transportExitCode === 125 && /unable to find image|manifest unknown|pull access denied/i.test(runResult.stderr)) {
-            return {
-                exitCode: 2,
-                error: {
-                    code: 'sandbox_image_unavailable',
-                    message: `沙箱镜像不可用（${sanitizeErrorMessage(this.image)}）：请在仓库设置填写「沙箱镜像」，或配置 SANDBOX_IMAGE；`
-                        + `镜像须在目标 daemon 内可拉取 / 已存在：${sanitizeErrorMessage(runResult.stderr.slice(0, 200))}`,
-                },
+            return sandboxFailureResult({
+                code: 'sandbox_image_unavailable',
+                stage: 'image-preflight',
+                transportExitCode,
+                image: this.image,
+                stdout, stderr: runResult.stderr,
+                message: `沙箱镜像不可用（${sanitizeErrorMessage(this.image)}）：请在仓库设置填写「沙箱镜像」，或配置 SANDBOX_IMAGE；镜像须在目标 daemon 内可拉取 / 已存在：${sanitizeErrorMessage(runResult.stderr.slice(0, 200))}`,
                 resource,
                 startedAt,
-                finishedAt,
-            }
+            })
         }
 
         const start = stdout.lastIndexOf(RESULT_SENTINEL_START)
@@ -680,16 +679,16 @@ export class SandboxExecutor implements ScanExecutor {
             ? stdout.indexOf(RESULT_SENTINEL_END, start + RESULT_SENTINEL_START.length)
             : -1
         if (start < 0 || end < 0) {
-            return {
-                exitCode: 2,
-                error: {
-                    code: 'execution_failed',
-                    message: `沙箱未回传显式结果（stdout 头 200 字符:${sanitizeErrorMessage(stdout.slice(0, 200))}；stderr 头 200 字符:${sanitizeErrorMessage(runResult.stderr.slice(0, 200))}）`,
-                },
+            return sandboxFailureResult({
+                code: 'execution_failed',
+                stage: transportExitCode === 125 ? 'startup' : 'execution',
+                transportExitCode,
+                image: this.image,
+                stdout, stderr: runResult.stderr,
+                message: `沙箱未回传显式结果（stdout 头 200 字符:${sanitizeErrorMessage(stdout.slice(0, 200))}；stderr 头 200 字符:${sanitizeErrorMessage(runResult.stderr.slice(0, 200))}）`,
                 resource,
                 startedAt,
-                finishedAt,
-            }
+            })
         }
 
         const raw = stdout.slice(start + RESULT_SENTINEL_START.length, end).trim()

@@ -186,7 +186,7 @@ T108 (报告生成器)
 
 生产复盘（`rss-image-download#103` / `hexo-cloudflare-counter#114` / `cookie-cloudflare#84` / `nest-template#2421`）暴露四类「PR 建了但不可信」的独立缺口，本批按 **P0 交付正确性** 收口：
 
-- **零修复不交付**：`commitLocalChanges` / `executeFixAndPrMode` 原先只看 `hasGitChanges`；`.gitignore` / `pnpm-workspace.yaml` 的 allowBuilds 等 side-effect 改动也能让零修复运行产生 commit + PR（`nest-template#2421`：0 升级 / 0 锁文件修复，PR 只有 `.gitignore`；CI 以基线同一个 `ERR_PNPM_BROKEN_LOCKFILE` 失败）。现由 `app/delivery.ts` 的 `hasDeliverableFixes` 统一判定：至少一个成功且非 noOp 的 `dependency-upgrade`（排除 `PR #N` 记录）/ `code-scanning-fix` / `lockfile-repair`；零修复时跳过提交 / PR；PR 路径回滚本次运行产生的脏工作区（commit 模式保留工作区供检查；运行前已有用户改动时两路径都不自动回滚）。`tryLockfileRepair` 对「lockfile 已合规、内容未变」标记 `noOp`（`LockfileRepairResult.changed === false`），不再把「无需修复」计成修复动作。
+- **零修复不交付**：`commitLocalChanges` / `executeFixAndPrMode` 原先只看 `hasGitChanges`；`.gitignore` / `pnpm-workspace.yaml` 的 allowBuilds 等 side-effect 改动也能让零修复运行产生 commit + PR。现由 `app/delivery.ts` 的 `hasDeliverableFixes` 统一判定：至少一个成功且非 noOp 的 `dependency-upgrade`（排除 `PR #N` 记录）/ `code-scanning-fix` / `lockfile-repair`；零修复时跳过提交 / PR；PR 路径回滚本次运行产生的脏工作区（commit 模式保留工作区供检查；运行前已有用户改动时两路径都不自动回滚）。`tryLockfileRepair` 对「lockfile 已合规、内容未变」标记 `noOp`（`LockfileRepairResult.changed === false`），不再把「无需修复」计成修复动作。
 - **修复后安装仍既有失败不交付**：`PRE_EXISTING_FAILURE` 只表示「不归因本次改动」，不等于「PR 的 CI 会绿」。若修复后验证中安装命令仍以 `preExisting: true` 失败（如目标仓库 lockfile 本身损坏），普通 PR 的 CI 必然同因失败。现由 `hasPreExistingInstallFailure` 在提交 / PR 前拦截；若 lockfile repair 让安装转绿（修复后无该失败 action），仍允许交付。新增 `app/skipped-delivery.ts` 承载跳过交付时的回滚（复用 `rollbackChanges`，保留 `preExistingDirty` 保护面）。
 - **验证证据不足不交付（2026-12-02）**：环境受限失败（超时 / OOM / 终止未确认）、默认分支 CI 全绿与沙箱红矛盾、门禁命令未跑完三种形态均阻断普通 PR / 本地提交（判定细节见 §12.9「交付前验证证据收紧」）；安装基线红**非环境受限**时仍按 `on-baseline-red` 三档降级，安装超时 / OOM / 终止未确认直接阻断（无验证内容，不走载体）。
 - **override 生效校验（所有写入路径）**：`pnpm install` 成功 ≠ override 真正生效。通用 override 已存在、但被更具体的路径级规则压过时，pnpm 可能认为 lockfile 已最新而不重解析——日志报「升级成功」、实际无 diff、commit 被跳过（`cmyr-skills-agents` 的 `undici` 7.28.0 实证）。现 `overrideTransitiveDependency` 与 `applyVersionedOverridesBatch` 在 install 后回读 **全部** 锁定实例（`override-verification.ts`）：单包 override 要求所有实例 >= 目标；版本化 override 只校验对应 major 的实例；仍有低于目标者 → 回滚 + 失败（不再有「假成功」）。原先仅覆盖「无 `pnpm-workspace.yaml` + pnpm v10+」的风险分支，现覆盖 workspace 写入路径。
@@ -216,7 +216,7 @@ T108 (报告生成器)
   - 重验仍失败 / 无 checkpoint / 恢复失败 → 记录 `ROLLBACK_GRANULARITY_DEGRADED`（跳过类审计，含仓库、原因与影响范围），随后由 `enforceVerificationGate` 执行整仓 `git reset --hard HEAD` 逃生回滚。
 - **逃生开关**：`--rollback-granularity=repo` / `DEPENDFIX_ROLLBACK_GRANULARITY=repo` 关闭单元回滚，保持既有整仓回滚；默认 `unit`。`preExistingDirty` 保护面不变（运行前有用户改动时禁用选择性回滚，门禁也不自动整仓回滚），整仓回滚仍保留为最终逃生路径。
 - **边界与风险**：① 只尝试一次「回退最近单元 + 重验」，不在失败路径做多单元递归搜索（最多一次完整验证链额外开销；仅当首次 lockfile repair 真正改文件时才重做 repair）；② 无 checkpoint / checkpoint 恢复失败 / checkpoint 之后存在失败单元动作或实质性错误 → 记 `ROLLBACK_GRANULARITY_DEGRADED` 并整仓回滚（不抹掉失败审计；审计类降级条目 `ROLLBACK_GRANULARITY_DEGRADED` 不计入该判定，截断时保留；**验证尝试派生条目 `VERIFICATION_INCOMPLETE` 同样不计入，但截断时丢弃**——它描述被回退的那次尝试，保留会成为陈旧条目，见 `verification-checkpoint.ts`；判定基线为 checkpoint 的 `substantiveErrorsLength`）；③ 多仓共享 `workDir` 时 checkpoint 带仓库归属，但文件级改动无法按仓拆分，仍按当前仓库最近 checkpoint 处理并在降级审计中说明；④ `git read-tree` 恢复把改动放回暂存区，最终 commit / PR 内容不变；`preExistingDirty=true` 时禁用选择性回滚（沿用门禁保护面）；⑤ checkpoint 对象不写 ref，退出前无须清理，由 git GC 回收。
-- **影响面**：`RuntimeConfig` 新增**可选** `rollbackGranularity`（缺省按 `unit` 处理，避免破坏既有程序化调用；平台 `scan-orchestrator` / CLI / env 可显式覆盖）；`ROLLBACK_GRANULARITY_DEGRADED` 为跳过类审计，不改变 exit code / 平台 `failed` 判定（checkpoint 建立失败的中止档由同批 `ABORTED` 条目计入退出码）。
+- **影响面**：`RuntimeConfig` 新增**可选** `rollbackGranularity`（缺省 `unit`；平台 / CLI / env 可显式覆盖）；`ROLLBACK_GRANULARITY_DEGRADED` 为跳过类审计，不改变 exit code / 平台 `failed` 判定（checkpoint 建立失败的中止档由同批 `ABORTED` 条目计入退出码）。
 
 ### 12.14 验证链与目标仓库 CI 口径对齐（M47.1，2026-10-23）
 
@@ -259,9 +259,9 @@ T108 (报告生成器)
 
 ### 12.19 peer-only 同 major 回退：提升 manifest 直接依赖（2026-11-24）
 
-- **问题**：部分实例只以 peer 身份存在（`pkg@ver(peer@x)`），pnpm 不会用 overrides 改写它们，于是同 major 内可修告警表现为「override 未生效 → 回滚 → 需人工」，无法交付（`rss-to-memos-sync` 的 vite 8.3.1 → ^8.3.3、`sharp-cloud-uploader` 同形态）。
-- **判定与定位**：`classifyPeerOnlyFailure`（既有）判定「全部未达标实例都是 peer 实例」后，先尝试提升**声明该包为直接依赖**的 manifest，再决定是否落 `needs_manual`。提升点由 `fixers/dependency/peer-only-promotion.ts` 定位：优先读 `pnpm-lock.yaml` 的 `importers`（pnpm 记录的「安装组 → 声明」映射，`readLockfileImporterDeclarations`），缺失时回退根 `package.json`（锁文件落后但声明已存在）。
-- **D1 决策（回退形态 / 锁定范围 / 回滚单元）**：① 只在**唯一**声明该包的 manifest 上提升单包字段（多声明 → 需人工，不自动多写，避免半族状态）；② **只在同一条版本线内提升**——目标 major 与候选 manifest 声明的 major 不一致即判需人工（不跨 major 升降）；③ 一次写盘 + 一次 install（复用 `applyManifestUpgrades`）；④ 回滚单元是「提升前该 manifest + `pnpm-lock.yaml` 的逐字节快照」，install 失败或提升后回读仍有低于目标的实例即整体还原，与 override 路径的备份链互不干扰；⑤ 不改 overrides 优先级、不改 `peerDependencies`。
+- **问题**：部分实例只以 peer 身份存在（`pkg@ver(peer@x)`），pnpm 不会用 overrides 改写它们，于是同 major 内可修告警表现为「override 未生效 → 回滚 → 需人工」，无法交付。
+- **判定与定位**：`classifyPeerOnlyFailure` 判定「全部未达标实例都是 peer 实例」后，先尝试提升**声明该包为直接依赖**的 manifest，再决定是否落 `needs_manual`。提升点由 `fixers/dependency/peer-only-promotion.ts` 定位：优先读 `pnpm-lock.yaml` 的 `importers`（pnpm 记录的「安装组 → 声明」映射，`readLockfileImporterDeclarations`），缺失时回退根 `package.json`（锁文件落后但声明已存在）。
+- **D1 决策（回退形态 / 锁定范围 / 回滚单元）**：① 只在**唯一**声明该包的 manifest 上提升单包字段（多声明 → 需人工）；② **只在同一条版本线内提升**——目标 major 与候选 manifest 声明的 major 不一致即判需人工（不跨 major 升降）；③ 一次写盘 + 一次 install（复用 `applyManifestUpgrades`）；④ 回滚单元是「提升前该 manifest + `pnpm-lock.yaml` 的逐字节快照」，install 失败或提升后回读仍有低于目标的实例即整体还原，与 override 路径的备份链互不干扰；⑤ 不改 overrides 优先级、不改 `peerDependencies`。
 - **版本线护栏**：版本化 override 的单 plan 可能带多个 key（同包多 major 共存）。提升目标取自 `collectFailingOverrideLines` 判出的**唯一未达标线**（key 的 selector major + 该线目标版本），禁止按 `Object.values(...)[0]` 任取；多条线同时未达标 → 不提升、落需人工。无 selector 的通用 key（`pkg: ^x`，单 major 主路径）按目标 major 定线、回读不按 major 过滤（与 override 的「覆盖全部实例」语义一致）；selector 解析接受 `8` / `^8` / `~8` / 完整 semver。失败线必须在 `rollback` **之前**归因——回滚会把本次已修好的另一条线也还原，事后重算会把单线形态误判成多线。提升后回读按该线过滤，避免用另一条线的实例「证明」成功。
 - **接线**：单包 override（`overrideTransitiveDependency`）与**单 plan** 版本化 override（`applyVersionedOverridesBatch` 的 `plans.length === 1` 分支）在 peer-only 回滚后调用提升；合批（≥2 plan）不做提升——回滚已撤销整批 overrides，逐包提升会放大安装次数与预算，该形态仍走 `repo-fix-batch.ts` 的既有 `peer-only` 跳过（**无**文件 / 版本建议判据，属已知强度差异）。
 - **三态可判读**：`DependencyFixResult.promotion`（`promoted` / `needs-manual` + 检查过的文件 + 原因 + 版本建议 + `isMajor`）。已提升 → 成功动作且 `FixAction.filePath` 指向提升点（报告细节列显示 `from → to (packages/xxx/package.json)`）；需人工 → 仍记 `peer-only` 跳过（不污染 `alertsFailed`）并落一条 `noOp` 动作携带判据（`peer-only-outcome.ts` 单点写入），**不带** `filePath`（文件未改动）；跳过 → 其它 skip reason。
@@ -270,19 +270,19 @@ T108 (报告生成器)
 
 ### 12.20 常规分组升级的组内合批（M70.1，2026-11-29）
 
-- **批次与判定**：同 `manifestDir`、同包的一次 minor/patch 跃迁为一个单元；组内 ≥2 单元时一次写盘 + 一次安装 + 一次组级验证（单单元不启用，行为不变）。入批前由 `planManifestUpgradeBatch` 排除：不可修 / 无目标、家族锁步与探测异常、间接依赖、协议声明、已收敛 / 混合实例 / 跨 major 实例判定、声明主版本与目标不一致、保护名单、调用方显式回退。
-- **口径不变**：未入批单元一律回退既有逐包路径（自带安全守卫与单包回滚），故 `alertsConverged` / `alertsSkippedByReason` 与改动前逐字一致；合批只做加速，不新增跳过原因，不改「按变更单元回滚」语义。
-- **成功 / 失败**：成功按 `updates` 逐单元产动作，`progress.fixed` 一包一次；非环境性失败回滚到批次起点（快照含成员 manifest）、日志点明成员包名后回退逐包；环境性失败记 `ENVIRONMENT_ERROR` 并停止后续安装；运行取消优先于环境性判定（记 `ABORTED`，不落环境错误）；预算中止直接返回。批次前记录 `group:<name>:batch` 检查点。
+- **批次与判定**：同 `manifestDir`、同包的一次 minor/patch 跃迁为一个单元；组内 ≥2 单元时一次写盘 + 一次安装 + 一次组级验证。入批前由 `planManifestUpgradeBatch` 排除：不可修 / 无目标、家族锁步与探测异常、间接依赖、协议声明、已收敛 / 混合实例 / 跨 major 实例判定、声明主版本与目标不一致、保护名单、调用方显式回退。
+- **口径不变**：未入批单元一律回退既有逐包路径，故 `alertsConverged` / `alertsSkippedByReason` 与改动前逐字一致；合批只做加速，不新增跳过原因，不改「按变更单元回滚」语义。
+- **成功 / 失败**：成功按 `updates` 逐单元产动作，`progress.fixed` 一包一次；非环境性失败回滚到批次起点（含成员）、日志点明成员包名后回退逐包；环境性失败记 `ENVIRONMENT_ERROR` 并停止后续安装；运行取消优先于环境性判定（记 `ABORTED`）；预算中止直接返回。批次前记录 `group:<name>:batch` 检查点。
 
 
 
 ### 12.21 安全驱动 overrides 生命周期清理（M72.1，2026-12-03）
 
-- **问题**：安全修复写入的 pnpm overrides 只增不删。告警关闭、父级升级或大版本线退出后条目仍留在 `pnpm-workspace.yaml`，provenance 随注释丢失，后续无法判断哪些覆盖仍然必要（`docs/design/modules/dependency-fixer-evolution.md` §12.3 的「已有条目不删除」约束只保证写入安全，不负责退出）。
+- **问题**：安全修复写入的 pnpm overrides 只增不删：告警关闭 / 父级升级 / 大版本线退出后条目仍留在 `pnpm-workspace.yaml`，provenance 随注释丢失，无法判断哪些覆盖仍必要（[演进分片 §12.3](./dependency-fixer-evolution.md) 的「已有条目不删除」只保证写入安全，不负责退出）。
 - **D1 判据分级**：**L0 只读判定**（`fixers/dependency/override-lifecycle.ts#analyzeOverrideLifecycle`）仅读 `pnpm-workspace.yaml` + `pnpm-lock.yaml`，产出 `removable` / `kept` 与逐条理由，不写盘、不出网：`pkg@selector` 的 major 线已无实例、`pkg` 已不在依赖图、全部锁定实例已满足覆盖范围、`parent>child` 的父级已不再依赖子包 → 候选；仍有低于范围的实例 / 父级仍依赖 → 保留。**L2 实证移除**（`override-lifecycle-io.ts#applyOverrideLifecycleRemovals`）在 L0 候选上执行「删除 key → `pnpm install --lockfile-only --no-frozen-lockfile` → **结构比对**解析结果」，任一步失败或非预期变化即**整批回滚**（工作区与 lockfile 均按原文还原）。判据不是整文件字节相等：pnpm 9+ 的 lockfile 自身镜像 `overrides` 段，删除条目必然改写该段。结构比对要求除 `overrides` 外的顶层字段（`importers` / `packages` / `snapshots` 等）完全一致，且 `overrides` 段恰好少了被删条目（删空则整段消失）。解析结果未变 ⇒ 依赖图未变 ⇒ 告警快照必然一致，这是「目标 advisory 未复现」的实证口径，不额外发起审计请求。
-- **开关与接线**：`RuntimeConfig.overrideLifecycle`（CLI `--override-lifecycle` / Action `override-lifecycle` / `DEPENDFIX_OVERRIDE_LIFECYCLE`，默认 `false`）。关闭时 `planOverrideLifecycle` 直接返回 `undefined`，零文件读取、零出网、零改动。开启时只读计划在修复前基线采样**之前**完成，并计入「本仓库是否有可写工作」——零告警仓库因此仍会采样基线，避免把删除 overrides 引入的失败误判为既有失败；实际移除在写盘阶段（`repo-fix.ts#prepareRepoFixSets`）执行，复用 fix-and-pr 管道、提交白名单（`pnpm-workspace.yaml` 已在根白名单）与既有完整验证门禁。`dry-run` 只记录计划动作，不写盘。
+- **开关与接线**：`RuntimeConfig.overrideLifecycle`（CLI `--override-lifecycle` / Action `override-lifecycle` / `DEPENDFIX_OVERRIDE_LIFECYCLE`，默认 `false`）。关闭时 `planOverrideLifecycle` 直接返回 `undefined`，零文件读取、零出网、零改动。开启时只读计划在修复前基线采样**之前**完成，并计入「本仓库是否有可写工作」——零告警仓库因此仍会采样基线，避免把删除 overrides 引入的失败误判为既有失败；实际移除在写盘阶段（`repo-fix.ts#prepareRepoFixSets`）执行，复用 fix-and-pr 管道、提交白名单（`pnpm-workspace.yaml` 已入根白名单）与既有完整验证门禁。`dry-run` 只记录计划动作，不写盘。
 - **功能性 pin 防护**：`DEFAULT_FUNCTIONAL_PINS`（`@nuxt/kit` / `vite` / `vitepress>vite` / `vitest` / `@vitest/mocker` / `esbuild`）与精确版本 pin、非标准范围（`workspace:` / `catalog:` 等）一律保留，有负例断言；不会按「告警已关闭」直接删条目。
 - **报告字段**：`FixAction.removalReason`（仅 `strategy === 'override-lifecycle'`）承载逐条 removed / kept 理由，Markdown 报告 Fix Actions 的 Details 列追加展示；Status 列区分 `✅ Removed` 与 `⏸️ Kept`（kept / dry-run / 未执行不渲染为成功图标）；removed 动作按 `dependency-upgrade` 成功动作进入交付判定（零告警仓库也能产出 PR），但**不计入** `alertsFixed` / `alertsFailed`（`result-assembly.ts` 与 `isAlertFixedByActions` 显式排除该策略），也不改变出口码。
 - **失败语义**：L2 未通过不是运行失败——回滚后逐条落 `noOp` 动作并携带原因，运行继续走告警升级链；只有 L0 读取失败（文件缺失 / YAML 非法）时 warn 后跳过。预算不足时不执行移除，逐条记「运行预算不足未执行」。
 - **已知边界**：① `parent>child` 的依赖边只从 lockfile `snapshots` 建图，workspace 成员作为父级时边在 `importers` 下、L0 可能误列候选（L2 结构比对会整批回滚，不会误删）；② 真实仓库里结构性覆盖（如 `tar` / `glob` 的跨范围钉定）会改变解析结果，首批 L0 候选不等于可删数，整批回滚是正常结果；③ pnpm 工具链优先取 `toolchainPnpmVersion` / `packageManager`（corepack 钉定），与仓库解析器版本一致。
-- **不做什么**：不按告警状态推断可删；不动无 provenance 的功能性 pin；不在 report-only / cleanup-branches 模式执行（这两条路径不进入单仓库修复管线）；不做 YAML 注释的迁移：删除 key 时 YAML 节点注释会随之删除，故移除前抓取注释正文写入报告动作的 `removalReason`（截断 200 字符；首条 override 的注释块挂在 `overrides` 映射节点时归到首条 key），保证 provenance 证据不静默消失。
+- **不做什么**：不按告警状态推断可删；不动无 provenance 的功能性 pin；不在 report-only / cleanup-branches 模式执行（不进单仓修复管线）；不做 YAML 注释的迁移：删除 key 时 YAML 节点注释会随之删除，故移除前抓取注释正文写入报告动作的 `removalReason`（截断 200 字符；首条 override 的注释块挂在 `overrides` 映射节点时归到首条 key），保证 provenance 证据不静默消失。

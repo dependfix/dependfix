@@ -56,7 +56,7 @@
 | `docs/plan/backlog.md` | 字符 | 45,000 | 60,000 | 200 | 候选池；历史批次叙事不留在正文 |
 | `docs/plan/todo.m?*` | 行数 | 20,000 | 30,000 | 120 | 当前阶段；闭环后归档，不长期堆积 |
 | `docs/plan/archive/index.md` | 行数 | 15,000 | 25,000 | 140 | 治理规则与基线；批次流水账入 `archive-log.md` |
-| `docs/plan/archive/archive-log.md` | 行数 | 200,000 | 260,000 | — | 追加型批次日志；存量历史迁入约 128k 字符（192k 字节），新增记录只允许一行（≤400 字符），超限按年份分片 |
+| `docs/plan/archive/archive-log.md` | 行数 | 200,000 | 260,000 | — | 追加型批次日志；存量历史迁入约 128k 字符（192k 字节），记录追加到顶部并按年份分片；单条长度由文档字符预算与人工分片管理（不设单条字符阈值） |
 | `docs/guide/*.md` | 字符 | 45,000 | 60,000 | 120 | 使用指南；命令示例可执行 |
 | `README.md` | 行数 | 8,000 | 15,000 | 90 | 门面文档；只留入口与最短路径 |
 | `docs/design/modules/*.md` | 两者 | 40,000 | 60,000 | 200 | 模块总设计；单模块细节下沉到实现注释与经验归档 |
@@ -239,6 +239,7 @@ pnpm run docs:build
 |:--|:--|:--|:--|
 | 2026-10-26 | 文档治理 v1：`development.md §5.1` 55 → 20 条（21,853 → 9,529 字符）+ `todo-archive.md` 索引化（478 → 48 行，37 个分片倒序）+ `roadmap.md` 421 → 108 行（M39-M48 迁出）+ `docs/reports/regression` 退役 + 新增 `check:doc-governance` | A 阶段 deep R1 Reject（3 B：`@v1` 镜像残留 / 合并规则丢条款 / EP-16 错链）→ 修复 → R2 Pass（0 B；4 W 已收口）；本批 4 commits | 10 项文档门禁 exit 0 / scripts 802 tests / `docs:build` 通过 |
 | 2026-11-30 | M70 阶段归档：4 原子正文迁出 + 索引 / 路线图 / 首页 / backlog 口径同步 + §4 基线复测 + 源码注释指针重指（engine） | 阻断 0（2 存量 warning）；`gates:docs` 22 项、`check:docs` 266 个 md | 见 [archive-log](../../plan/archive/archive-log.md) 与 [M70 分片](../../plan/archive/todo-archive-phases-m70.md) |
+| 2026-12-09 | M77.5 文档预算与规则校准：`security.md` 25,401 → 23,894、`dependency-fixer-records.md` 39,981 → 39,699、archive-log 单条字符阈值按 §6 删除并改写为预算 / 人工分片口径 | 阻断 0 / warning 0；`gates:docs` 22 项、`check-doc-size` 超阈值 0、`check:orphan-ids` 0、`lint:md:check` 通过 | 审计 standard R1 Reject（压缩静默删「发布说明需提示」动作项）→ 修复 → R2 Pass |
 
 ## 11. 反模式
 

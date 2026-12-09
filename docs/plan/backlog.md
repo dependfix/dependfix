@@ -60,7 +60,7 @@
 
 **2026-10-27 决策**：Axiom 后续评估；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
 
-- **Axiom 远程日志聚合（P2 🛠️，1.0 后；重要 4 / 紧急 2 / 建议：计划——受外部账号阻塞）** —— 详见 [评估](../research/2026-10-27-third-party-observability-evaluation.md)。**目标**：本地日志统一后按需把 warn/error 与关键事件推到 Axiom。**范围**：`@axiomhq/winston`、动态 import、Axiom env、异常转发、runId / jobId、脱敏单测。**验收**：① 未配置零出网；② 配置后可按 runId / jobId 检索；③ 不重复推送 `MemoryLogger`；④ 脱敏通过。**不做**：不重做本地日志；不迁移全部 console。**依赖**：本地日志统一完成；Axiom 账号。**交付物**：3-5 commits / 8-12 files / 300-500 行。**风险**：成本 → 只推 warn/error；ESM → 动态 import。
+- **Axiom 远程日志聚合（P2 🛠️，1.0 后；重要 4 / 紧急 2 / 建议：计划——受外部账号阻塞）** —— 详见 [评估](../research/2026-10-27-third-party-observability-evaluation.md)。**目标**：本地日志统一后按需把 warn/error 与关键事件推到 Axiom。**范围**：`@axiomhq/winston`、动态 import、Axiom env、异常转发、runId / jobId、脱敏单测。**验收**：① 未配置零出网；② 配置后可按 runId / jobId 检索；③ 不重复推送 `MemoryLogger`；④ 脱敏通过。**不做**：不重做本地日志；不迁移全部 console。**依赖**：本地日志统一完成；Axiom 账号。**2026-12-10 用户表达上收意向，因缺账号未进入 M78；账号可用后单列阶段。** **交付物**：3-5 commits / 8-12 files / 300-500 行。**风险**：成本 → 只推 warn/error；ESM → 动态 import。
 
 - **en-US 设计文档全量镜像（P2 📚，2026-10-30 M52 规划登记；重要 2 / 紧急 2 / 建议：暂缓——成本高于收益）** —— 现状：en 设计镜像仅 4 篇，zh 设计文档 67 篇（含 M44.4 拆分分片）；M52.3 只做「结构映射 + 索引补全」，不重译全文。待评估：1.0 后是否按「分片 → 镜像」逐篇补齐（成本随拆分增加、双维护风险高），或长期维持映射清单 + 关键路径翻译。触发：1.0 后文档国际化需求，或用户反馈英文站信息不足时。
 
@@ -265,6 +265,8 @@
 
 ### batch-runs 列表「新建批次恒排最前」假设（2026-12-09 登记，持续观察）
 
+> **M78.5 承接（2026-12-10）**：改按批次 id 锚定行并连续复跑。
+
 - **背景**：`batch.e2e` 的仓库行已改用 `findRepoRow` 定位（testing.md §6.18）；`batch-runs` 列表仍按首行取本轮批次（服务端 `createdAt DESC, id DESC`，SQLite 秒级并列时由 id 决定顺序），续跑用例 seed 批次与派生批次可能同秒创建。
 - **触发条件**：`batch.e2e` 续跑用例出现「首行不是本轮批次」类失败时，改为按批次 id 锚定行再展开（不使用行索引），并复跑 `pnpm exec playwright test apps/platform/tests/e2e/batch.e2e.test.ts`。
 
@@ -295,7 +297,7 @@
 
 - **背景**：2026-10-14 M44.4 批次② 的一次全量 `pnpm test` 出现失败，但输出被调用方截断、失败明细未捕获；随后同一工作区（仅文档与注释变更）连续多次复跑均全绿，未能复现（按 [AI 协作规范 §4.7](../standards/ai-collaboration.md) 阶段 3 登记根因观察项）。
 - **持续观察项**：① 再次出现时须捕获完整失败明细 + worker 编号后定位（M76.3 已对迁移测试做 10 轮 + 24 次并发定性，未复现；首要假设仍为 vitest worker 并发 / 资源竞争，其次时序敏感用例）；② 长期不复现则维持观察，恢复条件见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。
-- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。**
+- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。**（M78.5 承接：10 轮隔离复跑后回填。）
 - **触发条件**：再次出现同形失败（本地或 CI）。
 
 ### 自扫描 dogfood 基线红（2026-12-05 登记，持续观察）
@@ -322,6 +324,8 @@
 - **触发条件**：周回归 / 依赖升级 / 审计失败定位到上述包时。
 
 ### 归档链接语义盲区与 MCP 归档取数（2026-11-16 登记，持续观察）
+
+> **M78.4 / M78.6 承接（2026-12-10）**：MCP 递归取 `summary.json`；链接语义盲区纳入人工检查点。
 
 > **M76.5 已收口「`docs/` 内相对链接指向 `docs/` 外目标」形态（2026-12-08）**；「链接文字点名已迁出章节」语义盲区与 MCP 取数面保留。
 
@@ -374,6 +378,7 @@
 
 - **override 生命周期的判据边界**：`parent>child` 仅从 lockfile `snapshots` 建图，workspace 成员作为父级时 L0 可能误列候选（L2 结构比对会整批回滚，不会误删）；真实仓库结构性覆盖（如 `tar` / `glob`）可能使首批整批回滚。恢复条件：出现 parent>child workspace 形态或整批回滚成为常态时评估。
 - **已失效 key 的轮换语义**：已禁用 / 已过期 / 宽限结束的 key 仍可执行轮换并生成同名新 key（M73 未上收，保留观察、待触发条件；提醒合并 / 转义 / 页面参数已随 M73 归档闭环）。恢复条件：出现对失效 key 轮换的误用或审计要求时收紧。
+  > **M78.2 承接（2026-12-10）**：失效 key 轮换返回 409 并隐藏入口。
 - **M72.3 / M72.4 无残余**：v1 scope 必填化由既有 8 端点用例与类型负例覆盖；指针治理例外清单为空，复扫 0 命中。
 
 ### M73 阶段残余（2026-12-04 登记，持续观察）
@@ -385,9 +390,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M77 已于 2026-12-10 归档，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M77 已归档（2026-12-10）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M78 平台可观测性与凭据安全边界收口（6 原子，2026-12-10 立项，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | M78 进行中（2026-12-10 立项，6 原子待执行）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M77 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M77 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M78；M0-M77 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

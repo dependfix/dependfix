@@ -88,7 +88,8 @@
 - `pr-checks`：行级渲染已由 M33.4 覆盖——fixtures 端点新增可选 `prChecks` 写入路径（5 行覆盖结论标签四档 danger / success / warning / primary 与 Alert 状态三态 firing / 已 ack / OK；**PR 生命周期列**覆盖 `open` / `closed` / `merged` / `unknown` 四档，用例按行断言 `#103 merged` 为 primary、`#102 closed` 为 neutral）；时间列由 fixtures 钉死 `lastPolledAt` + 视觉环境固定 `locale` / `timezoneId` 保证 `toLocaleString()` 确定性，无需 `data-visual-mask`。**失败信号归因标签（2026-10-31）**：首行两个失败信号分别带 `attribution: self_caused`（danger 档）与 `external_noise`（neutral 档），用例断言两段文案（`本次改动导致` / `外部噪音`）与两个色调 class 同时存在——只断文案会漏色调映射改革，只断 class 会漏 i18n 键漂移。重建基线时该图变化 4242 px（ratio 0.01，新增两个标签）。注：fixtures 端点的信号写入映射此前漏透传 `attribution`（schema 允许但落库丢字段），已同批修复。
 - `alerts`：1440 视口下表格容器横向溢出（`clientWidth 1166 < scrollWidth 1318`），整页基线只覆盖可视区左端；最右 `链接` / `详情` 两列由 `alerts-right-<theme>.png` 覆盖（M33.5：容器横向滚到最右后的元素级补拍，仅改容器内部滚动位置，不动 viewport / 阈值 / 列宽）。
 - 弹窗内浮层（M34.3）：`dialog-select-open-<theme>.png` 覆盖弹窗内 Select **展开态**（light / dark 各一张）。用**视口级**截图而非元素级 / 整页——门户面板挂在 body、不在弹窗子树内（元素级取不到），整页截图又会把 fixed 定位的遮罩与面板混进拼接；截图前另断言「面板不是弹窗后代」，防止面板未挂载时基线被落成缺面板形态。
-- 两个页面仅取亮色（`pr-checks` / `dialog-import-repos`），明暗两态覆盖 `alerts` / `repos` / `notifications` / `settings` / `login` / `dialog-select-open`（后者因门户面板与遮罩存在叠色，分主题采基线）。
+- 两个页面仅取亮色（`pr-checks` / `dialog-import-repos`），明暗两态覆盖 `alerts` / `repos` / `notifications` / `settings` / `login` / `api-keys` / `dialog-select-open`（后者因门户面板与遮罩存在叠色，分主题采基线）。
+- **`api-keys`**：列表明暗两态（`api-keys-<theme>.png`）+ 轮换弹窗 light（`api-keys-rotate-light.png`）。fixtures 端点新增仅测试可达的 `apiKeys` 写入路径（按固定 id upsert，`key` 只写占位摘要）：行数断言同时验证「重复运行不新增行」；「即将到期」样本用相对到期天数（`expiresInDays`）保持始终落在 7 天窗口内，其日期文本由页面 `data-visual-mask` 遮蔽、到期标签保留；轮换弹窗断言 TTL / 宽限期提示的 `aria-describedby` 关联在同一用例内完成。
 - **`login`（2026-11-01）**：登录页明暗两态基线。视觉环境以 `NUXT_PUBLIC_GITHUB_AVAILABLE` / `NUXT_PUBLIC_GOOGLE_AVAILABLE` 模拟凭据已配置（不注入真实 OAuth 凭据、不点击登录按钮），前置断言锁住第三方登录区的官方文案（`使用 GitHub 登录` / `使用 Google 登录`）与品牌图标形态（GitHub 单色 `currentColor`、Google 四色 4 条 path），用于检出「图标回退成通用用户图标 / 按钮退化为文本链接」这类小面积变更。
 - **`settings` / `notifications`（M50.4）**：个人设置页与通知管理员页各按整页截图覆盖明暗两态（`settings-<theme>.png` / `notifications-<theme>.png`）。前置断言锁定本页承载的通知语义（必选 `Critical` 只读行、周汇总提示、`严重级别阈值` 文案）与「当前生效」完整兜底串、语言选值、AI 表单已加载；设备级扫描偏好为空时走系统兜底（确定性），故不额外遮蔽。
   - **投递记录为「空态」**：视觉库不注入 `notification_log`，`最近投递记录` 卡片只覆盖空态与表头；行级状态 / 类别 / 时间列**无基线覆盖**（登记为盲区）。
@@ -113,6 +114,7 @@
 | 瞬时时刻（cron 预览、`now()` 派生文案） | 随运行时刻变化 | 页面侧 `data-visual-mask` 遮蔽（加遮蔽必须重生成基线） |
 | 设置页「当前生效」派生行 | 读设备级 `localStorage`（`dependfix-scan-preferences`）+ 账号级 `GET /api/scan-preferences` | 新上下文为空 + 账号无默认 → 走系统兜底，基线取该兜底文案；用例先等偏好响应再断言，确保基线不截到加载 / 失败态；若将来把「上次选择」写入存储，需在用例侧显式钉死 |
 | 设置页 AI 研判表单 | 组织接口返回的 provider / model / URL | 视觉库为默认组织，字段稳定；用例断言 `#aiModel` 非空，接口失败时先失败而非截成空表单 |
+| API key `expiresAt` / `createdAt` | 端点按传入值写入；`.createdAt` 缺省为插入时刻 | 固定 id + 固定 `createdAt`（列表排序）；「即将到期」行用相对 `expiresInDays` 并由 `data-visual-mask` 遮蔽日期文本，避免随时间脱离 7 天窗口 |
 | 设置页「界面语言」 | `useI18n().locale`（默认 `zh-CN`，受 cookie / 浏览器语言检测影响） | 视觉环境以固定 admin 上下文启动、无语言 cookie → 恒为 `zh-CN`；用例断言下拉含「简体中文」，避免语言偏好变化无声进入基线 |
 
 用例侧以 `pinnedRunId(index)` 读取钉死取值并 **fail-fast**：fixtures 被改动去掉 `id` 时用例直接失败，而不是静默产出一张不可复现的基线。

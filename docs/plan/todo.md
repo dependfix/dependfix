@@ -20,14 +20,14 @@
 
 > **目标**：补齐运行详情暗色日志视觉与 API 密钥失效态语义，把 liveness 依赖图与 MCP 最近报告取数从「注释 / 已知边界」收口为机检 / 正确行为，并对测试 flake 与文档小项做定性与校准。
 >
-> **来源**：M77 归档后残余（暗色日志块无独立基线、viewer 断言空断言、liveness 守卫仅注释）+ backlog 已知边界（失效 key 仍可轮换、`get_last_report` 取到 index.json、batch-runs 首行假设、archive 链接语义盲区）+ 各自权威文档登记的观察项（provider / 迁移 flake 见 testing.md §6.18、M60 状态见设计索引与设计稿、doc-governance 单位见 §4.2）。用户 2026-12-10 选择方向 A，并备注 A+B+C 合并、Axiom 待账号。
+> **来源**：M77 归档后残余（暗色日志块无独立基线、viewer 断言空断言、liveness 守卫仅注释）+ backlog 已知边界（失效 key 仍可轮换、`get_last_report` 取到 index.json、batch-runs 首行假设、archive 链接语义盲区）+ 各自权威文档登记的观察项（provider / 迁移 flake 见 testing.md §6.18、M60 状态见设计索引与设计稿、doc-governance 单位见 §4.2）。用户 2026-12-10 选择方向 A，并备注 A+B+C 合并；Axiom 账号已具备，另开 M79。
 >
 > **§3.4 交叉核验（2026-12-10 实测）**：
 > ① 归档扫描：`rg -l "run-detail-dark|API_KEY_INACTIVE|get_last_report|batch-runs.*首行|liveness.*queue\.service" docs/plan/archive docs/plan/todo-archive.md` 命中 M77 归档分片与更早 M2/M6/M61/M63/M68 的历史登记，无同题实现提交；
 > ② git log：`run-detail-dialog.vue` 最近 `07b8beae` / `54c92f21` / `6a81708a`（M77 主题 token 与更早 UI 修复）、`keys/[id]` 最近无同题、`get-last-report.ts` 最近无同题、`view/health.ts` 最近 `8e12e306`（M77.3 拆 queue-status）；均非本阶段题；
 > ③ 代码 anchor：`alerts.vue:583` 挂载 `run-detail-dialog` 且无视觉基线；`rotate.post.ts` 无 `enabled` / `expiresAt` 拒绝分支；`view/health.ts` 仅注释约束；`get-last-report.ts` 非递归 `readdirSync`；`batch.e2e.test.ts` batch-runs 首行断言；`index.md:53` M60 行仍「进行中」；`doc-governance.md` archive-log 行「行数 / 字符预算」单位歧义；
 > ④ 决策前提：D1–D6 见 [M78 设计稿](../design/governance/platform-observability-security-m78.md#_3-设计决策)；
-> ⑤ 同步面：backlog 的 M72 失效 key / MCP 报告 / batch-runs 首行 / CreateInitialSchema / archive 链接盲区 5 项登记 M78 承接标记；provider flake 在 testing.md §6.18、M60 状态在设计索引与设计稿、doc-governance 单位在 §4.2 登记；候选池 3 条不纳入（Axiom 缺账号，不进入当前阶段）。
+> ⑤ 同步面：backlog 的 M72 失效 key / MCP 报告 / batch-runs 首行 / CreateInitialSchema / archive 链接盲区 5 项登记 M78 承接标记；provider flake 在 testing.md §6.18、M60 状态在设计索引与设计稿、doc-governance 单位在 §4.2 登记；候选池 3 条不纳入（Axiom 另开 M79，不进入当前阶段）。
 >
 > **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：阶段合计 **11 commits / 27-32 files / 480-740 行**。逐原子：M78.1 2 / 4-5 / 80-120；M78.2 2 / 6-7 / 100-150；M78.3 1 / 2 / 40-60；M78.4 2 / 4-5 / 80-120；M78.5 2 / 6-7 / 100-160；M78.6 2 / 5-6 / 80-130。**类型（按主类型计数）**：🎨2（M78.1 / M78.2）+ 🛠️1（M78.3）+ 🚀1（M78.4）+ 🧪1（M78.5）+ 📚1（M78.6）；技术债与安全语义由 M78.2 / M78.3 承担。
 >

@@ -111,7 +111,7 @@
 
 **执行顺序**：M78.1 → M78.2 → M78.3 → M78.4 → M78.5 → M78.6。
 
-**阶段边界**：不改详情 / 侧栏布局、密钥生成 / scope / 宽限期语义、health 字段与 readiness；不为 flake 放宽阈值；不改 `check:docs` 解析器。
+**阶段边界**：不改详情 / 侧栏布局、密钥生成 / scope / 宽限期语义、health 字段与 readiness；不为 flake 放宽阈值。
 
 M78 任务与验收见 [todo.md](todo.md)，设计决策见 [M78 设计稿](../design/governance/platform-observability-security-m78.md)；上一阶段 M77 见 [roadmap 分片](archive/roadmap-phases-m77.md) 与 [todo 分片](archive/todo-archive-phases-m77.md)。
 
@@ -121,7 +121,7 @@ M78 任务与验收见 [todo.md](todo.md)，设计决策见 [M78 设计稿](../d
 
 - 当前阶段：M78 平台可观测性与凭据安全边界收口（6 原子，见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M77 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 后续阶段（未规划）：按候选池重新评估（3 条候选 + 0 条待上收，见 [backlog.md](backlog.md)）
+- 后续阶段（未规划，M79 已预留）：Axiom，待 API Token；数据集 `dependfix`）；其余见 [backlog.md](backlog.md)。
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

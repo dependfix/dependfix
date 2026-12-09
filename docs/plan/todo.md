@@ -25,7 +25,7 @@
 > **§3.4 交叉核验（2026-12-08 实测）**：
 > ① 归档扫描：`rg -l "日志头部视觉|api-keys.*基线|Redis 同步降级|batch.e2e|archive-log.*400" docs/plan/archive docs/plan/todo-archive.md` 仅命中 M73/M72/M46/M76 与 `todo-archive-phases-m6-m7-t711` 的残余 / 历史登记与 M76 列表 flake 结论，无同题实现提交；
 > ② git log：`api-keys.vue` 最近 `61296650`（注释清理）、`view/health.ts` 最近 `52598aaa`（M65 health 新增）、`batch.e2e.test.ts` 最近 `59d4cbdd`（注释清理）——均非同题；
-> ③ 代码 anchor：`repo-history-dialog.vue:525` / `run-detail-dialog.vue:650` 日志头存在且无视觉基线；`tests/visual/helpers/fixtures.ts` run 0 无 `logs`；`api-keys.vue` 轮换弹窗存在但无视觉基线、TTL hint 无 `aria-describedby`；`health.get.ts` 仅版本 / schema；`batch.e2e.test.ts:90-100` 仍用 `rows.nth`；`security.md` 25,401 字符、`dependency-fixer-records.md` 39,981 字符；`doc-governance.md:59` archive-log 400 字符说明与存量不符；
+> ③ 代码 anchor：`repo-history-dialog.vue:525` / `run-detail-dialog.vue:650` 日志头存在且无视觉基线；`tests/visual/helpers/fixtures.ts` run 0 无 `logs`；`api-keys.vue` 轮换弹窗存在但无视觉基线、TTL hint 无 `aria-describedby`；`health.get.ts` 仅版本 / schema；`batch.e2e.test.ts:90-100` 仍用 `rows.nth`；`security.md` 25,401 字符、`dependency-fixer-records.md` 39,981 字符；`doc-governance.md:59` archive-log 400 字符说明与存量不符（M77.5 收口后：`security.md` 23,894 / `dependency-fixer-records.md` 39,699，archive-log 单条阈值已按 §6 删除）；
 > ④ 决策前提：D1–D5 见 [M77 设计稿](../design/governance/platform-observability-ux-and-doc-budget-m77.md#_3-设计决策)；
 > ⑤ backlog 同步：M63 日志聚合边界 / M73 API 密钥视觉 / Redis 降级 / M62 列表假设登记 M77 承接标记；候选池 3 条不纳入。
 >
@@ -47,7 +47,7 @@
 | M77.2 API 密钥页视觉与无障碍 | — | ✅ 2026-12-09 | 14cb096d / 67da859f | standard R1 Reject → R2 Pass | 实际 10 文件 / +218 −8 |
 | M77.3 队列降级可观测性 | — | ✅ 2026-12-09 | 8e12e306 / 02f6cbed | standard R1 Pass（3W）→ R2 Pass | 实际 12 文件 / +203 −17 |
 | M77.4 e2e 列表假设清收与 flake 收口 | — | ✅ 2026-12-09 | 6ad3d943 / c5a61e3b / b6ec064e | quick R1 Pass（2W）→ R2 Pass | 实际 3 文件 / +15 −8 |
-| M77.5 文档预算与门禁规则校准 | — | ⏳ 待开始 | — | — | 计划 2 / 4 / 新增 80-160 + 删除 160-250（净负） |
+| M77.5 文档预算与门禁规则校准 | — | ✅ 2026-12-09 | d1b78de8（+ 本条登记） | standard R1 Reject → R2 Pass | 实际 3 文件 / +31 −32 |
 
 > 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
 
@@ -130,6 +130,8 @@
 - **依赖**：M76 归档后读数；`doc-governance` 字符预算表。
 - **交付物**：2 commits / 4 files / 新增约 80-160 行 + 删除约 160-250 行（净负）。
 - **风险与缓解**：压缩丢判据 → 逐段 diff 审阅并保留检查点矩阵引用；规则修订影响后续批次 → 只校准说明口径，不改执行逻辑。
+- **执行记录（2026-12-09）**：D5 采用规划默认值。`security.md` 25,401 → **23,894**（doc-governance warning 归零），`dependency-fixer-records.md` 39,981 → **39,699**（余量 301），`doc-governance.md:59` 删除 archive-log「单条 ≤400 字符」未执行阈值、保留追加顶部 / 年份分片并写明由字符预算与人工分片管理；`doc-governance §10` 登记本批批次行。压缩仅删重复叙事 / 历史案例与实现机制细节，规则 / 阈值 / 触发 / 判据逐项保留。审计 standard：R1 Reject（压缩静默删除「发布说明需提示」动作项 1 blocker + 4 warning）→ 恢复动作项并等量再压 → R2 Pass（0 blocker；W05 计数差 1 / W06 执行记录已在收口前收口）。**未采纳的 suggest**：备份「单次 >10 分钟超大库」已知边界仅存于归档、未单列 backlog；`doc-governance` 主约束「行数 / 字符预算」单位歧义属存量；§3 被否决中间件候选取向未迁入 engineering-practice-notes。门禁：`gates:docs` 22 项、`check-doc-governance` 0/0、`check-doc-size` 超阈值 0、`check:orphan-ids` 0、`lint:md:check` 通过。
+- **残余**：`security.md` 余量 106 字符，后续小改会再触 warning，需按 §4.4 第 29 条控制预算。
 
 ### 追加临时待办（不占阶段条目编号）
 

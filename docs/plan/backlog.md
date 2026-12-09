@@ -264,6 +264,11 @@
 - **影响**：类型侧由 `nuxt typecheck` 覆盖；但涉及 `packages/*/dist`（如 engine chunk 结构）变更后，容器 / 运行时冒烟前需重建 `apps/platform/.output`，否则可能引用旧产物。
 - **触发条件**：① 需要容器 / 运行时冒烟验证依赖 `packages/*/dist` 的变更时；② 跑 `apps/platform` e2e 或**视觉回归**（`pnpm --filter @dependfix/platform test:visual`，M32.5）前——两者都跑 `.output` 产物，源码改动不重建则验证的是旧产物（假绿；M32.1 / M32.5 均实证）。
 
+### batch-runs 列表「新建批次恒排最前」假设（2026-12-09 登记，持续观察）
+
+- **背景**：`batch.e2e` 的仓库行已改用 `findRepoRow` 定位（testing.md §6.18）；`batch-runs` 列表仍按首行取本轮批次（服务端 `createdAt DESC, id DESC`，SQLite 秒级并列时由 id 决定顺序），续跑用例 seed 批次与派生批次可能同秒创建。
+- **触发条件**：`batch.e2e` 续跑用例出现「首行不是本轮批次」类失败时，改为按批次 id 锚定行再展开（不使用行索引），并复跑 `pnpm exec playwright test apps/platform/tests/e2e/batch.e2e.test.ts`。
+
 ### 发布后镜像冒烟与历史 tag 巡检：主通道已证实、失败分支待样本（持续观察）
 
 - **背景**：M58.4 新增 `docker.yml` 的 `post-release-smoke`（amd64 / arm64 原生 runner 拉镜像跑 `/api/health` 断言 + 历史 tag 巡检）。

@@ -1,6 +1,7 @@
 import 'reflect-metadata'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { getQueueService } from './queue.service'
+import { getQueueStatusSnapshot } from './queue-status'
 
 // 外部依赖 mock（真实 Redis/BullMQ 不可控）
 const { createRedisClient, probeRedis, createScanQueue, createScanWorker, logWarnMock } = vi.hoisted(() => ({
@@ -18,6 +19,7 @@ vi.mock('#server/utils/logger', () => ({
 }))
 
 const QUEUE_GLOBAL_KEY = '__dependfix_queue_service__'
+const QUEUE_STATUS_KEY = '__dependfix_queue_status__'
 
 // Nuxt runtime config 注入
 const stubConfig = (overrides: Record<string, unknown> = {}) => {
@@ -34,6 +36,7 @@ const stubConfig = (overrides: Record<string, unknown> = {}) => {
 // 清理 globalThis 单例（跨用例隔离）
 const resetSingleton = () => {
     delete (globalThis as Record<string, unknown>)[QUEUE_GLOBAL_KEY]
+    delete (globalThis as Record<string, unknown>)[QUEUE_STATUS_KEY]
 }
 
 describe('getQueueService', () => {
@@ -134,5 +137,83 @@ describe('getQueueService', () => {
         await service.close()
         expect(createScanWorker.mock.results[0]?.value.close).toHaveBeenCalled()
         expect(createScanQueue.mock.results[0]?.value.close).toHaveBeenCalled()
+    })
+
+    it('status snapshot: unknown before init and reads never trigger a probe', async () => {
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'unknown' })
+        expect(probeRedis).not.toHaveBeenCalled()
+
+        stubConfig({ queueEnabled: 'false' })
+        probeRedis.mockResolvedValue({ available: false, reason: 'unreachable', version: null })
+        await getQueueService()
+        const probeCallsAfterInit = probeRedis.mock.calls.length
+        expect(probeCallsAfterInit).toBeGreaterThan(0)
+
+        // 连续读取只命中内存快照，不再新增探测
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync' })
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync' })
+        expect(probeRedis.mock.calls.length).toBe(probeCallsAfterInit)
+    })
+
+    it('status snapshot: redis_unavailable for auto mode without Redis', async () => {
+        stubConfig({ queueEnabled: 'auto' })
+        probeRedis.mockResolvedValue({ available: false, reason: 'unreachable', version: null })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync', degradedReason: 'redis_unavailable' })
+    })
+
+    it('status snapshot: forcing async with Redis down still reports redis_unavailable', async () => {
+        stubConfig({ queueEnabled: 'true' })
+        probeRedis.mockResolvedValue({ available: false, reason: 'connect_failed', version: null })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync', degradedReason: 'redis_unavailable' })
+    })
+
+    it('status snapshot: configured false with old Redis stays sync without a degraded reason or version warn', async () => {
+        stubConfig({ queueEnabled: 'false' })
+        probeRedis.mockResolvedValue({ available: false, reason: 'version_too_old', version: '3.0.0' })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync' })
+        // 显式配置为同步时不得再报「版本降级」（与 health reason 口径一致）
+        expect(logWarnMock).not.toHaveBeenCalledWith(expect.stringContaining('低于 BullMQ'))
+    })
+
+    it('status snapshot: redis_version_too_old wins over availability', async () => {
+        stubConfig({ queueEnabled: 'auto' })
+        probeRedis.mockResolvedValue({ available: false, reason: 'version_too_old', version: '3.0.0' })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync', degradedReason: 'redis_version_too_old' })
+    })
+
+    it('status snapshot: no_consumer for auto mode without in-process worker', async () => {
+        stubConfig({ queueEnabled: 'auto', inProcessWorker: false })
+        probeRedis.mockResolvedValue({ available: true, reason: null, version: '7.4.1' })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync', degradedReason: 'no_consumer' })
+    })
+
+    it('status snapshot: configured sync (QUEUE_ENABLED=false) carries no degraded reason', async () => {
+        stubConfig({ queueEnabled: 'false' })
+        probeRedis.mockResolvedValue({ available: true, reason: null, version: '7.4.1' })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'sync' })
+    })
+
+    it('status snapshot: async mode carries no degraded reason', async () => {
+        stubConfig({ queueEnabled: 'auto', inProcessWorker: true })
+        probeRedis.mockResolvedValue({ available: true, reason: null, version: '7.4.1' })
+        await getQueueService()
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'async' })
+    })
+
+    it('status snapshot: stays unknown when async resource creation throws', async () => {
+        stubConfig({ queueEnabled: 'auto', inProcessWorker: true })
+        probeRedis.mockResolvedValue({ available: true, reason: null, version: '7.4.1' })
+        createScanQueue.mockImplementation(() => {
+            throw new Error('queue init failed')
+        })
+        await expect(getQueueService()).rejects.toThrow('queue init failed')
+        // 创建失败不得让 health 读到「async」假象（快照只在装配成功后写入）
+        expect(getQueueStatusSnapshot()).toEqual({ mode: 'unknown' })
     })
 })

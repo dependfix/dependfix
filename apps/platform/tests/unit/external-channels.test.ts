@@ -160,10 +160,11 @@ describe('Sentry 通道', () => {
 })
 
 describe('uptime 通道', () => {
-    it('liveness 只返回四个字段白名单', () => {
+    it('liveness 只返回五个字段白名单（含队列模式快照）', () => {
         vi.stubGlobal('useRuntimeConfig', () => ({ buildVersion: '1.2.0', buildCommit: 'abc1234' }))
         const view = toHealthView()
-        expect(Object.keys(view).sort()).toEqual(['commit', 'schema', 'startedAt', 'version'])
+        expect(Object.keys(view).sort()).toEqual(['commit', 'queue', 'schema', 'startedAt', 'version'])
+        expect(view.queue).toEqual({ mode: 'unknown' })
     })
 
     it('readiness 只返回 status / schema，不含数据库明细', async () => {

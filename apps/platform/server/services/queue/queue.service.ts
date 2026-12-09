@@ -6,10 +6,11 @@
  * auto 模式下若本进程不消费队列（inProcessWorker=false）则降级 sync，避免 async 队列无人消费的静默挂起。
  */
 import type { Redis } from 'ioredis'
-import { createRedisClient, probeRedis } from './redis'
+import { createRedisClient, probeRedis, type RedisProbeResult } from './redis'
 import { createScanQueue, type ScanQueue } from './scan-queue'
 import { createScanWorker, type ScanWorker } from './scan-worker'
 import { parseQueueEnabled, resolveQueueMode, type QueueMode } from './queue-mode'
+import { type QueueDegradedReason, setQueueStatusSnapshot } from './queue-status'
 import { logger } from '#server/utils/logger'
 
 export interface QueueService {
@@ -25,6 +26,32 @@ interface QueueGlobal {
 }
 
 const getGlobalScope = (): QueueGlobal => globalThis as QueueGlobal
+
+/**
+ * 降级原因判定（除显式 `QUEUE_ENABLED=false` 外与启动 warn 分支同源）：`false` 属配置为同步，不算降级。
+ * 顺序先版本后可用性——版本过低时 `probe.available` 同时为 false，否则会被误报为不可用。
+ */
+const resolveDegradedReason = (input: {
+    enabled: ReturnType<typeof parseQueueEnabled>
+    mode: QueueMode
+    redisAvailable: boolean
+    probeReason?: RedisProbeResult['reason'] | null
+    inProcessWorker: boolean
+}): QueueDegradedReason | undefined => {
+    if (input.enabled === 'false' || input.mode === 'async') {
+        return undefined
+    }
+    if (input.probeReason === 'version_too_old') {
+        return 'redis_version_too_old'
+    }
+    if (!input.redisAvailable) {
+        return 'redis_unavailable'
+    }
+    if (input.enabled === 'auto' && !input.inProcessWorker) {
+        return 'no_consumer'
+    }
+    return undefined
+}
 
 /** 惰性单例：首次调用时探测 Redis 并决定模式（后续复用；探测连接与队列连接分离） */
 export const getQueueService = async (): Promise<QueueService> => {
@@ -43,12 +70,20 @@ export const getQueueService = async (): Promise<QueueService> => {
     const probe = await probeRedis(probeClient)
     const redisAvailable = probe.available
     const mode = resolveQueueMode({ enabled, redisAvailable, inProcessWorker })
+    const degradedReason = resolveDegradedReason({
+        enabled,
+        mode,
+        redisAvailable,
+        probeReason: probe.reason,
+        inProcessWorker,
+    })
 
     if (mode === 'sync') {
         logger.info(`[queue] 同步模式（queueEnabled=${enabled}，Redis ${redisAvailable ? '可用' : '不可用'}${probe.reason === 'version_too_old' ? `，版本 ${probe.version} 低于 5.0` : ''}）`)
         if (enabled === 'true' && !redisAvailable) {
             logger.warn(`[queue] QUEUE_ENABLED=true 但 Redis 不可用，降级同步执行（failover）：${probe.reason === 'version_too_old' ? `Redis 版本 ${probe.version} 低于 BullMQ 要求的 5.0` : probe.reason}`)
-        } else if (probe.reason === 'version_too_old') {
+        } else if (enabled !== 'false' && probe.reason === 'version_too_old') {
+            // 显式 QUEUE_ENABLED=false 属配置为同步，不得再报「版本降级」（与 health 的 reason 口径一致）
             logger.warn(`[queue] Redis 版本 ${probe.version} 低于 BullMQ 要求的 5.0，降级同步执行（可用性优先）`)
         } else if (enabled === 'auto' && redisAvailable && !inProcessWorker) {
             // 消费者维度自动降级：Redis 可用但本进程不消费队列，且未启用独立 worker 进程
@@ -63,6 +98,7 @@ export const getQueueService = async (): Promise<QueueService> => {
                 await Promise.resolve()
             },
         }
+        setQueueStatusSnapshot(degradedReason ? { mode, degradedReason } : { mode })
         return scope[GLOBAL_QUEUE_KEY]!
     }
 
@@ -105,5 +141,7 @@ export const getQueueService = async (): Promise<QueueService> => {
             queueConnection.disconnect()
         },
     }
+    /* 资源创建成功后再落快照：创建抛错时 health 不回退为「async」假象，保持上一次 / unknown。 */
+    setQueueStatusSnapshot(degradedReason ? { mode, degradedReason } : { mode })
     return scope[GLOBAL_QUEUE_KEY]!
 }

@@ -4,6 +4,7 @@ import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } f
 import fixturesPostHandler from './fixtures.post'
 import { ensureDatabaseInitialized } from '#server/database'
 import { PRCheck } from '#server/entities/pr-check'
+import { ApiKey } from '#server/entities/api-key'
 import { Repository } from '#server/entities/repository'
 import { ScanResult } from '#server/entities/scan-result'
 import { ScanRun } from '#server/entities/scan-run'
@@ -25,7 +26,7 @@ const ev = (method: string, url: string, body?: unknown) =>
  * 静态替换为构建时值，prod build 表达式折叠后永远 404（详见 platform.md §3.6 陷阱段）。
  *
  * 测试 200 路径用空 body `{}`：fixturesBodySchema 所有字段 .optional()，safeParse 成功后
- * repos/scanRuns/scanResults 三个 if 块都跳过 → return { repos: [], scanRuns: [], scanResults: [] }，
+ * 各写入 if 块都跳过 → return `{ repos, scanRuns, scanResults, prChecks, apiKeys }` 全空数组，
  * 走完 ensureDatabaseInitialized 真实路径（setupMemoryDatabase stub DATABASE_SYNCHRONIZE=true
  * 让 DataSource.initialize 建表）。runtimeConfig.e2eFixturesAllowed=true 通过 vi.stubGlobal stub。
  */
@@ -58,8 +59,8 @@ describe('POST /api/e2e/fixtures 双门控（阶段归档 §M22.6）', () => {
     it('E2E_TEST=true + e2eFixturesAllowed=true → 200（双门控放行）', async () => {
         vi.stubEnv('E2E_TEST', 'true')
         vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
-        const result = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})) as { repos: unknown[], scanRuns: unknown[], scanResults: unknown[], prChecks: unknown[] }
-        expect(result).toEqual({ repos: [], scanRuns: [], scanResults: [], prChecks: [] })
+        const result = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', {})) as { repos: unknown[], scanRuns: unknown[], scanResults: unknown[], prChecks: unknown[], apiKeys: unknown[] }
+        expect(result).toEqual({ repos: [], scanRuns: [], scanResults: [], prChecks: [], apiKeys: [] })
     })
 
     it('E2E_TEST=true + e2eFixturesAllowed=true + 未配置令牌 → 404（令牌门 fail-closed）', async () => {
@@ -138,6 +139,42 @@ describe('POST /api/e2e/fixtures 双门控（阶段归档 §M22.6）', () => {
         expect(rows[0]!.conclusion).toBe('failure')
         expect(rows[0]!.alertFiring).toBe(true)
         expect(rows[0]!.lastPolledAt.toISOString()).toBe('2026-08-28T02:00:00.000Z')
+    })
+
+    /**
+     * apiKeys：视觉回归 api-keys 页基线依赖该写入路径。
+     * 幂等键 = 固定 id（重复注入不新增行）；`key` 只写随机摘要，不产生可用凭据。
+     */
+    it('apiKeys 按固定 id 幂等落库，key 为随机摘要', async () => {
+        vi.stubEnv('E2E_TEST', 'true')
+        vi.stubGlobal('useRuntimeConfig', () => ({ encryptionKey: 'test-encryption-key-32-bytes!!', e2eFixturesAllowed: true, e2eFixturesToken: E2E_TOKEN }))
+        const payload = {
+            apiKeys: [{
+                id: '19b1c2d3e4f5c9ff',
+                name: 'visual-fixture-key',
+                start: 'dfk_fix1',
+                createdAt: '2026-08-01T02:00:00.000Z',
+                expiresAt: '2027-08-01T02:00:00.000Z',
+            }],
+        }
+
+        const first = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', payload)) as { apiKeys: { created: boolean, id: string }[] }
+        expect(first.apiKeys).toHaveLength(1)
+        expect(first.apiKeys[0]!.created).toBe(true)
+
+        const second = await fixturesPostHandler(ev('POST', '/api/e2e/fixtures', payload)) as { apiKeys: { created: boolean, id: string }[] }
+        expect(second.apiKeys[0]!.created).toBe(false)
+        expect(second.apiKeys[0]!.id).toBe('19b1c2d3e4f5c9ff')
+
+        const ds = await ensureDatabaseInitialized()
+        const rows = await ds.getRepository(ApiKey).find({ where: { id: '19b1c2d3e4f5c9ff' } })
+        expect(rows).toHaveLength(1)
+        expect(rows[0]!.name).toBe('visual-fixture-key')
+        expect(rows[0]!.start).toBe('dfk_fix1')
+        expect(rows[0]!.createdAt.toISOString()).toBe('2026-08-01T02:00:00.000Z')
+        expect(rows[0]!.expiresAt?.toISOString()).toBe('2027-08-01T02:00:00.000Z')
+        expect(rows[0]!.key).toMatch(/^[a-f0-9]{64}$/)
+        expect(JSON.parse(rows[0]!.metadata ?? '{}').scopes).toEqual(['read'])
     })
 
     /**

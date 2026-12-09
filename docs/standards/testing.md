@@ -175,7 +175,7 @@
   - 迁移登记测试：10 轮隔离 + **3 轮 × 8 进程（24 次）并发** + 平台全量 2 轮全部通过，原 `STACK_TRACE_ERROR` 未复现。恢复条件：再次出现时保留完整 `vitest` 日志与 worker 编号，按堆栈定位并发资源竞争；复跑命令 `pnpm --filter @dependfix/platform exec vitest run server/database/migrations/migrations-registry.test.ts`。
   - `auth-flow`：10 轮隔离 + 8 进程并发通过，原 `expected 501 to be 401` 未复现。恢复条件：保留 nock 日志与断言上下文，复跑 `pnpm exec vitest run packages/engine/src/auth/auth-flow.test.ts`。
   - scan-config / repos-crud：首轮 `--repeat-each=3`（未限 worker）复现 **2 failed / 4 flaky**，定位为「客户端分页 + `createdAt` 秒级并列」+ 并行 worker 共享账号级扫描偏好；改为 helper 行定位后 `--repeat-each=3 --workers=1` **66 passed**、全量 e2e **284 passed / 2 skipped**（`--workers=1` 与 CI 同构，且避免账号级偏好跨 worker 串扰）。恢复条件：新增列表行断言仍须走 helper，不得回退整表 `toContainText` 等待。
-  - `abort.test.ts`：全量 `pnpm test` 出现 1 次失败、单跑 4 passed、随后全量复跑通过。恢复条件：再次出现时保留 `vitest` 日志与 worker 编号。
+  - `abort.test.ts`：全量 `pnpm test` 出现 1 次失败、单跑 4 passed、随后全量复跑通过。**固定复跑入口**：`pnpm exec vitest run packages/engine/src/app/abort.test.ts`（2026-12-09 五轮隔离复跑均 4 passed，未复现；未做并发进程轮次）。恢复条件：再次出现时保留 `vitest` 日志与 worker 编号；不静默 skip，也不把未复现写成已修复。
   - `pr-checks` provider 日志用例（`.provider-logs:visible` 未出现）：2026-12-09 全量 visual 期间出现 2 次失败、随后连跑 4 次全绿；未定位根因、未修改用例。恢复条件：再次出现时保留失败截图与 `error-context.md`，按「展开行点击后到挂载的时序竞争」定位，复跑 `pnpm --filter @dependfix/platform run test:visual -g "provider 日志不可用态"`；不静默重试或放宽断言。
 
 ## 7. 测试代码质量

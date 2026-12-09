@@ -147,6 +147,37 @@ test.describe('/api/v1/keys 与 API key 鉴权', () => {
         }
     })
 
+    test('管理页：TTL / 宽限期提示通过 aria-describedby 关联', async ({ page }) => {
+        await clearApiKeys(page.request)
+        const created = await page.request.post('/api/v1/keys', { data: { name: 'e2e-a11y' } })
+        expect(created.status()).toBe(200)
+
+        await page.goto('/api-keys')
+        await waitForHydration(page)
+        await page.getByRole('button', { name: '创建密钥' }).click()
+        const createDialog = page.locator('.caomei-dialog__content')
+        await expect(createDialog).toBeVisible({ timeout: 15000 })
+        await expect(createDialog.locator('#api-key-expiry')).toHaveAttribute('aria-describedby', 'api-key-expiry-hint')
+        await expect(createDialog.locator('#api-key-expiry-hint')).toContainText('到期后 key 自动失效')
+        await page.keyboard.press('Escape')
+        await expect(createDialog).toBeHidden()
+
+        const row = page.locator('.caomei-data-table__row').filter({ hasText: 'e2e-a11y' })
+        await expect(row).toBeVisible({ timeout: 15000 })
+        await row.getByRole('button', { name: '轮换' }).click()
+        const rotateDialog = page.locator('.caomei-dialog__content')
+        await expect(rotateDialog).toBeVisible({ timeout: 15000 })
+        await expect(rotateDialog.locator('#api-key-rotate-expiry')).toHaveAttribute(
+            'aria-describedby',
+            'api-key-rotate-expiry-hint',
+        )
+        await expect(rotateDialog.locator('#api-key-rotate-grace')).toHaveAttribute(
+            'aria-describedby',
+            'api-key-rotate-grace-hint',
+        )
+        await expect(rotateDialog.locator('#api-key-rotate-grace-hint')).toContainText('0 表示旧密钥立即失效')
+    })
+
     test('未认证 context 访问 key 管理返回 401', async ({ browser }) => {
         const context = await unauthenticatedApiContext(browser)
         try {
@@ -287,6 +318,9 @@ test.describe('API 密钥管理页面', () => {
             await expect(page.locator('text=当前账号无 API 密钥管理权限')).toBeVisible({ timeout: 15000 })
             await expect(page.locator('text=仅 admin / org_admin 可查看与管理 API 密钥')).toBeVisible({ timeout: 15000 })
             await expect(page.locator('button:has-text("创建密钥")')).toHaveCount(0)
+            /* 行内管理入口同样不可见：viewer 列表为空态，轮换 / 吊销按钮不得出现 */
+            await expect(page.locator('button:has-text("轮换")')).toHaveCount(0)
+            await expect(page.locator('button:has-text("吊销")')).toHaveCount(0)
             expect(await page.content()).not.toContain('点击右上角创建')
         } finally {
             await context.close()

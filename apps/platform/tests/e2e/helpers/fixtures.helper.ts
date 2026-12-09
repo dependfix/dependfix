@@ -223,6 +223,32 @@ export interface FixturesPayload {
     scanResults: ScanResultFixture[]
     /** PR Check 数据（视觉套件 pr-checks 页行级基线用；e2e 数据集可不提供） */
     prChecks?: PRCheckFixture[]
+    /** API key 数据（视觉套件 api-keys 页基线用；按固定 id upsert，重复运行不新增行） */
+    apiKeys?: ApiKeyFixture[]
+}
+
+/** API key 视觉夹具（仅测试可达；`key` 由端点写占位摘要，不落真实明文） */
+export interface ApiKeyFixture {
+    /** 固定主键：upsert 幂等与基线稳定性都依赖它 */
+    id: string
+    name?: string | null
+    /** 展示前缀（列表「前缀」列） */
+    start?: string | null
+    /** 权限范围（缺省 read）；字面量与 `API_KEY_SCOPES` 同源——Playwright runner 对 `#server` 只有
+     *  类型导入可用，值导入会在运行时解析失败，故此处保留字面量而不是 import 常量 */
+    scopes?: ('read' | 'logs')[]
+    /** 创建时间（列表按它降序，必须钉死） */
+    createdAt?: string
+    /** 绝对到期时间（稳定样本用） */
+    expiresAt?: string | null
+    /**
+     * 相对到期天数（「即将到期」样本用）。
+     * 绝对时间会随时间推移脱离 7 天窗口；页面侧对该行日期标 `data-visual-mask`。
+     */
+    expiresInDays?: number
+    /** 宽限截止时间（轮换旧 key 样本） */
+    graceEndsAt?: string | null
+    enabled?: boolean
 }
 
 /**

@@ -308,7 +308,8 @@ watch(toastMessage, (value) => {
                 </template>
                 <template #cell-expiresAt="{row}">
                     <div class="api-keys__expiry">
-                        <span>{{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : t('apiKeys.noExpiry') }}</span>
+                        <!-- 「即将到期」样本用相对到期天数（始终落在 7 天内），日期文本属运行时派生值 → 视觉遮蔽，标签保留 -->
+                        <span :data-visual-mask="row.expiresSoon || undefined">{{ row.expiresAt ? d(new Date(row.expiresAt), 'long') : t('apiKeys.noExpiry') }}</span>
                         <CaomeiTag v-if="row.expiresSoon" tone="warning">
                             {{ t('apiKeys.expiresSoon') }}
                         </CaomeiTag>
@@ -406,9 +407,10 @@ watch(toastMessage, (value) => {
                         ]"
                         option-label="label"
                         option-value="value"
+                        aria-describedby="api-key-expiry-hint"
                         @update:model-value="onExpiryChange"
                     />
-                    <small class="text-muted">{{ t('apiKeys.expiryHint') }}</small>
+                    <small id="api-key-expiry-hint" class="text-muted">{{ t('apiKeys.expiryHint') }}</small>
                 </div>
                 <small class="text-muted">{{ t('apiKeys.createHint') }}</small>
                 <div class="api-keys__actions">
@@ -457,9 +459,10 @@ watch(toastMessage, (value) => {
                         ]"
                         option-label="label"
                         option-value="value"
+                        aria-describedby="api-key-rotate-expiry-hint"
                         @update:model-value="onRotateExpiryChange"
                     />
-                    <small class="text-muted">{{ t('apiKeys.rotateExpiryHint') }}</small>
+                    <small id="api-key-rotate-expiry-hint" class="text-muted">{{ t('apiKeys.rotateExpiryHint') }}</small>
                 </div>
                 <div class="api-keys__field">
                     <label for="api-key-rotate-grace">{{ t('apiKeys.rotateGraceLabel') }}</label>
@@ -469,8 +472,9 @@ watch(toastMessage, (value) => {
                         inputmode="numeric"
                         maxlength="2"
                         required
+                        aria-describedby="api-key-rotate-grace-hint"
                     />
-                    <small class="text-muted">{{ t('apiKeys.rotateGraceHint') }}</small>
+                    <small id="api-key-rotate-grace-hint" class="text-muted">{{ t('apiKeys.rotateGraceHint') }}</small>
                 </div>
                 <div class="api-keys__actions">
                     <CaomeiButton

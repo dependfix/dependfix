@@ -8,6 +8,8 @@ import { BatchRun } from '#server/entities/batch-run'
 import { RUN_FAILURE_KINDS, RUN_FAILURE_STAGES } from '#server/services/run-failure-classify'
 import { ScanResult } from '#server/entities/scan-result'
 import { PRCheck, PR_CHECK_CONCLUSIONS, PR_CHECK_PR_STATES } from '#server/entities/pr-check'
+import { ApiKey } from '#server/entities/api-key'
+import { API_KEY_PREFIX, API_KEY_SCOPES, API_KEY_SCOPE_READ, generateApiKey, hashApiKey, serializeApiKeyMetadata } from '#server/utils/api-key'
 import { resolveOrganizationId } from '#server/utils/organization'
 import { summarizeFailureSources } from '#server/services/monitor/build-signals'
 import { repositoryTagsSchema } from '#server/schemas/repository'
@@ -45,6 +47,7 @@ import { sanitizeHttpUrl } from '#shared/safe-url'
  * - scanResults 跟随 scanRun 创建（无需查重，每条都是独立告警）
  * - prChecks 按 (repositoryId, prNumber, headSha) 复合唯一索引查重复用（同 repos 语义；
  *   该写入路径只服务测试——视觉套件需要 pr-checks 页行级基线，见 tests/visual/helpers/fixtures.ts）
+ * - apiKeys 按固定 id upsert（视觉套件 api-keys 页基线用；`key` 只写占位摘要，不落真实明文）
  *
  * 清理策略：DELETE /api/e2e/fixtures（同名端点 .delete.ts）按 owner/name 级联清理关联
  * 数据；global-setup 在 seed 前调用避免跨 run 累积。
@@ -312,6 +315,25 @@ const batchRunSchema = z.object({
     resumedFromBatchRunId: z.string().max(36).nullable().optional(),
 })
 
+/**
+ * API key 夹具（仅测试可达；视觉基线 / 无障碍用例用）。
+ *
+ * - 按固定 `id` upsert，重复运行不新增行；`key` 落**不可逆的随机摘要**（明文丢弃、不产生任何可用凭据）。
+ * - `expiresInDays` 为相对到期（「即将到期」样本必须始终落在 7 天窗口内），页面侧对该行日期
+ *   标 `data-visual-mask`；其余样本用绝对 `expiresAt` 保持稳定。
+ */
+const apiKeySchema = z.object({
+    id: z.string().min(1).max(36),
+    name: z.string().max(32).nullable().optional(),
+    start: z.string().max(16).nullable().optional(),
+    scopes: z.array(z.enum(API_KEY_SCOPES)).optional(),
+    createdAt: z.string().optional(),
+    expiresAt: z.string().nullable().optional(),
+    expiresInDays: z.number().int().min(0).max(3650).optional(),
+    graceEndsAt: z.string().nullable().optional(),
+    enabled: z.boolean().optional(),
+})
+
 const fixturesBodySchema = z.object({
     // 容量上限：fixtures 端点无用户鉴权（仅测试令牌），单请求体积必须封顶，
     // 避免误开启时被单次请求打满内存 / 数据库。
@@ -320,6 +342,7 @@ const fixturesBodySchema = z.object({
     scanRuns: z.array(scanRunSchema).max(500).optional(),
     scanResults: z.array(scanResultSchema).max(500).optional(),
     prChecks: z.array(prCheckSchema).max(200).optional(),
+    apiKeys: z.array(apiKeySchema).max(50).optional(),
 })
 
 export default defineEventHandler(async (event) => {
@@ -582,10 +605,44 @@ export default defineEventHandler(async (event) => {
         }
     }
 
+    // apiKeys：按固定 id upsert（重复运行不新增行；占位摘要不落真实明文）
+    const apiKeyResults: { id: string, created: boolean }[] = []
+    if (parsed.data.apiKeys) {
+        const apiKeyRepo = ds.getRepository(ApiKey)
+        const organizationId = await resolveOrganizationId(ds)
+        for (const key of parsed.data.apiKeys) {
+            let expiresAt: Date | null = null
+            if (key.expiresInDays !== undefined) {
+                expiresAt = new Date(Date.now() + key.expiresInDays * 24 * 60 * 60 * 1000)
+            } else if (key.expiresAt) {
+                expiresAt = new Date(key.expiresAt)
+            }
+            const existing = await apiKeyRepo.findOne({ where: { id: key.id } })
+            const entity = existing ?? apiKeyRepo.create({ id: key.id })
+            Object.assign(entity, {
+                name: key.name ?? null,
+                start: key.start ?? null,
+                referenceId: organizationId,
+                prefix: API_KEY_PREFIX,
+                key: hashApiKey(generateApiKey()),
+                enabled: key.enabled ?? true,
+                expiresAt,
+                metadata: serializeApiKeyMetadata({
+                    scopes: key.scopes ?? [API_KEY_SCOPE_READ],
+                    ...(key.graceEndsAt ? { graceEndsAt: key.graceEndsAt } : {}),
+                }),
+                ...(key.createdAt ? { createdAt: new Date(key.createdAt) } : {}),
+            })
+            const saved = await apiKeyRepo.save(entity)
+            apiKeyResults.push({ id: saved.id, created: !existing })
+        }
+    }
+
     return {
         repos: repoResults,
         scanRuns: runResults,
         scanResults: resultResults,
         prChecks: prCheckResults,
+        apiKeys: apiKeyResults,
     }
 })

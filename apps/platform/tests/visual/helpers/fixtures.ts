@@ -447,6 +447,27 @@ export const VISUAL_FIXTURES: FixturesPayload = {
             lastPolledAt: '2026-08-24T02:00:00.000Z',
         },
     ],
+    /**
+     * api-keys 页基线（正常 + 即将到期各一条）：列表按 createdAt DESC。
+     * 「即将到期」用相对到期天数保持始终落在 7 天窗口内，日期文本由页面 `data-visual-mask` 遮蔽；
+     * `start` 为展示前缀，端点写入的 `key` 是占位摘要（不落真实明文）。
+     */
+    apiKeys: [
+        {
+            id: '19b1c2d3e4f5c001',
+            name: '持续集成',
+            start: 'dfk_ci01',
+            createdAt: '2026-08-01T02:00:00.000Z',
+            expiresAt: '2027-08-01T02:00:00.000Z',
+        },
+        {
+            id: '19b1c2d3e4f5c002',
+            name: '临时排查',
+            start: 'dfk_tmp1',
+            createdAt: '2026-08-02T02:00:00.000Z',
+            expiresInDays: 5,
+        },
+    ],
 }
 
 /**

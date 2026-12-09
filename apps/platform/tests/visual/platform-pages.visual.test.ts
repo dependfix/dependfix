@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { waitForHydration } from '../e2e/helpers/hydration.helper'
+import { seedCustomFixtures } from '../e2e/helpers/fixtures.helper'
 import { VISUAL_FIXTURES } from './helpers/fixtures'
 import {
     VISUAL_THEMES,
@@ -20,9 +21,9 @@ import {
  * 不再依赖一次性人工判读。数据由 `tests/visual/global-setup.ts` 注入的确定性 fixtures 提供
  * （独立 SQLite 库 + 固定时间戳，见 helpers/fixtures.ts）。
  *
- * 覆盖：亮色 6 张（alerts / repos / pr-checks / dialog-import-repos / scans 主视图 / login）+
- * 暗色 3 张（alerts / repos / login）+ 浮层落点页 6 张（todo.md §M45.5：schedules 表单浮层 light / dark、
- * scans 运行详情弹窗 light / dark（覆盖日志区）、alerts 运行抽屉、pr-checks Toast）。
+ * 覆盖：平台页面、浮层落点与登录页的明暗基线（页面 / 元素 / 视口级口径与张数以 `tests/visual/README.md`
+ * 为唯一清单）。浮层取景（schedules 表单、scans 运行详情、alerts 运行抽屉、pr-checks Toast、
+ * api-keys 轮换弹窗）的原始决策见 docs/plan/archive/todo-archive-phases-m45.md。
  * 基线快照入仓库（`tests/visual/__screenshots__/`）。
  *
  * 不做的：不做全量页面 × 多浏览器 × 多 viewport 矩阵；不替代 ui-validator 的交互 /
@@ -449,6 +450,71 @@ test.describe('平台页面视觉基线', () => {
             await expectViewportScreenshot(page, `scans-run-detail-${theme}.png`)
         })
     }
+
+    /* API 密钥页：列表（正常 + 即将到期）明暗两态 + 轮换弹窗（light）。
+       fixtures 按固定 id upsert，行数断言同时验证「重复运行不新增行」；「即将到期」行日期
+       由页面 data-visual-mask 遮蔽（相对到期天数），标签与其余列进入基线。 */
+    for (const theme of VISUAL_THEMES) {
+        test(`api-keys 密钥列表（${theme}）`, async ({ page }) => {
+            await applyTheme(page, theme)
+            await page.goto('/api-keys')
+            await waitForHydration(page)
+
+            await expect(page.getByRole('heading', { name: 'API 密钥' })).toBeVisible({ timeout: 15000 })
+            const table = page.locator('.caomei-data-table')
+            await expect(table).toBeVisible({ timeout: 15000 })
+            const expectedRows = VISUAL_FIXTURES.apiKeys?.length ?? 0
+            await expect(table.locator('tbody .caomei-data-table__row')).toHaveCount(expectedRows)
+            await expect(table).toContainText('持续集成')
+            await expect(table).toContainText('临时排查')
+            /* 到期标签收敛到「临时排查」行内断（列表另有一行不含标签，泛化选择器会漏掉错行回归） */
+            const expiringRow = table.locator('tbody .caomei-data-table__row').filter({ hasText: '临时排查' })
+            await expect(expiringRow.locator('.caomei-tag--warning')).toContainText('即将到期')
+
+            /* 幂等：同一固定 id 再注入一次后行数不变（CI 的 fresh DB 只跑一次 seed，仅靠跨轮复跑
+               覆盖不到 upsert 失效；此处在用例内显式重复注入并复读页面）。 */
+            if (theme === 'light') {
+                await seedCustomFixtures(page.request, {
+                    repos: [],
+                    scanRuns: [],
+                    scanResults: [],
+                    apiKeys: VISUAL_FIXTURES.apiKeys ?? [],
+                })
+                await page.reload()
+                await waitForHydration(page)
+                await expect(page.locator('.caomei-data-table tbody .caomei-data-table__row')).toHaveCount(expectedRows)
+            }
+
+            await waitForVisualStable(page)
+            await expectThemeApplied(page, theme)
+            await expectPageScreenshot(page, `api-keys-${theme}.png`)
+        })
+    }
+
+    test('api-keys 轮换弹窗（light）', async ({ page }) => {
+        await applyTheme(page, 'light')
+        await page.goto('/api-keys')
+        await waitForHydration(page)
+
+        const table = page.locator('.caomei-data-table')
+        await expect(table).toBeVisible({ timeout: 15000 })
+        const row = table.locator('tbody .caomei-data-table__row').filter({ hasText: '临时排查' })
+        await expect(row).toHaveCount(1)
+        await row.getByRole('button', { name: '轮换' }).click()
+
+        const dialog = page.locator('.caomei-dialog__content')
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+        await expect(dialog.locator('.caomei-dialog__header')).toContainText('轮换 API 密钥')
+        /* 无障碍关联：TTL / 宽限期提示必须通过 aria-describedby 绑到控件本身（可聚焦元素）。 */
+        await expect(dialog.locator('#api-key-rotate-expiry')).toHaveAttribute('aria-describedby', 'api-key-rotate-expiry-hint')
+        await expect(dialog.locator('#api-key-rotate-grace')).toHaveAttribute('aria-describedby', 'api-key-rotate-grace-hint')
+        await expect(dialog.locator('#api-key-rotate-expiry-hint')).toContainText('新密钥在所选天数后失效')
+        await expect(dialog.locator('#api-key-rotate-grace-hint')).toContainText('0 表示旧密钥立即失效')
+
+        await waitForVisualStable(page)
+        await expectThemeApplied(page, 'light')
+        await expectViewportScreenshot(page, 'api-keys-rotate-light.png')
+    })
 
     /* 通知管理员页：组织设置卡片 + 投递记录表；数据由真实 API 读取默认值。 */
     for (const theme of VISUAL_THEMES) {

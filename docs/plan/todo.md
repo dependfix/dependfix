@@ -44,7 +44,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M77.1 运行日志复盘体验 | — | ✅ 2026-12-09 | 07b8beae / b257a448 / ff4f9d52 | standard R1 Reject → R2 Pass | 实际 10 文件 / +170 −54 |
-| M77.2 API 密钥页视觉与无障碍 | — | ⏳ 待开始 | — | — | 计划 2 / 8-10 / 110-150 |
+| M77.2 API 密钥页视觉与无障碍 | — | ✅ 2026-12-09 | 14cb096d / 67da859f | standard R1 Reject → R2 Pass | 实际 10 文件 / +218 −8 |
 | M77.3 队列降级可观测性 | — | ⏳ 待开始 | — | — | 计划 3 / 8-9 / 120-180 |
 | M77.4 e2e 列表假设清收与 flake 收口 | — | ⏳ 待开始 | — | — | 计划 1 / 3 / 40 |
 | M77.5 文档预算与门禁规则校准 | — | ⏳ 待开始 | — | — | 计划 2 / 4 / 新增 80-160 + 删除 160-250（净负） |
@@ -81,6 +81,8 @@
 - **依赖**：M73.4 / M73.5 残余；`tests/visual/.auth/admin.json` 与 viewer storageState；api-keys e2e 既有写入路径。
 - **交付物**：2 commits / 8 files / 约 110-150 行（页面 / i18n / fixtures 端点 + 类型 / visual 用例 / 2-3 张基线）。
 - **风险与缓解**：视觉数据泄露 → 仅占位哈希与固定前缀；动态字段（start / 日期）由 fixtures 钉死，避免二次运行漂移；viewer 上下文缺 storageState → 用既有 viewer 文件并前置断言登录态；基线连带 → 只重建 api-keys 张。
+- **执行记录（2026-12-09）**：D2 调整——「即将到期」样本改用相对 `expiresInDays`（固定 `expiresAt` 会随时间脱离 7 天窗口），该行日期文本由 `data-visual-mask` 遮蔽、到期标签保留在基线内并前置断言；实测连续四次 seed 后页面仍为 2 行（按固定 id upsert），用例内另做一次二次注入 + reload 断言。fixtures 的 `key` 写 `hashApiKey(generateApiKey())` 随机摘要（明文即弃，不产生可用凭据）。基线：list light / dark + 轮换弹窗 light；反例标定注入新增层内部样式后 light 8271 px / dark 8583 px / rotate 6790 px 失配，还原后连跑两遍 36 passed；api-keys e2e 10 passed。审计 standard：R1 Reject（新基线缺 §6.7 注入标定 1 blocker + 固定哈希可认证 1 warning）→ 修复 → R2 Pass（0 blocker / 0 warning；S01 viewer 无 key 行时「无轮换按钮」为真空断言、S04 覆盖枚举改由 README 单一清单承载，均登记为已知边界）。实际范围 10 文件 / +218 −8，超规划 110–150 行，原因：e2e 新增 aria-describedby 用例 + 幂等二次注入 + 视图遮蔽与覆盖声明同步。
+- **残余**：viewer 列表恒空，「无轮换 / 吊销按钮」断言只能证明表头入口缺失；en-US 宽度稳定性与 390 视口未覆盖。
 
 ### M77.3 队列降级可观测性（P2 🚀）
 

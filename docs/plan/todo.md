@@ -45,7 +45,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M77.1 运行日志复盘体验 | — | ✅ 2026-12-09 | 07b8beae / b257a448 / ff4f9d52 | standard R1 Reject → R2 Pass | 实际 10 文件 / +170 −54 |
 | M77.2 API 密钥页视觉与无障碍 | — | ✅ 2026-12-09 | 14cb096d / 67da859f | standard R1 Reject → R2 Pass | 实际 10 文件 / +218 −8 |
-| M77.3 队列降级可观测性 | — | ⏳ 待开始 | — | — | 计划 3 / 8-9 / 120-180 |
+| M77.3 队列降级可观测性 | — | ✅ 2026-12-09 | 8e12e306 / 02f6cbed | standard R1 Pass（3W）→ R2 Pass | 实际 12 文件 / +203 −17 |
 | M77.4 e2e 列表假设清收与 flake 收口 | — | ⏳ 待开始 | — | — | 计划 1 / 3 / 40 |
 | M77.5 文档预算与门禁规则校准 | — | ⏳ 待开始 | — | — | 计划 2 / 4 / 新增 80-160 + 删除 160-250（净负） |
 
@@ -98,6 +98,8 @@
 - **依赖**：M65 health 端点；`queue.service.ts:47-56` 降级分支。
 - **交付物**：3 commits / 8 files / 约 120-180 行（服务快照 + view + API + 单测 + v1 白名单断言 + 4 处文档）。
 - **风险与缓解**：health 被编排器高频调用 → 只读内存快照；多实例口径不同 → 文档声明「本实例」；快照过期 → 在启动 / 降级时更新；v1 免认证暴露 → 决策为不加入白名单并以契约测试锁定。
+- **执行记录（2026-12-09）**：D3 采用规划默认值。实现拆出无依赖模块 `queue/queue-status.ts`（只类型导入 `QueueMode`），`view/health.ts` 只读该模块——避免把 queue.service → worker / orchestrator / 数据库带进 liveness 模块图；快照在队列资源装配成功后写入（创建失败保持 `unknown`）。`/api/health` 增 `queue: { mode, degradedReason? }`，reason 固定三值且与启动 warn 分支同源（仅显式 `QUEUE_ENABLED=false` 不计降级）；v1 `/api/v1/health` 显式 `includeQueue: false`，白名单契约不变。单测 49 passed（含主降级路径 `QUEUE_ENABLED=true` + Redis 不可用、false + 旧版本静默、装配失败保持 unknown）。审计 standard：R1 Pass（0 blocker / 3 warning：liveness 依赖图、日志口径、主降级路径缺用例）→ 修复 → R2 Pass（0 blocker / 0 warning）。实际范围 12 文件 / +203 −17，超规划 8–9 文件，原因：拆出无依赖快照模块 + 全量字段契约与三处文档同步。
+- **残余 / 已接受风险**：`/api/health` 无鉴权会暴露本实例编排状态（`no_consumer` 等），已按 D3 决策以固定枚举披露、v1 不含 queue；「health 不得 import queue.service」目前仅有注释约束（机器守卫候选，未立项）；多实例聚合口径留在运维侧。
 
 ### M77.4 e2e 列表假设清收与 flake 收口（P2 🧪）
 

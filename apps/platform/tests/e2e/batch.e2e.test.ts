@@ -1,5 +1,6 @@
 import { expect, test, type APIRequestContext } from '@playwright/test'
 import { waitForHydration } from './helpers/hydration.helper'
+import { findRepoRow } from './helpers/repo-row.helper'
 
 /**
  * 批量扫描闭环 e2e（QUEUE_ENABLED=false 强制 sync 降级模式，见 playwright.config）：
@@ -10,7 +11,8 @@ import { waitForHydration } from './helpers/hydration.helper'
  * 环境要点：
  * - page.request（APIRequestContext）不会把 __Secure- secure cookie 发送到 http 请求
  *   （浏览器页面在 127.0.0.1 secure context 才发送）→ 手动构造 Cookie header 注入
- * - 列表按 createdAt DESC，本轮创建的 2 个仓库恒排最前 → 用行索引 nth 勾选（幂等）
+ * - 仓库列表为客户端分页且 createdAt 秒级并列，新建仓库不保证排在最前 → 统一用
+ *   `findRepoRow(owner, name)` 经搜索框定位（docs/standards/testing.md §6.18），不得按行索引勾选
  */
 test.use({ storageState: 'tests/e2e/.auth/admin.json' })
 
@@ -87,15 +89,15 @@ test.describe('批量扫描（sync 降级模式）', () => {
             expect(res.status()).toBe(200)
         }
 
-        // 重新导航（带唯一 query 强制全新加载）→ 新仓库恒排最前（createdAt DESC）
+        // 重新导航（带唯一 query 强制全新加载）→ 按 owner + name 搜索定位两行后勾选
         await page.goto(`/repos?r=${stamp}`)
         await waitForHydration(page)
         await expect(page.locator('.caomei-data-table')).toBeVisible({ timeout: 15000 })
-        const rows = page.locator('.caomei-data-table__row')
-        // 本轮创建的 2 个仓库是列表前 2 行；行选择控件为 caomei Checkbox（button.caomei-checkbox__control，role=checkbox）
-        await expect(rows.nth(0)).toContainText(owner, { timeout: 15000 })
-        await rows.nth(0).locator('.caomei-checkbox__control').click()
-        await rows.nth(1).locator('.caomei-checkbox__control').click()
+        // 行选择控件为 caomei Checkbox（button.caomei-checkbox__control，role=checkbox）
+        for (const name of names) {
+            const row = await findRepoRow(page, owner, name)
+            await row.locator('.caomei-checkbox__control').click()
+        }
 
         // 批量扫描按钮随勾选激活
         const batchButton = page.locator('button:has-text("批量扫描")')

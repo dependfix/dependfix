@@ -130,7 +130,7 @@ Compose 从 `apps/platform/.env` 读取变量并注入容器。核心项：
 
 镜像自带 `HEALTHCHECK`（`--interval=30s --timeout=5s --start-period=60s --retries=3`），**只探 liveness**：
 
-- `GET /api/health`：进程存活 + 产物标识（`version` / `commit` / `startedAt` / `schema`），不访问数据库——容器 `HEALTHCHECK` 与外部「存活」监控用它。
+- `GET /api/health`：进程存活 + 产物标识（`version` / `commit` / `startedAt` / `schema`）+ 本实例队列模式快照（`queue.mode` / `queue.degradedReason`，读取不触发 Redis 探测），不访问数据库——容器 `HEALTHCHECK` 与外部「存活」监控用它。`queue.degradedReason` 取值：`redis_unavailable`（Redis 不可达）/ `redis_version_too_old`（低于 BullMQ 5.0）/ `no_consumer`（auto 模式且本进程不消费队列）；无 reason 表示显式配置为同步或正常异步。
 - `GET /api/health/ready`：依赖就绪（`SELECT 1`，建连与查询共享 2s 总超时），`200 {"status":"ready","schema":"unknown"}` / `503 {"status":"not_ready","schema":"…"}`——编排器 readinessProbe 与外部「依赖」监控用它。`schema` 独立于 ready（新库为 `unknown`，漂移不阻塞就绪）。
 - 为什么分开：数据库慢或迁移中不得触发重启循环（liveness 不碰 DB）；库不可读时应摘流（readiness 503）而不是重启。readiness 只返回两个枚举字段，不含数据库类型 / 路径 / 错误正文；探针本身不额外记录日志，连接失败由数据库层日志体现。
 

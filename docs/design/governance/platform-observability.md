@@ -99,7 +99,7 @@ release / commit 不设独立 env：复用构建期版本戳 `NUXT_BUILD_VERSION
 
 | 端点 | 语义 | 是否访问 DB | 响应 | 使用方 |
 |:--|:--|:--|:--|:--|
-| `GET /api/health` | liveness（进程 + 产物标识） | 否 | `{version, commit, startedAt, schema}`（字段集合不变） | 容器 `HEALTHCHECK`、外部存活探测 |
+| `GET /api/health` | liveness（进程 + 产物标识 + 队列模式快照） | 否 | `{version, commit, startedAt, schema, queue}`（`queue` 不进 v1 白名单） | 容器 `HEALTHCHECK`、外部存活探测、运维核对队列降级 |
 | `GET /api/health/ready` | readiness（依赖就绪） | 是（`SELECT 1`，两阶段共享 2s 总超时） | `200 {status:"ready", schema}` / `503 {status:"not_ready", schema}` | 编排器 readinessProbe、依赖告警 |
 
 - 两者都公开只读、无鉴权（探针无法携带 Cookie）；**不**返回数据库类型 / 路径 / 错误正文（探针本身不额外记录日志，数据库层仍会输出连接失败日志，探针间隔过密时需在日志侧降噪）。两者都只支持 `GET`，`HEAD` 返回 404，探针配置须用 GET。
@@ -134,8 +134,9 @@ release / commit 不设独立 env：复用构建期版本戳 `NUXT_BUILD_VERSION
 - **真实 Sentry SaaS 联调未做**：未提供 DSN / 项目，事件送达、配额与 source map 关联均按「未证实」登记；验收只覆盖「未配置零出网」「已配置信封字段与脱敏」两向用例。
 - **浏览器 Web Vitals 实采未做**：客户端初始化路径经构建与类型检查，但未在真实浏览器会话中核对 Sentry 事务。
 - **多实例去重**：Sentry 服务端 fingerprint 聚合未在本项目验证（依赖 DSN）。
+- **队列模式快照的多实例口径**：`queue` 字段只反映**本实例**上次解析结果（不主动探测），多实例部署下各实例可能不同（如生产者实例 sync、worker 实例 async），聚合口径留给运维侧；未做跨实例一致性验证。
 - **DSN 泄露风险**：DSN 是公开摄取凭据（浏览器端必然可见），泄露后果是事件注入与配额消耗；部署侧应在 Sentry 项目配置速率限制 / 事件过滤，本仓库不内置这两项。
-- **规范文档字符预算**：`platform.md` 已于 2026-12-08 回落至 23,897 字符（健康）；`security.md` 当前 25,401 字符超健康线，由 M77.5 等量压缩（不调阈值）。
+- **规范文档字符预算**：`platform.md` 当前 23,985 字符（健康，余量 15）；`security.md` 当前 25,401 字符超健康线，由 M77.5 等量压缩（不调阈值）。
 - 构建期插件行为已收敛为「不出网」，但升级 `@sentry/nuxt` 大版本仍需重跑 spike（配置路径与选项有迁移史）。
 
 ## 8. 验收与机检落点

@@ -21,8 +21,9 @@ import {
  * （独立 SQLite 库 + 固定时间戳，见 helpers/fixtures.ts）。
  *
  * 覆盖：亮色 6 张（alerts / repos / pr-checks / dialog-import-repos / scans 主视图 / login）+
- * 暗色 3 张（alerts / repos / login）+ 浮层落点页 5 张（todo.md §M45.5：schedules 表单浮层 light / dark、
- * scans 运行详情弹窗、alerts 运行抽屉、pr-checks Toast）。基线快照入仓库（`tests/visual/__screenshots__/`）。
+ * 暗色 3 张（alerts / repos / login）+ 浮层落点页 6 张（todo.md §M45.5：schedules 表单浮层 light / dark、
+ * scans 运行详情弹窗 light / dark（覆盖日志区）、alerts 运行抽屉、pr-checks Toast）。
+ * 基线快照入仓库（`tests/visual/__screenshots__/`）。
  *
  * 不做的：不做全量页面 × 多浏览器 × 多 viewport 矩阵；不替代 ui-validator 的交互 /
  * 可用性审查；不为让用例变绿而放宽阈值或用 mask 掩盖真实差异。
@@ -94,6 +95,71 @@ function pinnedRunId(index: number): string {
     }
     return id
 }
+
+/**
+ * 元素文本与其实际背景的计算样式对比度（WCAG 相对亮度口径）。
+ *
+ * 与 `tests/e2e/contrast-tokens.e2e.test.ts` 的 `contrastOfLocator` 同一算法，但多两处必要扩展：
+ * ① soft 档 Tag 的 `color-mix(… 8%, transparent)` 需逐层 alpha 合成；② Chromium 对 color-mix 的
+ * 计算值是 `color(srgb r g b / a)`，只认 `rgba()` 会把半透明层读成透明、背景退到白色。
+ * 两处算法若有改动需同步，或抽公共 helper。
+ */
+const contrastOfLocator = (locator: Locator): Promise<number> => locator.evaluate((element) => {
+    const parse = (color: string): [number, number, number, number] => {
+        const legacy = /rgba?\(([^)]+)\)/.exec(color)
+        if (legacy) {
+            const parts = (legacy[1] ?? '').split(/[\s,/]+/).filter(Boolean).map(Number)
+            return [parts[0] ?? 0, parts[1] ?? 0, parts[2] ?? 0, parts.length > 3 ? (parts[3] ?? 1) : 1]
+        }
+        const modern = /color\(srgb\s+([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.]+))?\)/.exec(color)
+        if (modern) {
+            return [
+                Number(modern[1]) * 255,
+                Number(modern[2]) * 255,
+                Number(modern[3]) * 255,
+                modern[4] === undefined ? 1 : Number(modern[4]),
+            ]
+        }
+        /* 解析不到必须 fail loud：静默返回「全透明」会让背景一路退到白色，暗色读数失真为假绿。 */
+        throw new Error(`contrastOfLocator: 无法解析颜色值 ${color}`)
+    }
+    const channel = (value: number): number => {
+        const s = value / 255
+        return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4
+    }
+    const luminance = ([r, g, b]: [number, number, number]): number => 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    /* 背景按 DOM 向上逐层 alpha 合成到第一个不透明层：soft 档 Tag 的底色是
+       `color-mix(… 8%, transparent)`，把半透明层当实色会把背景读成高饱和 tone 本身，
+       得出的是「tone vs 文本」而不是「合成后底色 vs 文本」。 */
+    const backgroundOf = (node: Element | null): [number, number, number] => {
+        const layers: [number, number, number, number][] = []
+        let current = node
+        while (current) {
+            const color = parse(getComputedStyle(current).backgroundColor)
+            if (color[3] > 0) {
+                layers.push(color)
+            }
+            if (color[3] >= 1) {
+                break
+            }
+            current = current.parentElement
+        }
+        let bg: [number, number, number] = [255, 255, 255]
+        for (let index = layers.length - 1; index >= 0; index--) {
+            const [r, g, b, a] = layers[index]!
+            bg = [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)]
+        }
+        return bg
+    }
+    const [r, g, b, a] = parse(getComputedStyle(element).color)
+    const bg = backgroundOf(element)
+    const fg: [number, number, number] = a < 1
+        ? [r * a + bg[0] * (1 - a), g * a + bg[1] * (1 - a), b * a + bg[2] * (1 - a)]
+        : [r, g, b]
+    const bright = Math.max(luminance(fg), luminance(bg))
+    const dark = Math.min(luminance(fg), luminance(bg))
+    return (bright + 0.05) / (dark + 0.05)
+})
 
 /** 打开定时计划页并展开「新建计划」弹窗（表单首个 Select 为业务类型，含门户面板）。 */
 async function openScheduleForm(page: Page): Promise<Locator> {
@@ -313,44 +379,76 @@ test.describe('平台页面视觉基线', () => {
     })
 
     /* scans 页的运行详情弹窗（`/scans?run=` 深链触发的 repo-history-dialog，页面唯一弹窗落点）。
-       弹窗为 modal + 遮罩，故按视口级截图；运行 ID / 时间戳均取自 fixtures 的钉死取值。 */
-    test('scans 运行详情弹窗（light）', async ({ page }) => {
-        await applyTheme(page, 'light')
-        await page.goto(`/scans?run=${pinnedRunId(0)}`)
-        await waitForHydration(page)
+       弹窗为 modal + 遮罩，故按视口级截图；运行 ID / 时间戳均取自 fixtures 的钉死取值。
+       light / dark 两档均覆盖日志区：日志头（标题 / 丢弃 Tag / 聚合-原始切换）与
+       info / warn / error 三档日志行必须进入取景，暗色另机检三档日志行与丢弃 Tag 的文本对比度。 */
+    for (const theme of VISUAL_THEMES) {
+        test(`scans 运行详情弹窗（${theme}）`, async ({ page }) => {
+            await applyTheme(page, theme)
+            await page.goto(`/scans?run=${pinnedRunId(0)}`)
+            await waitForHydration(page)
 
-        const dialog = page.getByRole('dialog', { name: /扫描历史/ })
-        await expect(dialog).toBeVisible({ timeout: 15000 })
-        /* 前置断言（假绿防护）：
-           - 弹窗内容主体 = 结果表（run 模式的详情视图不渲染运行元信息块），行数取自 fixtures 的 run 0 结果集，
-             未就绪时弹窗停在加载态会让基线落成缺内容形态仍全绿；
-           - 底图运行列表按 createdAt 降序 → 首行为钉死的 transient 失败运行，据此锁定 fixtures 的
-             时间戳覆盖确实生效（未生效时该断言失败，而不是截出一张逐次漂移的基线）。 */
-        const runResults = VISUAL_FIXTURES.scanResults.filter((result) => result.scanRunIndex === 0)
-        await expect(dialog.locator('tbody .caomei-data-table__row')).toHaveCount(runResults.length)
-        await expect(dialog).toContainText('lodash')
-        await expect(page.locator('.caomei-data-table__row').filter({ hasText: '失败 · 仓库克隆' })).toHaveCount(1)
-        /* 结果可信度：fixtures 为 run 0 钉死 unfixed=20 / total=26（6 截断 / 4 跨大版本）/
-           environmental=1 / exitCode=1；先把分组语义断言住，再截图，避免基线落成缺区块形态。 */
-        await expect(dialog).toContainText('未修复 20 / 26')
-        await expect(dialog).toContainText('截断 6')
-        await expect(dialog).toContainText('跳过 4')
-        await expect(dialog).toContainText('跨大版本 / 人工复核 4')
-        await expect(dialog).toContainText('Critical 2')
-        await expect(dialog).toContainText('High 4')
-        await expect(dialog).toContainText('环境性失败 1')
-        await expect(dialog).toContainText('退出码: 1')
-        const outcomeRow = page.locator('.scans__run-list .caomei-data-table__row')
-            .filter({ hasText: 'acme/web-app' })
-            .filter({ hasText: '截断 6 / 跳过 4' })
-            .first()
-        await expect(outcomeRow).toBeVisible()
-        await expect(outcomeRow).toContainText('未修复 20')
+            const dialog = page.getByRole('dialog', { name: /扫描历史/ })
+            await expect(dialog).toBeVisible({ timeout: 15000 })
+            /* 前置断言（假绿防护）：
+               - 弹窗内容主体 = 结果表（run 模式的详情视图不渲染运行元信息块），行数取自 fixtures 的 run 0 结果集，
+                 未就绪时弹窗停在加载态会让基线落成缺内容形态仍全绿；
+               - 底图运行列表按 createdAt 降序 → 首行为钉死的 transient 失败运行，据此锁定 fixtures 的
+                 时间戳覆盖确实生效（未生效时该断言失败，而不是截出一张逐次漂移的基线）。 */
+            const runResults = VISUAL_FIXTURES.scanResults.filter((result) => result.scanRunIndex === 0)
+            await expect(dialog.locator('tbody .caomei-data-table__row')).toHaveCount(runResults.length)
+            await expect(dialog).toContainText('lodash')
+            await expect(page.locator('.caomei-data-table__row').filter({ hasText: '失败 · 仓库克隆' })).toHaveCount(1)
+            /* 结果可信度：fixtures 为 run 0 钉死 unfixed=20 / total=26（6 截断 / 4 跨大版本）/
+               environmental=1 / exitCode=1；先把分组语义断言住，再截图，避免基线落成缺区块形态。 */
+            await expect(dialog).toContainText('未修复 20 / 26')
+            await expect(dialog).toContainText('截断 6')
+            await expect(dialog).toContainText('跳过 4')
+            await expect(dialog).toContainText('跨大版本 / 人工复核 4')
+            await expect(dialog).toContainText('Critical 2')
+            await expect(dialog).toContainText('High 4')
+            await expect(dialog).toContainText('环境性失败 1')
+            await expect(dialog).toContainText('退出码: 1')
+            const outcomeRow = page.locator('.scans__run-list .caomei-data-table__row')
+                .filter({ hasText: 'acme/web-app' })
+                .filter({ hasText: '截断 6 / 跳过 4' })
+                .first()
+            await expect(outcomeRow).toBeVisible()
+            await expect(outcomeRow).toContainText('未修复 20')
 
-        await waitForVisualStable(page)
-        await expectThemeApplied(page, 'light')
-        await expectViewportScreenshot(page, 'scans-run-detail-light.png')
-    })
+            /* 日志区前置断言（假绿防护）：日志头三要素 + 三档日志行都在位才截图。
+               若 fixtures 的 logs 未被详情接口返回，弹窗会退化成无日志区（此前基线即该形态）→
+               这里先失败，而不是把「缺日志区」继续存成绿色基线。 */
+            const logs = dialog.locator('.repo-history__logs')
+            await expect(logs).toBeVisible()
+            const logsHeader = logs.locator('.repo-history__logs-header')
+            await expect(logsHeader.locator('.repo-history__logs-title')).toHaveText('执行日志')
+            await expect(logsHeader.getByRole('button', { name: '聚合' })).toHaveAttribute('aria-pressed', 'true')
+            await expect(logsHeader.getByRole('button', { name: '原始' })).toBeVisible()
+            const droppedTag = logs.locator('.repo-history__logs-dropped .caomei-tag')
+            await expect(droppedTag).toContainText('已丢弃 7 条早期日志')
+            const logEntries = logs.locator('.repo-history__log-entry')
+            await expect(logEntries).toHaveCount(3)
+            for (const level of ['INFO', 'WARN', 'ERROR']) {
+                await expect(logEntries.filter({ hasText: level })).toHaveCount(1)
+            }
+
+            await waitForVisualStable(page)
+            await expectThemeApplied(page, theme)
+            /* 暗色日志文本：日志头与正文都必须仍在深色 surface 上达 AA——info 静态色曾是
+               亮色 #334155，落在 elevated 上仅约 1.4:1；三档日志行与丢弃 Tag 一并机检。 */
+            if (theme === 'dark') {
+                for (const level of ['INFO', 'WARN', 'ERROR']) {
+                    expect(
+                        await contrastOfLocator(logEntries.filter({ hasText: level })),
+                        `dark ${level} 日志行对比度`,
+                    ).toBeGreaterThanOrEqual(4.5)
+                }
+                expect(await contrastOfLocator(droppedTag), 'dark 日志丢弃 Tag 对比度').toBeGreaterThanOrEqual(4.5)
+            }
+            await expectViewportScreenshot(page, `scans-run-detail-${theme}.png`)
+        })
+    }
 
     /* 通知管理员页：组织设置卡片 + 投递记录表；数据由真实 API 读取默认值。 */
     for (const theme of VISUAL_THEMES) {

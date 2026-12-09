@@ -73,6 +73,15 @@ export const VISUAL_FIXTURES: FixturesPayload = {
             },
             exitCode: 1,
             environmentalFailureCount: 1,
+            // 日志区取景：info / warn / error 三档 + logsDropped > 0 →
+            // 日志头（标题 / 丢弃 Tag / 聚合-原始切换）与日志行进入 light / dark 基线；
+            // 时间戳钉死，避免基线随注入时刻漂移。
+            logs: [
+                { timestamp: '2026-08-20T02:00:01.000Z', level: 'info', message: '扫描 acme/web-app（fix-and-pr，阈值 high）' },
+                { timestamp: '2026-08-20T02:00:04.000Z', level: 'warn', message: '安装重试 1/3：registry 响应超时' },
+                { timestamp: '2026-08-20T02:00:09.000Z', level: 'error', message: '跨大版本依赖跳过：lodash 3.x → 4.18.0' },
+            ],
+            logsDropped: 7,
             // 资源 / OOM 归因（运行详情视觉基线）：内存上限 + 峰值标签需进入取景
             memoryMaxBytes: 536870912,
             peakRssBytes: 268435456,

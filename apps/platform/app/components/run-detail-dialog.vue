@@ -830,7 +830,7 @@ watch(() => props.runId, (runId) => {
 
     &__logs {
         margin-bottom: $space-3;
-        border: 1px solid $color-border;
+        border: 1px solid var(--app-border);
         border-radius: $radius-md;
         overflow: hidden;
     }
@@ -841,8 +841,8 @@ watch(() => props.runId, (runId) => {
         align-items: center;
         gap: $space-1;
         padding: $space-2 $space-3;
-        background: $color-surface;
-        border-bottom: 1px solid $color-border;
+        background: var(--app-surface);
+        border-bottom: 1px solid var(--app-border);
     }
 
     &__logs-title {
@@ -876,22 +876,22 @@ watch(() => props.runId, (runId) => {
         display: flex;
         gap: $space-2;
         padding: $space-1 0;
-        border-bottom: 1px solid $color-border;
+        border-bottom: 1px solid var(--app-border);
 
         &:last-child {
             border-bottom: none;
         }
 
         &--error {
-            color: $color-danger;
+            color: var(--app-danger-text);
         }
 
         &--warn {
-            color: $color-warning;
+            color: var(--app-warning-text);
         }
 
         &--info {
-            color: $color-text;
+            color: var(--caomei-color-text);
         }
 
         &--debug {

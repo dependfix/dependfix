@@ -82,6 +82,10 @@ export interface ScanRunFixture {
     failureCode?: string
     failureStage?: RunFailureStage
     failureKind?: RunFailureKind
+    /** 执行日志（详情弹窗日志区视觉 / 功能用例用；时间戳必须钉死否则基线漂移） */
+    logs?: { timestamp: string, level: 'debug' | 'info' | 'warn' | 'error', message: string }[]
+    /** 采集侧日志丢弃数（三态：缺省 null / 0 / >0；>0 时详情弹窗渲染丢弃提示 Tag） */
+    logsDropped?: number | null
 }
 
 export interface ScanResultFixture {

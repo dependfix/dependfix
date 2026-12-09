@@ -35,6 +35,8 @@ body {
     --app-danger-text: #{$color-danger-text};
     --app-success-text: #{$color-success-text};
     --app-warning-text: #{$color-warning-text};
+    --app-surface: #{$color-surface};
+    --app-border: #{$color-border};
 }
 
 .dark {
@@ -44,6 +46,8 @@ body {
     --app-danger-text: #{$color-danger-text-dark};
     --app-success-text: #{$color-success-text-dark};
     --app-warning-text: #{$color-warning-text-dark};
+    --app-surface: #{$color-surface-dark};
+    --app-border: #{$color-border-dark};
 }
 
 a {

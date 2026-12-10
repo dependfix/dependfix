@@ -1,6 +1,6 @@
 # M78 平台可观测性与凭据安全边界收口设计
 
-> **状态**：规划（2026-12-10 用户选定方向 A+B+C 合并、分批推进）
+> **状态**：已归档（2026-12-10；6 原子全部闭环，执行记录见 [M78 todo 归档分片](../../plan/archive/todo-archive-phases-m78.md)）
 > **定位**：跨模块专项设计（platform / engine / mcp / docs）。阶段 6 原子，覆盖运行详情暗色视觉、API 密钥失效态与可访问性断言、liveness 依赖图守卫、MCP 报告取数修复、测试稳定性定性、文档治理小项。
 > **来源**：M77 归档后残余（暗色日志块无独立基线 / viewer 断言为空断言 / liveness 守卫仅注释）与 backlog 已知边界（API 密钥失效仍可轮换、MCP `get_last_report`、batch-runs 首行假设、archive 链接语义盲区）及各自权威文档的观察项（provider / 迁移 flake 见 testing.md §6.18、M60 状态见设计索引与设计稿、doc-governance 单位见 §4.2）。
 
@@ -13,7 +13,7 @@
 
 ### 1.2 API 密钥失效态仍可轮换 / viewer 断言为空断言
 
-- `apps/platform/server/api/v1/keys/[id]/rotate.post.ts` 只校验存在性与角色，未拒绝 `enabled=false`、已过期或宽限结束的 key（backlog M72 残余「已失效 key 的轮换语义」）。
+- `apps/platform/server/api/v1/keys/[id]/rotate.post.ts` 只校验存在性与角色，未拒绝 `enabled=false`、已过期或宽限结束的 key（当时 backlog 登记的已知边界，已随本阶段收口）。
 - `api-keys.vue` 行内「轮换 / 吊销」仅在 `canManage` 时渲染，但 viewer 列表恒空，`api-keys.e2e.test.ts` 的「无轮换 / 吊销按钮」断言当前卷为空断言（M77.2 残余）。
 
 ### 1.3 liveness 依赖图只有注释约束
@@ -34,7 +34,7 @@
 
 - `docs/design/governance/index.md:53` 与 `platform-page-decomposition.md:3` 同写「🔶 进行中（M60.1 落地）」，M60 已归档，状态与事实不符（两处需同批校准）。
 - `doc-governance.md §4.2` archive-log 行「主约束 = 行数」但说明写「字符预算」，单位表述歧义（M77.5 已删除单条字符阈值，未清单位）。
-- `check:docs` 的归档链接语义盲区：链接文字点名已迁出章节而目标仅为文件顶部时，门禁只看目标存在性（backlog 2026-11-16）。
+- `check:docs` 的归档链接语义盲区：链接文字点名已迁出章节而目标仅为文件顶部时，门禁只看目标存在性（当时 backlog 2026-11-16 登记的盲区，已随本阶段收口）。
 
 ## 2. 范围与非目标
 

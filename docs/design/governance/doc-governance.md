@@ -240,6 +240,7 @@ pnpm run docs:build
 | 2026-10-26 | 文档治理 v1：`development.md §5.1` 55 → 20 条（21,853 → 9,529 字符）+ `todo-archive.md` 索引化（478 → 48 行，37 个分片倒序）+ `roadmap.md` 421 → 108 行（M39-M48 迁出）+ `docs/reports/regression` 退役 + 新增 `check:doc-governance` | A 阶段 deep R1 Reject（3 B：`@v1` 镜像残留 / 合并规则丢条款 / EP-16 错链）→ 修复 → R2 Pass（0 B；4 W 已收口）；本批 4 commits | 10 项文档门禁 exit 0 / scripts 802 tests / `docs:build` 通过 |
 | 2026-11-30 | M70 阶段归档：4 原子正文迁出 + 索引 / 路线图 / 首页 / backlog 口径同步 + §4 基线复测 + 源码注释指针重指（engine） | 阻断 0（2 存量 warning）；`gates:docs` 22 项、`check:docs` 266 个 md | 见 [archive-log](../../plan/archive/archive-log.md) 与 [M70 分片](../../plan/archive/todo-archive-phases-m70.md) |
 | 2026-12-09 | M77.5 文档预算与规则校准：`security.md` 25,401 → 23,894、`dependency-fixer-records.md` 39,981 → 39,699、archive-log 单条字符阈值按 §6 删除并改写为预算 / 人工分片口径 | 阻断 0 / warning 0；`gates:docs` 22 项、`check-doc-size` 超阈值 0、`check:orphan-ids` 0、`lint:md:check` 通过 | 审计 standard R1 Reject（压缩静默删「发布说明需提示」动作项）→ 修复 → R2 Pass |
+| 2026-12-10 | M78 阶段归档：6 原子正文迁出至 todo / roadmap 分片 + 索引 / 路线图 / 首页 / 设计状态同步 + §4 基线复测 + backlog 闭环段清理 | 阻断 0 / warning 0；`gates:docs` 22 项、`check:docs` 294 个 md、`check-doc-size` 超阈值 0、`check:orphan-ids` 0、`lint:md:check` 通过；审计 deep R1 Reject（分片计数 3 处 / 丢「追加临时待办」段 / CI 口误）→ R2 Pass | 见 [archive-log](../../plan/archive/archive-log.md) 与 [M78 分片](../../plan/archive/todo-archive-phases-m78.md) |
 
 ## 11. 反模式
 

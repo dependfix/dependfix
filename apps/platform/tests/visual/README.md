@@ -169,7 +169,7 @@
 | 3 | `.run-detail__logs-header` 底色 → `#4b2e83`（运行时 `addStyleTag` 注入） | `run-detail-light` / `run-detail-dark` | 31986 px（≈2.5%）/ 31520 px（≈2.5%） | 两例均失败：新增日志区确实在取景内且基线对其敏感；余量约为 `maxDiffPixels 100` 的 320 倍 |
 
 - 阈值口径：`threshold 0.1`（maxDelta 352）+ `maxDiffPixels 100`（`playwright.visual.config.ts`）。
-- 两组注入均用**文件备份还原**（非 `git checkout`），还原后 `git diff` 为空并复跑全绿；标定不改变任何基线文件。
+- 第 1 / 2 组注入用**文件备份还原**（非 `git checkout`），还原后 `git diff` 为空并复跑全绿；标定不改变任何基线文件。
 - 第 3 组用运行时 `addStyleTag` 注入后立即比对（移除注入行再复跑）：直接改 `.output/public/_nuxt/*.css` 不生效——产物页面的样式由服务端预计算的样式块提供，改静态 CSS 文件不会进入渲染，现场校准必须走运行时注入或重建。
 - 后续若要验证「小面积 token」的灵敏度，应改用页面主表面 token（`--caomei-color-bg` / `--caomei-color-border`），`bg-elevated` 在设置页余量偏薄（6.5×）。
 

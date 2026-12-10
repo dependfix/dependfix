@@ -88,16 +88,17 @@
 - `pr-checks`：行级渲染已由 M33.4 覆盖——fixtures 端点新增可选 `prChecks` 写入路径（5 行覆盖结论标签四档 danger / success / warning / primary 与 Alert 状态三态 firing / 已 ack / OK；**PR 生命周期列**覆盖 `open` / `closed` / `merged` / `unknown` 四档，用例按行断言 `#103 merged` 为 primary、`#102 closed` 为 neutral）；时间列由 fixtures 钉死 `lastPolledAt` + 视觉环境固定 `locale` / `timezoneId` 保证 `toLocaleString()` 确定性，无需 `data-visual-mask`。**失败信号归因标签（2026-10-31）**：首行两个失败信号分别带 `attribution: self_caused`（danger 档）与 `external_noise`（neutral 档），用例断言两段文案（`本次改动导致` / `外部噪音`）与两个色调 class 同时存在——只断文案会漏色调映射改革，只断 class 会漏 i18n 键漂移。重建基线时该图变化 4242 px（ratio 0.01，新增两个标签）。注：fixtures 端点的信号写入映射此前漏透传 `attribution`（schema 允许但落库丢字段），已同批修复。
 - `alerts`：1440 视口下表格容器横向溢出（`clientWidth 1166 < scrollWidth 1318`），整页基线只覆盖可视区左端；最右 `链接` / `详情` 两列由 `alerts-right-<theme>.png` 覆盖（M33.5：容器横向滚到最右后的元素级补拍，仅改容器内部滚动位置，不动 viewport / 阈值 / 列宽）。
 - 弹窗内浮层（M34.3）：`dialog-select-open-<theme>.png` 覆盖弹窗内 Select **展开态**（light / dark 各一张）。用**视口级**截图而非元素级 / 整页——门户面板挂在 body、不在弹窗子树内（元素级取不到），整页截图又会把 fixed 定位的遮罩与面板混进拼接；截图前另断言「面板不是弹窗后代」，防止面板未挂载时基线被落成缺面板形态。
-- 两个页面仅取亮色（`pr-checks` / `dialog-import-repos`），明暗两态覆盖 `alerts` / `repos` / `notifications` / `settings` / `login` / `api-keys` / `dialog-select-open`（后者因门户面板与遮罩存在叠色，分主题采基线）。
+- 两个页面仅取亮色（`pr-checks` / `dialog-import-repos`），明暗两态覆盖 `alerts` / `repos` / `notifications` / `settings` / `login` / `api-keys` / `dialog-select-open`（后者因门户面板与遮罩存在叠色，分主题采基线）/ `run-detail`（`run-detail-dialog` 的日志区）。
 - **`api-keys`**：列表明暗两态（`api-keys-<theme>.png`）+ 轮换弹窗 light（`api-keys-rotate-light.png`）。fixtures 端点新增仅测试可达的 `apiKeys` 写入路径（按固定 id upsert，`key` 只写占位摘要）：行数断言同时验证「重复运行不新增行」；「即将到期」样本用相对到期天数（`expiresInDays`）保持始终落在 7 天窗口内，其日期文本由页面 `data-visual-mask` 遮蔽、到期标签保留；轮换弹窗断言 TTL / 宽限期提示的 `aria-describedby` 关联在同一用例内完成。
 - **`login`（2026-11-01）**：登录页明暗两态基线。视觉环境以 `NUXT_PUBLIC_GITHUB_AVAILABLE` / `NUXT_PUBLIC_GOOGLE_AVAILABLE` 模拟凭据已配置（不注入真实 OAuth 凭据、不点击登录按钮），前置断言锁住第三方登录区的官方文案（`使用 GitHub 登录` / `使用 Google 登录`）与品牌图标形态（GitHub 单色 `currentColor`、Google 四色 4 条 path），用于检出「图标回退成通用用户图标 / 按钮退化为文本链接」这类小面积变更。
 - **`settings` / `notifications`（M50.4）**：个人设置页与通知管理员页各按整页截图覆盖明暗两态（`settings-<theme>.png` / `notifications-<theme>.png`）。前置断言锁定本页承载的通知语义（必选 `Critical` 只读行、周汇总提示、`严重级别阈值` 文案）与「当前生效」完整兜底串、语言选值、AI 表单已加载；设备级扫描偏好为空时走系统兜底（确定性），故不额外遮蔽。
   - **投递记录为「空态」**：视觉库不注入 `notification_log`，`最近投递记录` 卡片只覆盖空态与表头；行级状态 / 类别 / 时间列**无基线覆盖**（登记为盲区）。
   - **纵向溢出**：`settings` 整页为 1440×1473（两张卡片位于 900 视口线以下），靠 `fullPage` 拼接覆盖；实测无粘性元素重复与懒加载区块，故不使用 `data-visual-mask`。与 `alerts` 的**横向**溢出边界（整页基线只覆盖左端 + `alerts-right-*` 补拍）是两类不同处理。
-- **浮层落点页（M45.5，light 4 张 + dark 2 张）**——均按视口级截图覆盖「页面 + 遮罩 + 浮层」的合成结果：
+- **浮层落点页（light 5 张 + dark 3 张）**——均按视口级截图覆盖「页面 + 遮罩 + 浮层」的合成结果（`schedules` 表单与 `scans` 运行详情明暗两态、`alerts` 运行抽屉与 `pr-checks` Toast 各 1 张亮色、`run-detail` 日志区明暗两态）：
   - `schedules-form-layer-<theme>.png`：定时计划「新建计划」弹窗 + 业务类型 Select 的**门户面板展开态**。表单的 cron 预览是「当前时刻 + cron」派生值（逐日/逐周变化），已在 `schedules.vue` 标 `data-visual-mask`（遮蔽块入基线）；其余字段与提示文案静态。
   - `scans-run-detail-<theme>.png`：`/scans?run=` 深链触发的 `repo-history-dialog`（`scans.vue` 唯一弹窗落点）。该视图**不渲染运行元信息块**（id / 时间 / 时长），内容主体是结果表——故运行 ID 与时间戳不是本基线的检查面，时间列由底图运行列表覆盖。**重建记录（2026-11-10）**：结果明细补并列次键 `severity ASC, id DESC`（api.md §4）后，同 severity 组内行序反转，包名 / 来源 / 可修复 / 推荐版本与等级徽章均不变；旧基线检出 2065 px（ratio 0.01）差异，属预期行序变更，故同批重建（重建后连跑两遍通过）。**日志区取景（light + dark）**：fixtures run 0 注入 info / warn / error 三条日志与 `logsDropped: 7`，画面前置断言日志头（标题 / 丢弃 Tag / 聚合-原始切换）、三档日志行与丢弃 Tag 文案，暗色另机检三档日志行与丢弃 Tag 文本对比度 ≥ 4.5:1。**基线归因**：新增日志块使弹窗增高 124px、整体上移 62px（y=130–769 → 68–831），下方结果表随之下移；新旧 light 基线差异 bbox `(334, 47, 1106, 871)`（约 34.9 万像素），除此之外无其它 UI 语义变化。日志区缺失时先失败，不再把「无日志区」形态存成绿色基线。本批同时把日志块边框 / 头部底色与三档日志文本改为主题感知 token（原先亮色静态值在暗色下不达 AA）。
   - `alerts-run-drawer-light.png`：`alert-run-sidebar` 的 `CaomeiDrawer` 展开态（右侧滑入面板 + 遮罩）。
+  - `run-detail-<theme>.png`：告警 → 侧栏 → 「详情」打开的 `run-detail-dialog` 日志区。与 `scans` 的 `repo-history-dialog` 同构但为独立组件（此前只有样式同源、无像素基线）。**选行前提**：告警侧栏是 per-alert 模型（按 `alert.runId` 拉单条，恒 1 行），用例先断言「恰好 1 行 + 短 ID + `completed`」再点「详情」——若侧栏改回多行列表，这条断言先失败，而不是让用例取到没有日志的运行后截图。**取景**：弹窗比 `repo-history-dialog` 高（多出运行元信息块），日志区默认可能落在滚动区外，故先滚入视野再逐项断言日志头与三档日志行完整落在 1440×900 视口内（双轴），否则基线只截到元信息块仍全绿；暗色另机检三档日志行与丢弃 Tag 对比度。弹窗底层的侧栏与遮罩一并进入画面。**反例标定（2026-12-10）**：给 `.run-detail__logs-header` 注入 `#4b2e83` 背景 → light 31986 px / dark 31520 px 失败（占 1440×900 视口约 2.5%，为 `maxDiffPixels 100` 的约 320 倍余量），还原后连跑两遍通过。
   - `pr-checks-toast-light.png`：`CaomeiToastProvider` 的门户轻提示，由「立即检查」在监测未启用时触发（视觉环境未设 `ACTION_STATUS_MONITOR_ENABLED` → 端点返回 `skipped`，**不触网、不改库**，故可与其它用例同批串行）。
 
 ### 数据集的确定性取值（新增基线的前置）
@@ -165,9 +166,11 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 1 | `--caomei-color-bg-elevated` → `#4b2e83` | `notifications-dark` / `settings-dark` | 33582 px（3%）/ 654 px | 两例均失败；654 px 说明该 token 在设置页只覆盖小块面积（卡片走 `--caomei-color-bg`），不是基线失敏 |
 | 2 | `--caomei-color-text` → `#334155` | `notifications-dark` / `settings-dark` | 8411 px / 15211 px | 两例均失败，正文色变更可被稳定检出 |
+| 3 | `.run-detail__logs-header` 底色 → `#4b2e83`（运行时 `addStyleTag` 注入） | `run-detail-light` / `run-detail-dark` | 31986 px（≈2.5%）/ 31520 px（≈2.5%） | 两例均失败：新增日志区确实在取景内且基线对其敏感；余量约为 `maxDiffPixels 100` 的 320 倍 |
 
 - 阈值口径：`threshold 0.1`（maxDelta 352）+ `maxDiffPixels 100`（`playwright.visual.config.ts`）。
 - 两组注入均用**文件备份还原**（非 `git checkout`），还原后 `git diff` 为空并复跑全绿；标定不改变任何基线文件。
+- 第 3 组用运行时 `addStyleTag` 注入后立即比对（移除注入行再复跑）：直接改 `.output/public/_nuxt/*.css` 不生效——产物页面的样式由服务端预计算的样式块提供，改静态 CSS 文件不会进入渲染，现场校准必须走运行时注入或重建。
 - 后续若要验证「小面积 token」的灵敏度，应改用页面主表面 token（`--caomei-color-bg` / `--caomei-color-border`），`bg-elevated` 在设置页余量偏薄（6.5×）。
 
 ### 集合校验的已知边界

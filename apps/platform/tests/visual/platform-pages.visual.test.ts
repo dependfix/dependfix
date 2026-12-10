@@ -595,6 +595,75 @@ test.describe('平台页面视觉基线', () => {
         await expectViewportScreenshot(page, 'alerts-run-drawer-light.png')
     })
 
+    /* alerts 页的运行详情弹窗（告警 → 侧栏 → 运行详情，`run-detail-dialog` 的日志区）。
+       与 `scans` 的 `repo-history-dialog` 同构但为独立组件：此前只有样式同源、无任何像素基线，
+       日志头与三档日志行的回归不会被比对捕获。 */
+    for (const theme of VISUAL_THEMES) {
+        test(`alerts 运行详情日志（${theme}）`, async ({ page }) => {
+            await applyTheme(page, theme)
+            const drawer = await openAlertsRunDrawer(page)
+
+            /* 告警侧栏是 per-alert 模型：`alerts.vue` 按 `alert.runId` 拉单条运行后 `sidebarRuns = [res]`，
+               因此这里断言「恰好 1 行」并把该行状态钉在 `completed`。若将来侧栏改回多行列表，
+               这条断言会先失败，而不是让用例在「选到的运行没有日志」时退化成一张缺日志区的图。 */
+            const sidebarRows = drawer.locator('.caomei-data-table__row')
+            await expect(sidebarRows).toHaveCount(1)
+            const pinnedRow = sidebarRows.first()
+            await expect(pinnedRow).toContainText(pinnedRunId(0).slice(0, 8))
+            await expect(pinnedRow).toContainText('completed')
+            await pinnedRow.getByRole('button', { name: '详情' }).click()
+
+            const dialog = page.getByRole('dialog', { name: /扫描详情/ })
+            await expect(dialog).toBeVisible({ timeout: 15000 })
+
+            /* 日志区前置断言（假绿防护）：日志头三要素 + 三档日志行都在位才截图。
+               若 fixtures 的 logs 未被详情接口返回，弹窗会退化成无日志区 → 这里先失败，
+               而不是把「缺日志区」继续存成绿色基线。 */
+            const logs = dialog.locator('.run-detail__logs')
+            await expect(logs).toBeVisible()
+            const logsHeader = logs.locator('.run-detail__logs-header')
+            await expect(logsHeader.locator('.run-detail__logs-title')).toHaveText('执行日志')
+            await expect(logsHeader.getByRole('button', { name: '聚合' })).toHaveAttribute('aria-pressed', 'true')
+            await expect(logsHeader.getByRole('button', { name: '原始' })).toBeVisible()
+            const droppedTag = logs.locator('.run-detail__logs-dropped .caomei-tag')
+            await expect(droppedTag).toContainText('已丢弃 7 条早期日志')
+            const logEntries = logs.locator('.run-detail__log-entry')
+            await expect(logEntries).toHaveCount(3)
+            for (const level of ['INFO', 'WARN', 'ERROR']) {
+                await expect(logEntries.filter({ hasText: level })).toHaveCount(1)
+            }
+
+            /* 取景保证：运行详情弹窗比 `repo-history-dialog` 高（多出运行元信息块），日志区默认可能
+               落在弹窗滚动区之外——只断言「DOM 已渲染」会让日志头留在画面外而基线仍全绿。
+               先把日志区滚入视野，再逐项断言日志头与三档日志行都完整落在 1440×900 视口内（双轴）。 */
+            await logs.scrollIntoViewIfNeeded()
+            const viewport = page.viewportSize()
+            expect(viewport).not.toBeNull()
+            for (const framed of [logsHeader, logEntries.nth(0), logEntries.nth(1), logEntries.nth(2)]) {
+                const box = await framed.boundingBox()
+                expect(box).not.toBeNull()
+                expect(box!.x).toBeGreaterThanOrEqual(0)
+                expect(box!.x + box!.width).toBeLessThanOrEqual(viewport!.width)
+                expect(box!.y).toBeGreaterThanOrEqual(0)
+                expect(box!.y + box!.height).toBeLessThanOrEqual(viewport!.height)
+            }
+
+            await waitForVisualStable(page)
+            await expectThemeApplied(page, theme)
+            /* 暗色日志文本：日志头与正文都必须仍在深色 surface 上达 AA（与 `scans` 弹窗同口径）。 */
+            if (theme === 'dark') {
+                for (const level of ['INFO', 'WARN', 'ERROR']) {
+                    expect(
+                        await contrastOfLocator(logEntries.filter({ hasText: level })),
+                        `dark ${level} 日志行对比度`,
+                    ).toBeGreaterThanOrEqual(4.5)
+                }
+                expect(await contrastOfLocator(droppedTag), 'dark 日志丢弃 Tag 对比度').toBeGreaterThanOrEqual(4.5)
+            }
+            await expectViewportScreenshot(page, `run-detail-${theme}.png`)
+        })
+    }
+
     /* pr-checks Toast 轻提示（CaomeiToastProvider 的门户浮层）。
        触发方式取「立即检查」在监测未启用时的 warning 提示（视觉环境未设
        ACTION_STATUS_MONITOR_ENABLED → 端点返回 skipped，不触网、不改库）→ 本用例可与其它用例同批串行。 */

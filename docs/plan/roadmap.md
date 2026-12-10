@@ -87,35 +87,42 @@
 | M76: 验证链兼容与安全债收口 | 审计代理与 HTTP mock 兼容（操作者 no-proxy + 报告披露）+ minimatch 安全面收口 + 测试稳定性（迁移 / auth-flow / e2e）+ 运行详情残余可观测性 + 文档门禁尾部（AC\d 与外链盲区）（用户 2026-12-07 选方案 A） | P1-P3 | 已归档（2026-12-08；5 原子，见 [roadmap 分片](archive/roadmap-phases-m76.md) + [todo 分片](archive/todo-archive-phases-m76.md)） |
 | M77: 平台可观测性与 UX 补齐 + 文档预算收口 | 运行日志复盘视觉 / API 密钥页视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收与 flake 收口 / 规范预算与门禁规则校准（用户 2026-12-08 选 A+B） | P2 | 已归档（2026-12-10；5 原子，见 [roadmap 分片](archive/roadmap-phases-m77.md) + [todo 分片](archive/todo-archive-phases-m77.md)） |
 | M78: 平台可观测性与凭据安全边界收口 | 运行详情暗色日志视觉 / API 密钥失效态与可达性 / liveness 依赖图守卫 / MCP 最近报告取数 / 测试稳定性定性 / 文档治理小项 | P2 | 已归档（2026-12-10；6 原子，见 [roadmap 分片](archive/roadmap-phases-m78.md) + [todo 分片](archive/todo-archive-phases-m78.md)） |
+| M79: Axiom 远程日志聚合 | 配置闸门与发送器 / 进程级日志转发 / run·job 关联上下文 / 运行详情查询入口 / 文档与部署接线 / 门禁与验证 | P2 | 进行中（2026-12-10 立项；6 原子，见 [todo.md](todo.md) 与 [设计稿](../design/governance/axiom-remote-logging-m79.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
 > 主文档保留概述表与最近阶段）。
 
 > **M39-M78 阶段详情已迁出**：M39-M48 见 [archive/roadmap-phases-m39-m48.md](archive/roadmap-phases-m39-m48.md)（2026-10-26 文档治理批次迁出）；
-> M49 见 [archive/roadmap-phases-m49.md](archive/roadmap-phases-m49.md)（2026-10-29 归档批次迁出）；M50 见 [archive/roadmap-phases-m50.md](archive/roadmap-phases-m50.md)（2026-10-30 归档批次迁出）；M51 见 [archive/roadmap-phases-m51.md](archive/roadmap-phases-m51.md)（2026-10-30 归档批次迁出）；M52 见 [archive/roadmap-phases-m52.md](archive/roadmap-phases-m52.md)（2026-10-31 归档批次迁出）；M53 见 [archive/roadmap-phases-m53.md](archive/roadmap-phases-m53.md)（2026-11-01 归档批次迁出）；M54 见 [archive/roadmap-phases-m54.md](archive/roadmap-phases-m54.md)（2026-11-07 归档批次迁出）；
-> M55 见 [archive/roadmap-phases-m55.md](archive/roadmap-phases-m55.md)（2026-11-08 归档批次迁出）；M56 见 [archive/roadmap-phases-m56.md](archive/roadmap-phases-m56.md)（2026-11-09 归档批次迁出）；M57 见 [archive/roadmap-phases-m57.md](archive/roadmap-phases-m57.md)（2026-11-10 归档批次迁出）。
-> M58 见 [archive/roadmap-phases-m58.md](archive/roadmap-phases-m58.md)（2026-11-12 归档批次迁出）；M59 见 [archive/roadmap-phases-m59.md](archive/roadmap-phases-m59.md)（2026-11-14 归档批次迁出）；M60 见 [archive/roadmap-phases-m60.md](archive/roadmap-phases-m60.md)（2026-11-15 归档批次迁出）；M61 见 [roadmap-phases-m61.md](archive/roadmap-phases-m61.md)（2026-11-16 归档批次迁出）。
-> M62 见 [roadmap-phases-m62.md](archive/roadmap-phases-m62.md)（2026-11-19 归档批次迁出）；M63 见 [roadmap-phases-m63.md](archive/roadmap-phases-m63.md)（2026-11-20 归档批次迁出）。
-> M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（2026-11-21 归档批次迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（2026-11-23 归档批次迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（2026-11-25 归档批次迁出）；
-> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（2026-11-26 归档批次迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（2026-11-28 归档批次迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（2026-11-28 归档批次迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（2026-11-30 归档批次迁出）；
-> M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（2026-12-03 归档批次迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（2026-12-03 归档批次迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（2026-12-04 归档批次迁出），M74 见 [roadmap-phases-m74.md](archive/roadmap-phases-m74.md)（2026-12-05 归档批次迁出）。
-> M75 见 [roadmap-phases-m75.md](archive/roadmap-phases-m75.md)（2026-12-07 归档批次迁出），M76 见 [roadmap-phases-m76.md](archive/roadmap-phases-m76.md)（2026-12-08 归档批次迁出），M77 见 [roadmap-phases-m77.md](archive/roadmap-phases-m77.md)（2026-12-10 归档批次迁出），M78 见 [roadmap-phases-m78.md](archive/roadmap-phases-m78.md)（2026-12-10 归档批次迁出）。
-> 主文档保留里程碑概述表；当前无活跃阶段（M78 已于 2026-12-10 归档，M79 待 API Token 后立项）。
+> M49 见 [archive/roadmap-phases-m49.md](archive/roadmap-phases-m49.md)（已迁出）；M50 见 [archive/roadmap-phases-m50.md](archive/roadmap-phases-m50.md)（已迁出）；M51 见 [archive/roadmap-phases-m51.md](archive/roadmap-phases-m51.md)（已迁出）；M52 见 [archive/roadmap-phases-m52.md](archive/roadmap-phases-m52.md)（已迁出）；M53 见 [archive/roadmap-phases-m53.md](archive/roadmap-phases-m53.md)（已迁出）；M54 见 [archive/roadmap-phases-m54.md](archive/roadmap-phases-m54.md)（已迁出）；
+> M55 见 [archive/roadmap-phases-m55.md](archive/roadmap-phases-m55.md)（已迁出）；M56 见 [archive/roadmap-phases-m56.md](archive/roadmap-phases-m56.md)（已迁出）；M57 见 [archive/roadmap-phases-m57.md](archive/roadmap-phases-m57.md)（已迁出）。
+> M58 见 [archive/roadmap-phases-m58.md](archive/roadmap-phases-m58.md)（已迁出）；M59 见 [archive/roadmap-phases-m59.md](archive/roadmap-phases-m59.md)（已迁出）；M60 见 [archive/roadmap-phases-m60.md](archive/roadmap-phases-m60.md)（已迁出）；M61 见 [roadmap-phases-m61.md](archive/roadmap-phases-m61.md)（已迁出）。
+> M62 见 [roadmap-phases-m62.md](archive/roadmap-phases-m62.md)（已迁出）；M63 见 [roadmap-phases-m63.md](archive/roadmap-phases-m63.md)（已迁出）。
+> M64 见 [roadmap-phases-m64.md](archive/roadmap-phases-m64.md)（已迁出）；M65 见 [roadmap-phases-m65.md](archive/roadmap-phases-m65.md)（已迁出），M66 见 [roadmap-phases-m66.md](archive/roadmap-phases-m66.md)（已迁出）；
+> M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（已迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（已迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（已迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（已迁出）；
+> M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（已迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（已迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（已迁出），M74 见 [roadmap-phases-m74.md](archive/roadmap-phases-m74.md)（已迁出）。
+> M75 见 [roadmap-phases-m75.md](archive/roadmap-phases-m75.md)（已迁出），M76 见 [roadmap-phases-m76.md](archive/roadmap-phases-m76.md)（已迁出），M77 见 [roadmap-phases-m77.md](archive/roadmap-phases-m77.md)（已迁出），M78 见 [roadmap-phases-m78.md](archive/roadmap-phases-m78.md)（已迁出）。
+> 主文档保留里程碑概述表；当前进行中阶段为 M79（2026-12-10 立项）。
 
 ## 当前阶段
 
-**无活跃阶段**。M78 平台可观测性与凭据安全边界收口已于 2026-12-10 归档（6 原子全部闭环，见 [roadmap 分片](archive/roadmap-phases-m78.md) 与 [todo 分片](archive/todo-archive-phases-m78.md)）。
+**M79 Axiom 远程日志聚合**（2026-12-10 用户指令立项，6 原子；Axiom 账号与数据集 `dependfix` 已具备）。
 
-**下一阶段**：M79（Axiom 远程日志聚合，数据集 `dependfix`）待 API Token 与用户立项；其余候选见 [backlog.md](backlog.md)。
+**阶段目标**：在本地日志通道之上，把进程级 warn / error 与关键生命周期事件按「未配置零出网」闸门转发到 Axiom，并让失败运行可按 `runId` / `jobId` 检索。
+
+**执行顺序**：M79.1 → M79.2 → M79.3 → M79.4 → M79.5 → M79.6。
+
+**阶段边界**：不迁移 `console.*`、不接 `MemoryLogger`、不改运行结果模型与 `/api/health` liveness 独立性；不引入 `@axiomhq/*` 依赖。
+
+M79 任务与验收见 [todo.md](todo.md)，设计决策见 [M79 设计稿](../design/governance/axiom-remote-logging-m79.md)；上一阶段 M78 见 [roadmap 分片](archive/roadmap-phases-m78.md) 与 [todo 分片](archive/todo-archive-phases-m78.md)。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：无（M78 已归档；M79 待立项）
+- 当前阶段：M79 Axiom 远程日志聚合（6 原子，见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M78 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 后续阶段（未规划，M79 已预留）：Axiom，待 API Token，数据集 `dependfix`；其余见 [backlog.md](backlog.md)。
+- 后续阶段（未规划）：其余候选见 [backlog.md](backlog.md)。
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

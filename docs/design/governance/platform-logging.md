@@ -83,7 +83,7 @@
 
 ## 9. 不做什么
 
-- 不接入 Axiom / 其它远程日志通道；Axiom 传输层已从 logger 移除（未声明依赖 + ESM `require` 不可用），后续如需接入按动态 `import()` 重写并默认关闭。
+- 不接入 Axiom 之外的其它远程日志通道；Axiom 远程聚合已立项 M79（规划中，自建 `fetch` 发送器、默认关闭、未配置零出网，见 [M79 设计稿](./axiom-remote-logging-m79.md)），本设计的通道分工 / 文件布局 / 脱敏规则不变。
 - Sentry 已按 [platform-observability.md](./platform-observability.md) 接入（M65.1）：**仅转发有限进程级生命周期事件**，默认关闭（DSN 为空即停用），与 logger 各走独立通道。
 - 不改变运行结果模型、`logsJson` 结构与运行详情下载。
 - 不引入结构化日志规范（JSON 字段名 / 事件码表），当前沿用消息 + meta 的既有格式。

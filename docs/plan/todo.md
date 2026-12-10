@@ -8,14 +8,139 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | 无活跃阶段（M78 已于 2026-12-10 归档；M79 待 API Token 后立项） |
+| 当前阶段任务 | M79 Axiom 远程日志聚合（2026-12-10 立项，6 原子） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M78 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无活跃阶段；M0-M78 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M79） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
 | 历史归档索引 | [archive/index.md](archive/index.md) |
 
 ---
 
-## 当前阶段
+## 当前阶段：M79 Axiom 远程日志聚合（2026-12-10 用户指令立项）
 
-> 无活跃阶段。M78 已于 2026-12-10 归档（见 [todo 分片](archive/todo-archive-phases-m78.md) 与 [roadmap 分片](archive/roadmap-phases-m78.md)）；M79（Axiom 远程日志聚合）待 API Token 后立项。
+> **目标**：在既有本地日志通道之上，把进程级 warn / error 与关键生命周期事件按「未配置零出网」闸门转发到 Axiom，并让失败运行可按 `runId` / `jobId` 检索。
+>
+> **来源**：[第三方可观测性评估](../research/2026-10-27-third-party-observability-evaluation.md) P2 候选；用户 2026-12-10 确认 Axiom 账号可用、数据集 `dependfix`，并把 `AXIOM_DATASET_NAME` / `AXIOM_API_TOKEN` 配置到本地 `.env`（**不读取、不打印、不提交**）。
+>
+> **§3.4 交叉核验（2026-12-10 实测）**：
+> ① 归档扫描：`rg -l "Axiom|AXIOM" docs/plan/archive docs/plan/todo-archive.md` 命中 10 个文件（M49 / M66 / M70 / M72 / M73 / M76 / M78 分片与 archive-log 的评估引用），均非同题实现提交；
+> ② git log：`logger.ts` 最近 `e13d9c2c`（2026-10-28 建立进程级日志通道并移除 Axiom 传输）、`observability.ts` 最近 `49fef9ce`（M65.1 可观测性运行时），均非本阶段题；
+> ③ 代码 anchor：`logger.ts` 无 Axiom transport（已移除，仅留注释）；`observability.ts` 提供「未配置零出网 + 注入 sink」范式；`process-log.ts` 致命路径只用 `writeSync` + `appendFileSync`；`run-detail-dialog.vue` 已有日志区与下载入口；`shared/observability.ts` 为 env 解析范式；
+> ④ 决策前提：D1-D6 见 [M79 设计稿](../design/governance/axiom-remote-logging-m79.md#_3-设计决策)；
+> ⑤ 同步面：backlog 的 Axiom 候选上收；`tech-stack.md`（zh / en）的「Axiom 仍为候选」表述、`platform-logging.md §9`（「不接入 Axiom」）与 `configuration.md` env 表随实现批次同步。
+>
+> **容量基线（逐原子交付物求和，规划轮估算；执行期以 `git diff --shortstat` 校准）**：阶段合计 **11 commits / 29-36 files / 660-1020 行**（逐原子 commits 求和 2+2+1+2+2+2；files 4-5+3-4+5-6+6-7+8-10+3-4；行数取各原子上 / 下界之和）。逐原子：M79.1 2 / 4-5 / 150-220；M79.2 2 / 3-4 / 120-180；M79.3 1 / 5-6 / 60-100；M79.4 2 / 6-7 / 100-150；M79.5 2 / 8-10 / 150-250；M79.6 2 / 3-4 / 80-120。**类型（按主类型计数）**：🛠️2（M79.1 / M79.3）+ 🛡️1（M79.2）+ 🎨1（M79.4）+ 📚1（M79.5）+ 🧪1（M79.6）；🛡️ 语义同时由 M79.2 / M79.6 承担。**🎨 缺口显式登记**：仅 1 项低于建议值 2，理由是本期是单特性集成（远程日志），新增第二个体验项会扩大范围且无独立用户价值；差异见 M73 先例。
+>
+> **用户可达性判定（规划规范 §2.6）**：M79.4 为平台 UI 可达（运行详情复制查询）；M79.1-M79.3 / M79.6 为运维与治理面（用户不直接感知）；M79.5 为文档面。
+>
+> **执行顺序**：M79.1 → M79.2 → M79.3 → M79.4 → M79.5 → M79.6（先闸门与采集，再接上下文，最后 UI / 文档与门禁）。
+>
+> **D 阶段决策点**（条目已给默认值，D 阶段确认或调整并留痕）：D1 自建 fetch 发送器（零新依赖）；D2 token 与 dataset 同时非空才启用；D3 默认只转发 warn / error；D4 仅 3 个边界共 4 处注入点（编排 2 / 执行器 1 / 队列 1）注入 `runId` / `jobId`；D5 批 50 / 5s、缓冲上限 1000 条（丢最旧 + 计数）、连续 5 次失败熔断 60s 且不重试不递归；D6 运行详情复制 APL 片段而非 URL 深链。
+>
+> **前置 / 风险**：Axiom 真实摄取在 CI 不触网（AC 以 stub 为准，本地可手工冒烟）；token 泄露风险 → 仅服务端 env、禁止进 public / 日志 / 快照；成本 → 只推 warn / error + 批量；ESM → 零新依赖；启动阻塞 → 发送全异步、退出前 best-effort flush ≤1.5s。
+
+### 进度总览
+
+| 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
+|:--|:--|:--|:--|:--|:--|
+| M79.1 Axiom 配置闸门与发送器 | — | ⏳ 待开始 | — | — | 计划 2 commits / 4-5 files / 150-220 行 |
+| M79.2 进程级日志转发 | — | ⏳ 待开始 | — | — | 计划 2 / 3-4 / 120-180 |
+| M79.3 run / job 关联上下文 | — | ⏳ 待开始 | — | — | 计划 1 / 5-6 / 60-100 |
+| M79.4 运行详情查询入口 | — | ⏳ 待开始 | — | — | 计划 2 / 6-7 / 100-150 |
+| M79.5 文档与部署接线 | — | ⏳ 待开始 | — | — | 计划 2 / 8-10 / 150-250 |
+| M79.6 门禁与验证 | — | ⏳ 待开始 | — | — | 计划 2 / 3-4 / 80-120 |
+
+> 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
+
+### M79.1 Axiom 配置闸门与发送器（P2 🛠️）
+
+- **目标**：`AXIOM_API_TOKEN` + `AXIOM_DATASET_NAME` 同时存在时建立可注入的发送器，否则完全关闭且零出网。
+- **优先级**：P2（可观测性能力；成本与安全边界优先）。
+- **范围**：新增 `apps/platform/server/utils/axiom.ts`（env 解析 / 规范化 / 批量发送 / 失败计数 / 单例），单测。
+- **验收标准**：
+  - AC1：token 或 dataset 任一为空 → `enabled=false`，不创建发送器、不调用 `fetch`（含 logger 初始化路径）；只配一项时输出一次 warn 且不泄露取值。
+  - AC2：配置齐备 → `POST https://{domain}/v1/ingest/{encodeURIComponent(dataset)}`，`Authorization: Bearer <token>`、`Content-Type: application/json`、body 为事件数组；返回 `ingested` / `failed`；数据集含特殊字符时路径编码正确。
+  - AC3：`AXIOM_DOMAIN` 非法（http / 带 userinfo 如 `user:pass@host` / 带路径 / 非 443 端口 / 空）→ 回退 `api.axiom.co`；warn 只输出原因不回显原始值；`AXIOM_LOG_LEVEL` 仅接受 `warn` / `error`，其余（含 `info`）一律回退 `warn`。
+  - AC4：发送失败 / 超时（默认 5000ms）只返回失败计数，不抛错、不重试。
+- **不做什么**：不引入 `@axiomhq/*` 依赖；不做查询 API 代理；不做重试队列。
+- **依赖**：`shared/sanitize.ts`（发送前脱敏由 M79.2 调用）；Node 原生 `fetch`。
+- **交付物**：2 commits / 4-5 files / 约 150-220 行（模块 + 单测 + 设计稿 / 文档指针）。
+- **风险与缓解**：域可配意味着 token 发往该域 → 文档声明运维信任面、只允许 https；半配置 → 一次 warn + 关闭，避免反复失败。
+
+### M79.2 进程级日志转发（P2 🛡️）
+
+- **目标**：Winston 进程级 warn / error（含致命行）进入 Axiom 缓冲并批量发送；默认关闭、失败隔离、脱敏前置。
+- **优先级**：P2（安全与成本边界集中在本原子）。
+- **范围**：`apps/platform/server/utils/logger.ts`（自定义 transport 注册 / 关闭时跳过）、`server/utils/process-log.ts`（致命路径 best-effort flush ≤1.5s）、单测。
+- **验收标准**：
+  - AC1：未配置时 logger 不注册 transport，warn / error / 致命行零出网。
+  - AC2：配置后只转发 `warn` / `error`（级别由 `AXIOM_LOG_LEVEL` 覆盖）；`MemoryLogger`、`console.*`、info 默认不进入。
+  - AC3：message 与 meta 经 `sanitizeDeep`；token / Authorization / URL 内嵌凭据 / cookie 不出现在 payload（mock fetch 断言）。
+  - AC4：发送失败只丢弃该批 + 计数 + 限流 warn；缓冲上限 1000 条（超限丢最旧并计数）、连续 5 次失败熔断 60s；transport 自身日志带标记不递归入队；业务调用不抛错。
+  - AC5：致命路径 flush 有界（≤1.5s），不改变 `exit(1)` 语义与 stderr / 错误文件落盘顺序。
+- **不做什么**：不改日志文件布局 / 轮转 / 级别过滤语义；不迁移 `console.*`；不改 `MemoryLogger`。
+- **依赖**：M79.1；`shared/sanitize.ts`。
+- **交付物**：2 commits / 3-4 files / 约 120-180 行（transport + 单测 + 注释指针）。
+- **风险与缓解**：日志环路 → 自标记 + 不递归；退出延迟 → 有界 flush；成本 → 只 warn / error + 批量。
+
+### M79.3 run / job 关联上下文（P2 🛠️）
+
+- **目标**：失败运行与队列异常日志可按 `runId` / `jobId` 检索。
+- **优先级**：P2（远程检索价值的前提）。
+- **范围**：`server/utils/logger.ts`（为 `createPlatformLogger` 增加 `baseMeta` 入参或 `child`，并补 API 测试；`axiom.ts` 的 warn 走注入回调，避免循环导入）、`server/services/scan-orchestrator.service.ts`、`server/services/executor/container-executor.ts`、`server/services/queue/scan-worker.ts` 共 4 处上下文注入（编排 2 / 执行器 1 / 队列 1；目标文件已钉死，不含 `scan-queue.ts`）；单测。
+- **验收标准**：
+  - AC1：≥3 个边界用 logger 的 baseMeta / child 能力注入 `runId` / `repositoryId` / `jobId` / `batchRunId`（按可用字段），并保持既有调用签名兼容。
+  - AC2：单测断言 child meta 落在事件 `data` 对象内并透传到 transport payload（Axiom 将 `data` 字段扁平为列，APL 直接按 `runId` / `jobId` 过滤）。
+  - AC3：既有行格式与控制台语义不变（仅追加 meta 字段）；不触发 `max-lines`。
+- **不做什么**：不批量改造既有日志调用；不改编排 / 执行逻辑。
+- **依赖**：M79.1（payload 结构）；M79.2（transport 与 logger 接口）。
+- **交付物**：1 commit / 5-6 files / 约 60-100 行（logger 接口 + 4 处注入点 + 单测）。
+- **风险与缓解**：改动执行链路 → 只加 meta 不改控制流；行数 → 优先复用既有 logger 变量。
+
+### M79.4 运行详情查询入口（P2 🎨）
+
+- **目标**：Axiom 启用时，运行详情提供「复制 Axiom 查询」，把 runId 直接变成可检索的 APL 片段。
+- **优先级**：P2（用户可达面；无此入口则远程日志不可发现）。
+- **范围**：`server/api/runs/[id].get.ts`（返回 `axiomQuery`）、`server/utils/axiom.ts`（查询片段构造，服务端）、`app/components/run-detail-dialog.vue`、i18n（zh / en）、服务端与组件单测。
+- **验收标准**：
+  - AC1：启用时接口返回 `axiomQuery` 且副本 `['<dataset>'] | where runId == "<runId>"`，按钮复制该片段；未启用（token / dataset 缺失）时接口返回 `null` 且按钮不渲染。
+  - AC2：查询片段在服务端用 `AXIOM_DATASET_NAME` 构造，token 与数据集均不下发浏览器；前端不新增 public 配置（`NUXT_PUBLIC_*` 是运行时无条件覆盖通道，无法表达关闭态）。
+  - AC3：服务端单测覆盖启用 / 未启用两态（`axiomQuery` 非空 / `null`），组件单测覆盖渲染与复制内容；可见性沿用页面级 `middleware: 'auth'`（与运行详情其它操作一致，不新增按钮级角色）；现有视觉基线不受影响（视觉环境未配置 Axiom）。
+- **不做什么**：不做 URL 深链 / 内嵌查询结果 / 图表；不改运行详情布局分区。
+- **依赖**：M79.1 的配置口径；既有日志区结构。
+- **交付物**：2 commits / 6-7 files / 约 100-150 行（接口字段 + 查询构造 + 按钮 + i18n×2 + 服务端 / 组件单测）。
+- **风险与缓解**：复制内容含特殊字符 → 单测钉死；启用态才渲染 → 基线稳定。
+
+### M79.5 文档与部署接线（P2 📚）
+
+- **目标**：部署者能按文档开启 / 关闭 Axiom，并清楚出网域名、成本与凭据边界。
+- **优先级**：P2（没有接线文档等于功能不可用）。
+- **范围**：`apps/platform/.env.full.example`、`apps/platform/docker-compose.yml`（白名单转发）、`docs/guide/configuration.md` + en-US、`docs/guide/deployment.md` + en-US、`docs/design/governance/platform-logging.md`、`docs/guide/tech-stack.md` + en-US。
+- **验收标准**：
+  - AC1：`.env.full.example` 增 AXIOM 分节（默认关闭、两键齐备才启用、关闭方式、成本提示），并在文件头分组清单登记 `AXIOM_*`。
+  - AC2：compose 白名单转发 `AXIOM_API_TOKEN` / `AXIOM_DATASET_NAME`，以及可选调参项 `AXIOM_DOMAIN` / `AXIOM_LOG_LEVEL` / `AXIOM_FLUSH_INTERVAL_MS` / `AXIOM_BATCH_SIZE` / `AXIOM_TIMEOUT_MS`（均为服务端直读，无 `NUXT_` 前缀）。
+  - AC3：configuration 与 deployment 表 / 出网声明（`api.axiom.co`、EU 域）与关闭方式；`platform-logging.md §9`、`tech-stack.md` 的「仍为候选」表述改为已接入并指向 M79 设计稿。
+  - AC4：`gates:docs` / `check:docs` / `check:doc-governance` 全绿，zh / en 同源。
+- **不做什么**：不改 Axiom 侧数据集 / 保留策略；不写第三方账号操作手册。
+- **依赖**：M79.1 / M79.2 的最终 env 口径。
+- **交付物**：2 commits / 8-10 files / 约 150-250 行。
+- **风险与缓解**：文档出现 token 示例 → 只用占位符；zh / en 漂移 → 同批提交 + parity 门禁。
+
+### M79.6 门禁与验证（P2 🧪）
+
+- **目标**：把「零出网 / 脱敏 / 批处理 / 失败隔离」固化为机检，防止后续回退。
+- **优先级**：P2（可观测性通道的准入条件）。
+- **范围**：`server/utils/axiom.test.ts`、`logger` 相关测试扩展、定向构建冒烟；必要时 `docs/standards/testing.md` 登记。
+- **验收标准**：
+  - AC1：未配置零出网（fetch spy 覆盖 logger 初始化 + 致命路径）；配置后 payload 结构断言。
+  - AC2：脱敏矩阵（token / Authorization / URL 凭据 / cookie）逐类断言。
+  - AC3：批处理（batch size / flush interval）、缓冲上限丢弃与连续失败熔断均有界断言。
+  - AC4：`pnpm --filter @dependfix/platform test`、`typecheck`、`build` 通过；`pnpm run lint:check` 通过（涉样式再跑 `lint:css:check`）；`check:docs` 不受影响。
+- **不做什么**：不引入真实网络测试；不放宽既有日志 / 脱敏断言。
+- **依赖**：M79.1-M79.5。
+- **交付物**：2 commits / 3-4 files / 约 80-120 行（用例 + 证据登记）。
+- **风险与缓解**：fetch spy 泄漏到其它用例 → 每例 restore；构建耗时 → 只跑 platform 包。
+
+### 追加临时待办（不占阶段条目编号）
+
+> 暂无。

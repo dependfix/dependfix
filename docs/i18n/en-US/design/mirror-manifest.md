@@ -160,6 +160,7 @@
 | `docs/design/governance/verification-compat-security-debt-m76.md` | 未重译（M76 验证链兼容与安全债收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-observability-ux-and-doc-budget-m77.md` | 未重译（M77 平台可观测性与 UX 补齐 + 文档预算收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-observability-security-m78.md` | 未重译（M78 平台可观测性与凭据安全边界收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/axiom-remote-logging-m79.md` | 未重译（M79 Axiom 远程日志聚合设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

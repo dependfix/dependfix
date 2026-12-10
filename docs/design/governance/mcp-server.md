@@ -31,7 +31,7 @@
 | `fix_dependency` | 修复单个依赖或 lockfile | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` | 修复结果 |
 | `cleanup_branches` | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
 | `history` | 查询仓库历史运行摘要（只读） | `repo` | 历史摘要 |
-| `get_last_report` | 读取最近一次 JSON 报告（只读） | — | `RunResult \| null` |
+| `get_last_report` | 读取最近一次运行报告（只读）：优先归档布局 `YYYY-MM/<runId>/summary.json`，其次顶层 `*.json`，趋势索引 `index.json` 不返回 | — | 运行报告 |
 | `pnpm_audit` | 本地 pnpm audit 回退数据源（只读；不需要 GitHub token，供无 token / 403 场景回退） | `workDir`, `repository` | 告警列表 |
 | `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 remote） | `run_id`, `repo?`, `view?`, `level?`, `q?`, `page?`, `page_size?` | 日志 digest |
 

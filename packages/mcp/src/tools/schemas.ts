@@ -14,7 +14,7 @@ export const fetchAlertsSchema = z.object({
     code_scanning: z.boolean().optional().describe('同时拉取 Code Scanning 告警（与 Dependabot 并行；需要 token 具备 security-events: read）'),
 })
 
-/** `get_last_report` 输入：读取最近一次 JSON 报告 */
+/** `get_last_report` 输入：读取最近一次运行报告（归档 `summary.json` 优先，顶层 `*.json` 兜底） */
 export const getLastReportSchema = z.object({})
 
 /** `run_scan` 输入：对目标仓库执行 dependfix 扫描并修复 */

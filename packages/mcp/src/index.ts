@@ -15,7 +15,7 @@ import { resolveBackend } from './platform'
 /**
  * dependfix MCP Server：向 AI 助手暴露 9 个 tool。
  * - fetch_alerts（只读）：拉取 Dependabot / Code Scanning 告警
- * - get_last_report（只读）：读取最近 JSON 报告
+ * - get_last_report（只读）：读取最近一次运行报告（归档 summary.json 优先，顶层 *.json 兜底）
  * - run_scan（写入）：执行扫描/修复（默认 report-only；支持 AI 研判透传）
  * - fix_dependency（写入）：修复单个依赖（override / direct / lockfile）
  * - discover_repos（只读）：按 owner / org 自动发现仓库
@@ -53,7 +53,7 @@ export const createMcpServer = (): McpServer => {
     server.registerTool(
         'get_last_report',
         {
-            description: `读取最近一次 dependfix JSON 报告（只读）${tag}`,
+            description: `读取最近一次运行报告（只读）：优先归档布局 YYYY-MM/<runId>/summary.json，其次顶层 *.json；趋势索引 index.json 不会作为运行报告返回${tag}`,
             inputSchema: getLastReportSchema,
         },
         async () => {

@@ -120,7 +120,7 @@
 | 拉取告警 | `fetch_alerts` | `repo`（owner/repo）、`severity`（critical/high/medium/all，默认 high）、`code_scanning`? | `dependfix report-only` |
 | 扫描并修复 | `run_scan` | `repo`、`mode`（report-only/fix/fix-and-pr，默认 report-only）、`severity`、`code_scanning`?、`max_alerts`?、`max_concurrency`?、`dry_run`?、`allow_major_upgrade`?、`ai_enabled`? / `ai_provider`? / `ai_model`? / `ai_trigger`? | `dependfix fix` / `fix-and-pr` |
 | 修复指定依赖 | `fix_dependency` | `workDir`（本地已 clone）、`fix_type`（override/direct/lockfile，默认 override）、`packageName`?、`targetVersion`? | `dependfix fix --groups <name>:<pkg>` |
-| 查询最近报告 | `get_last_report` | 无参数（读取最近一次 JSON 报告） | 读取 `dependfix-reports/` 最近报告 |
+| 查询最近报告 | `get_last_report` | 无参数（读取最近一次运行报告：归档 `YYYY-MM/<runId>/summary.json` 优先，顶层 `*.json` 兜底） | 读取 `dependfix-reports/` 最近报告 |
 | 发现仓库 | `discover_repos` | `owner[]`、`topics[]`?、`include[]`?、`exclude[]`?、`probe_dependabot`?（默认 true）、`max_repos`?（默认 100） | `--owner` + `--repo-topics` / `--repo-include` / `--repo-exclude` / `--max-repos` |
 | 读取运行日志 | `get_run_logs` | `run_id`、`view`（grouped/raw）、`level`?、`q`?、`page`?、`page_size`?（仅 remote 后端） | 平台 `/api/v1/runs/{id}/logs` |
 | 清理分支 | `cleanup_branches` | `repo`、`dry_run`? | `dependfix cleanup-branches` |
@@ -138,7 +138,7 @@
 | 拉取告警 | RunResult：`summary.alertsFound` / `summary.alertsFixable` / `repositories[].alertsCount` / `alerts[]` | `fetch_alerts` 返回的告警数与严重级别分布与 CLI 报告一致；`alerts[]` 明细字段（package/severity/manifest）与 RunResult 对齐 |
 | 扫描并修复 | RunResult：`summary.alertsFixed` / `alertsFailed` / `alertsSkipped` / `actions[]`（type=dependency-upgrade） | `run_scan` 返回的 fixed/failed/skipped 计数与 CLI 报告一致；`actions[]` 的 target/fromVersion/toVersion 对齐 |
 | 修复指定依赖 | RunResult：`actions[]` + `summary`（单仓库维度） | `fix_dependency` 返回的修复结果与 CLI 对同一依赖的修复记录一致（含 PR 链接如创建） |
-| 查询最近报告 | 报告目录下最近的 JSON | `get_last_report` 返回报告目录最近的 JSON；平铺布局下等价于最近一次 RunResult，归档布局下为 `index.json` 趋势条目（与 `history` 同源） |
+| 查询最近报告 | 报告目录下最近的运行报告 | `get_last_report` 按归档布局 `YYYY-MM/<runId>/summary.json` 取 `(YYYY-MM, runId)` 最大的一条；仅当没有归档报告时才回退顶层 `*.json`；趋势索引 `index.json` 不会被当作运行报告返回 |
 | 发现仓库 | `--owner` 发现结果（topics / include / exclude 过滤后） | `discover_repos` 的仓库集合与 CLI 同参数发现结果一致 |
 | 清理分支 | `cleanup-branches` 删除集合（仅 `dependfix/` 前缀且 merged/closed） | `cleanup_branches` 的待删 / 已删集合与 CLI 一致，open PR 分支零触碰 |
 | 历史摘要 | ArchiveRunEntry：`repoStats[]`（alertsCount/fixed/failed/durationMs）+ `runId` | `history` 返回与 `dependfix-reports/index.json` 对应条目同源（字段值一致） |

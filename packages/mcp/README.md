@@ -21,7 +21,7 @@ pnpm add @dependfix/mcp
 | `fix_dependency` | 修复单个依赖或 lockfile（override / direct / lockfile） | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` |
 | `cleanup_branches` | 清理已合并/已关闭的 dependfix 分支（非交互） | `repo`, `dry_run?` |
 | `history` | 查询指定仓库的历史运行摘要（只读） | `repo` |
-| `get_last_report` | 读取最近一次 JSON 报告（只读） | — |
+| `get_last_report` | 读取最近一次运行报告（只读）：按归档布局 `YYYY-MM/<runId>/summary.json` 取最新，仅在没有归档报告时回退顶层 `*.json`；趋势索引 `index.json` 不会被当作运行报告返回 | — |
 | `pnpm_audit` | 本地 pnpm audit 回退数据源（**不需要 GitHub token**；audit 失败硬返回错误） | `workDir`, `repository` |
 | `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 remote 后端） | `run_id`, `view?`, `level?`, `q?`, `page?`, `page_size?` |
 

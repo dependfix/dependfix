@@ -21,7 +21,7 @@ pnpm add @dependfix/mcp
 | `fix_dependency` | Fix single dependency or lockfile (override / direct / lockfile) | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` |
 | `cleanup_branches` | Clean up merged/closed dependfix branches (non-interactive) | `repo`, `dry_run?` |
 | `history` | Query history run summary for specified repo (read-only) | `repo` |
-| `get_last_report` | Read most recent JSON report (read-only) | — |
+| `get_last_report` | Read the most recent run report (read-only): prefers the archive layout `YYYY-MM/<runId>/summary.json`, falls back to top-level `*.json` only when no archive exists; the `index.json` trend index is never returned as a run report | — |
 | `pnpm_audit` | Local pnpm audit fallback data source (**no GitHub token needed**; audit failures return a hard error) | `workDir`, `repository` |
 | `get_run_logs` | Read platform run logs (grouped / raw; remote backend only) | `run_id`, `view?`, `level?`, `q?`, `page?`, `page_size?` |
 

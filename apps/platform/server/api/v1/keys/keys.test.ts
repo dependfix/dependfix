@@ -30,7 +30,9 @@ const seedKey = async (organizationId: string, scopes: string[] = ['read'], over
         key: hashApiKey(plaintext),
         enabled: true,
         requestCount: 0,
-        expiresAt: new Date('2027-02-18T00:00:00Z'),
+        // 默认有效期取「相对当前时刻一年」而不是固定日期：固定日期会在未来某天变成已过期，
+        // 让所有依赖默认值的用例集体失败（时间炸弹）。
+        expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
         metadata: JSON.stringify({ scopes }),
         ...overrides,
     }))
@@ -241,6 +243,40 @@ describe('/api/v1/keys key 管理', () => {
         const graceDays = (Date.parse(body.graceEndsAt) - Date.now()) / (24 * 60 * 60 * 1000)
         expect(graceDays).toBeGreaterThan(29)
         expect(graceDays).toBeLessThan(31)
+    })
+
+    it('失效 key（禁用 / 过期 / 宽限结束）拒绝轮换，不生成新 key、不写成功审计', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const expiredAt = new Date(Date.now() - 1000)
+        const cases = [
+            await seedKey(organizationId, ['read'], { name: 'disabled-key', enabled: false }),
+            await seedKey(organizationId, ['read'], { name: 'expired-key', expiresAt: expiredAt }),
+            await seedKey(organizationId, ['read'], {
+                name: 'grace-ended-key',
+                metadata: JSON.stringify({ scopes: ['read'], graceEndsAt: expiredAt.toISOString() }),
+            }),
+        ]
+        const before = await ds.getRepository(ApiKey).count()
+        const auditBefore = await ds.getRepository(AuditEvent).count({ where: { type: 'api_key_rotated' } })
+        for (const key of cases) {
+            await expect(rotateHandler(makeEvent('POST', `/api/v1/keys/${key.id}/rotate`, {}, {}, { id: key.id })))
+                .rejects.toMatchObject({ statusCode: 409, data: { code: 'API_KEY_INACTIVE' } })
+        }
+        // 拒绝路径不落任何副作用：行数不变（未清理、未新增）且没有成功审计
+        expect(await ds.getRepository(ApiKey).count()).toBe(before)
+        expect(await ds.getRepository(AuditEvent).count({ where: { type: 'api_key_rotated' } })).toBe(auditBefore)
+    })
+
+    it('失效 key 的拒绝先于创建配额消费（配额耗尽仍返回 409，不落到 429）', async () => {
+        resetApiKeyCreateLimit()
+        // 默认组织级配额为 5 分钟 10 次：先打满，再确认失效判断没有排在消费之后。
+        // 失效 key 在配额打满后再落库——创建路径会清理禁用 / 过期 / 宽限结束的行。
+        for (let index = 0; index < 10; index += 1) {
+            await createHandler(makeEvent('POST', '/api/v1/keys', { name: `quota-${index}` }))
+        }
+        const inactive = await seedKey(organizationId, ['read'], { name: 'inactive-quota', enabled: false })
+        await expect(rotateHandler(makeEvent('POST', `/api/v1/keys/${inactive.id}/rotate`, {}, {}, { id: inactive.id })))
+            .rejects.toMatchObject({ statusCode: 409, data: { code: 'API_KEY_INACTIVE' } })
     })
 
     it('轮换前清理已过期 / 禁用行，避免历史 key 永久占满上限', async () => {

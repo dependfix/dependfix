@@ -18,6 +18,33 @@ const canManage = computed(() => {
     return role === 'admin' || role === 'org_admin'
 })
 
+/**
+ * 失效态（禁用 / 已过期 / 轮换宽限结束）：与服务端轮换端点的拒绝口径一致。
+ * 端点仍是唯一裁决方，这里只决定「行内轮换入口是否可见」与提示文案，避免把失效 key
+ * 再轮换成一把来源无法解释的新 key。
+ */
+const inactiveReason = (key: ApiKeyView): 'disabled' | 'expired' | 'grace' | null => {
+    if (key.graceExpired) {
+        return 'grace'
+    }
+    if (!key.enabled) {
+        return 'disabled'
+    }
+    if (key.expiresAt !== null && new Date(key.expiresAt).getTime() <= Date.now()) {
+        return 'expired'
+    }
+    return null
+}
+
+const inactiveHint = (key: ApiKeyView): string => {
+    switch (inactiveReason(key)) {
+        case 'disabled': return t('apiKeys.inactive.disabled')
+        case 'expired': return t('apiKeys.inactive.expired')
+        case 'grace': return t('apiKeys.inactive.grace')
+        default: return ''
+    }
+}
+
 const loading = ref(true)
 const creating = ref(false)
 const revokingId = ref<string | null>(null)
@@ -324,6 +351,7 @@ watch(toastMessage, (value) => {
                 <template #cell-actions="{row}">
                     <div v-if="canManage" class="api-keys__row-actions">
                         <CaomeiButton
+                            v-if="inactiveReason(row) === null"
                             variant="ghost"
                             rounded
                             size="sm"
@@ -348,6 +376,9 @@ watch(toastMessage, (value) => {
                                 <CaomeiIcon :icon="Trash" />
                             </template>
                         </CaomeiButton>
+                        <small v-if="inactiveReason(row) !== null" class="api-keys__inactive text-muted">
+                            {{ inactiveHint(row) }}
+                        </small>
                     </div>
                 </template>
             </CaomeiDataTable>
@@ -566,6 +597,13 @@ watch(toastMessage, (value) => {
 .api-keys__row-actions {
     display: flex;
     gap: $space-1;
+    align-items: center;
+}
+
+/* 失效行的原因说明（与服务端拒绝口径同源）；只对失效行渲染，不影响正常行布局。 */
+.api-keys__inactive {
+    font-size: $font-size-sm;
+    line-height: 1.4;
 }
 
 .api-keys__secret {

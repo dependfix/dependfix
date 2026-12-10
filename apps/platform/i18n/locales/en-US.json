@@ -906,7 +906,12 @@
         "expiresSoon": "Expiring soon",
         "graceUntil": "Grace period ends {date}",
         "graceExpired": "Grace period ended (old key revoked)",
-        "rotatedTitle": "API key rotated"
+        "rotatedTitle": "API key rotated",
+        "inactive": {
+            "disabled": "Disabled, cannot rotate; create a new key instead",
+            "expired": "Expired, cannot rotate; create a new key instead",
+            "grace": "Grace period ended, cannot rotate; create a new key instead"
+        }
     },
     "credentials": {
         "title": "Credentials",
@@ -1297,6 +1302,10 @@
         "API_KEY_NOT_FOUND": {
             "zh-CN": "API key 不存在",
             "en": "API key not found"
+        },
+        "API_KEY_INACTIVE": {
+            "zh-CN": "该密钥已失效（禁用 / 过期 / 宽限期结束），无法轮换；请创建新密钥后替换",
+            "en": "This API key is inactive (disabled, expired, or past its grace period) and cannot be rotated; create a new key instead"
         },
         "RATE_LIMITED": {
             "zh-CN": "请求过于频繁，请稍后重试",

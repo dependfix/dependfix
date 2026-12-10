@@ -150,6 +150,7 @@ describe('createLocalizedError', () => {
         RATE_LIMITED: true,
         API_KEY_LIMIT_REACHED: true,
         API_KEY_NOT_FOUND: true,
+        API_KEY_INACTIVE: true,
         SCAN_HISTORY_VALIDATION_FAILED: true,
         REUSE_RUN_NOT_IN_REPO: true,
         REUSE_RUN_RUNNING: true,

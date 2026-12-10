@@ -29,6 +29,7 @@ export type ServerErrorCode =
     | 'RATE_LIMITED'
     | 'API_KEY_LIMIT_REACHED'
     | 'API_KEY_NOT_FOUND'
+    | 'API_KEY_INACTIVE'
     | 'SCAN_HISTORY_VALIDATION_FAILED'
     | 'REUSE_RUN_NOT_IN_REPO'
     | 'REUSE_RUN_RUNNING'

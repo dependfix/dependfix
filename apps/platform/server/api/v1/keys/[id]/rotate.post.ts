@@ -12,6 +12,8 @@ import {
     API_KEY_SCOPE_READ,
     generateApiKey,
     hashApiKey,
+    isApiKeyExpired,
+    isApiKeyGraceExpired,
     readApiKeyMetadata,
     serializeApiKeyMetadata,
 } from '#server/utils/api-key'
@@ -80,6 +82,13 @@ export default defineEventHandler(async (event) => {
     }
 
     const now = Date.now()
+    const oldMetadata = readApiKeyMetadata(oldKey.metadata)
+    /* 失效（禁用 / 已过期 / 轮换宽限结束）的 key 已无法认证，轮换只会产出一把无法解释来源的新 key：
+       直接拒绝，并让前端 / API 消费方走「创建新密钥」路径。此判断前置于配额消费与清理，
+       避免一次无效轮换消耗创建配额；也不写成功审计（失效事实由守卫与吊销路径负责）。 */
+    if (!oldKey.enabled || isApiKeyExpired(oldKey, now) || isApiKeyGraceExpired(oldMetadata, now)) {
+        throw createLocalizedError(event, { statusCode: 409, code: 'API_KEY_INACTIVE' })
+    }
     const limit = consumeApiKeyCreateLimit(organizationId, now)
     if (!limit.allowed) {
         setHeader(event, 'Retry-After', limit.retryAfter)
@@ -92,7 +101,6 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 409, code: 'API_KEY_LIMIT_REACHED' })
     }
 
-    const oldMetadata = readApiKeyMetadata(oldKey.metadata)
     const scopes = oldMetadata.scopes.length > 0 ? oldMetadata.scopes : [API_KEY_SCOPE_READ]
     const ttlDays = parsed.data?.expiresInDays === undefined
         ? resolveRotationTtlDays(oldKey.expiresAt, now)

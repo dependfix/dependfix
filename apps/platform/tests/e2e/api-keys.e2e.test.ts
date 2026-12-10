@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 import { unauthenticatedApiContext } from './helpers/unauthenticated-api.helper'
 import { waitForHydration } from './helpers/hydration.helper'
+import { seedCustomFixtures } from './helpers/fixtures.helper'
 
 /**
  * v1 API key 端到端：创建（一次性明文）→ 无 Cookie 的 Bearer 访问 → 列表只出前缀 → 吊销立即失效。
@@ -306,6 +307,76 @@ test.describe('API 密钥管理页面', () => {
             expect(firstRotationResponse.status()).toBe(200)
         } finally {
             await noSession.close()
+        }
+    })
+
+    test('失效密钥（宽限结束）不再提供轮换入口，端点返回 409 API_KEY_INACTIVE', async ({ page }) => {
+        await clearApiKeys(page.request)
+        /* 用 fixtures 直接造一把「宽限已结束」的旧 key：走创建 + 轮换会各消耗一次组织级创建配额
+           （默认 5 分钟 10 次），与本文件其它用例叠加后会被 429 干扰；fixtures 只落库、不计配额。 */
+        const inactiveId = 'e2e-inactive-key-1'
+        await seedCustomFixtures(page.request, {
+            repos: [],
+            scanRuns: [],
+            scanResults: [],
+            apiKeys: [{
+                id: inactiveId,
+                name: 'e2e-inactive',
+                start: 'dfk_inac',
+                scopes: ['read'],
+                createdAt: '2026-01-01T00:00:00.000Z',
+                graceEndsAt: '2026-01-02T00:00:00.000Z',
+            }],
+        })
+
+        /* 端点口径：失效 key 的轮换被拒绝（固定错误码），且拒绝先于配额消费 / 清理副作用 */
+        const rejected = await page.request.post(`/api/v1/keys/${inactiveId}/rotate`, { data: {} })
+        expect(rejected.status()).toBe(409)
+        expect((await rejected.json() as { data?: { code?: string } }).data?.code).toBe('API_KEY_INACTIVE')
+
+        /* 页面口径：失效行的轮换入口隐藏并给出原因；吊销入口保留（失效行仍需可清理） */
+        await page.goto('/api-keys')
+        await waitForHydration(page)
+        const inactiveRow = page.locator('.caomei-data-table__row').filter({ hasText: '宽限期已结束' }).first()
+        await expect(inactiveRow).toBeVisible({ timeout: 15000 })
+        await expect(inactiveRow.getByRole('button', { name: '轮换' })).toHaveCount(0)
+        await expect(inactiveRow).toContainText('宽限期已结束，无法轮换；请创建新密钥替换')
+        await expect(inactiveRow.getByRole('button', { name: '吊销' })).toHaveCount(1)
+    })
+
+    test('viewer 列表返回行时仍无轮换 / 吊销入口（非空断言）', async ({ browser }) => {
+        const context = await browser.newContext({ storageState: 'tests/e2e/.auth/viewer.json' })
+        const page = await context.newPage()
+        try {
+            /* viewer 的真实列表请求是 403（页面落成错误态）→ 空列表会让「无按钮」断言恒真。
+               这里注入 1 行，把断言落在「有行且仍无管理入口」上。 */
+            await page.route('**/api/v1/keys', (route) => route.fulfill({
+                status: 200,
+                contentType: 'application/json',
+                body: JSON.stringify({
+                    items: [{
+                        id: 'viewer-key-1',
+                        name: 'viewer-key',
+                        prefix: 'dfk_',
+                        start: 'dfk_view',
+                        enabled: true,
+                        scopes: ['read'],
+                        createdAt: '2026-01-01T00:00:00.000Z',
+                        expiresAt: null,
+                        lastRequest: null,
+                    }],
+                    total: 1,
+                }),
+            }))
+            await page.goto('/api-keys')
+            await waitForHydration(page)
+            const rows = page.locator('.caomei-data-table__row')
+            await expect(rows).toHaveCount(1)
+            await expect(rows.first()).toContainText('viewer-key')
+            await expect(page.getByRole('button', { name: '轮换' })).toHaveCount(0)
+            await expect(page.getByRole('button', { name: '吊销' })).toHaveCount(0)
+        } finally {
+            await context.close()
         }
     })
 

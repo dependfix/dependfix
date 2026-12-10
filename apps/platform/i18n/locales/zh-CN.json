@@ -906,7 +906,12 @@
         "expiresSoon": "即将到期",
         "graceUntil": "宽限期至 {date}",
         "graceExpired": "宽限期已结束（旧密钥已失效）",
-        "rotatedTitle": "密钥已轮换"
+        "rotatedTitle": "密钥已轮换",
+        "inactive": {
+            "disabled": "已禁用，无法轮换；请创建新密钥替换",
+            "expired": "已过期，无法轮换；请创建新密钥替换",
+            "grace": "宽限期已结束，无法轮换；请创建新密钥替换"
+        }
     },
     "credentials": {
         "title": "凭据管理",
@@ -1297,6 +1302,10 @@
         "API_KEY_NOT_FOUND": {
             "zh-CN": "API key 不存在",
             "en": "API key not found"
+        },
+        "API_KEY_INACTIVE": {
+            "zh-CN": "该密钥已失效（禁用 / 过期 / 宽限期结束），无法轮换；请创建新密钥后替换",
+            "en": "This API key is inactive (disabled, expired, or past its grace period) and cannot be rotated; create a new key instead"
         },
         "RATE_LIMITED": {
             "zh-CN": "请求过于频繁，请稍后重试",

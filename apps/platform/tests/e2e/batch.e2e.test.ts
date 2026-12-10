@@ -35,8 +35,9 @@ const deepLinkFillerBatches = (year: 2000 | 2030) => DEEP_LINK_FILLER_IDS.map((i
 
 /**
  * 占位批次降级到「过去」：fixtures 端点没有 batchRuns 删除通道，固定 id 复用会让
- * 2030 的行永久占据列表首行（`take(50)` 内），破坏同文件其它用例「首行 = 本轮新建批次」
- * 的假设。清理失败只告警，不得覆盖用例自身的断言错误（finally 抛错会盖掉根因）。
+ * 2030 的行长期占据列表最新 50 条窗口（`take(50)`）的顶部，使深链目标所在页位随其它用例
+ * 的批次数量漂移。清理失败只告警，不得覆盖用例自身的断言错误（finally 抛错会盖掉根因）。
+ * 本文件的行定位已改为「批次深链 + 唯一展开行」，不再依赖首行顺序。
  *
  * 不注入 Cookie header：该端点双门控且无 `requireAuth`（见 `server/api/e2e/fixtures.post.ts`）；
  * 若后续补鉴权，需与 seed 一样手动注入 `__Secure-` 会话 Cookie（http 下不会自动发送）。
@@ -106,24 +107,36 @@ test.describe('批量扫描（sync 降级模式）', () => {
         // 打开批量扫描弹窗（参数默认 report-only / high）→ 确认开始
         await batchButton.click()
         await expect(page.locator('.caomei-dialog__header')).toContainText('批量扫描（2 个仓库）')
-        await page.locator('.batch-form button:has-text("开始扫描")').click()
+        /* 批次 id 取自 POST 响应：列表不展示批次 id，而「首行」假设在共享 e2e 库 + 秒级
+           `createdAt` 并列下会漂移（其它用例留下的批次可能排到前面）。拿到 id 后直接走
+           `?id=` 深链（页面会自动翻到该批次并展开），行锚定改用展开态判定。 */
+        const [batchResponse] = await Promise.all([
+            page.waitForResponse(
+                (res) => res.url().includes('/api/repos/batch-scan') && res.request().method() === 'POST',
+                { timeout: 120000 },
+            ),
+            page.locator('.batch-form button:has-text("开始扫描")').click(),
+        ])
+        const { batchRunId } = await batchResponse.json() as { batchRunId: string }
+        expect(batchRunId).toBeTruthy()
 
         // 提交后跳转批量运行页（sync 模式 POST 返回时下属 run 已全部终态）
         await page.waitForURL(/\/batch-runs/, { timeout: 120000 })
+        await page.goto(`/batch-runs?id=${batchRunId}`)
+        await waitForHydration(page)
 
-        // 列表出现手动批量记录
-        const firstRow = page.locator('.caomei-data-table__row').first()
-        await expect(firstRow).toContainText('手动批量', { timeout: 30000 })
-
-        // 展开首行 → 详情（GET /api/batch-runs/[id] 实时聚合写回）
-        // 行展开按钮：caomei DataTable 为 button.caomei-data-table__row-expander（含 aria-expanded）
-        await firstRow.locator('button.caomei-data-table__row-expander').click()
+        /* 目标批次的展开行：列表里恰有一行的展开按钮处于 aria-expanded="true"。 */
+        const expandedRow = page.locator('.caomei-data-table__row').filter({
+            has: page.locator('button.caomei-data-table__row-expander[aria-expanded="true"]'),
+        })
+        await expect(expandedRow).toHaveCount(1, { timeout: 15000 })
         await expect(page.locator('.batch-runs__detail')).toBeVisible({ timeout: 15000 })
 
-        // 聚合统计：状态收敛为已完成（整体完成含部分失败）+ 统计卡片渲染
+        // 聚合统计：状态收敛为已完成（整体完成含部分失败）+ 来源分类 + 统计卡片渲染
+        await expect(expandedRow).toContainText('手动批量', { timeout: 30000 })
         await expect(page.locator('.batch-runs__detail')).toContainText('告警总数', { timeout: 15000 })
         await expect(page.locator('.batch-runs__detail')).toContainText('成功/完成')
-        await expect(page.locator('.caomei-data-table__row').first()).toContainText('已完成', { timeout: 15000 })
+        await expect(expandedRow).toContainText('已完成', { timeout: 15000 })
 
         // 下属 ScanRun 明细（2 个仓库；无凭据时容器执行器交付阶段失败 → engine_delivery_failed → run failed）
         // stats 卡片终态聚合："0/2成功/完成"（两个 run 均因 engine_delivery_failed 标记为 failed）
@@ -135,7 +148,10 @@ test.describe('批量扫描（sync 降级模式）', () => {
         // 本批两个子项都是确定性失败（无凭据交付失败）→ resumableCount=0：入口可见但禁用并给原因
         await page.reload()
         await waitForHydration(page)
-        const refreshedRow = page.locator('.caomei-data-table__row').first()
+        const refreshedRow = page.locator('.caomei-data-table__row').filter({
+            has: page.locator('button.caomei-data-table__row-expander[aria-expanded="true"]'),
+        })
+        await expect(refreshedRow).toHaveCount(1, { timeout: 15000 })
         const resumeButton = refreshedRow.locator('button:has-text("继续执行未完成项")')
         await expect(resumeButton).toBeVisible({ timeout: 15000 })
         await expect(resumeButton).toBeDisabled()
@@ -252,18 +268,47 @@ test.describe('批量扫描（sync 降级模式）', () => {
         })
         expect(seed.status()).toBe(200)
 
-        await page.goto(`/batch-runs?r=${stamp}`)
+        await page.goto(`/batch-runs?id=${batchId}`)
         await waitForHydration(page)
-        const row = page.locator('.caomei-data-table__row').first()
-        const resume = row.locator('button:has-text("继续执行未完成项")')
+        const expandedRow = page.locator('.caomei-data-table__row').filter({
+            has: page.locator('button.caomei-data-table__row-expander[aria-expanded="true"]'),
+        })
+        await expect(expandedRow).toHaveCount(1, { timeout: 15000 })
+        const resume = expandedRow.locator('button:has-text("继续执行未完成项")')
         await expect(resume).toBeEnabled({ timeout: 15000 })
         await resume.click()
         await page.locator('.caomei-confirm-dialog__footer button').last().click()
         await expect(page.locator('.caomei-message')).toContainText('已创建续跑批次', { timeout: 15000 })
-        // 派生批次按 createdAt DESC 排最前，sync 模式下 run 终态后批次收敛为已完成
-        await expect(page.locator('.caomei-data-table__row').first()).toContainText('已完成', { timeout: 60000 })
+
+        /* 派生批次 id 按 `resumedFromBatchRunId` 反查（不依赖「列表首行」：共享 e2e 库里
+           秒级并列 + 其它用例的批次会让首行漂移）。sync 模式下派生批次收敛为已完成后，
+           再用 `?id=` 深链打开它断言状态与来源标签。
+           注：e2e 走 http，会话 cookie 不带 `__Secure-` 前缀，`page.request` 直接携带即可
+           （与 api-v1 e2e 同口径）；若将来 e2e 切到 https，需显式注入 cookie。 */
+        const readDerived = async () => {
+            const response = await page.request.get('/api/batch-runs')
+            expect(response.ok(), '读取批次列表应成功（未认证会在此暴露而非 find is not a function）').toBe(true)
+            const body = await response.json() as {
+                id: string
+                status: string
+                resumedFromBatchRunId?: string | null
+            }[]
+            return body.find((item) => item.resumedFromBatchRunId === batchId)
+        }
+        await expect.poll(async () => (await readDerived())?.status ?? 'missing', { timeout: 60000 }).toBe('completed')
+        const derived = await readDerived()
+        expect(derived, '派生批次应可按 resumedFromBatchRunId 反查').toBeTruthy()
+        const derivedId = derived!.id
+
+        await page.goto(`/batch-runs?id=${derivedId}`)
+        await waitForHydration(page)
+        const derivedRow = page.locator('.caomei-data-table__row').filter({
+            has: page.locator('button.caomei-data-table__row-expander[aria-expanded="true"]'),
+        })
+        await expect(derivedRow).toHaveCount(1, { timeout: 15000 })
+        await expect(derivedRow).toContainText('已完成', { timeout: 15000 })
         // 来源链路：派生行带「续跑批次」标签
-        await expect(page.locator('.caomei-data-table__row').first()).toContainText('续跑批次')
+        await expect(derivedRow).toContainText('续跑批次')
     })
 
     test('导航栏包含批量运行入口', async ({ page }) => {

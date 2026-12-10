@@ -263,13 +263,6 @@
 - **影响**：类型侧由 `nuxt typecheck` 覆盖；但涉及 `packages/*/dist`（如 engine chunk 结构）变更后，容器 / 运行时冒烟前需重建 `apps/platform/.output`，否则可能引用旧产物。
 - **触发条件**：① 需要容器 / 运行时冒烟验证依赖 `packages/*/dist` 的变更时；② 跑 `apps/platform` e2e 或**视觉回归**（`pnpm --filter @dependfix/platform test:visual`，M32.5）前——两者都跑 `.output` 产物，源码改动不重建则验证的是旧产物（假绿；M32.1 / M32.5 均实证）。
 
-### batch-runs 列表「新建批次恒排最前」假设（2026-12-09 登记，持续观察）
-
-> **M78.5 承接（2026-12-10）**：改按批次 id 锚定行并连续复跑。
-
-- **背景**：`batch.e2e` 的仓库行已改用 `findRepoRow` 定位（testing.md §6.18）；`batch-runs` 列表仍按首行取本轮批次（服务端 `createdAt DESC, id DESC`，SQLite 秒级并列时由 id 决定顺序），续跑用例 seed 批次与派生批次可能同秒创建。
-- **触发条件**：`batch.e2e` 续跑用例出现「首行不是本轮批次」类失败时，改为按批次 id 锚定行再展开（不使用行索引），并复跑 `pnpm exec playwright test apps/platform/tests/e2e/batch.e2e.test.ts`。
-
 ### 发布后镜像冒烟与历史 tag 巡检：主通道已证实、失败分支待样本（持续观察）
 
 - **背景**：M58.4 新增 `docker.yml` 的 `post-release-smoke`（amd64 / arm64 原生 runner 拉镜像跑 `/api/health` 断言 + 历史 tag 巡检）。
@@ -297,7 +290,7 @@
 
 - **背景**：2026-10-14 M44.4 批次② 的一次全量 `pnpm test` 出现失败，但输出被调用方截断、失败明细未捕获；随后同一工作区（仅文档与注释变更）连续多次复跑均全绿，未能复现（按 [AI 协作规范 §4.7](../standards/ai-collaboration.md) 阶段 3 登记根因观察项）。
 - **持续观察项**：① 再次出现时须捕获完整失败明细 + worker 编号后定位（M76.3 已对迁移测试做 10 轮 + 24 次并发定性，未复现；首要假设仍为 vitest worker 并发 / 资源竞争，其次时序敏感用例）；② 长期不复现则维持观察，恢复条件见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。
-- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。**（M78.5 承接：10 轮隔离复跑后回填。）
+- **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。** **M78.5 已定性（2026-12-10）**：隔离 10 轮全部通过（每轮 5 passed），未复现；恢复条件与复跑命令见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)，证据 `artifacts/m78.5/evidence.md`。
 - **触发条件**：再次出现同形失败（本地或 CI）。
 
 ### 自扫描 dogfood 基线红（2026-12-05 登记，持续观察）

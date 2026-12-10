@@ -169,14 +169,15 @@
 
 ### 6.18 e2e 列表行定位与 flake 定性口径（2026-12-08）
 
-- **列表行定位必须用列表搜索，不得只按行文本等待**：仓库列表是**客户端分页**（每页 10 条），服务端按 `createdAt DESC` 排序；SQLite `createdAt` 为秒级精度，同一秒内创建的多个仓库排序并列，新建仓库可能落在后续页 → 按行文本等待会超时。统一用 `tests/e2e/helpers/repo-row.helper.ts#findRepoRow(page, owner, name?)`（填充 `#repos-filter-search` 后断言搜索值再生效，同 owner 多仓库必须传 `name` 收窄），scan-config / repos-crud 的行定位调用点已替换；新增用例沿用该 helper。
+- **列表行定位必须用列表搜索，不得只按行文本等待**：仓库列表是**客户端分页**（每页 10 条），服务端按 `createdAt DESC` 排序；SQLite `createdAt` 为秒级精度，同一秒内创建的多个仓库排序并列，新建仓库可能落在后续页 → 按行文本等待会超时。统一用 `tests/e2e/helpers/repo-row.helper.ts#findRepoRow(page, owner, name?)`（填充 `#repos-filter-search` 后断言搜索值再生效，同 owner 多仓库必须传 `name` 收窄），scan-config / repos-crud 的行定位调用点已替换；新增用例沿用该 helper。**列表不展示业务 id 时改用深链锚定**：如 batch-runs 列表无 id 列，用 POST 响应的 `batchRunId` 走 `/batch-runs?id=<id>` 深链（页面自动翻页并展开），行锚定取「展开按钮 `aria-expanded="true"` 的唯一行」；派生对象 id 从列表 API 按关联字段反查，不取 `.first()`（深链锚定仅覆盖列表最新 50 条窗口，超出须走筛选 / 服务端查询）。
 - **flake 定性顺序**（重复部分见 §6.1）：先隔离 N 轮，再并发 N 进程，最后全量轮次；能复现则修根因，不能复现则登记「未复现 + 已跑轮次 + **恢复条件**」，不得静默 skip 或写成已修复。
 - **2026-12-08 实测结论**（证据与命令记录：`artifacts/m76.3/evidence.md`）：
   - 迁移登记测试：10 轮隔离 + **3 轮 × 8 进程（24 次）并发** + 平台全量 2 轮全部通过，原 `STACK_TRACE_ERROR` 未复现。恢复条件：再次出现时保留完整 `vitest` 日志与 worker 编号，按堆栈定位并发资源竞争；复跑命令 `pnpm --filter @dependfix/platform exec vitest run server/database/migrations/migrations-registry.test.ts`。
   - `auth-flow`：10 轮隔离 + 8 进程并发通过，原 `expected 501 to be 401` 未复现。恢复条件：保留 nock 日志与断言上下文，复跑 `pnpm exec vitest run packages/engine/src/auth/auth-flow.test.ts`。
   - scan-config / repos-crud：首轮 `--repeat-each=3`（未限 worker）复现 **2 failed / 4 flaky**，定位为「客户端分页 + `createdAt` 秒级并列」+ 并行 worker 共享账号级扫描偏好；改为 helper 行定位后 `--repeat-each=3 --workers=1` **66 passed**、全量 e2e **284 passed / 2 skipped**（`--workers=1` 与 CI 同构，且避免账号级偏好跨 worker 串扰）。恢复条件：新增列表行断言仍须走 helper，不得回退整表 `toContainText` 等待。
   - `abort.test.ts`：全量 `pnpm test` 出现 1 次失败、单跑 4 passed、随后全量复跑通过。**固定复跑入口**：`pnpm exec vitest run packages/engine/src/app/abort.test.ts`（2026-12-09 五轮隔离复跑均 4 passed，未复现；未做并发进程轮次）。恢复条件：再次出现时保留 `vitest` 日志与 worker 编号；不静默 skip，也不把未复现写成已修复。
-  - `pr-checks` provider 日志用例（`.provider-logs:visible` 未出现）：2026-12-09 全量 visual 期间出现 2 次失败、随后连跑 4 次全绿；未定位根因、未修改用例。恢复条件：再次出现时保留失败截图与 `error-context.md`，按「展开行点击后到挂载的时序竞争」定位，复跑 `pnpm --filter @dependfix/platform run test:visual -g "provider 日志不可用态"`；不静默重试或放宽断言。
+  - `pr-checks` provider 日志用例（`.provider-logs:visible` 未出现）：2026-12-09 全量 visual 期间出现 2 次失败、随后连跑 4 次全绿；2026-12-10 `--repeat-each=10` 隔离 **10/10 通过**，同日两轮全量分别为 38/38 与 37+1（该失败与 M78.5 改动无因果），M78.1 定稿后全量复跑 38/38 通过 —— **未复现，不写成已修复**，未改用例、未放宽断言。证据 `artifacts/m78.5/evidence.md`。恢复条件：再次出现时保留失败截图与 `error-context.md`，按「展开行点击后到挂载的时序竞争」定位，复跑 `pnpm --filter @dependfix/platform run test:visual -g "provider 日志不可用态"`。
+  - `CreateInitialSchema` 迁移用例全量超时样本：2026-12-10 隔离 10 轮全部通过（每轮 5 passed），未复现。证据同上。恢复条件：再次出现时保留完整 `vitest` 日志与当时机器负载，复跑 `pnpm --filter @dependfix/platform exec vitest run server/database/migrations/1600000000000-CreateInitialSchema.test.ts`。
 
 ## 7. 测试代码质量
 

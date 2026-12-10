@@ -26,9 +26,9 @@
 
 ### 1.5 测试稳定性残余
 
-- `batch.e2e.test.ts` 的 batch-runs 列表仍按首行取本轮批次（`createdAt DESC, id DESC`，秒级并列由 id 决定；backlog 2026-12-09 登记）。
-- `pr-checks` provider 日志视觉用例 2026-12-09 出现 2 次失败、随后 4 次全绿，未定位（testing.md §6.18 已登记观察）。
-- 全量 `pnpm test` 的 `CreateInitialSchema` 超时样本尚未随 M76.3 复跑定性（backlog 观察项）。
+- `batch.e2e.test.ts` 的 batch-runs 列表原按首行取本轮批次（`createdAt DESC, id DESC`，秒级并列由 id 决定）→ 已改为批次深链 + 唯一展开行锚定（见 §7 与 testing.md §6.18）。
+- `pr-checks` provider 日志视觉用例 2026-12-09 出现 2 次失败、随后 4 次全绿，未定位（testing.md §6.18 已登记观察；2026-12-10 隔离 10 轮未复现）。
+- 全量 `pnpm test` 的 `CreateInitialSchema` 超时样本已随本阶段隔离 10 轮复跑（未复现，保持观察项）。
 
 ### 1.6 文档治理小项
 
@@ -59,7 +59,7 @@
 | D3 liveness 守卫 | 源码文本单测（复用 `sentry-config-guard` 模式）断言 `view/health.ts` 的 import 仅 `build-info` / `schema-drift` / `queue-status`，且不含 `queue.service` / `database` | 机器守卫优先于注释；不引入 ESLint 配置分叉 |
 | D4 MCP 取数 | 递归扫描 `YYYY-MM/<runId>/summary.json`（跳过 `index.json`），按 `YYYY-MM + runId` 取最大；顶层 `*.json` 作为向后兼容回退 | runId 为雪花 ID 可按字典序；仍只读，不改报告生成 |
 | D5 测试稳定性 | `batch-runs` 行改为按批次 id 锚定；provider 视觉 flake 做 10 轮隔离 + 全量复跑，未复现则登记（不写已修复）；`CreateInitialSchema` 做 10 轮隔离复跑并回填观察项 | 与 M76.3 / M77.4 同口径；不降超时、不加 skip |
-| D6 文档小项 | 设计索引 M60 行与 M60 设计稿状态行同改「部分落地（M60.4 未证实）」；doc-governance archive-log 行单位改「行数预算」；`documentation.md` 新增「链接文字点名章节时目标须对齐」规则并在 review 检查点矩阵登记检查动作 | 不新增脚本门禁；状态行属元信息，与「不重写正文」不冲突；M60.4 未证实事实以设计稿为准 |
+| D6 文档小项 | 设计索引 M60 行与 M60 设计稿状态行同改「部分落地（M60.1–M60.5 已闭环，M60.4 的 gated report-only 与真实镜像构建未证实）」；doc-governance archive-log 行的 `主约束` 由「行数」订正为「字符」（阈值 200,000 / 260,000 与脚本不动，行数阈值指向文档规范 §3）；`documentation.md` 新增「链接文字点名章节时目标须对齐」规则并在 review 检查点矩阵登记检查动作 | 不新增脚本门禁；状态行属元信息，与「不重写正文」不冲突；单位口径以 `check-doc-governance` 的实际计量（字符）为准，原「改行数预算」口径已由 AC2 改判取代 |
 
 ## 4. 原子映射
 

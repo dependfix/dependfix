@@ -86,7 +86,7 @@
 | M75: 平台细节体验与发布窗口取证 | 表格可读性（数字列 + 横向滚动提示）+ 移动端视口单位 + 键盘与语言可访问性 + 加载态骨架屏；caomei-ui 1.6.0 升级与全局技能收口为追加临时待办；定时发布首窗口取证移出至 backlog（用户 2026-12-07 归档） | P2-P3 | 已归档（2026-12-07；4 原子 + 2 追加闭环、M75.5 移出，见 [roadmap 分片](archive/roadmap-phases-m75.md) + [todo 分片](archive/todo-archive-phases-m75.md)） |
 | M76: 验证链兼容与安全债收口 | 审计代理与 HTTP mock 兼容（操作者 no-proxy + 报告披露）+ minimatch 安全面收口 + 测试稳定性（迁移 / auth-flow / e2e）+ 运行详情残余可观测性 + 文档门禁尾部（AC\d 与外链盲区）（用户 2026-12-07 选方案 A） | P1-P3 | 已归档（2026-12-08；5 原子，见 [roadmap 分片](archive/roadmap-phases-m76.md) + [todo 分片](archive/todo-archive-phases-m76.md)） |
 | M77: 平台可观测性与 UX 补齐 + 文档预算收口 | 运行日志复盘视觉 / API 密钥页视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收与 flake 收口 / 规范预算与门禁规则校准（用户 2026-12-08 选 A+B） | P2 | 已归档（2026-12-10；5 原子，见 [roadmap 分片](archive/roadmap-phases-m77.md) + [todo 分片](archive/todo-archive-phases-m77.md)） |
-| M78: 平台可观测性与凭据安全边界收口 | 运行详情暗色日志视觉 / API 密钥失效态与可达性 / liveness 依赖图守卫 / MCP 最近报告取数 / 测试稳定性定性 / 文档治理小项 | P2 | 进行中（2026-12-10 立项；6 原子，见 [todo.md](todo.md) 与 [设计稿](../design/governance/platform-observability-security-m78.md)） |
+| M78: 平台可观测性与凭据安全边界收口 | 运行详情暗色日志视觉 / API 密钥失效态与可达性 / liveness 依赖图守卫 / MCP 最近报告取数 / 测试稳定性定性 / 文档治理小项 | P2 | 进行中（2026-12-10 立项；6 原子已于同日全部闭环，待收口归档；见 [todo.md](todo.md) 与 [设计稿](../design/governance/platform-observability-security-m78.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -105,7 +105,7 @@
 
 ## 当前阶段
 
-**M78 平台可观测性与凭据安全边界收口**（2026-12-10 用户选定 A+B+C 合并，6 原子）。
+**M78 平台可观测性与凭据安全边界收口**（2026-12-10 用户选定 A+B+C 合并，6 原子；六原子已于同日全部闭环，阶段具备收口条件，收口与归档待用户决策）。
 
 **阶段目标**：补齐运行详情暗色日志视觉与 API 密钥失效态语义，把 liveness 依赖图与 MCP 最近报告取数收口为机检 / 正确行为，并对测试 flake 与文档小项做定性与校准。
 

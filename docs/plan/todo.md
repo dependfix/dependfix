@@ -132,7 +132,7 @@
 - **范围**：`docs/design/governance/index.md`、`docs/design/governance/platform-page-decomposition.md`（状态行）、`docs/design/governance/doc-governance.md`、`docs/standards/documentation.md`、`.github/skills/code-reviewer/references/code-quality-checklist.md`。
 - **验收标准**：
   - AC1：设计索引行与 M60 设计稿状态行同改为与事实一致（部分落地 / M60.4 未证实），不重写正文。
-  - AC2：archive-log 行单位改为「行数预算」（与主约束列一致），保留「追加顶部 / 年份分片」。
+  - AC2：archive-log 行的单位口径收口——该行阈值按 `check-doc-governance` 实际计量为**字符**（200,000 / 260,000），故 `主约束` 列由「行数」订正为「字符」、说明回到字符口径并指向 §3 的行数阈值；阈值与脚本不动，保留「追加顶部 / 年份分片」。（原口径「改为行数预算」经审计实证前提有误，已改判并留痕。）
   - AC3：`documentation.md` 新增「链接文字点名章节时目标须对齐」规则，review 检查点矩阵登记对应检查动作。
   - AC4：`gates:docs` / `check-doc-governance` / `check-doc-size` / `check:orphan-ids` / `lint:md:check` 全绿。
 - **不做什么**：不新增脚本门禁；不改 `check:docs` 解析器；不重写 M60 设计正文；不调高阈值。

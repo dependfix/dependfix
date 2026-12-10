@@ -9,8 +9,8 @@ import { findRepoRow } from './helpers/repo-row.helper'
  * 聚合终态判定"整体完成（含部分失败）"不依赖执行成功，闭环可确定性验证。
  * 幂等设计：Date.now() 唯一 owner/name，重复运行不撞唯一约束（对齐既有 e2e 幂等惯例）。
  * 环境要点：
- * - page.request（APIRequestContext）不会把 __Secure- secure cookie 发送到 http 请求
- *   （浏览器页面在 127.0.0.1 secure context 才发送）→ 手动构造 Cookie header 注入
+ * - e2e 走 http（`127.0.0.1:3101`），better-auth 的会话 cookie 不带 `__Secure-` 前缀且 `secure=false`
+ *   → `page.request` 会自动携带；手工构造 Cookie header 只在切到 https 的部署形态下才必要
  * - 仓库列表为客户端分页且 createdAt 秒级并列，新建仓库不保证排在最前 → 统一用
  *   `findRepoRow(owner, name)` 经搜索框定位（docs/standards/testing.md §6.18），不得按行索引勾选
  */
@@ -40,7 +40,8 @@ const deepLinkFillerBatches = (year: 2000 | 2030) => DEEP_LINK_FILLER_IDS.map((i
  * 本文件的行定位已改为「批次深链 + 唯一展开行」，不再依赖首行顺序。
  *
  * 不注入 Cookie header：该端点双门控且无 `requireAuth`（见 `server/api/e2e/fixtures.post.ts`）；
- * 若后续补鉴权，需与 seed 一样手动注入 `__Secure-` 会话 Cookie（http 下不会自动发送）。
+ * 当前 http e2e 下会话 cookie 非 `__Secure-`，`page.request` 会自动携带；若后续切到 https 部署形态，
+ * 需像 seed 一样手工注入会话 Cookie header。
  */
 const demoteDeepLinkFillers = async (request: APIRequestContext): Promise<void> => {
     const res = await request.post('/api/e2e/fixtures', {

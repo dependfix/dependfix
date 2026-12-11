@@ -143,4 +143,10 @@
 
 ### 追加临时待办（不占阶段条目编号）
 
-> 暂无。
+#### 运行列表「告警数」对齐 + PR 交付列（2026-12-11 用户授权「方案 B」+「补 PR 列/字段」）
+
+- **目标**：① 换行行与非换行行使用同一右锚点，徽标右缘与「告警数」列内容右缘一致；② 运行列表补 PR 交付列，平台新开 / 复用 PR、fix 分支、无交付三态可见；API 与 MCP 同步暴露 `prNumber` / `runUrl`。
+- **范围**：`apps/platform/app/pages/scans.vue`（`.scans__alerts-wrap`、PR 列）、`apps/platform/app/components/run-delivery-link.vue`（新组件）、`apps/platform/app/types/platform.ts`（共享 RunView）、i18n zh/en、`server/services/view/runs.ts`（`prNumber`）、`server/schemas/api-v1-fields.ts` + `docs/guide/api-v1.md`、`server/services/executor/container-executor.ts`（交付回写）、`packages/mcp/src/tools/history.ts`、视觉 fixtures / 用例 / 三张基线。
+- **验收标准**：AC1 `.scans__alerts-wrap` 使用块级 flex + `justify-content: flex-end`，`.scans__status-tags` 不受影响；AC2 视觉用例断言每个 flex 行右缘与单元格内容右缘差 ≤2px，且夹具中至少一行发生换行；AC3 PR 列覆盖 PR（#42）/ fix 分支 / 无交付三态，历史 run 仅有 PR URL 时也能从 URL 提取编号；AC4 `result.delivery` 在新开（`pr-created` + `prsOpened+1`）/ 复用（`pr-created` 不计数、`prsSkippedByFingerprint+1`）/ fix 直推（`pushed`）/ draft（`pr-created` + `prsOpened+1`）四态语义正确，且新开 / 直推保留 `commitSha`；AC5 `/api/runs`、`/api/v1/runs`、`API_V1_FIELDS.run`、`docs/guide/api-v1.md` 与 MCP `history` 的 `prNumber` / `runUrl` 一致；AC6 基线重建后无 update 连跑两遍通过，`lint:check` / `lint:css:check` / `typecheck` / platform test / MCP test / scans e2e 通过。
+- **不做什么**：`/repos/{id}/runs` 兼容路由不新增 PR 列（仅复用共享 `RunView` 类型；该页无视觉基线，需独立 UI 证据后再加）。
+- **风险与依赖**：基线重建必须走 `build` → `test:visual:update` → 无 update 连跑两遍；依赖 Playwright 浏览器与 `.output` 构建产物；历史 run 无 `prNumber` 时按 `runUrl` 降级。

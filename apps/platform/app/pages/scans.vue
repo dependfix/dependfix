@@ -18,6 +18,7 @@
 // - 不破坏既有 alerts-rowgroup / history-dialog / 视图切换 / dedupe 行为
 import { Eye, Funnel, RefreshCw, X } from '@lucide/vue'
 import type { DataTableColumn, DataTablePageEvent, DataTableSortEvent, DataTableSortOrder, SplitButtonMenuItem } from 'caomei-ui'
+import type { RunView } from '~/types/platform'
 import {
     alertsFound,
     buildExportScopeItems,
@@ -95,27 +96,6 @@ interface SummaryView extends SummaryResponse {
 }
 
 const summary = ref<SummaryView | null>(null)
-
-interface RunView {
-    id: string
-    repositoryId: string
-    owner: string | null
-    name: string | null
-    mode: string
-    severityThreshold: string
-    executorKind: string
-    status: string
-    startedAt: string | null
-    finishedAt: string | null
-    runUrl: string | null
-    summary: Record<string, unknown> | null
-    /** 运行结果可信度：环境性失败计数（旧数据 / B 模式为 null） */
-    environmentalFailureCount: number | null
-    error: { code: string, message: string } | null
-    failureCode: string | null
-    failureStage: string | null
-    failureKind: string | null
-}
 
 /**
  * 页面分区（Tabs）：默认「全部运行」——与既有首屏语义（runs 列表可见）一致；
@@ -436,8 +416,9 @@ const runListColumns = computed<DataTableColumn<RunView>[]>(() => [
     { key: 'threshold', header: t('runs.colThreshold') },
     { key: 'executor', header: t('runs.colExecutor') },
     { key: 'startedAt', header: t('runs.colStartedAt'), sortable: true },
-    { key: 'alerts', header: t('runs.colAlerts'), align: 'right', headerClass: 'scans__num', bodyClass: 'scans__num' },
+    { key: 'alerts', header: t('runs.colAlerts'), align: 'right', headerClass: 'scans__num', bodyClass: 'scans__num scans__alerts' },
     { key: 'fixed', header: t('runs.colFixed'), align: 'right', headerClass: 'scans__num', bodyClass: 'scans__num' },
+    { key: 'pr', header: t('runs.colPr'), width: '76px' },
     { key: 'actions', header: t('runs.colActions'), width: '120px' },
 ])
 
@@ -742,6 +723,9 @@ onMounted(refresh)
                                 <span v-if="isRunResultMissing(row)" class="text-muted">—</span>
                                 <span v-else>{{ summaryNumber(row.summary, 'alertsFixed') }}</span>
                             </template>
+                            <template #cell-pr="{row}">
+                                <run-delivery-link v-bind="{runUrl: row.runUrl, prNumber: row.prNumber}" />
+                            </template>
                             <template #cell-actions="{row}">
                                 <CaomeiButton
                                     variant="ghost"
@@ -834,11 +818,21 @@ onMounted(refresh)
         cursor: help;
     }
 
-    &__status-tags,
-    &__alerts-wrap {
+    &__status-tags {
         display: inline-flex;
         flex-wrap: wrap;
         align-items: center;
+        gap: $space-1;
+    }
+
+    // 告警数：块级 flex 始终占满单元格，换行时每个 flex 行都按右缘对齐。
+    // 不能用 inline-flex：换行时 fit-content 会退化为单元格宽度，内部行默认 flex-start →
+    // 与未换行行的右对齐锚点不一致（视觉用例以几何断言兜底）。
+    &__alerts-wrap {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: flex-end;
         gap: $space-1;
     }
 

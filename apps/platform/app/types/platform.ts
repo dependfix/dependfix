@@ -200,6 +200,29 @@ export interface BatchRunRun {
     error: { code: string, message: string } | null
 }
 
+/** `/api/runs` 列表视图（scans 页运行列表；含平台交付 PR 字段） */
+export interface RunView {
+    id: string
+    repositoryId: string
+    owner: string | null
+    name: string | null
+    mode: string
+    severityThreshold: string
+    executorKind: string
+    status: string
+    startedAt: string | null
+    finishedAt: string | null
+    runUrl: string | null
+    prNumber: number | null
+    summary: Record<string, unknown> | null
+    /** 运行结果可信度：环境性失败计数（旧数据 / B 模式为 null） */
+    environmentalFailureCount: number | null
+    error: { code: string, message: string } | null
+    failureCode: string | null
+    failureStage: string | null
+    failureKind: string | null
+}
+
 /** API key 列表视图（只含前缀与元数据，不含明文 / 哈希） */
 export interface ApiKeyView {
     id: string

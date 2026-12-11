@@ -119,6 +119,7 @@ PR Check 的 `providerLogs` 只返回 `available` / `provider` / `truncated` / `
       "startedAt",
       "finishedAt",
       "runUrl",
+      "prNumber",
       "summary",
       "exitCode",
       "environmentalFailureCount",

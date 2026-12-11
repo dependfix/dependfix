@@ -100,6 +100,8 @@ describe('/api/v1 只读契约（repos / runs）', () => {
             severityThreshold: 'high',
             executorKind: 'container',
             status: 'completed',
+            runUrl: 'https://github.com/demo/app/pull/7',
+            prNumber: 7,
             summaryJson: JSON.stringify({ alertsTotal: 1, note: 'Authorization: Bearer abc.def' }),
             errorJson: JSON.stringify({ code: 'CLONE_FAILED', message: 'failed https://user:pass@example.com/repo' }),
             logsJson: JSON.stringify([
@@ -213,6 +215,7 @@ describe('/api/v1 只读契约（repos / runs）', () => {
         expect(body.pageSize).toBe(200)
         expect(body.total).toBe(1)
         expectWhitelist(body.items[0]!, API_V1_FIELDS.run)
+        expect(body.items[0]!.prNumber).toBe(7)
         expect(body.items[0]!.summary).toEqual({ alertsTotal: 1, note: 'Authorization: Bearer ***' })
         expect(body.items[0]!.error).toEqual({ code: 'CLONE_FAILED', message: 'failed https://***@example.com/repo' })
     })

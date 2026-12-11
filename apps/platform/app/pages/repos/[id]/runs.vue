@@ -10,6 +10,7 @@ import { severityLabel } from '#shared/severity-labels'
 import { ArrowLeft, ExternalLink, Eye } from '@lucide/vue'
 import { scanSeverityLabel } from '~/utils/scan-options'
 import type { DataTableColumn } from 'caomei-ui'
+import type { RunView as SharedRunView } from '~/types/platform'
 import { withRunStatusRank } from '~/utils/sort-helpers'
 
 definePageMeta({
@@ -18,20 +19,7 @@ definePageMeta({
 
 const { t, d } = useI18n()
 
-interface RunView {
-    id: string
-    repositoryId: string
-    owner: string | null
-    name: string | null
-    mode: string
-    severityThreshold: string
-    executorKind: string
-    status: string
-    startedAt: string | null
-    finishedAt: string | null
-    runUrl: string | null
-    summary: Record<string, unknown> | null
-    error: { code: string, message: string } | null
+interface RunView extends SharedRunView {
     _statusRank?: number
 }
 

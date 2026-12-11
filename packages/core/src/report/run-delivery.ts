@@ -1,7 +1,7 @@
 // run-delivery.ts — 交付结果契约（RunResult.delivery）。
 //
-// 单一事实源：引擎在进程内完成 push / PR 时写 branch / commitSha / prUrl；
-// 平台据此映射 runUrl / PR 与失败清理，不做命名推测。
+// 单一事实源：引擎自包含交付（沙箱）或平台接管交付（容器路径）时写 branch / commitSha / prUrl；
+// 消费方据此映射 runUrl / PR 与失败清理，不做命名推测。
 
 /** 交付进度：none=未交付；pushed=分支已推送；pr-created=PR 已创建或复用。 */
 export type RunDeliveryStatus = 'none' | 'pushed' | 'pr-created'

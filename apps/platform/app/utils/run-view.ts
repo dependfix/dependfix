@@ -4,6 +4,12 @@ type Translator = (key: string, params?: Record<string, string | number>) => str
 
 export const shortRunId = (id: string) => id.slice(0, 8)
 
+/** 从 PR URL 提取编号（历史 run 可能只有 runUrl、无 prNumber）。 */
+export const prNumberFromUrl = (url: string | null | undefined): number | null => {
+    const match = url?.match(/\/pull\/(\d+)(?:$|[/?#])/)
+    return match?.[1] ? Number(match[1]) : null
+}
+
 /**
  * 构建期未注入 / 存量行的统一哨兵。
  * 权威值在 `server/utils/build-info.ts#UNKNOWN_BUILD_VALUE`（同一字符串，跨 client/server 边界复制），

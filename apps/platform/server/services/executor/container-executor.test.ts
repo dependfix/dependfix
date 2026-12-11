@@ -127,7 +127,7 @@ const makeCtx = (overrides: Partial<ScanExecutorContext> = {}): ScanExecutorCont
 
 const makeRunResult = (overrides: Partial<RunResult> = {}): RunResult => ({
     actions: [],
-    summary: { alertsFound: 1, alertsFixed: 0, alertsFailed: 0 },
+    summary: { alertsFound: 1, alertsFixed: 0, alertsFailed: 0, prsOpened: 0 },
     startedAt: new Date().toISOString(),
     finishedAt: new Date().toISOString(),
     ...overrides,
@@ -231,7 +231,9 @@ describe('ContainerExecutor.execute - fix mode', () => {
     it('clones + pushes when engine produces new commit (hasNewCommit=true)', async () => {
         // clone: 第一次调用返回 stderr = "Cloning into..."
         // HEAD 读取: 两次 git rev-parse HEAD 返回不同 SHA → 触发 push
-        const runResult = makeRunResult()
+        const runResult = makeRunResult({
+            delivery: { deliveredBy: 'platform', status: 'none', branch: 'dependfix/auto-fix-test', commitSha: 'abc123' },
+        })
         dependfixAppMock.mockImplementation(function (this: { run: ReturnType<typeof vi.fn> }) {
             this.run = vi.fn().mockResolvedValue(fakeDependfixRunResult(runResult, 0))
         } as never)
@@ -252,6 +254,12 @@ describe('ContainerExecutor.execute - fix mode', () => {
 
         expect(result.exitCode).toBe(0)
         expect(result.runUrl).toContain('github.com/owner-a/repo-b/tree/dependfix/auto-fix-test')
+        expect(runResult.delivery).toMatchObject({
+            deliveredBy: 'platform',
+            status: 'pushed',
+            branch: 'dependfix/auto-fix-test',
+            commitSha: 'abc123',
+        })
         expect(result.startedAt).toBeTruthy()
         expect(result.finishedAt).toBeTruthy()
         // clone + readHeadSha x2 + extractBranchName + pushFixBranch
@@ -359,7 +367,9 @@ describe('ContainerExecutor.execute - fix mode', () => {
 
 describe('ContainerExecutor.execute - fix-and-pr mode', () => {
     it('creates PR via platform-delivery when engine produces new commit', async () => {
-        const runResult = makeRunResult()
+        const runResult = makeRunResult({
+            delivery: { deliveredBy: 'platform', status: 'none', branch: 'dependfix/auto-fix-test', commitSha: 'abc123' },
+        })
         const fakeOctokit = { rest: {} }
         const fakePlan = { branchName: 'dependfix/auto-fix-test', title: 'fix', body: 'body', labels: [] }
         const fakeDelivery = { runUrl: 'https://github.com/owner-a/repo-b/pull/42', prNumber: 42 }
@@ -382,6 +392,16 @@ describe('ContainerExecutor.execute - fix-and-pr mode', () => {
 
         expect(result.exitCode).toBe(0)
         expect(result).toMatchObject({ runUrl: 'https://github.com/owner-a/repo-b/pull/42', prNumber: 42 })
+        // 平台交付结果回写：run 摘要 / delivery 与平台实际创建的 PR 对齐（不再保留 engine 侧 prsOpened=0）
+        expect(runResult.delivery).toMatchObject({
+            deliveredBy: 'platform',
+            status: 'pr-created',
+            branch: 'dependfix/auto-fix-test',
+            commitSha: 'abc123',
+            prUrl: fakeDelivery.runUrl,
+            prNumber: 42,
+        })
+        expect(runResult.summary.prsOpened).toBe(1)
         expect(platformDeliveryMock.createPlatformOctokit).toHaveBeenCalledWith('ghp_test')
         expect(platformDeliveryMock.planFixAndPrDelivery).toHaveBeenCalledWith(fakeOctokit, 'owner-a', 'repo-b', runResult)
         expect(engineMock.createFixBranch).toHaveBeenCalledWith('dependfix/auto-fix-test', expect.any(String))
@@ -447,7 +467,9 @@ describe('ContainerExecutor.execute - fix-and-pr mode', () => {
                 alertsFixed: 1,
                 alertsFailed: 0,
                 deliverySkipDraftPrs: 0,
+                prsOpened: 0,
             } as RunResult['summary'],
+            delivery: { deliveredBy: 'platform', status: 'none', branch: 'dependfix/auto-fix-test', commitSha: 'abc123' },
         })
         const fakeOctokit = { rest: {} }
         const fakePlan = { branchName: 'dependfix/auto-fix-test', title: 'fix', body: 'body', labels: [] }
@@ -479,6 +501,18 @@ describe('ContainerExecutor.execute - fix-and-pr mode', () => {
 
         expect(runResult.deliverySkips?.[0]?.carrier.draftPr).toBeUndefined()
         expect(runResult.summary.deliverySkipDraftPrs).toBe(0)
+        // 复用同内容 PR：delivery 指向已有 PR，但不计为“新开 PR”
+        expect(runResult.delivery).toMatchObject({
+            deliveredBy: 'platform',
+            status: 'pr-created',
+            branch: 'dependfix/auto-fix-test',
+            prUrl: 'https://github.com/owner-a/repo-b/pull/99',
+            prNumber: 99,
+        })
+        // 复用同内容 PR：本地 commit 未推送，不得保留 commitSha
+        expect(runResult.delivery?.commitSha).toBeUndefined()
+        expect(runResult.summary.prsOpened).toBe(0)
+        expect(runResult.summary.prsSkippedByFingerprint).toBe(1)
     })
 
     it('attaches a baseline-red issue carrier for repository baselineRedCarrier=issue', async () => {

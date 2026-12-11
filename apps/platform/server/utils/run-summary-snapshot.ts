@@ -3,7 +3,7 @@
 // 摘要落库除了引擎的 RunSummary，还需带上「平台侧可见」的外联审计摘要：
 // - `networkViolations`：被 deny-by-default 拦截的条数（引擎已写；这里兜底补齐）
 // - `networkViolationTargets`：最多 20 条最小化目标（host[:port]，不含查询串），供运行详情 / 导出披露
-// - `delivery`：自包含交付的 branch / commitSha（PR 地址仍走 runUrl 列）；无交付记录时不写
+// - `delivery`：交付的 branch / commitSha / PR（引擎自包含或平台接管写入；PR 地址仍走 runUrl 列）；无交付记录时不写
 // - `deliverySkipCarriers`：基线红载体的可跳转链接（issue / 草稿 PR）；无载体时不写
 // 不新增 DB 列（summary 是 JSON 快照），因此不触发 DB 契约清单变更。
 

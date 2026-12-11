@@ -24,6 +24,7 @@ export const toRunListView = (run: ScanRun) => ({
     startedAt: run.startedAt,
     finishedAt: run.finishedAt,
     runUrl: run.runUrl,
+    prNumber: run.prNumber,
     summary: run.summaryJson ? JSON.parse(run.summaryJson) as Record<string, unknown> : null,
     // 运行结果可信度：exitCode 为进程级事实；环境性失败计数与 summary 同源落库。
     // 旧数据 exitCode 为 null；B 模式执行器不传递 exitCode（触发受理哨兵），环境性失败计数仍可落库。
@@ -93,6 +94,7 @@ export const toRunV1View = (run: ScanRun) => {
         startedAt: run.startedAt,
         finishedAt: run.finishedAt,
         runUrl: run.runUrl,
+        prNumber: run.prNumber,
         summary: summary ? sanitizeV1Payload(summary) as Record<string, unknown> : null,
         exitCode: run.exitCode,
         environmentalFailureCount: run.environmentalFailureCount,

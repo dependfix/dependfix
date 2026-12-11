@@ -342,6 +342,13 @@ type CheckAttribution = 'self_caused' | 'pre_existing' | 'external_noise' | 'can
 - 家族锁步：Upgraded 表新增 `Family` 列（家族 id），正文 `Family Lockstep` 段按仓库列出 members / skipped（无隐藏标记）
 - 分类：在「CI 结果」区块按分类列出，不写隐藏标记
 
+### 10.4 平台交付回写与运行列表 PR 列（2026-12-11）
+
+- **背景**：容器路径引擎写 `delivery: { deliveredBy: 'platform', status: 'none', branch, commitSha }`，平台 `deliverFixAndPr` 创建 / 复用 PR 后未回写 → `/api/runs` 摘要 `prsOpened=0`、运行列表无 PR 可见。
+- **决策**：平台交付完成后回写 `RunResult.delivery`：新开 / draft `pr-created` + `prUrl` + `prNumber` + `summary.prsOpened += 1`；复用同内容 PR `pr-created` 但不计 `prsOpened`、计 `prsSkippedByFingerprint`；fix 直推 `pushed` + `branch`。新开 / 直推保留引擎写入的 `commitSha`，复用不保留（本地 commit 未推送）。
+- **消费面**：`/api/runs` / `/api/v1/runs` / `API_V1_FIELDS.run` / `docs/guide/api-v1.md` / MCP `history` 暴露 `prNumber`；运行列表 `run-delivery-link` 按数据（`prNumber` 或 `/pull/<n>` / `/tree/` URL）渲染 PR / 分支 / `—`，历史 run 无 `prNumber` 时从 URL 降级。
+- **边界**：en-US 视觉未覆盖；`pr_creation_failed` 的分支兜底在列表显示「分支」（详情仍可查）；历史 run 无 `prNumber` 时按 URL 降级。
+
 ## 11. 降级矩阵
 
 | 失败点 | 行为 | 是否影响 exit code |

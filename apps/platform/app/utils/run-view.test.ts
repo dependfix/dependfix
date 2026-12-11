@@ -11,6 +11,7 @@ import {
     deliverySkipped,
     environmentalFailureCount,
     formatBuildLabel,
+    prNumberFromUrl,
     runDelivery,
     formatBytes,
     isRunResultMissing,
@@ -365,5 +366,15 @@ describe('deliverySkipped', () => {
         expect(runDelivery({ delivery: { status: 'pushed' } })).toBeUndefined()
         expect(runDelivery({ delivery: 'pushed' })).toBeUndefined()
         expect(runDelivery(null)).toBeUndefined()
+    })
+})
+
+describe('prNumberFromUrl', () => {
+    it('extracts PR number and rejects branch / invalid URLs', () => {
+        expect(prNumberFromUrl('https://github.com/o/r/pull/42')).toBe(42)
+        expect(prNumberFromUrl('https://github.com/o/r/pull/42/files')).toBe(42)
+        expect(prNumberFromUrl('https://github.com/o/r/tree/dependfix/auto-fix-x')).toBeNull()
+        expect(prNumberFromUrl(null)).toBeNull()
+        expect(prNumberFromUrl('https://github.com/o/r/pull/abc')).toBeNull()
     })
 })

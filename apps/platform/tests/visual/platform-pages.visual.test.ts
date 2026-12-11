@@ -374,7 +374,51 @@ test.describe('平台页面视觉基线', () => {
         await expect(page.locator('.scans__run-filters')).toHaveCount(1)
         await expect(table.locator('tbody .caomei-data-table__row')).toHaveCount(VISUAL_FIXTURES.scanRuns.length)
 
+        /* PR 列：表头 + 固定 fixture 行的 PR 链接（平台交付字段 runUrl / prNumber 的端到端覆盖）。 */
+        await expect(table.locator('thead th').filter({ hasText: 'PR' })).toHaveCount(1)
+        await expect(
+            table.locator('tbody .caomei-data-table__row')
+                .filter({ hasText: 'acme/api-gateway' })
+                .getByRole('link', { name: '#42' }),
+        ).toHaveAttribute('href', 'https://github.com/acme/api-gateway/pull/42')
+        await expect(
+            table.locator('tbody .caomei-data-table__row')
+                .filter({ hasText: 'acme/unlabeled-tool' })
+                .getByRole('link', { name: '分支' }),
+        ).toHaveAttribute('href', 'https://github.com/acme/unlabeled-tool/tree/dependfix/auto-fix-demo')
+
+        /* 先等字体就绪 / 稳定帧，再取几何：换行行数依赖文本宽度，字体替换中途取值会测到过渡布局。 */
         await waitForVisualStable(page)
+
+        /* 告警数单元格几何：换行行与非换行行必须共用同一右锚点（块级 flex + flex-end）。
+           旧实现下换行行内部行贴左，右缘与单元格内容右缘约差 105-115px（本轮 mutation 实测 114.64）；
+           像素基线不对此做断言，故用逐行右缘比对兜住，并显式要求夹具中至少存在一行换行。 */
+        const alertCells = table.locator('tbody .caomei-data-table__row td.scans__alerts')
+        await expect(alertCells).toHaveCount(VISUAL_FIXTURES.scanRuns.length)
+        const alertLines = await alertCells.evaluateAll((cells) => cells.map((cell) => {
+            const td = cell as HTMLElement
+            const contentRight = td.getBoundingClientRect().right
+                - Number.parseFloat(getComputedStyle(td).paddingRight)
+            const wrap = td.querySelector('.scans__alerts-wrap')
+            if (!wrap) {
+                // 结果缺失行（isRunResultMissing）不渲染告警徽标，无换行锚点可比。
+                return { contentRight, lineRights: [] as number[] }
+            }
+            const lineRights = new Map<number, number>()
+            for (const item of [...wrap.children]) {
+                const rect = item.getBoundingClientRect()
+                const line = Math.round(rect.top + rect.height / 2)
+                lineRights.set(line, Math.max(lineRights.get(line) ?? Number.NEGATIVE_INFINITY, rect.right))
+            }
+            return { contentRight, lineRights: [...lineRights.values()] }
+        }))
+        expect(alertLines.some((row) => row.lineRights.length > 1)).toBe(true)
+        for (const row of alertLines) {
+            for (const right of row.lineRights) {
+                expect(Math.abs(right - row.contentRight)).toBeLessThanOrEqual(2)
+            }
+        }
+
         await expectThemeApplied(page, 'light')
         await expectPageScreenshot(page, 'scans-main-light.png')
     })

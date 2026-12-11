@@ -43,6 +43,9 @@ export interface ScanRunFixture {
     severityThreshold?: 'low' | 'medium' | 'high' | 'critical'
     executorKind?: 'container' | 'github-action' | 'sandbox'
     status?: 'pending' | 'running' | 'completed' | 'failed'
+    /** 交付 PR 地址 / 编号（运行列表 PR 列视觉基线；缺省 null） */
+    runUrl?: string | null
+    prNumber?: number | null
     summary?: {
         alertsFound: number
         alertsFixed: number

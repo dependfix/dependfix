@@ -78,6 +78,7 @@ export const API_V1_FIELDS = {
         'startedAt',
         'finishedAt',
         'runUrl',
+        'prNumber',
         'summary',
         'exitCode',
         'environmentalFailureCount',

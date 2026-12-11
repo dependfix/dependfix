@@ -99,6 +99,9 @@ const scanRunSchema = z.object({
     }).optional(),
     mode: z.enum(['report-only', 'fix', 'fix-and-pr']).default('report-only'),
     severityThreshold: z.enum(['low', 'medium', 'high', 'critical']).default('high'),
+    /** 交付 PR 地址 / 编号（运行列表 PR 列与详情链接；缺省 null） */
+    runUrl: z.string().max(500).nullable().optional(),
+    prNumber: z.number().int().min(1).nullable().optional(),
     // sandbox 入口已恢复（仅 report-only 真实执行）；fixture 保留 sandbox 以覆盖降级矩阵回放。
     executorKind: z.enum(['container', 'github-action', 'sandbox']).default('container'),
     /** 复用 ScanRunStatus 实体枚举（单点声明；避免 schema 与 entity 不同步） */
@@ -467,6 +470,8 @@ export default defineEventHandler(async (event) => {
                 status: sr.status,
                 startedAt,
                 finishedAt,
+                runUrl: sr.runUrl ?? null,
+                prNumber: sr.prNumber ?? null,
                 summaryJson: sr.summary ? JSON.stringify(sr.summary) : null,
                 exitCode: sr.exitCode ?? null,
                 environmentalFailureCount: sr.environmentalFailureCount ?? null,

@@ -532,6 +532,9 @@ export class ContainerExecutor implements ScanExecutor {
                         })
                         runUrl = delivery.runUrl
                         prNumber = delivery.prNumber
+                        result.delivery = { ...(delivery.skipped ? {} : (result.delivery ?? {})), deliveredBy: 'platform', status: 'pr-created', branch: plan.branchName, prUrl: delivery.runUrl, ...(delivery.prNumber ? { prNumber: delivery.prNumber } : {}) }
+                        const counter = delivery.skipped ? 'prsSkippedByFingerprint' as const : 'prsOpened' as const
+                        result.summary[counter] = (result.summary[counter] ?? 0) + 1
                         if (!delivery.skipped && delivery.prNumber && draftActivated) {
                             const record = (result.deliverySkips ?? []).find((item) => item.carrier.mode === 'draft')
                             if (record) {
@@ -544,6 +547,7 @@ export class ContainerExecutor implements ScanExecutor {
                         const branchName = await extractBranchName(workDir)
                         await pushFixBranch(branchName, workDir, ctx.credential.token)
                         runUrl = `https://github.com/${owner}/${name}/tree/${branchName}`
+                        result.delivery = { ...(result.delivery ?? {}), deliveredBy: 'platform', status: 'pushed', branch: branchName }
                     }
                 } catch (deliveryError) {
                     // 平台交付失败（带结构化 code）：细分 push_failed / pr_creation_failed

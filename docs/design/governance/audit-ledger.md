@@ -12,6 +12,8 @@
 | 2026-12-04 | ui | deep | reject | 4 | [M74 设计稿](./platform-ui-quality-remediation.md) | 平台 UI 审计：4B+9W+6S，覆盖 15 视口与明暗主题 |
 | 2026-12-05 | ui | standard | pass | 0 | [M74 设计稿](./platform-ui-quality-remediation.md) | M74 整改复核：blocker 全部 fixed，suggest 转 M75 |
 | 2026-12-05 | security | quick | pass | 0 | [本批治理设计](./global-skill-dedup-and-audit-cadence.md) | #304 / #305 治理改动复核：无新增敏感代码路径 |
+| 2026-12-11 | ui | standard | pass | 0 | [todo.md 追加临时待办](../../plan/todo.md#追加临时待办-不占阶段条目编号) | scans 告警数单元格局部对齐（非页面布局重构）：1440 light/dark 真实渲染 + 390 light/dark 一次性核对（390 无永久基线，页面 `scrollWidth=clientWidth`）；逐行右缘几何断言，mutation 实测偏差在对齐阶段 114.64px、并入 PR 列后复测 84.83px 均被击杀；视觉全量连跑两遍 38 passed。未覆盖 en-US（徽标宽度差异由同一右对齐规则兜底） |
+| 2026-12-11 | ui | standard | pass | 0 | [todo.md 追加临时待办](../../plan/todo.md#追加临时待办-不占阶段条目编号) | scans 运行列表 PR 交付列（新组件 `run-delivery-link`）：1440 light/dark + 390 light/dark 一次性核对；PR #42 / 分支 / — 三态可见，390 页面 `scrollWidth=clientWidth`；视觉全量连跑两遍 38 passed。未覆盖 en-US（i18n key 已同步，文案长度未实测） |
 
 ## 维护规则
 

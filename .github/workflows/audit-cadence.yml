@@ -2,7 +2,7 @@ name: Audit Cadence
 
 # 安全 / UI 审计到期检查（口径见 docs/standards/audit.md §6）。
 # - 只提醒与机检，不执行真正的审计；审计仍由 agent / 维护者按 PDTFC+ 流程完成。
-# - 逾期、字段缺失或台账不对齐 → 失败并创建 / 更新 tracking issue。
+# - 逾期、字段缺失或台账无记录 → 失败并创建 / 更新 tracking issue。
 # - 不接在 Test / DOC_GATES：审计逾期不应阻断日常 PR 合并。
 
 on:
@@ -53,7 +53,7 @@ jobs:
             printf '```\n'
             cat audit-cadence.log
             printf '```\n\n'
-            printf '完成审计后：更新 `AGENTS.md` 审计策略的 `lastAudit` / `nextAudit`，并在 `docs/design/governance/audit-ledger.md` 追加记录。口径见 `docs/standards/audit.md`。\n'
+            printf '完成审计后：在 `docs/design/governance/audit-ledger.md` 追加记录；`lastAudit` 取台账最新记录日期、`nextAudit` 由 `securityCadence` 推导。口径见 `docs/standards/audit.md`。\n'
           } > issue-body.md
           number="$(gh issue list --state open --search '审计到期提醒 in:title' --json number --jq '.[0].number // empty')"
           if [ -n "$number" ]; then

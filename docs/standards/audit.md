@@ -1,6 +1,6 @@
 # 安全与 UI 审计规范（audit）
 
-> 参数（tier / externalExposure / 周期 / 责任人 / 证据路径）单点声明于 [AGENTS.md 审计策略](../../AGENTS.md#审计策略)；上游政策语义见 `CaoMeiYouRen/cmyr-skills-agents` 的 `standards/audit-cadence.md`。本文定义项目触发、深度、证据与门禁，不重复周期数值。
+> 参数（tier / externalExposure / 周期 / 责任人 / 证据路径）单点声明于 [AGENTS.md 审计策略](../../AGENTS.md#审计策略)；审计状态（最近审计 / 下次到期）由 [审计台账](../design/governance/audit-ledger.md) 最新记录日期与 `securityCadence` 推导，不单独存储。上游政策语义见 `CaoMeiYouRen/cmyr-skills-agents` 的 `standards/audit-cadence.md`。本文定义项目触发、深度、证据与门禁，不重复周期数值。
 > 机检：`pnpm run check:audit-cadence`（每周 workflow）与 `pnpm run check:release-audit`（发布前）。
 
 ## 1. 等级与节奏
@@ -47,12 +47,12 @@
 ## 6. 调度与到期
 
 - `.github/workflows/audit-cadence.yml`：每周一 UTC 01:00 + `workflow_dispatch`。
-- 运行 `check:audit-cadence`：解析 AGENTS 表与台账，逾期、字段缺失或台账无对应记录时 exit 1，并创建或更新标题含「审计到期提醒」的 issue。
+- 运行 `check:audit-cadence`：解析 AGENTS 策略表与台账，字段缺失、台账无记录或 `nextAudit`（台账最新记录 + `securityCadence`）逾期时 exit 1，并创建或更新标题含「审计到期提醒」的 issue。
 - 到期检查不接入 Test / `DOC_GATES`：审计逾期不应阻断日常 PR 合并；由周任务与发布门禁负责。
 
 ## 7. 机检
 
-- `check:audit-cadence`：字段齐全、ISO 日期、`important` 必须每周、`evidencePath` 存在、`lastAudit` 有台账记录、`nextAudit` 未逾期、`normal + 外部暴露` 必须有降级字段。
+- `check:audit-cadence`：字段齐全、ISO 日期、`important` 必须每周、`evidencePath` 存在、台账有记录、`lastAudit` = 台账最新记录日期、`nextAudit` = `lastAudit` + `securityCadence` 且未逾期、`normal + 外部暴露` 必须有降级字段。
 - `check:release-audit`：UI 改动命中与台账 `pass` 判定。
 - 两个脚本均为纯函数 + CLI 入口守卫，单测覆盖通过 / 失败形态。
 

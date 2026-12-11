@@ -28,12 +28,17 @@ describe('parseAuditLedger', () => {
             `${HEADER}| 2026/12/04 | mixed | tiny | ok | -1 |  |  |\n`,
         )
         const messages = errors.join('\n')
-        expect(messages).toContain('日期不是 YYYY-MM-DD')
+        expect(messages).toContain('日期不是有效 YYYY-MM-DD')
         expect(messages).toContain('范围非法')
         expect(messages).toContain('深度非法')
         expect(messages).toContain('结论非法')
         expect(messages).toContain('blocker 不是非负整数')
         expect(messages).toContain('缺少证据指针')
+    })
+
+    it('日历非法日期 → 报错', () => {
+        const { errors } = parseAuditLedger(`${HEADER}| 2026-13-01 | ui | quick | pass | 0 | [设计](./design.md) | ok |\n`)
+        expect(errors.join('\n')).toContain('日期不是有效 YYYY-MM-DD')
     })
 
     it('无记录行 → 报错', () => {

@@ -16,6 +16,18 @@ export const AUDIT_DEPTHS = ['quick', 'standard', 'deep']
 export const AUDIT_RESULTS = ['pass', 'reject']
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 
+/** 真实存在的 YYYY-MM-DD（拒绝 2026-13-01 这类格式合法但日历非法的日期）。 */
+export function isRealIsoDate(value) {
+    if (!ISO_DATE_RE.test(value)) {
+        return false
+    }
+    const [year, month, day] = value.split('-').map(Number)
+    const date = new Date(Date.UTC(year, month - 1, day))
+    return date.getUTCFullYear() === year
+        && date.getUTCMonth() === month - 1
+        && date.getUTCDate() === day
+}
+
 /** UI 审计范围（用户界面相关记录）。 */
 export function isUiScope(scope) {
     return scope === 'ui' || scope === 'both'
@@ -69,8 +81,8 @@ export function parseAuditLedger(markdown) {
             continue
         }
         const [date, scope, depth, result, blockersRaw, evidence, notes = ''] = cells
-        if (!ISO_DATE_RE.test(date)) {
-            errors.push(`第 ${index + 1} 行日期不是 YYYY-MM-DD：${date}`)
+        if (!isRealIsoDate(date)) {
+            errors.push(`第 ${index + 1} 行日期不是有效 YYYY-MM-DD：${date}`)
         }
         if (!AUDIT_SCOPES.includes(scope)) {
             errors.push(`第 ${index + 1} 行范围非法：${scope}`)

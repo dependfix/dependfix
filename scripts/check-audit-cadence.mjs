@@ -3,7 +3,7 @@
  *
  * 校验 AGENTS.md「审计策略」表与 `docs/design/governance/audit-ledger.md`：
  * - 字段齐全、日期为 ISO、important 必须每周、evidencePath 存在；
- * - lastAudit 必须有台账记录，nextAudit 不得逾期；
+ * - lastAudit 取台账最新记录日期，nextAudit = lastAudit + securityCadence，不得逾期；
  * - externalExposure != none 且 tier=normal 时必须有降级字段。
  *
  * 设计原则：纯函数 + CLI 入口守卫；不联网、不调用外部 API。
@@ -18,7 +18,7 @@ import { join } from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { getCliArgs, isDirectExecution } from './shared/cli.mjs'
-import { readAuditLedger } from './shared/audit-ledger.mjs'
+import { isRealIsoDate, readAuditLedger } from './shared/audit-ledger.mjs'
 
 const REPO_ROOT = join(fileURLToPath(import.meta.url), '..', '..')
 export const AGENTS_REL = 'AGENTS.md'
@@ -28,14 +28,11 @@ export const REQUIRED_FIELDS = [
     'externalExposure',
     'securityCadence',
     'uiCadence',
-    'lastAudit',
-    'nextAudit',
     'confirmedBy',
     'confirmedAt',
     'evidencePath',
 ]
 export const DOWNGRADE_FIELDS = ['downgradeApprovedBy', 'downgradeReason', 'downgradeExpiresAt']
-const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/
 const CADENCES = ['weekly', 'monthly']
 
 function splitRow(line) {
@@ -86,7 +83,7 @@ export function parseAuditPolicy(markdown) {
 }
 
 /** 校验策略字段；`evidenceExists` 由调用方注入，便于单测。 */
-export function evaluateAuditPolicy({ values, evidenceExists = true, today = new Date().toISOString().slice(0, 10) }) {
+export function evaluateAuditPolicy({ values, evidenceExists = true }) {
     const errors = []
     for (const field of REQUIRED_FIELDS) {
         if (!values[field]) {
@@ -117,18 +114,8 @@ export function evaluateAuditPolicy({ values, evidenceExists = true, today = new
             }
         }
     }
-    for (const field of ['lastAudit', 'nextAudit', 'confirmedAt']) {
-        if (values[field] && !ISO_DATE_RE.test(values[field])) {
-            errors.push(`${field} 不是 YYYY-MM-DD：${values[field]}`)
-        }
-    }
-    if (ISO_DATE_RE.test(values.lastAudit ?? '') && ISO_DATE_RE.test(values.nextAudit ?? '')) {
-        if (values.nextAudit <= values.lastAudit) {
-            errors.push('nextAudit 必须晚于 lastAudit')
-        }
-        if (values.nextAudit < today) {
-            errors.push(`审计已逾期：nextAudit=${values.nextAudit}，today=${today}`)
-        }
+    if (values.confirmedAt && !isRealIsoDate(values.confirmedAt)) {
+        errors.push(`confirmedAt 不是有效 YYYY-MM-DD：${values.confirmedAt}`)
     }
     if (values.evidencePath && !evidenceExists) {
         errors.push(`evidencePath 不存在：${values.evidencePath}`)
@@ -136,24 +123,41 @@ export function evaluateAuditPolicy({ values, evidenceExists = true, today = new
     return errors
 }
 
-/** 校验台账与 lastAudit 对齐。 */
-export function evaluateLedgerAlignment({ values, entries }) {
-    const errors = []
-    if (!values.lastAudit) {
-        return errors
+/** 在 ISO 日期上加一个审计周期（weekly / monthly，月末自动收敛）。 */
+export function addCadence(date, cadence) {
+    if (!isRealIsoDate(date)) {
+        return null
     }
+    const [year, month, day] = date.split('-').map(Number)
+    if (cadence === 'weekly') {
+        return new Date(Date.UTC(year, month - 1, day + 7)).toISOString().slice(0, 10)
+    }
+    if (cadence === 'monthly') {
+        const targetMonth = month
+        const lastDay = new Date(Date.UTC(year, targetMonth + 1, 0)).getUTCDate()
+        return new Date(Date.UTC(year, targetMonth, Math.min(day, lastDay))).toISOString().slice(0, 10)
+    }
+    return null
+}
+
+/**
+ * 从台账最新记录推导审计状态：lastAudit = 最新日期，nextAudit = lastAudit + securityCadence。
+ * 台账无记录时返回错误；周期非法时只返回 lastAudit（由策略校验报错）。
+ */
+export function evaluateLedgerCadence({ entries, securityCadence, today = new Date().toISOString().slice(0, 10) }) {
     const latest = [...entries].sort((left, right) => left.date.localeCompare(right.date)).at(-1)
     if (!latest) {
-        errors.push('台账没有记录行')
-        return errors
+        return { lastAudit: null, nextAudit: null, errors: ['台账没有记录行'] }
     }
-    if (!entries.some((entry) => entry.date === values.lastAudit)) {
-        errors.push(`lastAudit=${values.lastAudit} 在台账中没有记录`)
+    const nextAudit = addCadence(latest.date, securityCadence)
+    const errors = []
+    if (latest.date > today) {
+        errors.push(`台账最新记录日期 ${latest.date} 晚于 today=${today}`)
     }
-    if (latest.date !== values.lastAudit) {
-        errors.push(`台账最新记录日期 ${latest.date} 与 lastAudit=${values.lastAudit} 不一致`)
+    if (nextAudit && nextAudit < today) {
+        errors.push(`审计已逾期：nextAudit=${nextAudit}，today=${today}`)
     }
-    return errors
+    return { lastAudit: latest.date, nextAudit, errors }
 }
 
 /** 完整检查（测试与 CLI 共用）。 */
@@ -168,15 +172,26 @@ export function checkAuditCadence({ root, today = new Date().toISOString().slice
     }
     errors.push(...policy.errors.map((message) => `${AGENTS_REL}:${policy.line} ${message}`))
     const evidenceExists = Boolean(policy.values.evidencePath) && existsSync(join(root, policy.values.evidencePath))
-    const policyErrors = evaluateAuditPolicy({ values: policy.values, evidenceExists, today })
+    const policyErrors = evaluateAuditPolicy({ values: policy.values, evidenceExists })
     errors.push(...policyErrors.map((message) => `${AGENTS_REL}:${policy.line} ${message}`))
 
     const ledger = readAuditLedger(root)
     errors.push(...ledger.errors.map((message) => `${ledger.file}: ${message}`))
-    const alignmentErrors = evaluateLedgerAlignment({ values: policy.values, entries: ledger.entries })
-    errors.push(...alignmentErrors.map((message) => `${ledger.file}: ${message}`))
+    const cadence = ledger.entries.length > 0
+        ? evaluateLedgerCadence({
+            entries: ledger.entries,
+            securityCadence: policy.values.securityCadence,
+            today,
+        })
+        : { lastAudit: null, nextAudit: null, errors: [] }
+    errors.push(...cadence.errors.map((message) => `${ledger.file}: ${message}`))
 
-    return { errors, values: policy.values, entries: ledger.entries }
+    return {
+        errors,
+        values: policy.values,
+        entries: ledger.entries,
+        state: { lastAudit: cadence.lastAudit, nextAudit: cadence.nextAudit },
+    }
 }
 
 function printHelp() {
@@ -204,8 +219,8 @@ export function main(argv = process.argv.slice(2)) {
             return 2
         }
     }
-    if (!ISO_DATE_RE.test(today)) {
-        console.error(`[check-audit-cadence] --today 不是 YYYY-MM-DD: ${today}`)
+    if (!isRealIsoDate(today)) {
+        console.error(`[check-audit-cadence] --today 不是有效 YYYY-MM-DD: ${today}`)
         return 2
     }
     const result = checkAuditCadence({ root: REPO_ROOT, today })
@@ -221,7 +236,7 @@ export function main(argv = process.argv.slice(2)) {
         return 1
     }
     console.log(
-        `[check-audit-cadence] OK：tier=${result.values.tier} / nextAudit=${result.values.nextAudit} / 台账 ${result.entries.length} 条`,
+        `[check-audit-cadence] OK：tier=${result.values.tier} / lastAudit=${result.state.lastAudit} / nextAudit=${result.state.nextAudit ?? 'n/a'} / 台账 ${result.entries.length} 条`,
     )
     return 0
 }

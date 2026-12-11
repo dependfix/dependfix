@@ -27,13 +27,21 @@
 
 - **全局技能**：正文只在上游维护；项目只保留差异。仓库内 `.claude/`、`.agents/`、`.opencode/` 仍是 `.github/` 的符号链接。
 - **UI 改动判定**：`apps/platform/app/**`、`apps/platform/tests/visual/**`、`apps/platform/public/**`（不含 `package.json` 的版本号变更）。命中才要求台账 `pass` 记录，未命中不阻断。
-- **审计到期**：`nextAudit` 逾期由周任务失败并开 issue；不接入 Test / `DOC_GATES`，避免审计逾期阻塞日常 PR。
+- **审计到期**：`lastAudit` 取台账最新记录日期、`nextAudit` 由 `securityCadence` 推导；逾期由周任务失败并开 issue。不接入 Test / `DOC_GATES`，避免审计逾期阻塞日常 PR。
 - **安全门禁**：沿用 §5.9，不因本批改动放宽 critical / high 口径。
+
+### 3.1 审计状态推导（2026-12-11）
+
+- **问题**：`lastAudit` / `nextAudit` 同时存在于 AGENTS 与台账时，任何专项审计追加台账行都会让两者失配（`check:audit-cadence` exit 1），且每次都要改核心保护文件 `AGENTS.md`。
+- **决策**：`lastAudit` = 台账最新记录日期；`nextAudit` = `lastAudit` + `securityCadence`（weekly +7 天 / monthly 自然月、月末收敛）；`AGENTS.md` 只保留台账链接，不再存储状态。
+- **不做什么**：不引入手工 `nextAudit` 覆盖；不新增状态文件；不把专项审计日期与周节奏解耦。
+- **验收**：台账最新记录 2026-12-11 → `check:audit-cadence` 输出 `nextAudit=2026-12-18`；单测覆盖 weekly / monthly / 跨年 / 月末 / 台账无记录 / 逾期 / 台账缺失；`check:release-audit` 仍按台账 `ui`/`both` 判定。
+- **风险**：台账最新记录可能是 UI 或 security 任一范围，`nextAudit` 以整体最近一次审计为起点（与旧 `lastAudit` 语义一致）；手工提前 / 延后审计通过追加台账记录表达。
 
 ## 4. 验证
 
 - `pnpm run check:ai-governance`：7 条规则通过，本地无同名技能，override 与 `upstream` 合法。
-- `pnpm run check:audit-cadence`：AGENTS 表字段齐全、`lastAudit` 有台账记录、`nextAudit` 未逾期。
+- `pnpm run check:audit-cadence`：AGENTS 表字段齐全、台账最新记录即 `lastAudit`、`nextAudit` 由 `securityCadence` 推导且未逾期。
 - `pnpm run check:release-audit`：无 UI 改动 / 有 `pass` 记录通过；有 UI 改动且缺记录阻断。
 - `pnpm run check:global-skills`：本机全局目录缺失只告警。
 - 定向 vitest、`lint:md:check`、`check:docs`、`typecheck`、`build` 按改动面执行。

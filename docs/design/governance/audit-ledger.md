@@ -3,6 +3,7 @@
 > 安全 / UI 周期审计与发版审计的精简证据台账；原始工件在 gitignored `artifacts/`。
 > 口径：[审计规范](../../standards/audit.md)；参数：[AGENTS.md 审计策略](../../../AGENTS.md#审计策略)。
 > `check:audit-cadence` 与 `check:release-audit` 解析本表；表头与取值不得改动。
+> 审计状态：`lastAudit` = 本表最新记录日期；`nextAudit` = `lastAudit` + `securityCadence`（见 [AGENTS.md 审计策略](../../../AGENTS.md#审计策略)），由 `check:audit-cadence` 推导，不单独存储。
 
 ## 记录
 

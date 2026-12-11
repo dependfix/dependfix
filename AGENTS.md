@@ -84,13 +84,12 @@ momei 仅作为 1.0.0 前的参考蓝本，1.0.0 后按本项目自身实践演�
 | externalExposure | public-web |
 | securityCadence | weekly |
 | uiCadence | weekly + release |
-| lastAudit | 2026-12-05 |
-| nextAudit | 2026-12-12 |
+| 审计状态 | [audit-ledger](docs/design/governance/audit-ledger.md)（最近审计 = 最新记录日期；下次到期 = 最近审计 + `securityCadence` 推导） |
 | confirmedBy | CaoMeiYouRen |
 | confirmedAt | 2026-12-05 |
 | evidencePath | docs/design/governance/audit-ledger.md |
 
-参数单点声明于本表（2026-12-05 项目所有者确认，未降级）。触发条件、深度映射、证据格式与发版门禁见 [审计规范](docs/standards/audit.md)；每周到期检查由 `audit-cadence` workflow 执行，发版 UI 门禁由 `pnpm run check:release-audit` 执行。
+参数单点声明于本表（2026-12-05 项目所有者确认，未降级）；审计状态不重复存储，由 [审计台账](docs/design/governance/audit-ledger.md) 最新记录日期与 `securityCadence` 推导。触发条件、深度映射、证据格式与发版门禁见 [审计规范](docs/standards/audit.md)；每周到期检查由 `audit-cadence` workflow 执行，发版 UI 门禁由 `pnpm run check:release-audit` 执行。
 
 ## 命名规范
 

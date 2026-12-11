@@ -151,13 +151,28 @@ describe('remote tools', () => {
                 return json({ items: [{ id: 'repo-1', owner: 'o', name: 'r', defaultBranch: 'main', tags: [] }], total: 1 })
             }
             return json({
-                items: [{ id: 'run-1', status: 'completed', startedAt: '2026-11-19T00:00:00Z', finishedAt: '2026-11-19T00:00:12Z', createdAt: '2026-11-19T00:00:00Z', summary: { alertsFound: 1 } }],
+                items: [{
+                    id: 'run-1',
+                    status: 'completed',
+                    startedAt: '2026-11-19T00:00:00Z',
+                    finishedAt: '2026-11-19T00:00:12Z',
+                    createdAt: '2026-11-19T00:00:00Z',
+                    runUrl: 'https://github.com/o/r/pull/42',
+                    prNumber: 42,
+                    summary: { alertsFound: 1 },
+                }],
                 total: 1,
             })
         }))
         const result = await getHistory({ repo: 'o/r' })
         expect(result.ok).toBe(true)
-        expect(result.ok && result.runs[0]).toMatchObject({ runId: 'run-1', durationMs: 12000, repositories: ['o/r'] })
+        expect(result.ok && result.runs[0]).toMatchObject({
+            runId: 'run-1',
+            durationMs: 12000,
+            repositories: ['o/r'],
+            runUrl: 'https://github.com/o/r/pull/42',
+            prNumber: 42,
+        })
     })
 
     it('get_last_report returns the latest run with source=platform', async () => {

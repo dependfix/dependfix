@@ -16,6 +16,10 @@ export type HistoryResult =
             repositories: string[]
             summary: Record<string, unknown>
             repoStats: Array<Record<string, unknown>>
+            /** 平台侧交付 PR 地址（remote 后端；local 报告无此字段） */
+            runUrl?: string | null
+            /** 平台侧交付 PR 编号（remote 后端；非 PR 交付为 null） */
+            prNumber?: number | null
         }>
     }
     | { ok: false, error: string }
@@ -59,6 +63,8 @@ interface PlatformRun {
     startedAt: string | null
     finishedAt: string | null
     createdAt: string
+    runUrl: string | null
+    prNumber: number | null
     summary: Record<string, unknown> | null
 }
 
@@ -87,6 +93,8 @@ const getHistoryRemote = async (repo: string): Promise<HistoryResult> => {
                     repositories: [repo],
                     summary: run.summary ?? {},
                     repoStats: [],
+                    runUrl: run.runUrl ?? null,
+                    prNumber: run.prNumber ?? null,
                 }
             }),
         }

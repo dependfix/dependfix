@@ -141,7 +141,7 @@
 | 查询最近报告 | 报告目录下最近的运行报告 | `get_last_report` 按归档布局 `YYYY-MM/<runId>/summary.json` 取 `(YYYY-MM, runId)` 最大的一条；仅当没有归档报告时才回退顶层 `*.json`；趋势索引 `index.json` 不会被当作运行报告返回 |
 | 发现仓库 | `--owner` 发现结果（topics / include / exclude 过滤后） | `discover_repos` 的仓库集合与 CLI 同参数发现结果一致 |
 | 清理分支 | `cleanup-branches` 删除集合（仅 `dependfix/` 前缀且 merged/closed） | `cleanup_branches` 的待删 / 已删集合与 CLI 一致，open PR 分支零触碰 |
-| 历史摘要 | ArchiveRunEntry：`repoStats[]`（alertsCount/fixed/failed/durationMs）+ `runId` | `history` 返回与 `dependfix-reports/index.json` 对应条目同源（字段值一致） |
+| 历史摘要 | ArchiveRunEntry：`repoStats[]`（alertsCount/fixed/failed/durationMs）+ `runId`；remote 额外返回 `runUrl` / `prNumber` | `history` local 与 `dependfix-reports/index.json` 对应条目同源（字段值一致）；remote 的 `runUrl` / `prNumber` 与平台 `/api/v1/runs` 一致 |
 | 本地审计 | 包装对象 `{ ok, count, workDir, repository, alerts[] }`（`alerts[]` 为 `NormalizedSecurityAlert`：`packageName` / `severity` / `manifestPath`） | `pnpm_audit` 的告警集合与 CLI `--alerts-source pnpm-audit` 同源；audit 失败硬返回错误 |
 
 ### 降级路径规则

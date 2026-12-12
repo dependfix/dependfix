@@ -43,14 +43,19 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M79.1 Axiom 配置闸门与发送器 | — | ⏳ 待开始 | — | — | 计划 2 commits / 4-5 files / 150-220 行 |
-| M79.2 进程级日志转发 | — | ⏳ 待开始 | — | — | 计划 2 / 3-4 / 120-180 |
-| M79.3 run / job 关联上下文 | — | ⏳ 待开始 | — | — | 计划 1 / 5-6 / 60-100 |
-| M79.4 运行详情查询入口 | — | ⏳ 待开始 | — | — | 计划 2 / 6-7 / 100-150 |
-| M79.5 文档与部署接线 | — | ⏳ 待开始 | — | — | 计划 2 / 8-10 / 150-250 |
-| M79.6 门禁与验证 | — | ⏳ 待开始 | — | — | 计划 2 / 3-4 / 80-120 |
+| M79.1 Axiom 配置闸门与发送器 | — | ✅ 已完成 | d9534996 / 754e4cd9 | R1 Reject → R2 Pass（0B；W2R/W8R 残余） | 实 2 commits / 2 files / +1350 |
+| M79.2 进程级日志转发 | — | ✅ 已完成 | d77099af / 994925b3 | R1 Reject → R2 Pass（0B；W7R 已关闭） | 实 2 / 8 / +383−7 |
+| M79.3 run / job 关联上下文 | — | ✅ 已完成 | 7b00ca4b | R2 Pass（0B；W05 后续关闭） | 实 1 / 6 / +77−41 |
+| M79.4 运行详情查询入口 | — | ✅ 已完成 | dc8686c4 / dd9078fa | R1 Reject → R2 Pass（0B；W05 已关闭） | 实 2 / 10 / +261−17 |
+| M79.5 文档与部署接线 | — | ✅ 已完成 | eec75283 | 文档 R1 Reject → R2 Pass | 实 1 / 10 / +95−8 |
+| M79.6 门禁与验证 | — | ✅ 已完成 | 本收口 commit | 门禁证据见下 | 实 1 / 2 |
 
-> 状态 / 提交 / 审计由执行与归档批次回填；容量为规划轮估算。
+> **执行记录（2026-12-12）**
+>
+> - **实现提交**：M79.1 `d9534996`（闸门与发送器）/ `754e4cd9`（测试）；M79.2 `d77099af`（日志转发与致命冲刷）/ `994925b3`（测试）；M79.3 `7b00ca4b`；M79.4 `dc8686c4`（接口 / UI / clipboard）/ `dd9078fa`（测试与 e2e）；M79.5 文档批次；M79.6 本收口 commit。
+> - **门禁**：`pnpm --filter @dependfix/platform test` 260 files / 3221 passed / 10 skipped；`build` 1m18s；`pnpm run typecheck` 7 项目 Done；`pnpm run lint:check` 0 error / 9 存量 warning；`gates:docs` 22 项；alerts e2e 7 passed；alerts 视觉 7 passed；`docker compose config --quiet` OK。
+> - **审计**：传输 / 日志批次 R1 4B+8W+7S → R2 Pass（残余 W2R / W8R / W9R 非阻塞）；上下文 / 查询入口批次 R1 3B+5W+6S → R2 Pass（W05 已随 UI 批次关闭）；文档批次 R1 1B+3W+6S → R2 Pass。证据见 `artifacts/review-gate/2026-12-12-m79-code.md`（本地）。
+> - **残余边界**：`lockRenewalFailed` / worker error / reconcile 等 run-scoped 日志未关联；`AxiomTransport` 未经真实 winston 管线集成测试；单条超限丢弃、batch 字节上限、oversized fatal、close flush reject 分支未单测；deadline 使用 `Date.now()`（时钟回拨未处理）；启动行未输出 Axiom 状态；`platform.md §11` 未登记 `AXIOM_*`。
 
 ### M79.1 Axiom 配置闸门与发送器（P2 🛠️）
 
@@ -77,7 +82,7 @@
   - AC2：配置后只转发 `warn` / `error`（级别由 `AXIOM_LOG_LEVEL` 覆盖）；`MemoryLogger`、`console.*`、info 默认不进入。
   - AC3：message 与 meta 经 `sanitizeDeep`；token / Authorization / URL 内嵌凭据 / cookie 不出现在 payload（mock fetch 断言）。
   - AC4：发送失败只丢弃该批 + 计数 + 限流 warn；缓冲上限 1000 条（超限丢最旧并计数）、连续 5 次失败熔断 60s；transport 自身日志带标记不递归入队；业务调用不抛错。
-  - AC5：致命路径 flush 有界（≤1.5s），不改变 `exit(1)` 语义与 stderr / 错误文件落盘顺序。
+  - AC5：致命路径 flush 有界（≤1.5s），不改变 `exit(1)` 语义与 stderr / 错误文件落盘顺序；致命行以优先级入队（缓冲接近上限时仍优先发出）。
 - **不做什么**：不改日志文件布局 / 轮转 / 级别过滤语义；不迁移 `console.*`；不改 `MemoryLogger`。
 - **依赖**：M79.1；`shared/sanitize.ts`。
 - **交付物**：2 commits / 3-4 files / 约 120-180 行（transport + 单测 + 注释指针）。
@@ -92,7 +97,7 @@
   - AC1：≥3 个边界用 logger 的 baseMeta / child 能力注入 `runId` / `repositoryId` / `jobId` / `batchRunId`（按可用字段），并保持既有调用签名兼容。
   - AC2：单测断言 child meta 落在事件 `data` 对象内并透传到 transport payload（Axiom 将 `data` 字段扁平为列，APL 直接按 `runId` / `jobId` 过滤）。
   - AC3：既有行格式与控制台语义不变（仅追加 meta 字段）；不触发 `max-lines`。
-- **不做什么**：不批量改造既有日志调用；不改编排 / 执行逻辑。
+- **不做什么**：不批量改造既有日志调用；不改编排 / 执行逻辑。**已知边界**：`lockRenewalFailed` / worker `error` 事件携带多 `jobIds` / `runIds`，child 单值不适用，仍以 message JSON 保留结构化字段；`reconcileRunResult` 等其余 run-scoped 日志不在 4 处注入面内。
 - **依赖**：M79.1（payload 结构）；M79.2（transport 与 logger 接口）。
 - **交付物**：1 commit / 5-6 files / 约 60-100 行（logger 接口 + 4 处注入点 + 单测）。
 - **风险与缓解**：改动执行链路 → 只加 meta 不改控制流；行数 → 优先复用既有 logger 变量。
@@ -101,14 +106,14 @@
 
 - **目标**：Axiom 启用时，运行详情提供「复制 Axiom 查询」，把 runId 直接变成可检索的 APL 片段。
 - **优先级**：P2（用户可达面；无此入口则远程日志不可发现）。
-- **范围**：`server/api/runs/[id].get.ts`（返回 `axiomQuery`）、`server/utils/axiom.ts`（查询片段构造，服务端）、`app/components/run-detail-dialog.vue`、i18n（zh / en）、服务端与组件单测。
+- **范围**：`server/api/runs/[id].get.ts`（返回 `axiomQuery`）、`server/utils/axiom.ts`（查询片段构造，服务端）、`app/components/run-detail-dialog.vue`、`app/utils/clipboard.ts`（复制降级抽取）、i18n（zh / en）、服务端单测 + Playwright E2E + clipboard 纯函数单测。
 - **验收标准**：
   - AC1：启用时接口返回 `axiomQuery` 且副本 `['<dataset>'] | where runId == "<runId>"`，按钮复制该片段；未启用（token / dataset 缺失）时接口返回 `null` 且按钮不渲染。
-  - AC2：查询片段在服务端用 `AXIOM_DATASET_NAME` 构造，token 与数据集均不下发浏览器；前端不新增 public 配置（`NUXT_PUBLIC_*` 是运行时无条件覆盖通道，无法表达关闭态）。
-  - AC3：服务端单测覆盖启用 / 未启用两态（`axiomQuery` 非空 / `null`），组件单测覆盖渲染与复制内容；可见性沿用页面级 `middleware: 'auth'`（与运行详情其它操作一致，不新增按钮级角色）；现有视觉基线不受影响（视觉环境未配置 Axiom）。
+  - AC2：查询片段在服务端用 `AXIOM_DATASET_NAME` 构造；token 不下发，dataset 仅以 `axiomQuery` 片段形式随详情返回（非凭据）；前端不新增 public 配置（`NUXT_PUBLIC_*` 是运行时无条件覆盖通道，无法表达关闭态）。
+  - AC3：服务端单测覆盖启用 / 未启用两态（`axiomQuery` 非空 / `null`）；UI 渲染与复制内容由 Playwright e2e 覆盖（仓库无 SFC 组件单测基建，E2E 为既有 UI 验证层）；剪贴板降级由纯函数单测覆盖；可见性沿用页面级 `middleware: 'auth'`（与运行详情其它操作一致，不新增按钮级角色）；现有视觉基线不受影响（视觉环境未配置 Axiom）。
 - **不做什么**：不做 URL 深链 / 内嵌查询结果 / 图表；不改运行详情布局分区。
 - **依赖**：M79.1 的配置口径；既有日志区结构。
-- **交付物**：2 commits / 6-7 files / 约 100-150 行（接口字段 + 查询构造 + 按钮 + i18n×2 + 服务端 / 组件单测）。
+- **交付物**：2 commits / 7-9 files / 约 120-170 行（接口字段 + 查询构造 + 按钮 + i18n×2 + 服务端单测 + E2E + clipboard 抽取与单测）。
 - **风险与缓解**：复制内容含特殊字符 → 单测钉死；启用态才渲染 → 基线稳定。
 
 ### M79.5 文档与部署接线（P2 📚）

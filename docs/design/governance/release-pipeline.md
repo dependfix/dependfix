@@ -107,7 +107,9 @@ CI（schedule）：probe（只读；无变更 → install 前短路整个 releas
 
 依赖图（实证）：`core(无依赖) → engine → mcp`、`core → cli`、`engine → cli/mcp`、`skills → cli`。
 
-示例：`@dependfix/core` minor → `@dependfix/engine` / `dependfix` / `@dependfix/mcp` 跟随 patch（skills 不传导）。
+示例：`@dependfix/core` minor → `@dependfix/engine` / `@dependfix/mcp` 等非根依赖方 patch 跟随（skills 不传导）；根包 `dependfix` 由 `release:plan` 按本轮最高 bump 补为 minor。
+
+**主交付物版本跟随最高 bump（2026-12-13 用户决策）**：`dependfix` 是 rootChangelog 锚包，根 CHANGELOG 为全仓库日志，GitHub Release 版本取自根包版本。为避免「patch 版本带新功能」的语义错位，`release:plan` 在生成计划后将根包 bump 提升到本轮所有发布包的最高级别：根包自身无 feat/fix 时补一条，已有更高计划级别时保留（不降级）。示例：仅 `@dependfix/core` minor（无 cli 提交）→ 计划补 `dependfix: minor`，而不是只由 `release:version` 给 patch 传导。传导闭包仍在 `release:version` 执行，两者不冲突；`release:version` 消费人工编辑后的计划时会再次调用 `applyRootMaxBump` 作为安全网，防止误删 / 降级根包条目。
 
 ### 4.2 发布执行（替代 changeset publish）
 
@@ -268,7 +270,7 @@ tag，失败前已推送的 digest 对已发布产物无实际收益——故「
 - **fail-open**：git 不可用 / 脚本异常时输出 `::warning::` 与 `has_changes=true`，release 走全量，不误短路；探测 job 异常时 release 仍经 `!cancelled()` 执行（`cancel-in-progress: false`，手动取消不启动发布）。probe 失败会保留一个红 job，但 release 可能已成功——按「红 run ≠ 未发布」核对产物。
 - **自愈补扫（范围有限）**：无新 bump 提交但当前 core 版本尚无 `v<version>` / `*@<version>` 任一 tag 时，probe 输出 `has_changes=true`。这仅覆盖「版本已推送、且自基线以来无新 bump 提交」的窗口；若仍有未发布的 feat / fix，正常推导会给出新 bump（既有行为，不补跳过版本），tag 丢失用 `pnpm tag:released` 兜底。版本同步以 core 为基准。
 - **顺序不变**：`verify:changelog --fresh` 与 `check:release-security` 在 release job 内的相对顺序不变；有变更轮次的步骤集合与现流程等价。
-- **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 20:00 Asia/Shanghai；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。首个窗口 run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 release job 在 `Pre-check release security alerts` 失败（新披露 high `GHSA-9qc3-h48f-7h96`，已由 `bcffd768` 修复）；未产出发布提交 / tag。2026-12-07 用户指令「周回归通过后发布」：Weekly Regression `47683363943` success，手动发布 1.3.0（发布提交 `2cf2a161`，release run `47684420367` success，GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only）——该轮为 `workflow_dispatch`，**不替代 schedule 首窗口取证**。M75 归档时 M75.5 移入 [backlog 延期项](../../plan/backlog.md#延期-暂缓项)，等待 2026-12-12 下一窗口回填有变更轮全链读数；无变更短路分支仍待后续窗口。
+- **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 20:00 Asia/Shanghai；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。首个窗口 run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 release job 在 `Pre-check release security alerts` 失败（新披露 high `GHSA-9qc3-h48f-7h96`，已由 `bcffd768` 修复）；未产出发布提交 / tag。2026-12-07 用户指令「周回归通过后发布」：Weekly Regression `47683363943` success，手动发布 1.3.0（发布提交 `2cf2a161`，release run `47684420367` success，GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only）——该轮为 `workflow_dispatch`，**不替代 schedule 首窗口取证**。M75 归档时 M75.5 移入 [backlog 延期项](../../plan/backlog.md#延期-暂缓项)；1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计为无变更短路（AC1），有变更轮全链读数（AC2）改由下一有变更窗口回填。
 
 ## 5. 文件映射
 

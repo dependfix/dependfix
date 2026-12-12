@@ -131,7 +131,7 @@
 | 生成 CHANGELOG（根级 + 包级） | `pnpm changelog` |
 | 发布到 npm（按 publishOrder + 打 tag） | `pnpm release:publish`（CI 中 OIDC 免 token 认证；`--dry-run` 预览） |
 
-版本号各自独立，`@dependfix/core` 升级时通过自研依赖传导闭包自动 bump 依赖方（`@dependfix/engine` / `dependfix` / `@dependfix/mcp`）的 patch 版本并重发（等价于 changesets 的 `updateInternalDependencies: "patch"` 语义；依赖范围为 `workspace:*`，pnpm publish 时自动替换为实际版本）。
+版本号各自独立，`@dependfix/core` 升级时通过自研依赖传导闭包自动 bump 依赖方（`@dependfix/engine` / `dependfix` / `@dependfix/mcp`）并重发：非根依赖方按 `updateInternalDependencies: "patch"` 语义 patch 跟随；主交付物 `dependfix` 额外跟随本轮所有发布包的最高 bump（根 CHANGELOG / GitHub Release 版本锚，见[发布管线设计 §4.1](../design/governance/release-pipeline.md#_4-1-依赖传导-替代-changeset-updateinternaldependencies-patch)）。依赖范围为 `workspace:*`，pnpm publish 时自动替换为实际版本。
 
 ### 工具链事实（训练数据易过时）
 

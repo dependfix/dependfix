@@ -14,6 +14,11 @@
  * packages/skills → @dependfix/skills；根目录 / docs / scripts 等不生成条目
  * （依赖传导由 release:version 的传导闭包处理，无需为依赖方手动声明）。
  *
+ * 主交付物（rootChangelog 包，当前为 dependfix）版本跟随本轮所有发布包的最高 bump：
+ * 根 CHANGELOG 是全仓库日志，GitHub Release 版本取自根包版本；若根包自身无 feat/fix
+ * 却只按传导 patch，会出现「patch 版本带新功能」的语义错位。因此根包未在计划内时补一条，
+ * 已有更高计划级别时保留（不降级）。
+ *
  * 已知局限（人工兜底）：breaking 判定仅识别 commit 中显式标注的 `!` / BREAKING CHANGE footer；
  * 未标注的破坏性变更（如纯 ESM 改造以 build 类型提交）需在 review 时手动修正计划文件的 bump 级别。
  */
@@ -21,7 +26,7 @@ import { execSync } from 'node:child_process'
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { PKG_PATH_MAP } from './packages.config.mjs'
+import { PKG_PATH_MAP, ROOT_PACKAGE } from './packages.config.mjs'
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 const PLAN_FILE = join(repoRoot, 'release-plan.md')
@@ -33,7 +38,7 @@ const TYPE_BUMP = {
     perf: 'patch',
     revert: 'patch',
 }
-const BUMP_RANK = { patch: 1, minor: 2, major: 3 }
+export const BUMP_RANK = { patch: 1, minor: 2, major: 3 }
 const SUMMARY_MAX_LEN = 500
 
 /** 解析 conventional commit subject / body，返回 null 表示非 conventional 格式 */
@@ -151,6 +156,32 @@ export function buildReleasePlan(commits, preMajor) {
         }
     }
     return plan
+}
+
+/**
+ * 主交付物版本跟随本轮最高 bump：根包（rootChangelog）取所有发布包 bump 的最高级别。
+ * 根包未在计划内时补一条；已有更高计划级别时保留（不降级）。
+ * @param {Map<string, string>} plan
+ * @param {string} rootPkg
+ * @returns {Map<string, string>} 新 Map（不修改入参）
+ */
+export function applyRootMaxBump(plan, rootPkg) {
+    if (plan.size === 0) {
+        return new Map(plan)
+    }
+    let maxBump = 'patch'
+    for (const bump of plan.values()) {
+        if (BUMP_RANK[bump] > BUMP_RANK[maxBump]) {
+            maxBump = bump
+        }
+    }
+    const current = plan.get(rootPkg)
+    if (current && BUMP_RANK[current] >= BUMP_RANK[maxBump]) {
+        return new Map(plan)
+    }
+    const result = new Map(plan)
+    result.set(rootPkg, maxBump)
+    return result
 }
 
 /** 渲染发布计划文件内容（frontmatter 单引号风格沿用既有 changeset 格式） */
@@ -298,7 +329,7 @@ export function probe() {
         const base = getLatestTag()
         const commits = collectCommits(base)
         const preMajor = isPreMajor()
-        const plan = buildReleasePlan(commits, preMajor)
+        const plan = applyRootMaxBump(buildReleasePlan(commits, preMajor), ROOT_PACKAGE.pkg)
         if (plan.size === 0) {
             const untagged = getUntaggedReleaseVersion()
             if (!untagged) {
@@ -332,11 +363,16 @@ export function main(argv = []) {
     console.log(`基线 tag：${base ?? '无（使用全量历史）'}`)
     const commits = collectCommits(base)
     const preMajor = isPreMajor()
-    const plan = buildReleasePlan(commits, preMajor)
-    if (plan.size === 0) {
+    const rawPlan = buildReleasePlan(commits, preMajor)
+    if (rawPlan.size === 0) {
         console.log('未发现需要提升版本的变更，不生成发布计划')
         return 0
     }
+    const plan = applyRootMaxBump(rawPlan, ROOT_PACKAGE.pkg)
+    const rootPkg = ROOT_PACKAGE.pkg
+    const rootBump = plan.get(rootPkg)
+    const rawRootBump = rawPlan.get(rootPkg)
+    const rootAdjusted = Boolean(rootBump && (!rawRootBump || BUMP_RANK[rootBump] > BUMP_RANK[rawRootBump]))
     if (existsSync(PLAN_FILE)) {
         console.error(`已存在 ${PLAN_FILE}，请先删除或人工合并后重新生成`)
         process.exit(1)
@@ -352,11 +388,15 @@ export function main(argv = []) {
             .map((c) => c.hash.slice(0, 7))
             .join('、')}`
         : ''
-    const content = renderPlan(plan, `${clipped}${enginesNote}`)
+    const rootNote = rootAdjusted ? `\n\n主交付物 ${rootPkg} 按本轮最高 bump 跟随：${rootBump}` : ''
+    const content = renderPlan(plan, `${clipped}${enginesNote}${rootNote}`)
     writeFileSync(PLAN_FILE, content, 'utf8')
     console.log(`generated ${PLAN_FILE}`)
     for (const [pkg, bump] of plan) {
         console.log(`- ${pkg}: ${bump}`)
+    }
+    if (rootAdjusted) {
+        console.log(`主交付物 ${rootPkg} 按本轮最高 bump 跟随：${rootBump}`)
     }
     for (const commit of enginesOnly) {
         console.log(`engines-only breaking 按 minor 处理：${commit.hash.slice(0, 7)} ${stripDevTags(commit.subject)}`)

@@ -210,11 +210,12 @@ gh release create v0.1.0 --generate-notes
 | `refactor` / `docs` / `chore` / `build` / `ci` / `test` / `style` | 不 bump | 变更仍会进入 CHANGELOG，随同轮其他发布附带 |
 
 - **包影响面**：按 commit 改动路径映射（`packages/core` → `@dependfix/core`、`packages/cli` → `dependfix`、`packages/skills` → `@dependfix/skills`）；依赖传导（如 core 升级后 cli 的依赖范围更新）由 `release:version` 的传导闭包自动处理，无需手动声明；
+- **主交付物版本跟随最高 bump**：`dependfix`（rootChangelog 包）版本取本轮所有发布包的最高 bump；根包自身无 feat/fix 时也会补一条（如 core minor → `dependfix` minor），保证 GitHub Release 版本与根 CHANGELOG 内容一致。根包已有更高计划级别时保留，不降级；
 - **每轮只保留一个计划文件**：固定文件名为根目录 `release-plan.md`（gitignore 临时产物：生成 → 人工 review → `release:version` 消费后删除）；脚本检测到该文件已存在时会拒绝覆盖（防止丢失人工修正），需先删除或人工合并；
 - **人工兜底（生成后必须 review）**：
   - breaking 判定只识别 commit 中显式标注的 `!` / `BREAKING CHANGE:` footer，未标注的破坏性变更（如以 `build:` 类型提交的纯 ESM 改造）需手动修正计划文件的 bump 级别；
   - **engines-only 例外**：breaking 提交若只改 `package.json` 的 `engines.node`（文件名全为 `package.json`，diff 增删行只有 `"node": ...`，且按文件比对未删除旧的大版本线）按 minor 处理，并在计划正文注明「engines-only breaking 按 minor 处理」；发布说明必须披露支持面变更。**删除任一 Node 大版本线、新增原本不存在的 `engines` 约束、或改动非 `package.json` 的运行时声明**均由脚本保守判 major（前两者已自动识别，第三类需人工修正计划文件）；
-  - 推导基线为最新 git tag，但**排除滚动别名 tag `v1` / `v2`**：别名是可变引用（`git tag -f` 可移动），`creatordate`（annotated tag）反映创建 / 移动时间而非发布顺序，被 `--sort=-creatordate` 选中后落点不可预期（可能漏算后续提交，也可能重复计入已发布内容）；若滚动别名是**仅存**的 tag，脚本回退全量历史并输出 `::warning::`，此时推导可能重复计入已发布提交，须人工核对；若存在"手动发布但未打 tag"的版本（如 `@dependfix/skills` 0.1.0 手动发布晚于 `v0.1.0` tag），推导会包含已发布内容——按实际发布决策剔除本轮不发布的包；
+  - 推导基线为最新 git tag，但**排除滚动别名 tag `v1` / `v2`**：别名是可变引用（`git tag -f` 可移动），`creatordate`（annotated tag）反映创建 / 移动时间而非发布顺序，被 `--sort=-creatordate` 选中后落点不可预期（可能漏算后续提交，也可能重复计入已发布内容）；若滚动别名是**仅存**的 tag，脚本回退全量历史并输出 `::warning::`，此时推导可能重复计入已发布提交，须人工核对；若存在"手动发布但未打 tag"的版本（如 `@dependfix/skills` 0.1.0 手动发布晚于 `v0.1.0` tag），推导会包含已发布内容——按实际发布决策剔除本轮不发布的包；**根包 `dependfix` 条目不要剔除 / 降级**（`release:version` 会按本轮最高 bump 补回，人工删除只会让计划与执行摘要不一致）；
   - summary 仅为 git 追踪可读说明，不进 CHANGELOG（见"CHANGELOG 策略"），无需精心撰写。
 
 ### 常规流程
@@ -240,7 +241,8 @@ pnpm changelog
 #    「支持面变更」（旧 Node 范围 → 新范围）与迁移提示；GitHub Release 正文同步。
 
 # 5. 审查并提交（含包级 CHANGELOG.md 与 package.json 版本变更）
-git add -A && git commit -m "chore(release): 版本提升至 x.y.z"
+#    标题取锚版本（= dependfix 包版本；bump 级别与最高包一致，版本号各自独立递增）
+git add -A && git commit -m "chore(release): <锚版本>"
 
 # 6. push 到 master（提交本身不触发发布；0.x 阶段发布由手动 workflow_dispatch 触发）
 git push origin master
@@ -304,7 +306,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 20:00 Asia/Shanghai 显式时区）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
+> **现状（末次复核 2026-12-12）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用；启用时 `cron: "0 12 * * 6"`（UTC），2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|
@@ -322,7 +324,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 启用步骤（进度以标注为准）：
 
 1. ✅ **配置已解注释并推送 master（2026-12-01 起生效）**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册。
-2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一窗口 2026-12-12 20:00 Asia/Shanghai 由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证。
+2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证；1.3.1 已消费全部待发布变更，该窗口预计走无变更短路（AC1），AC2 有变更轮改由下一有变更窗口回填。
 3. ⏳ **无变更短路仍待后续窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
 5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。
@@ -417,7 +419,7 @@ git status --porcelain           # 空（无版本 / 日志副作用）
 | `release:publish` 报 "Committer identity unknown" | CI runner 全局 git config 无 user.name/user.email（annotated tag 创建需要 identity；此前 identity 仅在 schedule-only 的 Auto version 步骤中配置，手动触发时缺失）。处理：release.yml 已在 Release Publish 前显式配置 github-actions[bot] 身份；旧 run 遗留的中间态（npm 已发布但 tag 缺失）直接重跑即可自愈补 tag |
 | `release:publish` 报"HEAD 不是 touch `<path>` 的提交" | 在非发布提交上执行了发布（未走 release:version + changelog 提交）。处理：完成版本提升与 changelog 提交后再发布 |
 | GitHub Release 未创建（CI 仅警告） | 创建失败不阻断发布（npm 已发布完成）。处理：手动补建 `gh release create v<版本> --notes-file <notes.md>`（仅 alpha / beta / rc 加 `--prerelease`），notes 可从根/包级 CHANGELOG 对应版本段截取 |
-| GitHub Release 显示旧版本号 | `v<锚版本>` 以主交付物优先（dependfix 未发布时取 core 等）；core-only 轮次的 Release 版本号代表该轮核心变更包，属预期行为 |
+| GitHub Release 显示旧版本号 | `v<锚版本>` 以主交付物优先；正常计划路径与 `release:version` 安全网都会补入根包，锚包回退到 core 仅可能出现在绕过 `release:version` 的人工发布 / 旧计划路径 |
 
 ## 关于 provenance
 

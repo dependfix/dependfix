@@ -8,6 +8,8 @@
  *   保证 npm registry 上依赖方的依赖范围指向新版本。
  *   **关键简化**：各包依赖范围均为 `workspace:*`，pnpm publish 发布时自动替换
  *   为实际版本，因此本脚本不改写依赖范围字段，只负责版本提升。
+ * - 根包安全网：消费人工编辑后的计划时再次调用 applyRootMaxBump，防止误删 /
+ *   降级 dependfix 条目导致 GitHub Release 锚版本语义错位。
  * - 版本写回：更新各包 package.json 的 version 字段（UTF8 无 BOM），
  *   其余字段原样保留（JSON.parse/stringify 保持 key 顺序；缩进与末尾换行
  *   跟随原文件——.editorconfig 约定 package.json 为 2 空格、无末尾换行）。
@@ -25,12 +27,12 @@ import { execSync } from 'node:child_process'
 import { readFileSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
-import { PUBLISHABLE_PACKAGES } from './packages.config.mjs'
+import { applyRootMaxBump, BUMP_RANK } from './create-release-plan.mjs'
+import { PUBLISHABLE_PACKAGES, ROOT_PACKAGE } from './packages.config.mjs'
 
 const repoRoot = fileURLToPath(new URL('..', import.meta.url))
 const PLAN_FILE = join(repoRoot, 'release-plan.md')
 
-const BUMP_RANK = { patch: 1, minor: 2, major: 3 }
 const VALID_BUMPS = new Set(Object.keys(BUMP_RANK))
 
 /** 发布包名集合（校验计划文件中的包名） */
@@ -192,15 +194,23 @@ export function main() {
     }
 
     const { plan, summary } = parsePlan(content)
+    const rootPkg = ROOT_PACKAGE.pkg
+    const effectivePlan = applyRootMaxBump(plan, rootPkg)
+    const rootBump = effectivePlan.get(rootPkg)
+    const rawRootBump = plan.get(rootPkg)
+    const rootAdjusted = Boolean(rootBump && (!rawRootBump || BUMP_RANK[rootBump] > BUMP_RANK[rawRootBump]))
     const depGraph = buildDepGraph(PUBLISHABLE_PACKAGES, (path) =>
         JSON.parse(readFileSync(join(repoRoot, path, 'package.json'), 'utf8')).dependencies,
     )
-    const bumps = computeBumps(plan, depGraph)
+    const bumps = computeBumps(effectivePlan, depGraph)
     const versionOf = (pkg) =>
         JSON.parse(readFileSync(join(repoRoot, pkgPath.get(pkg), 'package.json'), 'utf8')).version
 
     console.log(`消费 release-plan.md：${[...plan.entries()].map(([p, b]) => `${p} ${b}`).join('，')}`)
-    console.log(`版本变更：\n${renderSummary(bumps, versionOf, new Set(plan.keys()))}`)
+    if (rootAdjusted) {
+        console.log(`主交付物 ${rootPkg} 按本轮最高 bump 跟随：${rootBump}`)
+    }
+    console.log(`版本变更：\n${renderSummary(bumps, versionOf, new Set(effectivePlan.keys()))}`)
     if (summary) {
         console.log(`summary：${summary}`)
     }

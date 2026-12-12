@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { buildReleasePlan, isEnginesOnlyBreaking, isPreMajor, main, parseCommit, pathToPkg, probe, renderPlan, stripDevTags, toBump } from './create-release-plan.mjs'
+import { applyRootMaxBump, buildReleasePlan, isEnginesOnlyBreaking, isPreMajor, main, parseCommit, pathToPkg, probe, renderPlan, stripDevTags, toBump } from './create-release-plan.mjs'
 
 // main()/getLatestTag/collectCommits 依赖真实 git 与文件写入（写 repoRoot/release-plan.md），统一 mock；
 // readFileSync 保留真实实现（isPreMajor 读 core package.json）
@@ -235,6 +235,41 @@ describe('buildReleasePlan', () => {
     })
 })
 
+describe('applyRootMaxBump', () => {
+    it('adds root at max bump when root has no own changes', () => {
+        const plan = new Map([['@dependfix/core', 'minor']])
+        expect([...applyRootMaxBump(plan, 'dependfix')]).toEqual([
+            ['@dependfix/core', 'minor'],
+            ['dependfix', 'minor'],
+        ])
+    })
+
+    it('raises root patch to max bump', () => {
+        const plan = new Map([['@dependfix/core', 'minor'], ['dependfix', 'patch']])
+        expect(applyRootMaxBump(plan, 'dependfix').get('dependfix')).toBe('minor')
+    })
+
+    it('keeps higher root bump (no downgrade)', () => {
+        const plan = new Map([['@dependfix/core', 'minor'], ['dependfix', 'major']])
+        expect(applyRootMaxBump(plan, 'dependfix').get('dependfix')).toBe('major')
+    })
+
+    it('adds root patch when only patch changes exist', () => {
+        const plan = new Map([['@dependfix/core', 'patch']])
+        expect(applyRootMaxBump(plan, 'dependfix').get('dependfix')).toBe('patch')
+    })
+
+    it('returns empty for empty plan', () => {
+        expect(applyRootMaxBump(new Map(), 'dependfix').size).toBe(0)
+    })
+
+    it('does not mutate input', () => {
+        const plan = new Map([['@dependfix/core', 'minor']])
+        applyRootMaxBump(plan, 'dependfix')
+        expect(plan.has('dependfix')).toBe(false)
+    })
+})
+
 describe('renderPlan', () => {
     it('renders frontmatter with single-quoted package names', () => {
         const plan = new Map([
@@ -320,6 +355,8 @@ describe('main', () => {
         expect(console.log).toHaveBeenCalledWith(expect.stringContaining('generated'))
         expect(writeFileSync).toHaveBeenCalledOnce()
         expect(console.log).toHaveBeenCalledWith(expect.stringContaining('@dependfix/core: patch'))
+        expect(console.log).toHaveBeenCalledWith(expect.stringContaining('主交付物 dependfix 按本轮最高 bump 跟随：patch'))
+        expect(vi.mocked(writeFileSync).mock.lastCall?.[1]).toContain('\'dependfix\': patch')
         expect(vi.mocked(writeFileSync).mock.lastCall?.[1]).not.toContain('engines-only breaking')
     })
 
@@ -414,6 +451,25 @@ describe('main', () => {
         expect(console.log).toHaveBeenCalledWith(expect.stringContaining('@dependfix/core: minor'))
     })
 
+    it('根包已是最高级别时不输出跟随提示', async () => {
+        vi.mocked(existsSync).mockReturnValue(false)
+        vi.mocked(execSync).mockImplementation((cmd) => {
+            const c = String(cmd)
+            if (c.includes('tag --merged')) {
+                return ''
+            }
+            if (c.includes('--grep=')) {
+                return ''
+            }
+            if (c.includes('git log')) {
+                return 'abc1234\x1ffeat(cli): 新功能\npackages/cli/src/a.ts\n'
+            }
+            return ''
+        })
+        main()
+        expect(console.log).not.toHaveBeenCalledWith(expect.stringContaining('主交付物 dependfix 按本轮最高 bump 跟随'))
+    })
+
     it('exits 1 when plan file already exists', async () => {
         const exitSpy = vi.spyOn(process, 'exit').mockImplementation(() => {})
         vi.mocked(existsSync).mockReturnValue(true)
@@ -480,6 +536,15 @@ describe('probe (--check)', () => {
         expect(readFileSync(outputFile, 'utf8')).toBe('has_changes=true\n')
         expect(console.log).toHaveBeenCalledWith(expect.stringContaining('::notice::Version changes detected'))
         expect(writeFileSync).not.toHaveBeenCalled()
+    })
+
+    it('仅非根包变更时输出列表包含补入的根包', () => {
+        mockGit('abc1234\x1ffeat(mcp): 新功能\npackages/mcp/src/a.ts\n')
+
+        expect(probe()).toBe(0)
+        expect(readFileSync(outputFile, 'utf8')).toBe('has_changes=true\n')
+        expect(console.log).toHaveBeenCalledWith('- @dependfix/mcp: minor')
+        expect(console.log).toHaveBeenCalledWith('- dependfix: minor')
     })
 
     it('已存在计划文件不影响探测（幂等只读）', () => {

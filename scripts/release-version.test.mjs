@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { applyRootMaxBump } from './create-release-plan.mjs'
 import { buildDepGraph, computeBumps, incVersion, parsePlan, renderSummary, serializePkgJson } from './release-version.mjs'
 
 // 模拟发布包清单（结构对齐 packages.config.mjs）
@@ -126,6 +127,15 @@ describe('computeBumps', () => {
 
     it('returns empty for empty plan', () => {
         expect(computeBumps(new Map(), graph).size).toBe(0)
+    })
+})
+
+describe('root safety net', () => {
+    it('re-adds root at max bump before conduction (manual plan edit defense)', () => {
+        const graph = buildDepGraph(packages, (path) => realDeps[path])
+        const plan = new Map([['@dependfix/core', 'minor']])
+        const bumps = computeBumps(applyRootMaxBump(plan, 'dependfix'), graph)
+        expect(bumps.get('dependfix')).toBe('minor')
     })
 })
 

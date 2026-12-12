@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-10 M79 立项后复算）**：本区 **2 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 2/2）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；剩余为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。P 标签覆盖不全（未标注者评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-12 #331 研判后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-12 新增人类可读文档分层与页面合同（issue #331 试点，用户确认口径，M79 归档后作为下一阶段）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；其余两条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -69,6 +69,13 @@
   - **不做**：不改变「具体版本」示例口径；默认不实施。
   - **风险与缓解**：可变引用削弱可复现性 → 仅作便利入口；force push 失败留中间态 → 步骤置于 tag 推送之后并 fail-fast。
 
+- **人类可读文档分层与页面合同（P2 📚，2026-12-12 上游提案 dependfix 试点；重要 4 / 紧急 3 / 建议：计划——入口痛点 + 上游提案触发，无生产故障）** —— **来源**：[issue #331](https://github.com/dependfix/dependfix/issues/331)（上游提案 `CaoMeiYouRen/cmyr-skills-agents@6f2ff6d`；2026-12-12 已回帖研判结论，[comment 7648978163](https://github.com/dependfix/dependfix/issues/331#issuecomment-7648978163)）。**目标**：把人类文档（README + 用户向 `guide` + `reference` / `troubleshooting`）与 Agent / 治理文档（`AGENTS.md`、`standards`、`design`、`plan`）分成两个平面（内部文档保持公开，仅降级导航）；首页只保留 3 条读者路径，quick-start 收敛为教程，任务内容拆到 CLI / GitHub Action / 平台 / 沙箱页，用户面清除 `M` / `AC` / `T` 编号与内部黑话。
+  - **实测基线（2026-12-12，本条登记前；`wc` / `rg` / `docs:build` 可复算）**：`docs` 248 篇 / 39,724 行；quick-start / configuration / deployment 469 / 423 / 434 行；首页 11 卡；zh nav 4 项 / en 3 项；`gates:docs` 22 项；`docs/guide`（现有用户面）37 M / 3 AC / 5 T、门禁 46 / 验收 17；`ignoreDeadLinks:false` 实测 116 条（95 条仓库源码指针 + 21 条 en-US 跨 locale 断链），构建失败耗时 10.02s（本机参考，随 runner 变化），基线 16.16s 通过；口径见 issue #331 §2。
+  - **优先级**：P2 📚；双轴见标题。**提案分期（P0/P1/P2，非 backlog 优先级）**：P0 = 3 改（首页 / README / quick-start）+ 4 新（CLI / GitHub Action / 平台 / 沙箱）+ deployment 沙箱指针翻转 + en quick-start 同步；P1 = configuration / deployment 拆分、5 个 how-to、3 篇排障、用户面去编号、`ignoreDeadLinks` 源码指针 allowlist；P2 = `development` / `project` 入口、模板、`llms.txt`（可选）。
+  - **验收标准（草案，细节见 issue #331 §5；项目确认值以本条为准）**：① quick-start ≤100 行且首个可执行命令在前 20 行，超 100 即失败（101-120 记 warning 但不通过）；② 首页仅 3 条读者路径 + 工作原理 + 版本条，导航 ≤5 项、P0 先 3 项（使用 / 参考 / GitHub，开发 / 项目在 P2 入口就绪后加入）、无内部文档直链、无空目标；③ P0 页面无 `M` / `AC` / `T` 与内部黑话；④ `pnpm gates:docs` 与 `pnpm docs:build` 通过；⑤ P1 完成 configuration / deployment 拆分、≥5 how-to、≥3 排障，`docs/guide` + 新用户面编号 / 黑话为 0，`ignoreDeadLinks` allowlist 下 `docs:build` 通过。`check:human-docs` 于上收阶段末接 `gates:docs`，只查编号与 6 个无歧义黑话（收口 / 闭环 / 事实源 / 原子 / 挂接 / 消费方），`门禁` / `验收` / `对齐` / `落地` / `回归` 走 review + allowlist，frontmatter 不强制。
+  - **交付物**：P0 约 10 文件 / 900-1100 行（4 新页 + quick-start / README / 首页 / site config / deployment / en quick-start），拆 2-3 原子；P1 约 6 原子（configuration 拆分 + deployment 拆分（2 原子）、how-to 2 原子、清理、门禁）。**依赖**：M79 归档后由用户授权上收；设计稿落 `docs/design/governance/` 并登记 `docs/design/governance/index.md` 与 `docs/i18n/en-US/design/mirror-manifest.md`（「无 en 版」）。**风险与缓解**：P0 超 800 行 touched → 按任务粒度拆原子 + 设计稿 + 按改动规模送审（预计 deep）；en-US 跨 locale 断链被 `ignoreDeadLinks:true` 掩盖 → 同批修复 21 条；本条未赋予阶段编号，M79 仅为当前阶段依赖指针。
+  - **不做什么**：不迁私有目录、不全量翻译、不全量 frontmatter、不新增独立门禁脚本（quick-start 预算由 `docs/standards/documentation.md §3` 新增阈值行 + `check-doc-size` 承接）、不迁移 `/guide/api-v1`、不改 CLI / Action / 平台运行时、不做 design 全量镜像（由 en-US 设计文档全量镜像候选承接）。
+  - **触发**：M79 归档完成且用户授权上收时进入阶段规划；未上收前只保留本条。
 
 ### 待上收候选（评估完成，等待用户决策）
 

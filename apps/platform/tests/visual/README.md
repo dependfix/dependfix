@@ -83,6 +83,17 @@
 | `CaomeiSelect` 面板 viewport 上限 `min(15rem, 可用高)` 且内部滚动 | 接受；`dialog-select-open-*` 面板形态随之上移 / 收敛 |
 | `CaomeiButton` 文本承接层改 `block + nowrap + ellipsis`（内建提示前提） | 接受；`login-*` 的 OAuth 文案仅亚像素 AA 变化（2649 / 2683 px，maxΔ 250 / 237；±1px 平移后差异升到约 60 万像素，零位移最优 → 非几何位移） |
 
+**上游版本升级带来的基线刷新（caomei-ui 1.7.0，2026-12-12）**——依据见 1.7.0 发布说明与升级指南：
+
+| 项 | 结论 |
+| :--- | :--- |
+| `Paginator` 恢复「x 到 y 共 n 条」区间文案（1.6 迁移期曾丢失并裁定接受） | 接受（恢复上游默认；所有带分页的表格基线同步重建，390 移动端仍在视口内） |
+| `Select` / `MultiSelect` / `AutoComplete` / `Combobox` 选中项新增 tint 底 + primary 前景；亮色档 teal-700 on `#d2eae9` 仅 4.35:1 | 接受高亮形态；项目对四个家族统一覆盖 `--caomei-*-item-selected-color: #115e59`（teal-800，6.03:1），暗色档保持库内亮青（6.62:1）；`contrast-tokens` e2e 守卫 |
+| `Toast` 文本排版变化（`line-height: 1.5` + `font-size: inherit`），底色两版均 `#f8fafc` | 接受（长文案换行/盒子增高；正文对比 9.9:1） |
+| 表格内 PR / 分支链接色差异来自旧基线 stale（平台全局 `a` 色早于旧基线），非 1.7 变更 | 旧基线 stale；本批实际差异为 Paginator 文案 + 1px 文本/边框 |
+| `DataTable` 新增 `manualSorting` | 运行列表已显式传 `manual-sorting`，服务端排序不再被当前页二次排序（api.md 已知边界同步移除） |
+| `pnpm-lock.yaml` 14 行变化含 `magicast` 的 `@babel/*` 7.29.15 → 7.29.17 补丁漂移 | 接受（安装器副作用，无新增包） |
+
 ## 覆盖边界（现状）
 
 - `pr-checks`：行级渲染已由 M33.4 覆盖——fixtures 端点新增可选 `prChecks` 写入路径（5 行覆盖结论标签四档 danger / success / warning / primary 与 Alert 状态三态 firing / 已 ack / OK；**PR 生命周期列**覆盖 `open` / `closed` / `merged` / `unknown` 四档，用例按行断言 `#103 merged` 为 primary、`#102 closed` 为 neutral）；时间列由 fixtures 钉死 `lastPolledAt` + 视觉环境固定 `locale` / `timezoneId` 保证 `toLocaleString()` 确定性，无需 `data-visual-mask`。**失败信号归因标签（2026-10-31）**：首行两个失败信号分别带 `attribution: self_caused`（danger 档）与 `external_noise`（neutral 档），用例断言两段文案（`本次改动导致` / `外部噪音`）与两个色调 class 同时存在——只断文案会漏色调映射改革，只断 class 会漏 i18n 键漂移。重建基线时该图变化 4242 px（ratio 0.01，新增两个标签）。注：fixtures 端点的信号写入映射此前漏透传 `attribution`（schema 允许但落库丢字段），已同批修复。

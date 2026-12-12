@@ -26,8 +26,12 @@ export function sanitizeString(message: string): string {
         // 任意 scheme 的 URL 内嵌凭据（保留 scheme，便于定位来源）
         .replace(/([a-z][a-z\d+.-]*:\/\/)[^/@\s]+@/gi, '$1***@')
         .replace(/(Authorization:\s+(?:basic|token|bearer)\s+)\S+/gi, '$1***')
+        // JSON 序列化的 Authorization / Cookie（引号键 + 引号值）：整值替换，保留 JSON 形态
+        .replace(/(["'](?:authorization|cookie|set[-_]?cookie)["']\s*:\s*)(?:"[^"]*"|'[^']*')/gi, '$1"***"')
         // 敏感键名赋值（JSON / query / env 文本）：保留键名，值整体替换
         .replace(/(["']?(?:password|passwd|secret|token|api[-_]?key|credential|access[-_]?token|_authtoken)["']?\s*[=:]\s*)(?:"[^"]*"|'[^']*'|[^\s&,;]+)/gi, '$1***')
+        // 未加引号的 Cookie 赋值（JSON 形态已由上方规则保留引号）
+        .replace(/(\b(?:cookie|set[-_]?cookie)\s*[=:]\s*)[^\s&,;]+/gi, '$1***')
         .replace(/(github_pat_|gh[pousr]_|dfk_)[\w-]+/g, '$1***')
         // PEM 私钥块（多行）整体替换，避免只遮住首行后正文仍落盘
         .replace(/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[redacted-private-key]')

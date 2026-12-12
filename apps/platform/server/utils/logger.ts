@@ -15,8 +15,9 @@
  * - LOG_DIR：日志文件目录（默认 data/logs；容器入口转成 `$DATA_DIR/logs` 并导出）
  * - LOGFILES：是否启用文件日志（默认 true；`NODE_ENV=test` 默认 false，避免单测写仓库 data/）
  *
- * 不接入远程日志通道：Axiom 的传输层已移除（原先 `require('@axiomhq/winston')` 在 ESM 产物下
- * 不可用且依赖未声明）；P2 接入时按动态 `import()` 重新实现，默认关闭、不发外部请求。
+ * 不接入除 Axiom 之外的远程日志通道：Axiom 转发由 `./axiom.ts` 提供，默认关闭、
+ * 未配置（token / dataset 任一缺失）时零出网；发送全异步，发送器自身告警不递归入队。
+ * 口径见 [Axiom 远程日志聚合设计](../../../../docs/design/governance/axiom-remote-logging-m79.md)。
  *
  * 重构（2026-09-10）：
  * - 顶层副作用（fs 检测 + winstonLogger 创建）封装到 initLogger() 函数
@@ -39,6 +40,11 @@ import { pathToFileURL } from 'node:url'
 import winston from 'winston'
 import DailyRotateFile from 'winston-daily-rotate-file'
 import { PROCESS_ROLE_ENV, parseProcessRole, type ProcessRole } from './process-role'
+import {
+    initializeAxiomLogging,
+    type AxiomForwarder,
+    type AxiomLogLevel,
+} from './axiom'
 
 // ---------------------------------------------------------------------------
 // 敏感信息脱敏（复用 sanitize.ts 统一规则）
@@ -50,6 +56,48 @@ import { PROCESS_ROLE_ENV, parseProcessRole, type ProcessRole } from './process-
  */
 import { sanitizeDeep, sanitizeString } from './sanitize'
 export const sanitizeLogData = sanitizeDeep
+
+// ---------------------------------------------------------------------------
+// Axiom 远程转发（transport）
+// ---------------------------------------------------------------------------
+
+/** 从 winston info 提取普通字段（符号键如 `level` / `splat` 不进入 payload）。 */
+export function pickWinstonMeta(info: Record<string, unknown>): Record<string, unknown> {
+    const meta: Record<string, unknown> = {}
+    for (const key of Object.keys(info)) {
+        if (key === 'level' || key === 'message' || key === 'splat') {
+            continue
+        }
+        meta[key] = info[key]
+    }
+    return meta
+}
+
+/**
+ * 远程日志 transport：把 warn / error 交给注入的转发器。
+ * 级别由 transport 的 `level` 控制；`axiomTransport` 标记的告警在发送器入口被丢弃，避免环路。
+ */
+type WinstonTransportCtor = new (options?: Record<string, unknown>) => winston.transport
+const WinstonTransportBase = (winston as unknown as { Transport: WinstonTransportCtor }).Transport
+
+export class AxiomTransport extends WinstonTransportBase {
+    private readonly forwarder: AxiomForwarder
+
+    constructor(forwarder: AxiomForwarder, level: AxiomLogLevel) {
+        super({ level })
+        this.forwarder = forwarder
+    }
+
+    override log(info: Record<string, unknown>, callback: () => void): void {
+        try {
+            this.forwarder.enqueue(String(info.level), String(info.message), pickWinstonMeta(info))
+        } catch {
+            // 观测通道故障不得影响日志调用点
+        } finally {
+            callback()
+        }
+    }
+}
 
 // ---------------------------------------------------------------------------
 // 纯函数：环境变量解析
@@ -295,6 +343,13 @@ export function buildAuditFilePath(logDir: string, role: ProcessRole, kind: Rota
 export interface CreateWinstonLoggerOptions {
     env?: LoggerEnv
     fsModule?: typeof fs
+    /** 原始 env（Axiom 配置闸门读取；缺省 process.env） */
+    processEnv?: NodeJS.ProcessEnv
+    /**
+     * Axiom 转发器覆盖：`null` 显式关闭（测试）；缺省按 `processEnv` 初始化单例
+     * （未配置时为零出网 no-op）。
+     */
+    axiomSender?: AxiomForwarder | null
 }
 
 /** 日志初始化状态（启动行与致命错误落盘共用同一份判定）。 */
@@ -329,6 +384,22 @@ export function createWinstonLogger(options: CreateWinstonLoggerOptions = {}): w
             stderrLevels: ['error'],
         }),
     ]
+
+    // 远程日志（Axiom）：未配置零出网；级别由 AXIOM_LOG_LEVEL 收窄（默认 warn）。
+    // 测试进程默认不探测宿主 env（Vitest 的 NODE_ENV=test）：避免开发者 shell 导出的
+    // AXIOM_* 让单测意外开启真实出网；需要覆盖时显式传 processEnv / axiomSender。
+    let axiomForwarder: AxiomForwarder | null = null
+    let axiomLevel: AxiomLogLevel = 'warn'
+    if (options.axiomSender !== undefined) {
+        axiomForwarder = options.axiomSender
+    } else if (options.processEnv !== undefined || process.env.NODE_ENV !== 'test') {
+        const initialized = initializeAxiomLogging({ env: options.processEnv ?? process.env })
+        axiomForwarder = initialized.sender
+        axiomLevel = initialized.settings.logLevel
+    }
+    if (axiomForwarder) {
+        transports.push(new AxiomTransport(axiomForwarder, axiomLevel))
+    }
 
     // 文件输出（DailyRotateFile）
     let fileLogging = false
@@ -430,6 +501,8 @@ export interface PlatformLogger {
     info(message: string, context?: Record<string, unknown>): void
     warn(message: string, context?: Record<string, unknown>): void
     error(message: string, context?: Record<string, unknown>): void
+    /** 派生带固定 meta 的子 logger（runId / jobId 等关联字段；调用点 context 可覆盖同名字段）。 */
+    child(meta: Record<string, unknown>): PlatformLogger
 }
 
 /**
@@ -442,13 +515,16 @@ export interface PlatformLogger {
  *
  * 写日志本身**不得抛错**：格式化 / transport 异常降级到 console，绝不把业务调用点变成异常源。
  */
-export function createPlatformLogger(name: string): PlatformLogger {
+export function createPlatformLogger(name: string, baseMeta: Record<string, unknown> = {}): PlatformLogger {
     const log = (level: string, message: string, context?: Record<string, unknown>) => {
         let normalized = message
         let sanitized: Record<string, unknown> | undefined
         try {
             normalized = sanitizeString(message).replace(/[\r\n]+/g, '\\n')
-            sanitized = context ? sanitizeDeep(context) as Record<string, unknown> : undefined
+            const merged = { ...baseMeta, ...(context ?? {}) }
+            sanitized = Object.keys(merged).length > 0
+                ? sanitizeDeep(merged) as Record<string, unknown>
+                : undefined
             winstonLoggerInstance.log(level, `[${name}] ${normalized}`, sanitized ?? {})
         } catch (error) {
             // 脱敏 / 格式化 / transport 任一步抛错都不得把调用点变成异常源
@@ -464,6 +540,7 @@ export function createPlatformLogger(name: string): PlatformLogger {
         info: (message, context) => log('info', message, context),
         warn: (message, context) => log('warn', message, context),
         error: (message, context) => log('error', message, context),
+        child: (meta) => createPlatformLogger(name, { ...baseMeta, ...meta }),
     }
 }
 

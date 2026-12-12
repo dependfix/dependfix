@@ -1,5 +1,6 @@
 import { defineNitroPlugin } from 'nitropack/runtime'
 import { formatLogStartupLine, getLoggerState, getWinstonLogger, logger } from '#server/utils/logger'
+import { flushAxiomLogs } from '#server/utils/axiom'
 import { captureLifecycleEvent, flushObservability } from '#server/utils/observability'
 import { installProcessErrorHandlers } from '#server/utils/process-log'
 
@@ -33,6 +34,12 @@ export default defineNitroPlugin((nitroApp) => {
             getWinstonLogger().close()
         } catch {
             // 关闭失败不阻断退出
+        }
+        // 冲刷待发送的 Axiom 日志（未配置时 no-op；上限 1500ms；失败不阻断后续冲刷）
+        try {
+            await flushAxiomLogs(1500)
+        } catch {
+            // 远程通道故障不阻断退出
         }
         // 冲刷待发送的 Sentry 事件（本插件两进程共用：worker 侧同样需要，observability 插件是 HTTP-only）
         await flushObservability(2000)

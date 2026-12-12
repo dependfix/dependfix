@@ -18,6 +18,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { buildFileFormatLine, getLoggerState, type LoggerState } from './logger'
+import { AXIOM_FATAL_FLUSH_TIMEOUT_MS, flushAxiomLogs, getAxiomSender } from './axiom'
 import { sanitizeDeep, sanitizeString } from './sanitize'
 
 /** 致命错误类型（与进程事件同名，便于日志检索）。 */
@@ -143,6 +144,27 @@ export function formatFatalLogLine(kind: FatalLogKind, reason: unknown, at: Date
 }
 
 /**
+ * 把致命行送入远程日志缓冲（未配置 Axiom 时零出网 no-op）。
+ * 致命路径绕过 winston 直接落盘 / stderr，远程通道需显式补一条；发送器内部不抛错。
+ */
+export function forwardFatalLog(kind: FatalLogKind, reason: unknown): void {
+    const sender = getAxiomSender()
+    if (!sender) {
+        return
+    }
+    try {
+        const described = describeFatalReason(reason)
+        sender.enqueue('error', `[fatal] ${kind}: ${described.message}`, {
+            event: kind,
+            ...(described.stack ? { stack: described.stack } : {}),
+            ...(described.code ? { code: described.code } : {}),
+        }, { priority: true })
+    } catch {
+        // 远程补记失败不影响致命路径的落盘与退出
+    }
+}
+
+/**
  * 同步追加一行（`level` 决定目标文件）；失败返回 false。
  * 用途：`process.exit` 前的最后一行（致命错误 / migrate-only 启动失败）——异步 transport 不保证刷盘。
  */
@@ -187,6 +209,12 @@ export interface InstallProcessErrorHandlersOptions {
     exit?: (code: number) => void
     /** stderr 写入实现（测试注入） */
     writeStderr?: (line: string) => void
+    /**
+     * 远程日志冲刷实现。缺省按 Axiom 单例是否启用自动决定：
+     * 未启用时同步 `exit(1)`（不改变既有退出语义）；启用时最多等待
+     * `AXIOM_FATAL_FLUSH_TIMEOUT_MS` 后退出。传 `null` 强制同步退出。
+     */
+    flushRemoteLogs?: ((timeoutMs: number) => Promise<unknown>) | null
 }
 
 /**
@@ -213,6 +241,17 @@ export function installProcessErrorHandlers(options: InstallProcessErrorHandlers
             // EPIPE / fd 关闭等：致命路径已无更可靠的通道，忽略
         }
     })
+    // 远程 flush：在**致命错误发生时**判定 sender（避免安装顺序耦合）；
+    // 未启用 Axiom 时保持同步退出（既有测试与 fail-fast 语义不变）。
+    const resolveFlushRemoteLogs = (): ((timeoutMs: number) => Promise<unknown>) | null => {
+        if (options.flushRemoteLogs === null) {
+            return null
+        }
+        if (options.flushRemoteLogs !== undefined) {
+            return options.flushRemoteLogs
+        }
+        return getAxiomSender() ? (timeoutMs: number) => flushAxiomLogs(timeoutMs) : null
+    }
 
     const fatal = (kind: FatalLogKind) => (reason: unknown): void => {
         try {
@@ -224,11 +263,38 @@ export function installProcessErrorHandlers(options: InstallProcessErrorHandlers
             if (state.fileLogging) {
                 writeFatalLogLine(line, { logDir: state.logDir, at, fsModule })
             }
+            // 3) 远程通道：入队致命行（未配置时 no-op）
+            forwardFatalLog(kind, reason)
         } catch {
             // 记录链路任何异常都不得改变「致命错误必退出」的语义
         } finally {
-            // 3) 保持 Node 默认 fail-fast 语义
-            exit(1)
+            // 4) 远程 flush 有界（未启用时同步退出）；随后保持 Node 默认 fail-fast 语义。
+            //    外层再加一层 ref'ed 硬超时：即使注入的 flush 永不落定，也必须在预算后 exit(1)。
+            const flushRemoteLogs = resolveFlushRemoteLogs()
+            if (flushRemoteLogs) {
+                let settled = false
+                const timerRef: { handle?: ReturnType<typeof setTimeout> } = {}
+                const finish = (): void => {
+                    if (settled) {
+                        return
+                    }
+                    settled = true
+                    if (timerRef.handle) {
+                        clearTimeout(timerRef.handle)
+                    }
+                    exit(1)
+                }
+                timerRef.handle = setTimeout(finish, AXIOM_FATAL_FLUSH_TIMEOUT_MS)
+                try {
+                    void Promise.resolve(flushRemoteLogs(AXIOM_FATAL_FLUSH_TIMEOUT_MS))
+                        .catch(() => undefined)
+                        .finally(finish)
+                } catch {
+                    finish()
+                }
+            } else {
+                exit(1)
+            }
         }
     }
 

@@ -163,6 +163,32 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
         await expect(carrierLink).toHaveAttribute('href', 'https://github.com/foo/bar/issues/7')
         await expect(breakdown).toContainText('Critical 2')
         await expect(page.locator('.run-detail__run-url')).toHaveAttribute('href', String(run.runUrl))
+        // 未启用远程日志：入口不渲染（服务端 axiomQuery 为 null）
+        await expect(detail.getByRole('button', { name: '复制 Axiom 查询' })).toHaveCount(0)
+    })
+
+    test('启用远程日志时运行详情提供 Axiom 查询复制', async ({ page, context }) => {
+        await context.grantPermissions(['clipboard-read', 'clipboard-write'])
+        const axiomQuery = '[\'dependfix\'] | where runId == "12345678-abcdefgh-ijklmnop"'
+        const run = makeRun({ axiomQuery })
+        await installRoutes(page, [run])
+
+        await page.goto('/alerts')
+        await waitForHydration(page)
+        await page.locator('#view-mode').click()
+        await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: '原始列表' }).click()
+        const row = page.locator('.caomei-data-table__row').filter({ hasText: 'lodash' }).first()
+        await expect(row).toBeVisible()
+        await row.locator('button[aria-label="详情"]').click()
+        await page.locator('.caomei-drawer__content').locator('button[aria-label="详情"]').click()
+
+        const detail = page.locator('.caomei-dialog__content')
+        const copyButton = detail.getByRole('button', { name: '复制 Axiom 查询' })
+        await expect(copyButton).toBeVisible()
+        await copyButton.click()
+
+        const clipboard = await page.evaluate(() => navigator.clipboard.readText())
+        expect(clipboard).toBe(axiomQuery)
     })
 
     test('命令级 OOM 与运行级 OOM 分层展示', async ({ page }) => {

@@ -8,6 +8,7 @@ import { ScanRun } from '#server/entities/scan-run'
 import { ScanResult } from '#server/entities/scan-result'
 import { ensureDatabaseInitialized } from '#server/database'
 import { UNKNOWN_BUILD_VALUE } from '#server/utils/build-info'
+import { initializeAxiomLogging, resetAxiomLogging } from '#server/utils/axiom'
 
 vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
@@ -80,10 +81,12 @@ describe('GET /api/runs/[id]', () => {
 
     afterAll(() => {
         teardownMemoryDatabase()
+        resetAxiomLogging()
     })
 
     beforeEach(() => {
         vi.clearAllMocks()
+        resetAxiomLogging()
     })
 
     it('returns failure classification and retry source columns', async () => {
@@ -258,6 +261,22 @@ describe('GET /api/runs/[id]', () => {
 
         const detail = await call('GET', `/api/runs/${legacyRun.id}`, { id: legacyRun.id }) as Record<string, unknown>
         expect(detail.logsDropped).toBeNull()
+    })
+
+    it('returns null axiomQuery when the remote log channel is disabled', async () => {
+        const detail = await call('GET', `/api/runs/${runId}`, { id: runId }) as Record<string, unknown>
+        expect(detail.axiomQuery).toBeNull()
+    })
+
+    it('returns the server-built Axiom query without leaking the token', async () => {
+        initializeAxiomLogging({
+            env: { AXIOM_API_TOKEN: 'secret-token', AXIOM_DATASET_NAME: 'dependfix' },
+            autoStart: false,
+            warn: () => undefined,
+        })
+        const detail = await call('GET', `/api/runs/${runId}`, { id: runId }) as Record<string, unknown>
+        expect(detail.axiomQuery).toBe(`['dependfix'] | where runId == "${runId}"`)
+        expect(JSON.stringify(detail)).not.toContain('secret-token')
     })
 
     it('returns null owner/name when repository relation is missing', async () => {

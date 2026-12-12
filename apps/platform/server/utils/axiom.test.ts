@@ -141,7 +141,7 @@ describe('readAxiomEnv', () => {
     })
 
     it('disables the channel for invalid dataset names', () => {
-        for (const dataset of ['.', '..', 'dep\u0000fix']) {
+        for (const dataset of ['.', '..', 'dep\u0000fix', 'dep\u007ffix']) {
             const result = readAxiomEnv({ AXIOM_API_TOKEN: 'abc', AXIOM_DATASET_NAME: dataset })
             expect(result.settings.enabled).toBe(false)
             expect(result.warnings.join('\n')).toContain('AXIOM_DATASET_NAME')

@@ -224,6 +224,17 @@ export function parseAxiomLogLevel(raw: string | undefined): { level: AxiomLogLe
     return { level: 'warn', invalid: true }
 }
 
+/** 数据集是否含控制字符（逐 code point 遍历，避免 spread 字符串触发 no-misused-spread）。 */
+const hasControlCharacter = (value: string): boolean => {
+    for (const char of value) {
+        const code = char.codePointAt(0) ?? 0
+        if (code <= 0x1f || code === 0x7f) {
+            return true
+        }
+    }
+    return false
+}
+
 /**
  * 从 env 读取 Axiom 配置。
  * 只配一项时 `partial=true` 且 `enabled=false`；warnings 由调用方只输出一次。
@@ -231,10 +242,7 @@ export function parseAxiomLogLevel(raw: string | undefined): { level: AxiomLogLe
 export function readAxiomEnv(env: NodeJS.ProcessEnv = process.env): AxiomEnvRead {
     const rawToken = env.AXIOM_API_TOKEN?.trim() || null
     const rawDataset = env.AXIOM_DATASET_NAME?.trim() || null
-    const hasControlChar = rawDataset !== null && [...rawDataset].some((char) => {
-        const code = char.codePointAt(0) ?? 0
-        return code <= 0x1f || code === 0x7f
-    })
+    const hasControlChar = rawDataset !== null && hasControlCharacter(rawDataset)
     const datasetInvalid = rawDataset !== null && (/^\.{1,2}$/.test(rawDataset) || hasControlChar)
     const token = rawToken
     const dataset = datasetInvalid ? null : rawDataset

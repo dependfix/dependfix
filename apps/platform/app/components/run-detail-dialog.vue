@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { severityLabel } from '#shared/severity-labels'
 import type { DataTableColumn } from 'caomei-ui'
-import { Copy, Download, RefreshCw } from '@lucide/vue'
+import { Copy, Download, RefreshCw, Search } from '@lucide/vue'
 import {
     alertsFound,
     deliverySkipCarriers,
@@ -29,6 +29,7 @@ import {
     baselineSkippedCommands,
 } from '~/utils/run-view'
 import { scanSeverityLabel } from '~/utils/scan-options'
+import { copyTextToClipboard } from '~/utils/clipboard'
 import { useRunOom } from '~/composables/use-run-oom'
 import { useRunLogDigest } from '~/composables/use-run-log-digest'
 
@@ -98,6 +99,11 @@ interface RunDetailView {
     logsText?: string | null
     /** 采集侧丢弃数（三态：null / 0 / >0） */
     logsDropped?: number | null
+    /**
+     * 远程日志查询片段（服务端在 Axiom 启用时生成）。null / 缺省 = 未启用，
+     * 入口不渲染；前端不读取任何 Axiom 配置，避免 public 配置无法表达关闭态。
+     */
+    axiomQuery?: string | null
 }
 
 const props = defineProps<{
@@ -241,7 +247,28 @@ const formatLogTime = (timestamp: string) => {
 }
 
 const copyLogs = async () => {
-    await copyLogText()
+    try {
+        await copyLogText()
+    } catch (e: unknown) {
+        error.value = t('runs.errors.logsCopyFailed', {
+            message: e instanceof Error ? e.message : t('common.errors.unknown'),
+        })
+    }
+}
+
+/** 复制 Axiom 查询片段（入口仅在服务端返回非空时渲染） */
+const copyAxiomQuery = async () => {
+    const query = detail.value?.axiomQuery
+    if (!query) {
+        return
+    }
+    try {
+        await copyTextToClipboard(query)
+    } catch (e: unknown) {
+        error.value = t('runs.errors.axiomCopyFailed', {
+            message: e instanceof Error ? e.message : t('common.errors.unknown'),
+        })
+    }
 }
 
 /** 下载执行日志：聚合档用本地 Blob，原始档走服务端 txt 附件（无日志时入口隐藏） */
@@ -512,6 +539,18 @@ watch(() => props.runId, (runId) => {
                 </div>
             </div>
             <run-outcome-breakdown v-if="!isRunResultMissing(detail)" :summary="detail.summary" />
+            <div v-if="detail.axiomQuery" class="run-detail__axiom-query">
+                <CaomeiButton
+                    size="sm"
+                    variant="ghost"
+                    @click="copyAxiomQuery"
+                >
+                    <template #icon>
+                        <CaomeiIcon :icon="Search" />
+                    </template>
+                    {{ t('runs.axiomQueryCopy') }}
+                </CaomeiButton>
+            </div>
             <div
                 v-if="detail.aiUsage"
                 class="run-detail__ai-usage"
@@ -777,6 +816,10 @@ watch(() => props.runId, (runId) => {
         display: flex;
         flex-wrap: wrap;
         gap: $space-2;
+    }
+
+    &__axiom-query {
+        margin-bottom: $space-2;
     }
 
     &__run-url {

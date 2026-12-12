@@ -1162,6 +1162,7 @@
         "logsTitle": "执行日志",
         "logsCopy": "复制日志",
         "logsDownload": "下载日志",
+        "axiomQueryCopy": "复制 Axiom 查询",
         "logsDigest": "聚合",
         "logsRaw": "原始",
         "logsDropped": "已丢弃 {count} 条早期日志",
@@ -1181,7 +1182,9 @@
         "errors": {
             "loadFailed": "加载失败：{message}",
             "detailLoadFailed": "详情加载失败：{message}",
-            "logsDownloadFailed": "日志下载失败：{message}"
+            "logsDownloadFailed": "日志下载失败：{message}",
+            "logsCopyFailed": "日志复制失败：{message}",
+            "axiomCopyFailed": "Axiom 查询复制失败：{message}"
         },
         "networkViolationsLabel": "外联违规",
         "networkViolations": "拦截 {count} 次",

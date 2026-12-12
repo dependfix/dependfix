@@ -1,6 +1,7 @@
 import { computed, ref, watch, type Ref } from 'vue'
 import { digestLogEntries, formatLogDigest, LOG_DIGEST_MAX_GROUPS, paginateDigest, type LogDigestEntry } from '#shared/log-digest'
 import { downloadFile, downloadText } from '~/utils/download'
+import { copyTextToClipboard } from '~/utils/clipboard'
 
 /**
  * 运行详情弹窗的日志「聚合 / 原始」两档（`run-detail-dialog` 与 `repo-history-dialog` 共用）。
@@ -41,17 +42,7 @@ export function useRunLogDigest(detail: Ref<RunLogDetail | null | undefined>) {
         if (!logText.value) {
             return
         }
-        try {
-            await navigator.clipboard.writeText(logText.value)
-        } catch {
-            // 降级方案（非安全上下文 / 权限被拒）
-            const textarea = document.createElement('textarea')
-            textarea.value = logText.value
-            document.body.appendChild(textarea)
-            textarea.select()
-            document.execCommand('copy')
-            document.body.removeChild(textarea)
-        }
+        await copyTextToClipboard(logText.value)
     }
 
     const download = async (): Promise<void> => {

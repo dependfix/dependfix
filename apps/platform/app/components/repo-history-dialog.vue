@@ -193,7 +193,13 @@ const formatLogTime = (timestamp: string) => {
 }
 
 const copyLogs = async () => {
-    await copyLogText()
+    try {
+        await copyLogText()
+    } catch (e: unknown) {
+        detailError.value = t('runs.errors.logsCopyFailed', {
+            message: e instanceof Error ? e.message : t('common.errors.unknown'),
+        })
+    }
 }
 
 /** 下载执行日志：聚合档用本地 Blob，原始档走服务端 txt 附件（无日志时入口隐藏） */

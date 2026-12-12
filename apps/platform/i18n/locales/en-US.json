@@ -1162,6 +1162,7 @@
         "logsTitle": "Execution Logs",
         "logsCopy": "Copy Logs",
         "logsDownload": "Download logs",
+        "axiomQueryCopy": "Copy Axiom query",
         "logsDigest": "Digest",
         "logsRaw": "Raw",
         "logsDropped": "{count} earlier log entries dropped",
@@ -1181,7 +1182,9 @@
         "errors": {
             "loadFailed": "Failed to load: {message}",
             "detailLoadFailed": "Failed to load details: {message}",
-            "logsDownloadFailed": "Failed to download logs: {message}"
+            "logsDownloadFailed": "Failed to download logs: {message}",
+            "logsCopyFailed": "Failed to copy logs: {message}",
+            "axiomCopyFailed": "Failed to copy the Axiom query: {message}"
         },
         "networkViolationsLabel": "Blocked egress",
         "networkViolations": "{count} blocked",

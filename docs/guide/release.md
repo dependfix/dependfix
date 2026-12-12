@@ -56,9 +56,9 @@
 |------|----------|----------|----------|
 | 首次发布 `0.1.0` | 手动（一次性） | npm 账号登录（`npm login`） | `pnpm publish`（本地） |
 | 后续版本 `0.1.1+`（0.x 阶段） | **`workflow_dispatch` 手动触发** | **OIDC Trusted Publishing**（无 `NPM_TOKEN`） | `pnpm release:publish`（CI） |
-| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用，每周六 UTC+0 12:00）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
+| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用，每周六 20:00 Asia/Shanghai 显式时区）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
 
-> **定时发布已启用（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 12:00 UTC（20:00 UTC+8）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
+> **定时发布已启用（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 20:00（Asia/Shanghai）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
 >
 > 发布底层始终是 **`pnpm publish`**（`release:publish` 内部调用它），它会自动把 `workspace:*` 依赖替换为实际版本号，保证发布产物可被消费者正常安装。**不要改用裸 `npm publish`**：npm 不会替换 `workspace:*`，会把字面量发布到 registry。
 
@@ -295,7 +295,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
-`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 UTC+0 12:00 = UTC+8 20:00，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
+`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
 
 1. `release:plan`（推导计划，无推导结果则跳过）+ `release:version`（消费计划提升版本）+ `pnpm changelog`（生成日志）+ 提交并推送 master（semantic-release 风格提交：`chore(release): x.y.z [skip ci]` + 根 CHANGELOG 版本段全文）——全流程由 `pnpm release:auto-version` 脚本化执行（无变更安全 no-op，见 [scripts/README.md](https://github.com/dependfix/dependfix/blob/master/scripts/README.md)；schedule 无变更轮次会在此前被 probe 短路，不会进入本步）；
 2. 随后执行与手动发布相同的完整流程：质量门 → changelog 校验 → `release:publish`（OIDC）→ push tags。
@@ -304,7 +304,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 UTC+0 12:00 = UTC+8 20:00）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。
+> **现状（末次复核 2026-12-01）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用，每周六 20:00 Asia/Shanghai 显式时区）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|
@@ -322,7 +322,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 启用步骤（进度以标注为准）：
 
 1. ✅ **配置已解注释并推送 master（2026-12-01 起生效）**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册。
-2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一窗口 2026-12-12 12:00 UTC 由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证。
+2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一窗口 2026-12-12 20:00 Asia/Shanghai 由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证。
 3. ⏳ **无变更短路仍待后续窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
 5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。

@@ -210,9 +210,9 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 
 | 项 | 变更 |
 |:--|:--|
-| `.github/workflows/release.yml` | `on.schedule` 解注释（`cron: "0 12 * * 6"`，每周六 UTC+0 12:00 = UTC+8 20:00）；`on.push` **保持注释** |
+| `.github/workflows/release.yml` | `on.schedule` 解注释（`cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，每周六 20:00 Asia/Shanghai）；`on.push` **保持注释** |
 | 生效前提 | **本 commit 已推送 master**（`schedule` 只在默认分支的 workflow 文件上注册；未推送则首个窗口不会发生） |
-| 首个窗口 | **2026-12-05 12:00 UTC**（20:00 UTC+8） |
+| 首个窗口 | **2026-12-05 20:00 Asia/Shanghai** |
 | 观察窗口 | 启用后观察 2 个窗口；异常立即注释 `schedule` 恢复手动 |
 
 **启用清单 8 项现状（2026-12-01 复核；逐项口径见 [发布指南](release.md#自动发布启用清单-1-0-0-后)）**

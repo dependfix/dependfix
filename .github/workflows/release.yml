@@ -2,15 +2,17 @@ name: Release
 on:
   # 手动发布入口（首次发布 / 补发 / 回滚后重发）
   workflow_dispatch:
-  # 定时自动发布（参照 momei）：每周六 UTC+0 12:00 = UTC+8 20:00
+  # 定时自动发布：每周六 20:00（Asia/Shanghai 显式时区；IANA timezone 由 GitHub Actions 原生支持）
   # 2026-12-01 按用户 2026-11-15 决策启用（「1.1.0 后观察 2 周」，观察窗 2026-11-29 到期）：
   # 启用前已逐项核对发布指南「自动发布启用清单」8 项现状；真实环境矩阵门槛仍 pending、
   # CI 稳定性按已披露豁免延续（见 docs/design/governance/release-1.0-readiness.md 与
   # docs/guide/release.md、docs/guide/release-records.md 的启用记录）。
   # 回滚开关：注释掉本段 schedule 即恢复手动发布，无需改其它文件。
   # 首个窗口 2026-12-05；观察 2 个窗口，异常立即注释恢复手动。
+  # 注意：GitHub schedule 为 best-effort，可能延迟数小时；需要精确时刻时用外部定时器调用 workflow_dispatch。
   schedule:
-    - cron: "0 12 * * 6"
+    - cron: "0 20 * * 6"
+      timezone: "Asia/Shanghai"
   # 「提交即发布」仍未启用：建议 schedule 稳定运行 2 周后再评估（需用户另行授权）。
   # push:
   #   branches:

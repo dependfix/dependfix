@@ -625,6 +625,7 @@ onMounted(refresh)
                             :columns="runListColumns"
                             row-key="id"
                             lazy
+                            manual-sorting
                             paginator
                             :page="page"
                             :rows="pageSize"

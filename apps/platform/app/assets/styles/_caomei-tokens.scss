@@ -53,6 +53,17 @@
     --caomei-color-primary-text: #0f766e;
 }
 
+// caomei-ui 1.7 起 Select 家族选中项改用 tint 底 + primary 前景：亮色档 teal-700 on #d2eae9
+// 仅 4.35:1，低于正文 AA 4.5；亮色档把选中项前景加深到 teal-800（6.03:1）。
+// 暗色档保持库内亮青（深底上对比度充足），故只作用于非暗色主题。
+// 四个选择器家族同源（Select / MultiSelect / AutoComplete / Combobox），统一覆盖避免只修其一。
+:root:root:not(.dark, [data-theme='dark']) {
+    --caomei-select-item-selected-color: #115e59;
+    --caomei-multi-select-item-selected-color: #115e59;
+    --caomei-auto-complete-item-selected-color: #115e59;
+    --caomei-combobox-item-selected-color: #115e59;
+}
+
 :root.dark,
 :root[data-theme='dark'] {
     // 暗底强调色取 teal-300，在深背景上保持充分对比度

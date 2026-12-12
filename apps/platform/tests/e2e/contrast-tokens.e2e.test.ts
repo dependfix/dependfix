@@ -144,6 +144,34 @@ test.describe('文本 token 对比度', () => {
         expect(center.color).toBe('rgb(241, 245, 249)')
     })
 
+    test('选择器家族选中项 token 覆盖（亮色）', async ({ page }) => {
+        await page.goto('/schedules')
+        await waitForHydration(page)
+        await page.getByRole('button', { name: '新建计划' }).click()
+        const dialog = page.locator('.caomei-dialog__content')
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+
+        const tokens = await page.evaluate(() => {
+            const style = getComputedStyle(document.documentElement)
+            return ['select', 'multi-select', 'auto-complete', 'combobox']
+                .map((name) => style.getPropertyValue(`--caomei-${name}-item-selected-color`).trim())
+        })
+        expect(tokens).toEqual(['#115e59', '#115e59', '#115e59', '#115e59'])
+
+        await dialog.locator('#timezone').click()
+        const panel = page.locator('.caomei-auto-complete__content')
+        await expect(panel).toBeVisible({ timeout: 10000 })
+        const option = panel.getByRole('option', { name: 'Asia/Shanghai' }).first()
+        await option.click()
+        await dialog.locator('#timezone').click()
+        await expect(panel).toBeVisible({ timeout: 10000 })
+        const selected = panel.getByRole('option', { name: 'Asia/Shanghai' }).first()
+        await expect(selected).toHaveAttribute('aria-selected', 'true')
+        await selected.hover()
+        const color = await selected.evaluate((el) => getComputedStyle(el).color)
+        expect(color).toBe('rgb(17, 94, 89)')
+    })
+
     test('产物 CSS 无 .dark :scope 死规则', () => {
         const dir = '.output/public/_nuxt'
         const files = fs.readdirSync(dir).filter((file) => file.endsWith('.css'))

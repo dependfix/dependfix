@@ -244,6 +244,8 @@ test.describe('平台页面视觉基线', () => {
             const panel = await openSelectPanel(page, kindTrigger)
             await expect(panel.locator('[role="option"]')).toHaveCount(2)
             await expect(panel).toContainText('定时批量扫描')
+            // 选中态必须真实存在且唯一（1.7 的 tint 底 + 前景只作用于 checked；缺失时基线会落成无选中形态）
+            await expect(panel.locator('[role="option"][data-state="checked"]')).toHaveCount(1)
             /* 前置断言：面板确实门户挂载（不是弹窗后代）——否则面板未挂载时基线会被落成
                「只有弹窗 + 遮罩」的形态而仍全绿（同 dialog-select-layer 的口径）。 */
             await expect(page.locator('.caomei-dialog__content .caomei-select__content')).toHaveCount(0)

@@ -202,6 +202,13 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - **证据**：发布提交 `2cf2a161`；release run [`47684420367`](https://github.com/dependfix/dependfix/actions/runs/47684420367)；GitHub Release [`v1.3.0`](https://github.com/dependfix/dependfix/releases/tag/v1.3.0)；Docker run `47685053870` success；npm 版本已回读可解析。
 - **说明**：本次为手动通道，不改变 `schedule` 首窗口的失败记录；定时窗口取证由 backlog 延期项继续。
 
+### 1.3.1 发布记录（2026-12-13 手动发布）
+
+- **发布方式**：用户指令「时区可用则加上；改完手动发布一次」；定时发布显式时区修正 `9009ea10` 后手动 `workflow_dispatch`（非 schedule 自动版本轮）。
+- **版本**：`dependfix` 1.3.1（锚版本）；`@dependfix/core` / `@dependfix/engine` / `@dependfix/platform` 1.4.0（platform tag-only）；`@dependfix/skills` 1.2.0；`@dependfix/mcp` 1.3.0。
+- **证据**：发布提交 `1fd57d2f`；release run [`48999508308`](https://github.com/dependfix/dependfix/actions/runs/48999508308)（Release job 6m42s，run 整体 6m48s，success）；GitHub Release [`v1.3.1`](https://github.com/dependfix/dependfix/releases/tag/v1.3.1)；Docker dispatch run `49000202533` success（2026-12-12T17:07:27Z）；npm registry `latest` 已回读可解析（core / engine / skills / mcp / dependfix）。
+- **说明**：`check:release-security` PASS（critical 0 / high 0）；保留 stale 豁免 warning（picomatch `GHSA-fc5q-39xc-vjpf`，修复线 `>=4.0.8` 尚未发布）。本轮为手动通道，不替代 schedule 窗口取证；本轮按旧传导策略（根包仅 patch 跟随）发布，2026-12-13 起根包改为跟随本轮最高 bump（见[发布管线设计 §4.1](../design/governance/release-pipeline.md#_4-1-依赖传导-替代-changeset-updateinternaldependencies-patch)），1.3.1 不回滚。发布提交标题 `chore(release): 1.4.0` 为手动轮按最高包版本命名，锚版本仍为 `dependfix@1.3.1`。本轮已消费全部待发布变更，下一 schedule 窗口预计为无变更短路（AC1）。
+
 ### 定时发布启用记录（2026-12-01 已启用）
 
 > 目的：把定时自动发布从「配置内嵌但注释」转为受控启用，使每周发布不再依赖人工 dispatch，同时保留一键恢复手动的回滚开关。**执行方式 = 本地提交 workflow 与文档，推送 master 后生效**（用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，观察窗 2026-11-29 到期；1.2.0 已于 2026-11-21 发布）。
@@ -210,9 +217,9 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 
 | 项 | 变更 |
 |:--|:--|
-| `.github/workflows/release.yml` | `on.schedule` 解注释（`cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，每周六 20:00 Asia/Shanghai）；`on.push` **保持注释** |
+| `.github/workflows/release.yml` | `on.schedule` 解注释（启用时 `cron: "0 12 * * 6"`（UTC）= 每周六 20:00 UTC+8；2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻、显式时区）；`on.push` **保持注释** |
 | 生效前提 | **本 commit 已推送 master**（`schedule` 只在默认分支的 workflow 文件上注册；未推送则首个窗口不会发生） |
-| 首个窗口 | **2026-12-05 20:00 Asia/Shanghai** |
+| 首个窗口 | **2026-12-05 20:00（Asia/Shanghai；启用时口径为 12:00 UTC）** |
 | 观察窗口 | 启用后观察 2 个窗口；异常立即注释 `schedule` 恢复手动 |
 
 **启用清单 8 项现状（2026-12-01 复核；逐项口径见 [发布指南](release.md#自动发布启用清单-1-0-0-后)）**
@@ -237,7 +244,9 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 **首个窗口实测与后续取证**
 
 - 2026-12-01 探测：`node scripts/create-release-plan.mjs --check` → `has_changes=true`（platform / engine / core minor、mcp patch），2026-12-05 首窗口为「有变更轮次」。
-- **首窗口失败（2026-12-06 实测）**：run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96`（`@intlify/core-base`，#137）失败，未产出发布提交 / tag；该告警已由 `bcffd768` 修复。
+- **首窗口失败（2026-12-06 实测）**：run `47560880522`（headSha `f94aa3e3`）实际创建于 `2026-12-05T19:39:49Z`（较计划 12:00Z 延迟约 7h39m；GitHub schedule 为 best-effort），probe 判定 `has_changes=true`，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96`（`@intlify/core-base`，#137）失败，未产出发布提交 / tag；该告警已由 `bcffd768` 修复。
+- **时区显式化（2026-12-12 UTC / 2026-12-13 Asia/Shanghai）**：`9009ea10` 将 schedule 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`（GitHub Actions 原生 IANA 时区支持，2026-03 上线）；时刻不变，仅消除 UTC 换算歧义，**不改变** best-effort 延迟特性。
 - **1.3.0 为手动发布（2026-12-07，用户指令「周回归通过后发布」）**：Weekly Regression `47683363943` success；发布提交 `2cf2a161`，release run `47684420367` success；GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only；Docker `47685053870` success。该轮为 `workflow_dispatch`，**不替代** schedule 首窗口取证。
-- **待回填**：schedule 有变更轮全链读数（AC2）与无变更短路轮（AC1）仍待下一窗口；[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- **待回填**：无变更短路轮（AC1）与有变更轮全链读数（AC2）分开取证——1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计为 AC1；AC2 改由下一有变更窗口回填。[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- **残余边界**：`getUntaggedReleaseVersion` 仅检查 core 版本；若某轮仅 mcp / platform 变更且发布中断，更晚发布的 mcp / platform 未打 tag 不会被 probe 发现（根包按 publishOrder 先发布并打 tag，不受影响）——既有问题，后续评估扩展检查范围。
 - 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖窗口，读数在该项内回填。

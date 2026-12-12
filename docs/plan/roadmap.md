@@ -88,6 +88,7 @@
 | M77: 平台可观测性与 UX 补齐 + 文档预算收口 | 运行日志复盘视觉 / API 密钥页视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收与 flake 收口 / 规范预算与门禁规则校准（用户 2026-12-08 选 A+B） | P2 | 已归档（2026-12-10；5 原子，见 [roadmap 分片](archive/roadmap-phases-m77.md) + [todo 分片](archive/todo-archive-phases-m77.md)） |
 | M78: 平台可观测性与凭据安全边界收口 | 运行详情暗色日志视觉 / API 密钥失效态与可达性 / liveness 依赖图守卫 / MCP 最近报告取数 / 测试稳定性定性 / 文档治理小项 | P2 | 已归档（2026-12-10；6 原子，见 [roadmap 分片](archive/roadmap-phases-m78.md) + [todo 分片](archive/todo-archive-phases-m78.md)） |
 | M79: Axiom 远程日志聚合 | 配置闸门与发送器 / 进程级日志转发 / run·job 关联上下文 / 运行详情查询入口 / 文档与部署接线 / 门禁与验证 | P2 | 已归档（2026-12-12；6 原子 + PR 交付列临时待办，见 [roadmap 分片](archive/roadmap-phases-m79.md) + [todo 分片](archive/todo-archive-phases-m79.md)） |
+| M80: 人类可读文档分层（提案 P0；阶段 P1） | 设计稿与页面合同 / 首页·README·导航 / quick-start 收敛 + en / CLI·Action / 平台·沙箱 + deployment / 门禁适配 / 页面合同机检 | P1 | 进行中（2026-12-13；7 原子，见 [todo.md](todo.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -102,21 +103,19 @@
 > M67 见 [roadmap-phases-m67.md](archive/roadmap-phases-m67.md)（已迁出），M68 见 [roadmap-phases-m68.md](archive/roadmap-phases-m68.md)（已迁出），M69 见 [roadmap-phases-m69.md](archive/roadmap-phases-m69.md)（已迁出），M70 见 [roadmap-phases-m70.md](archive/roadmap-phases-m70.md)（已迁出）；
 > M71 见 [roadmap-phases-m71.md](archive/roadmap-phases-m71.md)（已迁出），M72 见 [roadmap-phases-m72.md](archive/roadmap-phases-m72.md)（已迁出），M73 见 [roadmap-phases-m73.md](archive/roadmap-phases-m73.md)（已迁出），M74 见 [roadmap-phases-m74.md](archive/roadmap-phases-m74.md)（已迁出）。
 > M75 见 [roadmap-phases-m75.md](archive/roadmap-phases-m75.md)（已迁出），M76 见 [roadmap-phases-m76.md](archive/roadmap-phases-m76.md)（已迁出），M77 见 [roadmap-phases-m77.md](archive/roadmap-phases-m77.md)（已迁出），M78 见 [roadmap-phases-m78.md](archive/roadmap-phases-m78.md)（已迁出），M79 见 [roadmap-phases-m79.md](archive/roadmap-phases-m79.md)（2026-12-12 迁出）。
-> 主文档保留里程碑概述表；当前无活跃阶段（M79 已归档）。
+> 主文档保留里程碑概述表；M80 进行中（M79 已归档）。
 
 ## 当前阶段
 
-**无活跃阶段**（M79 Axiom 远程日志聚合已于 2026-12-12 归档）。下一阶段待用户决策；候选见 [backlog.md](backlog.md)。
-
-M79 任务与验收见 [todo 归档分片](archive/todo-archive-phases-m79.md)，设计决策见 [M79 设计稿](../design/governance/axiom-remote-logging-m79.md)，roadmap 详情见 [roadmap 分片](archive/roadmap-phases-m79.md)。
+**M80 人类可读文档分层（提案 P0 范围；阶段优先级 P1）**（2026-12-13 用户指令规划；7 原子，见 [todo.md](todo.md)）。上一阶段 M79 已于 2026-12-12 归档，任务与验收见 [todo 归档分片](archive/todo-archive-phases-m79.md)，设计决策见 [M79 设计稿](../design/governance/axiom-remote-logging-m79.md)，roadmap 详情见 [roadmap 分片](archive/roadmap-phases-m79.md)。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：无活跃阶段（M79 已归档）
+- 当前阶段：M80 人类可读文档分层（提案 P0 范围；阶段优先级 P1）（见 [todo.md](todo.md)）
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M79 已归档；分片治理见 [archive/index.md](archive/index.md)）
-- 后续阶段（未规划）：其余候选见 [backlog.md](backlog.md)。
+- 后续阶段（未规划）：人类文档分层 P1（configuration / deployment 拆分、how-to、排障、用户面去编号、`ignoreDeadLinks: false`）范围暂存 M80 设计稿，收口时登记 backlog；其余候选见 [backlog.md](backlog.md)。
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 
 ## 交付原则

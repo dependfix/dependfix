@@ -1,6 +1,18 @@
 # @dependfix/skills
 
 
+# [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/skills@1.1.0...@dependfix/skills@1.2.0) (2026-12-12)
+
+
+### ✨ 新功能
+
+* **mcp:** history 返回运行交付 PR 字段 ([f63f8d5](https://github.com/dependfix/dependfix/commit/f63f8d5))
+
+
+### 🐛 Bug 修复
+
+* **mcp:** 取归档布局中最近一次运行报告 ([ce22f2b](https://github.com/dependfix/dependfix/commit/ce22f2b))
+
 # [1.1.0](https://github.com/dependfix/dependfix/compare/@dependfix/skills@1.0.0...@dependfix/skills@1.1.0) (2026-11-21)
 
 

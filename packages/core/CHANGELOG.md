@@ -1,5 +1,14 @@
 # @dependfix/core
 
+# [1.4.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.3.0...@dependfix/core@1.4.0) (2026-12-12)
+
+
+### ✨ 新功能
+
+* **core:** Command OOM 区分基线 OOM ([fe4464f](https://github.com/dependfix/dependfix/commit/fe4464f))
+* **core:** 报告披露审计 no-proxy 豁免面 ([d72b6e4](https://github.com/dependfix/dependfix/commit/d72b6e4))
+* **platform:** 运行列表增加 PR 交付列并统一告警数右对齐 ([6c1eff3](https://github.com/dependfix/dependfix/commit/6c1eff3))
+
 # [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.2.0...@dependfix/core@1.3.0) (2026-12-06)
 
 

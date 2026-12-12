@@ -1,5 +1,44 @@
 # dependfix
 
+## [1.3.1](https://github.com/dependfix/dependfix/compare/dependfix@1.3.0...dependfix@1.3.1) (2026-12-12)
+
+
+### ✨ 新功能
+
+* **core:** Command OOM 区分基线 OOM ([fe4464f](https://github.com/dependfix/dependfix/commit/fe4464f))
+* **core:** 报告披露审计 no-proxy 豁免面 ([d72b6e4](https://github.com/dependfix/dependfix/commit/d72b6e4))
+* **engine:** 审计代理支持操作者级 no-proxy 豁免 ([5cc1155](https://github.com/dependfix/dependfix/commit/5cc1155))
+* **mcp:** history 返回运行交付 PR 字段 ([f63f8d5](https://github.com/dependfix/dependfix/commit/f63f8d5))
+* **platform:** API 密钥页补齐视觉基线与无障碍关联 ([14cb096](https://github.com/dependfix/dependfix/commit/14cb096))
+* **platform:** 为运行与队列日志注入关联上下文 ([7b00ca4](https://github.com/dependfix/dependfix/commit/7b00ca4))
+* **platform:** 健康端点披露队列模式与降级原因 ([8e12e30](https://github.com/dependfix/dependfix/commit/8e12e30))
+* **platform:** 新增 Axiom 配置闸门与批量发送器 ([d953499](https://github.com/dependfix/dependfix/commit/d953499))
+* **platform:** 日志区补齐明暗视觉基线并修正暗色可读性 ([07b8bea](https://github.com/dependfix/dependfix/commit/07b8bea))
+* **platform:** 沙箱转发审计 no-proxy 豁免并补齐部署配置 ([c6f1cb5](https://github.com/dependfix/dependfix/commit/c6f1cb5))
+* **platform:** 运行列表增加 PR 交付列并统一告警数右对齐 ([6c1eff3](https://github.com/dependfix/dependfix/commit/6c1eff3))
+* **platform:** 运行详情展示资源与 OOM 归因 ([80a1d53](https://github.com/dependfix/dependfix/commit/80a1d53))
+* **platform:** 运行详情提供 Axiom 查询复制 ([dc8686c](https://github.com/dependfix/dependfix/commit/dc8686c))
+* **platform:** 进程级日志接入 Axiom 转发与致命冲刷 ([d77099a](https://github.com/dependfix/dependfix/commit/d77099a))
+* **scripts:** 孤立编号门禁覆盖 AC 验收编号 ([6129665](https://github.com/dependfix/dependfix/commit/6129665))
+* **scripts:** 指南站外链接纳入文档门禁 ([0bb39b1](https://github.com/dependfix/dependfix/commit/0bb39b1))
+
+
+### 🐛 Bug 修复
+
+* **ci:** 修正 workflow env 键大小写重复 ([87ce1d5](https://github.com/dependfix/dependfix/commit/87ce1d5))
+* **ci:** 强推后破坏性提交机检不再误判失败 ([eafb6a4](https://github.com/dependfix/dependfix/commit/eafb6a4))
+* **ci:** 自仓安全修复验证链豁免 nock mock 域 ([9fb61e2](https://github.com/dependfix/dependfix/commit/9fb61e2))
+* **deps:** 修复 dependabot 合并导致的锁文件重复键 ([0637d84](https://github.com/dependfix/dependfix/commit/0637d84))
+* **mcp:** 取归档布局中最近一次运行报告 ([ce22f2b](https://github.com/dependfix/dependfix/commit/ce22f2b))
+* **platform:** 拒绝失效 API 密钥的轮换 ([fc582a3](https://github.com/dependfix/dependfix/commit/fc582a3))
+* **platform:** 沙箱失败回传补诊断行 ([648a020](https://github.com/dependfix/dependfix/commit/648a020))
+* **platform:** 适配 caomei-ui 1.7 选中项对比度与手动排序 ([3c56d87](https://github.com/dependfix/dependfix/commit/3c56d87))
+
+
+### 📦 代码重构
+
+* **platform:** 收敛 Axiom 数据集校验与日志复制实现 ([5119370](https://github.com/dependfix/dependfix/commit/5119370))
+
 # [1.3.0](https://github.com/dependfix/dependfix/compare/dependfix@1.2.0...dependfix@1.3.0) (2026-12-06)
 
 

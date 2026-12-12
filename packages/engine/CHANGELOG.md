@@ -1,5 +1,14 @@
 # @dependfix/engine
 
+# [1.4.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.3.0...@dependfix/engine@1.4.0) (2026-12-12)
+
+
+### ✨ 新功能
+
+* **core:** 报告披露审计 no-proxy 豁免面 ([d72b6e4](https://github.com/dependfix/dependfix/commit/d72b6e4))
+* **engine:** 审计代理支持操作者级 no-proxy 豁免 ([5cc1155](https://github.com/dependfix/dependfix/commit/5cc1155))
+* **scripts:** 孤立编号门禁覆盖 AC 验收编号 ([6129665](https://github.com/dependfix/dependfix/commit/6129665))
+
 # [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.2.0...@dependfix/engine@1.3.0) (2026-12-06)
 
 

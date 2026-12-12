@@ -1,4 +1,4 @@
-# caomei-ui 迁移：版本升级实证（§15.14-§15.19）+ 上游问题归因（§17）
+# caomei-ui 迁移：版本升级实证（§15.14-§15.20）+ 上游问题归因（§17）
 
 ## 15.14 caomei-ui 0.5.0 升级实证（M34.2，2026-10-01）
 
@@ -408,6 +408,79 @@
 - **`qrcode` / `embla-carousel-vue` / `@formkit/drag-and-drop` 仅安装面**：平台未使用，构建产物不含对应代码（上游摇树门禁），不新增运行时出网。
 - **reka-ui 2.12 异步浮层**：全量 e2e 覆盖 Select / Dialog / Drawer 的展开与定位；两轮视觉稳定，无平台侧适配需求。
 - **backlog 收口**：§「caomei-ui 1.4.0 浮层 inert 隔离吞掉面板外首击」按 1.5.0 首击穿透结论关闭。`repos-crud` 仍保留「点字段内触发器收合」的 e2e 手势，不回退到面板外点击：该手势不依赖上游首击时序，避免把上游浮层时序纳入平台用例。
+
+## 15.20 caomei-ui 1.7.0 升级实证（2026-12-12）
+
+> **背景**：用户 2026-12-12 指令「升级 caomei-ui 到 1.7.0，然后进行视觉回归」，重点核查弹窗层级、图片预览、输入框/表单与按钮。`1.7.0` 于 2026-12-12T05:45Z 发布（[release](https://github.com/CaoMeiYouRen/caomei-ui/releases/tag/v1.7.0) / [升级指南](https://github.com/CaoMeiYouRen/caomei-ui/blob/master/docs/release-notes/1.7.0-upgrade.md)），`minimumReleaseAge` 已满足；本批按 release notes 与升级指南逐项核对消费方命中面。
+
+**1）版本与差异口径**
+
+- `apps/platform/package.json`：`caomei-ui` `1.6.0` → `1.7.0`（精确锁定）；`pnpm-lock.yaml` 14 行变化 = caomei-ui 解析 + `magicast` 的 `@babel/parser` / `@babel/types` 由 7.29.15 漂移到 7.29.17（补丁级、无新增包，安装器副作用）。
+- `dependencies` / `peerDependencies` 与 1.6.0 完全一致（`reka-ui` 2.12.0、`@lucide/vue` ^1.48.0、`vue` ^3.5.22 等），**无新增安装项**。
+- 消费方命中与处置：
+
+| 变更（来源） | 平台命中点 | 处置 |
+| :--- | :--- | :--- |
+| `DataTable` 新增 `manualSorting` | 扫描页运行列表（服务端 `sortBy` / `sortOrder`） | **适配**：显式 `manual-sorting`；`api.md` 移除「当前页二次排序」已知边界；`sortable` e2e 三态排序通过 |
+| `Select` / `MultiSelect` / `AutoComplete` / `Combobox` 选中项 tint 底 + primary 前景 | 仓库表单、定时计划表单、扫描配置等选择器 | **接受高亮形态**；亮色档 teal-700 on `#d2eae9` 仅 4.35:1，项目对四个家族统一覆盖 `--caomei-*-item-selected-color: #115e59`（6.03:1）；暗色档保持库内亮青（6.62:1）；`contrast-tokens` e2e 新增 token/选中项颜色守卫 |
+| `Paginator` 恢复「x 到 y 共 n 条」区间文案 | 所有带分页的 DataTable | **接受**（恢复上游默认；390 移动端仍在视口内），13 张基线同步重建 |
+| `Toast` 文本排版变化（`line-height: 1.5` + `font-size: inherit`），底色两版均 `#f8fafc` | `pr-checks-toast-light` | **接受**（长文案换行/盒子增高；正文对比 9.9:1） |
+| 表格内 PR / 分支链接色差异来自旧基线 stale（平台全局 `a` 色早于旧基线），非 1.7 变更 | 运行详情 / 运行列表的 PR / 分支链接 | **旧基线 stale**；本批实际差异为 Paginator 文案 + 1px 文本/边框偏移 |
+| `Dialog` / `Drawer` 实例级 `zIndex` | 平台未传实例 `zIndex`（沿用固定档位） | **无需适配**；弹窗内 Select 几何/层叠与嵌套确认框 e2e 全过 |
+| `Select` `class` / `style` 落点由触发器移到字段外层 | `pr-checks` 3 个过滤器传了 `class="pr-checks__filter-dropdown"` | **已核对**：字段外层与内部 field 均 `width: 100%`，视觉基线无差异；后续若用该类定制触发器边框需改 `:deep(.caomei-select)` |
+| `Form` 标签点击聚焦 / `FormItem` 暴露 `required` | 平台未使用 `CaomeiForm` / `FormItem` | **未命中**；原生 `label for` 与控件 id 已关联，提交语义不变 |
+| `Avatar` `xlarge` / 图片 attrs | 平台仅用 `md` + fallback 首字母 | **未命中**（无 `src` 头像，走 fallback） |
+| `Toolbar` 769-1023px 换行 / 底部 `Drawer` 软键盘 | 平台未使用 `CaomeiToolbar`；Drawer 仅侧边形态 | **未命中**；真机软键盘未验证（见遗留） |
+| 焦点环 token 统一 | 平台仅 `alerts` 行链接有 `:focus-visible` outline | **无冲突**；对比度 e2e 通过，逐组件焦点态未截图 |
+| `Image` 预览工具条 / 滚轮 / 键盘 | 平台当前无 `CaomeiImage` 生产用法 | **临时 harness 验证**后移除（见 §4） |
+
+**2）视觉基线复核（更新 + 两轮无 update 连跑）**
+
+- 首轮旧基线：**38 例中 14 例失败**（13 例确定性基线差异 + 1 例 `schedules-form-layer-light` 选中态渲染时序抖动，复跑未复现）。确定性差异全部归因为 1.7 的可见变更：Paginator 区间文案（约 470 px/表）、Select 选中高亮（5939 px/张）、Toast 文本排版（9891 px）、运行详情区间文案与 1px 文本/边框偏移（429-436 px）。`schedules-form-layer-light` 在 token 覆盖后与既有基线一致，未重建；其余 13 张重建。
+- 重建：`pnpm test:visual:update` → 38 passed；不带 update 连跑两轮 → **38 passed ×2**。
+- **旧基线 stale 说明**：`scans-run-detail` 的链接色差异不能归因到 1.7——平台全局 `a { color: var(--app-link) }` 早于旧基线，旧基线来自更早的 `.output`；本批差异实际是 Paginator 文案与 1px 文本/边框偏移。`Toast` 底色两版均为 `#f8fafc`，1.7 的实际变化是 `line-height: 1.5` + `font-size: inherit` 导致长文案换行/盒子增高。
+- `pnpm-lock.yaml` 除 caomei-ui 解析外，`magicast` 的 `@babel/parser` / `@babel/types` 由 7.29.15 漂移到 7.29.17（补丁级、无新增包），记录为安装器副作用。
+- 严格像素差（`git HEAD` 基线 vs 新基线，任一通道差值 ≠ 0）：
+
+| 基线 | 严格差异 | 占比 | bbox | 归因 |
+| :--- | ---: | ---: | :--- | :--- |
+| dialog-select-open-dark / light | 5939 / 5937 px | 0.46% | (731,270)-(1111,497) | Select 选中项高亮 |
+| schedules-form-layer-dark | 13465 px | 1.04% | (461,165)-(1320,297) | Select 选中项高亮 |
+| pr-checks-toast-light | 9891 px | 0.76% | (1026,29)-(1424,710) | Toast 文本排版 + 区间文案 |
+| scans-run-detail-dark / light | 429 / 436 px | 0.03% | (120,316)-(1320,813) | 区间文案 + 1px 文本/边框（旧基线 stale） |
+| mobile-repos-dark / light | 473 / 471 px | 0.13% | (79,901)-(157,913) | 区间文案 |
+| repos-dark / light | 473 / 471 px | 0.04% | (1033,485)-(1111,497) | 区间文案 |
+| batch-runs-resume-light / pr-checks-light / scans-main-light | 444 / 472 / 467 px | ≈0.03-0.04% | 分页器区域 | 区间文案 |
+
+**3）视觉回归未发现回归的专项**
+
+- **弹窗层级**：`dialog-select-layer` 两条几何/层叠断言通过（面板非弹窗后代、四边在视口内、中心命中面板自身、无裁剪祖先）；`run-retry`（详情弹窗 → 二次确认）+ `dialog-responsive`（390/1280/1440）+ `alerts-sidebar`（抽屉 → 详情弹窗）共 **14 passed**。
+- **图片预览**：临时 harness 以 `CaomeiImage preview` 验证（构建后 Playwright 真实点击）：预览遮罩打开、工具条 4 个操作按钮 + 还原百分比、放大后百分比变化、`R` 旋转（`matrix(0,1,-1,0)`）、`0` 还原、`z-index > 0`、关闭后遮罩移除 → **1 passed**；验证后删除临时页面与用例，未进入生产路由。
+- **输入框 / 表单**：`repos-crud` / `credentials-crud` / `schedules-crud` / `scan-config` / `sortable` / `dark-mode` / `contrast-tokens` 共 **47 passed**（含表单校验、回显、分页保持、暗色表单、token 对比度）。
+- **按钮**：上述 e2e 中登录、页头、表单、Toast、重试确认按钮均被点击；视觉基线覆盖主要按钮形态；1.7 聚焦环 token 未改变默认 `offset`，平台既有 `:focus-visible` 覆盖未冲突。
+
+**4）回归验证矩阵**
+
+| 检查 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 解析 / 锁定 | `pnpm --filter @dependfix/platform add caomei-ui@1.7.0 --save-exact` / `pnpm install --frozen-lockfile` | 通过；lockfile 14 行（caomei + magicast 补丁漂移），frozen 自洽 |
+| 构建 | `pnpm --filter @dependfix/platform build` | 通过（1m13s，`.output` 41.47 MB） |
+| 视觉 | `test:visual:update` + 两轮 `test:visual` | 38 passed ×3 |
+| 表单 / 排序 / 主题 e2e | 7 个文件 | 47 passed |
+| 弹窗层级 e2e | `run-retry` / `alerts-sidebar` / `dialog-responsive` | 14 passed |
+| 图片预览 harness | 临时页面 + Playwright | 1 passed（验证后移除） |
+| 单元 / 集成 | `pnpm --filter @dependfix/platform test` | 260 files / 3221 passed / 10 skipped |
+| Typecheck | `pnpm typecheck` | 7 个项目 Done，0 error |
+| Lint | `pnpm run lint:check` | 当前工作树 0 error / 9 warning（root 预算 10；platform 8/11）；M79 lint 收敛已单独提交 `51193701` |
+| CSS Lint | `pnpm run lint:css:check` | exit 0（无输出） |
+
+**5）观察与遗留**
+
+- 图像预览当前无生产用法，harness 只覆盖桌面 Chromium 的点击 / 键盘路径；**移动端双指捏合、真机 `dvh`、触摸惯性未验证**（与 1.7 发布说明的已知限制一致）。
+- `Paginator` 区间文案会改变所有表格页脚的信息密度；若产品后续希望隐藏，可用 locale `pagination.range` 或 `#report` 插槽，不在本批处理。
+- `Toolbar` 769-1023px 换行与底部 `Drawer` 软键盘跟随未做真机验证。
+- 聚焦环统一 token 只在对比度 e2e 中覆盖颜色，未逐组件截图焦点态。
+- `manualSorting` 的「客户端不再二次排序 / 排序后回第 1 页」尚无直接 e2e；现有 `sortable` 用例只断言请求参数与 `aria-sort`，后续若补强需构造多页数据并拦截响应顺序。
 
 ## 17. 上游组件问题归因与 issue 上报流程
 

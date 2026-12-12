@@ -400,6 +400,20 @@ The management platform (`apps/platform`) is configured via env vars injected by
 
 > release / commit need no separate configuration: they reuse the build-time stamps `NUXT_BUILD_VERSION` / `NUXT_BUILD_COMMIT` (see [platform standard §10.6](https://github.com/dependfix/dependfix/blob/master/docs/standards/platform.md) item 10.7). In containers these variables must be inside the compose `environment` whitelist (the repository's `apps/platform/docker-compose.yml` already declares them; an empty value keeps the channel off). Collected fields, disabled items and redaction boundaries are in [Platform observability design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-observability.md).
 
+### Remote log aggregation (Axiom, optional)
+
+| Variable | Required | Default | Description |
+|:---|:---:|:---|:---|
+| `AXIOM_API_TOKEN` | when enabled | empty | Axiom API token (Bearer). **Server-side only**; never put it in `NUXT_PUBLIC_*`, logs, screenshots or issues |
+| `AXIOM_DATASET_NAME` | when enabled | empty | Target dataset (currently `dependfix`) |
+| `AXIOM_DOMAIN` | — | `api.axiom.co` | Ingest domain; accepts `https://host` or a bare host. **Invalid values (http / userinfo / paths / non-443 ports / invalid hosts) fall back to `api.axiom.co` with a warning** (the raw value is not echoed); EU deployments can use `api.eu.axiom.co`. The token is only sent to this domain (an operator-controlled trust boundary) |
+| `AXIOM_LOG_LEVEL` | — | `warn` | Only `warn` / `error`; `info` and any other value fall back to `warn` |
+| `AXIOM_FLUSH_INTERVAL_MS` | — | `5000` | Batch flush interval, range 100–3,600,000; out-of-range values fall back to the default with a warning |
+| `AXIOM_BATCH_SIZE` | — | `50` | Events per batch, range 1–1000; out-of-range values fall back to the default with a warning |
+| `AXIOM_TIMEOUT_MS` | — | `5000` | Per-request timeout, range 100–60,000; out-of-range values fall back to the default with a warning |
+
+> **Gate**: the channel is enabled only when **both** `AXIOM_API_TOKEN` and `AXIOM_DATASET_NAME` are non-empty **and the dataset is valid** (no `.` / `..` / control characters); either one missing or invalid means fully disabled with zero outbound traffic. A half-configured pair logs at least one warning (an invalid dataset adds its own warning) without echoing values. Only **process-level** `warn` / `error` (including fatal lines) are forwarded; the run-level `MemoryLogger` and `console.*` are not. Failures drop only that batch, count it and warn at a limited rate; five consecutive failures open a 60 s circuit. The run-detail response always carries `axiomQuery`: when enabled it is the APL fragment built from the dataset and `runId`, otherwise `null` (so the browser hides the entry). The token is never sent to the browser; the dataset appears only inside the fragment (not a credential). See the [Axiom remote logging design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/axiom-remote-logging-m79.md).
+
 ### Docker / deployment
 
 | Variable | Required | Default | Description |

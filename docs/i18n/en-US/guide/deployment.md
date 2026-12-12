@@ -223,6 +223,19 @@ docker run --rm -v platform_dependfix-data:/data alpine ls -la /data/logs
 - **Fatal errors**: uncaught exceptions / unhandled rejections are written synchronously to `YYYY-MM-DD.errors.log` (a `[fatal] …` line) before the process exits and the container restarts per policy; both HTTP and worker install the hook.
 - **Disable file logging**: `LOGFILES=false` (console only). The entrypoint still pre-creates an empty log directory (nothing is written). When volume is a concern, prefer `LOG_LEVEL=warn` over disabling the file channel — note the startup line is `info`, so `warn` hides it from both console and files.
 
+### Remote log aggregation (Axiom, optional)
+
+Process-level `warn` / `error` lines can be forwarded to [Axiom](https://axiom.co) so they remain searchable across container rebuilds; the channel is off by default and makes zero outbound requests when unconfigured.
+
+- **Enable when** both `AXIOM_API_TOKEN` and `AXIOM_DATASET_NAME` are non-empty **and the dataset is valid**; the domain / level / numeric keys fall back to defaults when empty and the channel stays on. A half-configured pair logs one warning at startup and stays off.
+- **Egress domain**: `api.axiom.co` by default; EU deployments can set `AXIOM_DOMAIN=api.eu.axiom.co`. An invalid domain falls back to the default public domain with a warning (the raw value is not echoed); the token is only sent to that domain and never reaches the browser or run-detail responses.
+- **Scope**: process-level warn / error and fatal lines only (`AXIOM_LOG_LEVEL=error` narrows it further; `LOG_LEVEL` still filters the local channel first). Per-run execution logs still live in `ScanRun.logsJson` and are not duplicated. Batches default to 50 events / 5 s; cost grows with alert volume and the dataset retention policy is configured in Axiom.
+- **Failures and exit**: a failed batch is dropped and counted, five consecutive failures open a 60 s circuit, and process exit / fatal errors flush for at most 1500 ms.
+- **Search entry**: when enabled, the run detail offers “Copy Axiom query” with an APL fragment shaped like `['<dataset>'] | where runId == "<runId>"`; process-level warn / error lines carrying `runId` can be traced with it (the query is empty when no such logs exist).
+- **Disable**: clear **both** `AXIOM_API_TOKEN` and `AXIOM_DATASET_NAME` and restart (clearing only one also disables the channel but logs a half-config warning on every start). Keep the token in server-side env only — never in `NUXT_PUBLIC_*`, logs, screenshots or issues; the full variable table is under [Configuration → Remote log aggregation](./configuration.md#remote-log-aggregation-axiom-optional).
+
+> The repository `apps/platform/docker-compose.yml` already forwards these variables in its `environment` whitelist (empty `AXIOM_API_TOKEN` / `AXIOM_DATASET_NAME` disable the channel; other empty keys fall back to defaults); custom compose files must forward `AXIOM_*` themselves (no `NUXT_` prefix), and multi-container worker topologies must inject them too.
+
 ## Database initialization
 
 ### Automatic (default, recommended)

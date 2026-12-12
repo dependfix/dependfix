@@ -409,6 +409,20 @@ export DEPENDFIX_RETRY_FAILED=false
 
 > release / commit 无需单独配置：复用构建期版本戳 `NUXT_BUILD_VERSION` / `NUXT_BUILD_COMMIT`（见 [平台规范 §10.6](../standards/platform.md#_10-6-队列执行进程隔离-独立-worker-进程) 的 10.7 条）。容器部署时以上变量须在 compose 的 `environment` 白名单内（仓库内 `apps/platform/docker-compose.yml` 已声明，空值即关闭）。采集字段、关闭项与脱敏边界见 [平台可观测性设计](../design/governance/platform-observability.md)。
 
+### 远程日志聚合（Axiom，可选）
+
+| 变量 | 必填 | 默认值 | 说明 |
+|:---|:---:|:---|:---|
+| `AXIOM_API_TOKEN` | 启用时必填 | 空 | Axiom API token（Bearer）。**仅服务端读取**，禁止写入 `NUXT_PUBLIC_*`、日志、截图或 issue |
+| `AXIOM_DATASET_NAME` | 启用时必填 | 空 | 目标数据集（当前 `dependfix`） |
+| `AXIOM_DOMAIN` | — | `api.axiom.co` | 摄取域；允许带 `https://` 或裸域。**非法值（http / userinfo / 路径 / 非 443 端口 / 非法主机）回退 `api.axiom.co` 并 warn**（不回显原值）；EU 可用 `api.eu.axiom.co`。token 只会发往该域（运维可控信任面） |
+| `AXIOM_LOG_LEVEL` | — | `warn` | 只接受 `warn` / `error`；`info` 及任何其它值视为非法并回退 `warn` |
+| `AXIOM_FLUSH_INTERVAL_MS` | — | `5000` | 批量刷新间隔，范围 100–3,600,000；越界回退默认值并 warn |
+| `AXIOM_BATCH_SIZE` | — | `50` | 单批上限，范围 1–1000；越界回退默认值并 warn |
+| `AXIOM_TIMEOUT_MS` | — | `5000` | 单次请求超时，范围 100–60,000；越界回退默认值并 warn |
+
+> **闸门**：`AXIOM_API_TOKEN` 与 `AXIOM_DATASET_NAME` **同时非空且 dataset 合法**（不允许 `.` / `..` / 控制字符）才启用；任一缺失 / 非法 → 完全关闭、零出网。半配置至少输出一次 warn（dataset 非法时另有 warn），且不回显取值。只转发**进程级** `warn` / `error`（含致命行），运行级 `MemoryLogger` 与 `console.*` 不接入；失败只丢弃该批 + 计数 + 限流 warn，连续 5 次失败熔断 60s。运行详情响应始终包含 `axiomQuery`：启用时为由 dataset 与 `runId` 生成的 APL 片段，未启用时为 `null`（前端据此不渲染入口）；token 不下发，dataset 仅以片段形式出现（非凭据）。设计与 APL 检索口径见 [Axiom 远程日志聚合设计](../design/governance/axiom-remote-logging-m79.md)。
+
 ### Docker / 部署
 
 | 变量 | 必填 | 默认值 | 说明 |

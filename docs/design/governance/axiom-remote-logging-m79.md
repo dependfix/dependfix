@@ -1,6 +1,6 @@
 # M79 Axiom 远程日志聚合设计
 
-> **状态**：规划（2026-12-10 用户指令「开始规划下一阶段的任务」，Axiom API Token 与数据集已配置到本地 `.env`）
+> **状态**：已实现（2026-12-12；M79.1-M79.4；M79.5 文档接线 / M79.6 收口待提交，执行记录见 [todo.md](../../plan/todo.md)）
 > **定位**：跨模块专项设计（platform server / app / docs / 部署）。阶段 6 原子：传输层与配置闸门、进程级日志转发、run / job 关联上下文、运行详情查询入口、文档与部署接线、门禁与验证。
 > **来源**：[第三方可观测性评估](../../research/2026-10-27-third-party-observability-evaluation.md) P2 候选（2026-10-27 已决策「本地日志统一优先、Axiom 后续增量」）；M49 追加待办已交付本地日志通道（`platform-logging.md`）；M65.1 Sentry 已按「未配置即零出网」模式落地，本阶段沿用同一闸门范式。
 
@@ -32,7 +32,7 @@
 | D3 采集面 | 只转发进程级 `warn` / `error`（含致命行）与既有生命周期事件；级别可由 `AXIOM_LOG_LEVEL` 覆盖（默认 `warn`）；`MemoryLogger` 与 `console.*` 不接入 | 控制成本与噪声；运行级日志已有 `logsJson`，双写会造成体积翻倍 |
 | D4 关联上下文 | 关键边界使用 `logger.child({ runId, repositoryId, jobId, batchRunId })` 注入，仅改 3 个边界共 4 处注入点（编排 2 / 执行器 1 / 队列 1；`scan-orchestrator.service.ts` / `container-executor.ts` / `scan-worker.ts`）；字段落事件 `data` 对象，Axiom 扁平为列后 APL 直接用 `runId` / `jobId` 过滤 | 满足「按 runId / jobId 检索」的最小充分面；避免 100+ 调用点扩散 |
 | D5 失败与 flush | 批量缓冲（默认 50 条 / 5s）+ 单次超时 5s + 缓冲上限 1000 条（超限丢最旧并计数）；连续 5 次失败熔断 60s；发送失败只丢弃该批并计数、限流 warn（不递归入队）；进程退出前 best-effort flush ≤1.5s | 观测故障不得升级为业务故障；递归入队会形成日志风暴 |
-| D6 查询入口 | 运行详情接口（`GET /api/runs/[id]`）在启用时返回 `axiomQuery`（服务端用 token + dataset 生成 APL 片段，含 `where runId == "<runId>"`），前端仅在非空时显示「复制 Axiom 查询」；token 与 dataset 配置均不下发浏览器 | 不做 URL 深链编码（Axiom 查询页参数非稳定契约）；启用态必须由服务端判定——`NUXT_PUBLIC_*` 是运行时无条件覆盖通道，无法表达「token 缺失即关闭」，故不采用 public 配置 |
+| D6 查询入口 | 运行详情接口（`GET /api/runs/[id]`）在启用时返回 `axiomQuery`（服务端用 dataset 生成 APL 片段，含 `where runId == "<runId>"`），前端仅在非空时显示「复制 Axiom 查询」；token 不下发浏览器，dataset 仅以查询片段形式随详情返回（非凭据） | 不做 URL 深链编码（Axiom 查询页参数非稳定契约）；启用态必须由服务端判定——`NUXT_PUBLIC_*` 是运行时无条件覆盖通道，无法表达「token 缺失即关闭」，故不采用 public 配置 |
 
 ## 4. 配置面
 
@@ -46,7 +46,7 @@
 | `AXIOM_BATCH_SIZE` | — | `50` | 单批上限 |
 | `AXIOM_TIMEOUT_MS` | — | `5000` | 单次请求超时 |
 
-前端不读取任何 Axiom 配置：运行详情接口按服务端设置返回 `axiomQuery`（未启用 / token 缺失时为 `null`），避免 `NUXT_PUBLIC_*` 无条件覆盖导致的「死按钮」。
+前端不读取任何 Axiom 配置：运行详情接口按服务端设置返回 `axiomQuery`（未启用 / token 缺失时为 `null`），避免 `NUXT_PUBLIC_*` 无条件覆盖导致的「死按钮」。`axiomQuery` 内含 dataset 名称（APL 必需，非凭据）；token 从不下发。
 
 ## 5. 原子映射
 
@@ -55,7 +55,7 @@
 | M79.1 Axiom 配置闸门与发送器 | D1 / D2 | `server/utils/axiom.ts` + 单测 |
 | M79.2 进程级日志转发 | D3 / D5 | Winston transport 接线、致命路径 flush、脱敏 + 单测 |
 | M79.3 run / job 关联上下文 | D4 | logger 的 baseMeta / child 接口 + 3 个边界共 4 处注入点（编排 2 / 执行器 1 / 队列 1）+ 单测 |
-| M79.4 运行详情查询入口 | D6 | `GET /api/runs/[id]` 增 `axiomQuery`（服务端自行构造查询片段）+ `run-detail-dialog` 按钮 + 服务端 / 组件单测 |
+| M79.4 运行详情查询入口 | D6 | `GET /api/runs/[id]` 增 `axiomQuery`（服务端自行构造查询片段）+ `run-detail-dialog` 按钮 + 服务端单测 + Playwright E2E + clipboard 纯函数单测 |
 | M79.5 文档与部署接线 | D2 | `.env.full.example`、compose 白名单、configuration / deployment / platform-logging / tech-stack（zh+en） |
 | M79.6 门禁与验证 | 全部 | 零出网 / 脱敏 / 批处理 / 失败隔离用例，构建与定向回归 |
 
@@ -73,7 +73,7 @@
 - M79.1：token / dataset 任一缺失零出网；配置后 URL / 头 / body 断言；非法 domain / level 回退。
 - M79.2：默认只发 warn / error；脱敏矩阵（token / Authorization / URL 凭据 / cookie）；发送失败丢弃计数且不抛；`MemoryLogger` 不接入。
 - M79.3：child meta 透传到 payload；run 失败 / worker 异常行可按 runId / jobId 检索。
-- M79.4：服务端启用 / 未启用两态返回（`axiomQuery` 非空 / `null`）；前端仅在非空时渲染；复制内容含数据集与 runId；视觉基线不受影响（视觉环境未配置 Axiom）。
+- M79.4：服务端启用 / 未启用两态返回（`axiomQuery` 非空 / `null`）；前端仅在非空时渲染；复制内容含数据集与 runId；token 不下发；视觉基线不受影响（视觉环境未配置 Axiom）。
 - M79.5：`gates:docs` / `check:docs` / `check:doc-governance` 全绿，zh / en 同源。
 - M79.6：`pnpm --filter @dependfix/platform test`、`typecheck`、`pnpm --filter @dependfix/platform build`。
 

@@ -95,6 +95,15 @@ services:
       SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-}
       NUXT_PUBLIC_SENTRY_ERRORS_SAMPLE_RATE: ${NUXT_PUBLIC_SENTRY_ERRORS_SAMPLE_RATE:-}
       NUXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE: ${NUXT_PUBLIC_SENTRY_TRACES_SAMPLE_RATE:-}
+      # 远程日志聚合（Axiom，可选）：token / dataset 同时非空且 dataset 合法才启用；任一缺失或 dataset 非法即关闭（零出网）。
+      # 全部为服务端直读（无 NUXT_ 前缀）；出网域默认 api.axiom.co。口径见 deployment.md「日志文件」。
+      AXIOM_API_TOKEN: ${AXIOM_API_TOKEN:-}
+      AXIOM_DATASET_NAME: ${AXIOM_DATASET_NAME:-}
+      AXIOM_DOMAIN: ${AXIOM_DOMAIN:-}
+      AXIOM_LOG_LEVEL: ${AXIOM_LOG_LEVEL:-}
+      AXIOM_FLUSH_INTERVAL_MS: ${AXIOM_FLUSH_INTERVAL_MS:-}
+      AXIOM_BATCH_SIZE: ${AXIOM_BATCH_SIZE:-}
+      AXIOM_TIMEOUT_MS: ${AXIOM_TIMEOUT_MS:-}
       # 孤儿清理宽限（毫秒，空值回退 300000；不要设 0）。
       STALE_CLEANUP_RUNNING_GRACE_MS: ${STALE_CLEANUP_RUNNING_GRACE_MS:-}
       STALE_CLEANUP_PENDING_GRACE_MS: ${STALE_CLEANUP_PENDING_GRACE_MS:-}
@@ -131,6 +140,9 @@ services:
   #     NUXT_IN_PROCESS_WORKER: "true"
   #     DATABASE_PATH: /app/data/dependfix.sqlite
   #     NUXT_ENCRYPTION_KEY: ${NUXT_ENCRYPTION_KEY:-}
+  #     # 启用远程日志时须同步注入 AXIOM_*（worker 进程独立读取服务端 env）：
+  #     # AXIOM_API_TOKEN / AXIOM_DATASET_NAME / AXIOM_DOMAIN / AXIOM_LOG_LEVEL /
+  #     # AXIOM_FLUSH_INTERVAL_MS / AXIOM_BATCH_SIZE / AXIOM_TIMEOUT_MS
   #   depends_on:
   #     - redis
   #     - platform

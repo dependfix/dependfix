@@ -225,6 +225,19 @@ docker run --rm -v platform_dependfix-data:/data alpine ls -la /data/logs
 - **致命错误**：未捕获异常 / 未处理的 Promise 拒绝会同步写入 `YYYY-MM-DD.errors.log`（`[fatal] …` 行）后退出进程，容器按重启策略恢复；HTTP 与 worker 都装了该钩子。
 - **关闭文件日志**：`LOGFILES=false`（仅 `docker logs`）。入口仍会预建空日志目录（不写入内容）；日志量偏大时优先 `LOG_LEVEL=warn`，而不是关闭文件通道——注意启动行本身是 `info`，调到 `warn` 后控制台与文件都看不到启动行。
 
+### 远程日志聚合（Axiom，可选）
+
+进程级 `warn` / `error` 可按需转发到 [Axiom](https://axiom.co)，用于容器重建后仍可跨实例检索；默认关闭，未配置零出网。
+
+- **启用条件**：`AXIOM_API_TOKEN` 与 `AXIOM_DATASET_NAME` **同时非空且 dataset 合法**；其余键（域 / 级别 / 数值）为空时回退默认值，通道仍启用。只配一项时启动日志 warn 一次并保持关闭。
+- **出网域名**：默认 `api.axiom.co`；EU 边缘设 `AXIOM_DOMAIN=api.eu.axiom.co`。域名非法会回退默认公网域并 warn（不回显原值）；token 只会发往该域，不会进入浏览器或运行详情响应。
+- **上报范围**：仅进程级 warn / error 与致命行（`AXIOM_LOG_LEVEL=error` 可进一步收窄；`LOG_LEVEL` 仍是本地通道的前置过滤）。单次 run 的执行日志仍只落 `ScanRun.logsJson`，不重复上报。批量默认 50 条 / 5s；成本随告警量增长，数据集保留策略在 Axiom 侧配置。
+- **失败与退出**：发送失败只丢该批并计数，连续 5 次失败熔断 60s；进程退出 / 致命错误最多冲刷 1500ms。
+- **检索入口**：启用后运行详情的「复制 Axiom 查询」会复制 `['<dataset>'] | where runId == "<runId>"` 形式的 APL 片段；带 `runId` 上下文的进程级 warn / error 可按该片段检索（无此类日志时查询为空）。
+- **关闭方式**：**同时清空** `AXIOM_API_TOKEN` 与 `AXIOM_DATASET_NAME` 并重启（只清一项仍关闭，但每次启动会 warn 半配置）。token 仅服务端环境变量，**禁止**写入 `NUXT_PUBLIC_*`、日志、截图或 issue；完整变量表见 [配置说明 → 远程日志聚合](./configuration.md#远程日志聚合-axiom-可选)。
+
+> 容器部署时以上变量已在 `apps/platform/docker-compose.yml` 的 `environment` 白名单内声明（`AXIOM_API_TOKEN` / `AXIOM_DATASET_NAME` 为空即关闭，其余键为空回退默认值）；自定义 compose 需自行转发 `AXIOM_*`（均无 `NUXT_` 前缀），多容器 worker 形态也要同步注入。
+
 ## 数据库初始化
 
 ### 自动（默认，推荐）

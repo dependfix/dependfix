@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M79 | Axiom 远程日志聚合 | [M79](archive/todo-archive-phases-m79.md) | 2026-12-12 |
 | M78 | 平台可观测性与凭据安全边界收口 | [M78](archive/todo-archive-phases-m78.md) | 2026-12-10 |
 | M77 | 平台可观测性与 UX 补齐 + 文档预算收口 | [M77](archive/todo-archive-phases-m77.md) | 2026-12-10 |
 | M76 | 验证链兼容与安全债收口 | [M76](archive/todo-archive-phases-m76.md) | 2026-12-08 |

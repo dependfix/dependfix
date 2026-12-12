@@ -376,9 +376,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M79 Axiom 远程日志聚合（6 原子，2026-12-10 立项，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M79 进行中（2026-12-10 立项，6 原子待执行）；候选池 2 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M78 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（进行中：M79；M0-M78 已归档） |
+| 当前阶段活跃任务 | 无活跃阶段（M79 Axiom 远程日志聚合已于 2026-12-12 归档，见 [todo-archive.md](todo-archive.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | 无活跃阶段；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.0 已于 2026-12-07 发布**，定时发布首窗口取证转入本文件延期项 |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M79 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M79 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

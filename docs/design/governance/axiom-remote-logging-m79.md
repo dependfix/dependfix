@@ -1,6 +1,6 @@
 # M79 Axiom 远程日志聚合设计
 
-> **状态**：已实现（2026-12-12；M79.1-M79.6，执行记录见 [todo.md](../../plan/todo.md)）
+> **状态**：已归档（2026-12-12；M79.1-M79.6 全部闭环，阶段正文见 [todo 归档分片](../../plan/archive/todo-archive-phases-m79.md) / [roadmap 归档分片](../../plan/archive/roadmap-phases-m79.md)）
 > **定位**：跨模块专项设计（platform server / app / docs / 部署）。阶段 6 原子：传输层与配置闸门、进程级日志转发、run / job 关联上下文、运行详情查询入口、文档与部署接线、门禁与验证。
 > **来源**：[第三方可观测性评估](../../research/2026-10-27-third-party-observability-evaluation.md) P2 候选（2026-10-27 已决策「本地日志统一优先、Axiom 后续增量」）；M49 追加待办已交付本地日志通道（`platform-logging.md`）；M65.1 Sentry 已按「未配置即零出网」模式落地，本阶段沿用同一闸门范式。
 

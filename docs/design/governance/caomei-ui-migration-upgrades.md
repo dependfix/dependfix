@@ -458,6 +458,8 @@
 - **图片预览**：临时 harness 以 `CaomeiImage preview` 验证（构建后 Playwright 真实点击）：预览遮罩打开、工具条 4 个操作按钮 + 还原百分比、放大后百分比变化、`R` 旋转（`matrix(0,1,-1,0)`）、`0` 还原、`z-index > 0`、关闭后遮罩移除 → **1 passed**；验证后删除临时页面与用例，未进入生产路由。
 - **输入框 / 表单**：`repos-crud` / `credentials-crud` / `schedules-crud` / `scan-config` / `sortable` / `dark-mode` / `contrast-tokens` 共 **47 passed**（含表单校验、回显、分页保持、暗色表单、token 对比度）。
 - **按钮**：上述 e2e 中登录、页头、表单、Toast、重试确认按钮均被点击；视觉基线覆盖主要按钮形态；1.7 聚焦环 token 未改变默认 `offset`，平台既有 `:focus-visible` 覆盖未冲突。
+- **响应式溢出（UI 审计补充）**：临时 e2e 在 320 / 390 / 768 视口逐页检查 `dashboard` / `repos` / `scans` / `settings` 的 `documentElement.scrollWidth === clientWidth`，并检查 320 视口仓库表单弹窗完整落在视口内（`x >= 0 && x + width <= 320`）→ **4 passed**；临时用例验证后删除，结论留在本节。390 永久视觉基线仅覆盖 `mobile-header` / `mobile-alerts` / `mobile-repos` / `mobile-settings`，不是全站 390 基线。
+- **未覆盖**：本次审计的视觉与 47/14 e2e 均以 zh-CN 运行；仓库另有 en-US i18n / accessibility e2e，未纳入本次审计。i18n key 已同步，en-US 长文案膨胀未实测。
 
 **4）回归验证矩阵**
 

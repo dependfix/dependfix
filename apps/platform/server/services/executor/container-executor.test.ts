@@ -86,6 +86,7 @@ import {
     resolveCloneTimeoutMs,
 } from './container-executor'
 import type { ScanExecutorContext } from './types'
+import { logger as platformLogger } from '#server/utils/logger'
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -220,6 +221,21 @@ describe('ContainerExecutor.execute - report-only mode', () => {
 
         expect((dependfixAppMock.mock.calls[0]?.[0] as { config: { commitAuthor?: unknown } } | undefined)?.config.commitAuthor)
             .toBeUndefined()
+    })
+
+    it('associates executor logs with the run id via a child logger', async () => {
+        dependfixAppMock.mockImplementation(function (this: { run: ReturnType<typeof vi.fn> }) {
+            this.run = vi.fn().mockResolvedValue(fakeDependfixRunResult(makeRunResult(), 0))
+        } as never)
+        const childSpy = vi.spyOn(platformLogger, 'child')
+        try {
+            const executor = new ContainerExecutor({ workRoot: tempRoot, timeoutMs: 10_000 })
+            const ctx = makeCtx({ config: { ...baseConfig, mode: 'report-only' } })
+            await executor.execute(ctx)
+            expect(childSpy).toHaveBeenCalledWith({ runId: ctx.runId })
+        } finally {
+            childSpy.mockRestore()
+        }
     })
 })
 

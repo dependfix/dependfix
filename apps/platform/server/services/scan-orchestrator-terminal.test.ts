@@ -157,7 +157,8 @@ describe('scan-orchestrator terminal write guard', () => {
     it('keeps the cleanup-written failed state when a late worker finishes', async () => {
         const pending = await createPendingRun()
         const cleanupFinishedAt = new Date('2026-05-01T00:00:00.000Z')
-        const warnSpy = vi.spyOn(logger, 'warn').mockReturnValue(undefined)
+        const childWarn = vi.fn()
+        const childSpy = vi.spyOn(logger, 'child').mockReturnValue({ ...logger, warn: childWarn })
         try {
             containerExecute.mockImplementation(async () => {
                 await failRunAsCleanup(pending.id, cleanupFinishedAt)
@@ -180,49 +181,48 @@ describe('scan-orchestrator terminal write guard', () => {
             expect(persisted?.summaryJson).toBeNull()
             // 返回值取库内终态行，供上层通知 / 回执与真实状态一致
             expect(run.status).toBe('failed')
-            // 留审计痕迹（结构化告警含 attempted / observed 状态）
-            expect(warnSpy).toHaveBeenCalledWith('[scan] run_terminal_write_skipped', expect.objectContaining({
+            // 留审计痕迹：关联上下文由 child 承载，结构化告警含 attempted / observed 状态
+            expect(childSpy).toHaveBeenCalledWith(expect.objectContaining({
                 runId: pending.id,
+                repositoryId,
+            }))
+            expect(childWarn).toHaveBeenCalledWith('[scan] run_terminal_write_skipped', expect.objectContaining({
                 attemptedStatus: 'completed',
                 observedStatus: 'failed',
             }))
             // 清理侧已就同一 run 发过失败通知：本次未写回时不得重复投递
             expect(notifyRunTerminal).not.toHaveBeenCalled()
         } finally {
-            warnSpy.mockRestore()
+            childSpy.mockRestore()
         }
     })
 
     it('keeps the cleanup-written terminal state when orchestration throws afterwards', async () => {
         const pending = await createPendingRun()
-        const warnSpy = vi.spyOn(logger, 'warn').mockReturnValue(undefined)
-        try {
-            containerExecute.mockImplementation(async () => {
-                await failRunAsCleanup(pending.id, new Date('2026-05-02T00:00:00.000Z'))
-                throw new Error('executor blew up after cleanup')
-            })
+        containerExecute.mockImplementation(async () => {
+            await failRunAsCleanup(pending.id, new Date('2026-05-02T00:00:00.000Z'))
+            throw new Error('executor blew up after cleanup')
+        })
 
-            const run = await runScanForRepository(
-                repositoryId,
-                { mode: 'report-only', severityThreshold: 'high' },
-                { runId: pending.id },
-            )
+        const run = await runScanForRepository(
+            repositoryId,
+            { mode: 'report-only', severityThreshold: 'high' },
+            { runId: pending.id },
+        )
 
-            const ds = await ensureDatabaseInitialized()
-            const persisted = await ds.getRepository(ScanRun).findOne({ where: { id: pending.id } })
-            expect(persisted?.status).toBe('failed')
-            // catch-all 的 orchestration_failed 不得覆盖清理侧的失败归因
-            expect(persisted?.errorJson).toContain('orphan_run')
-            expect(persisted?.errorJson).not.toContain('orchestration_failed')
-            expect(run.status).toBe('failed')
-        } finally {
-            warnSpy.mockRestore()
-        }
+        const ds = await ensureDatabaseInitialized()
+        const persisted = await ds.getRepository(ScanRun).findOne({ where: { id: pending.id } })
+        expect(persisted?.status).toBe('failed')
+        // catch-all 的 orchestration_failed 不得覆盖清理侧的失败归因
+        expect(persisted?.errorJson).toContain('orphan_run')
+        expect(persisted?.errorJson).not.toContain('orchestration_failed')
+        expect(run.status).toBe('failed')
     })
 
     it('keeps the completed outcome when the post-completion reconcile throws', async () => {
         const pending = await createPendingRun()
-        const errorSpy = vi.spyOn(logger, 'error').mockReturnValue(undefined)
+        const childError = vi.fn()
+        const childSpy = vi.spyOn(logger, 'child').mockReturnValue({ ...logger, error: childError })
         try {
             containerExecute.mockResolvedValue({ result: makeResult(), error: undefined, prNumber: 777 })
             // 收尾（告警明细 reconcile）抛错：业务结论已 completed，状态与交付字段必须保留
@@ -243,9 +243,9 @@ describe('scan-orchestrator terminal write guard', () => {
             expect(persisted?.failureCode).toBeNull()
             expect(persisted?.summaryJson).toContain('alertsTotal')
             expect(persisted?.prNumber).toBe(777)
-            expect(errorSpy).toHaveBeenCalledWith(expect.stringContaining('post-completion error'))
+            expect(childError).toHaveBeenCalledWith(expect.stringContaining('post-completion error'))
         } finally {
-            errorSpy.mockRestore()
+            childSpy.mockRestore()
         }
     })
 

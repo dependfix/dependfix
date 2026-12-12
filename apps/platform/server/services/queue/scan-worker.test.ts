@@ -8,11 +8,12 @@ import {
 } from 'vitest'
 
 // ---------- mock 依赖 ----------
-const { triggerScheduleMock, runScanMock, workerInstances, logWarnMock, logErrorMock } = vi.hoisted(() => ({
+const { triggerScheduleMock, runScanMock, workerInstances, logWarnMock, logErrorMock, logChildMock } = vi.hoisted(() => ({
     triggerScheduleMock: vi.fn(),
     runScanMock: vi.fn(),
     logWarnMock: vi.fn(),
     logErrorMock: vi.fn(),
+    logChildMock: vi.fn(),
     workerInstances: [] as {
         queueName: string
         handler: (job: { name: string, data: unknown }) => Promise<unknown>
@@ -32,7 +33,19 @@ vi.mock('../scan-orchestrator.service', () => ({
 }))
 
 vi.mock('#server/utils/logger', () => ({
-    logger: { debug: vi.fn(), info: vi.fn(), warn: logWarnMock, error: logErrorMock },
+    logger: {
+        debug: vi.fn(),
+        info: vi.fn(),
+        warn: logWarnMock,
+        error: logErrorMock,
+        child: logChildMock.mockImplementation(() => ({
+            debug: vi.fn(),
+            info: vi.fn(),
+            warn: logWarnMock,
+            error: logErrorMock,
+            child: vi.fn(),
+        })),
+    },
 }))
 
 vi.mock('bullmq', () => ({
@@ -190,6 +203,7 @@ describe('scan-worker（job 分发 + worker 封装 + 锁观测）', () => {
 
             await handleStalledEvent(getJob, 'scan-repo-1', 'active')
 
+            expect(logChildMock).toHaveBeenCalledWith({ jobId: 'scan-repo-1', runId: 'run-9' })
             expect(warn).toHaveBeenCalledTimes(1)
             expect(payloadOf(warn.mock.calls[0]!)).toEqual({
                 event: 'stalled',

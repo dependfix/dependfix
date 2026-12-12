@@ -124,7 +124,7 @@ export const handleStalledEvent = async (
     const runId = await resolveRunId(getJob, jobId)
     // runId 未解析时显式 null（而非省略字段）：区分「已尝试解析但未得」与「无此字段」
     const payload: ScanWorkerEventLog = { event: 'stalled', jobId, prev, runId: runId ?? null }
-    logger.warn(`[scan-worker] ${JSON.stringify(payload)}`)
+    logger.child({ jobId, ...(runId ? { runId } : {}) }).warn(`[scan-worker] ${JSON.stringify(payload)}`)
 }
 
 /** lockRenewalFailed 事件处理（导出便于单测）：`could not renew lock` 的精确结构化信号 */

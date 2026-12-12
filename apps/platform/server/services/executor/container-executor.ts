@@ -35,7 +35,7 @@ import {
     withTimeout,
 } from './engine-run'
 import { MemoryLogger } from '#server/utils/memory-logger'
-import { logger as platformLogger } from '#server/utils/logger'
+import { logger as platformLogger, type PlatformLogger } from '#server/utils/logger'
 import { detectSigkill, startResourceMonitor } from '#server/utils/resource-usage'
 import { sanitizeString } from '#server/utils/sanitize'
 
@@ -361,8 +361,9 @@ export class ContainerExecutor implements ScanExecutor {
     async execute(ctx: ScanExecutorContext): Promise<ScanExecutorResult> {
         const startedAt = new Date().toISOString()
         const monitor = startResourceMonitor()
+        const runLogger = platformLogger.child({ runId: ctx.runId })
         try {
-            const result = await this.executeRun(ctx)
+            const result = await this.executeRun(ctx, runLogger)
             const resource = monitor.stop()
             resource.sigkillDetected = detectSigkill([
                 ...(result.result?.errors ?? []).map((item) => item.message),
@@ -374,7 +375,7 @@ export class ContainerExecutor implements ScanExecutor {
             // 未预期抛错也要保留执行窗口快照（此前会在 finally 丢弃，运行详情显示「无资源读数」）。
             // 归类沿用执行器契约的 execution_failed（编排层不再走 orchestration_failed），并留 error 日志。
             const message = sanitizeErrorMessage(error instanceof Error ? error.message : String(error))
-            platformLogger.error('[container-executor] unexpected failure during execute', { error })
+            runLogger.error('[container-executor] unexpected failure during execute', { error })
             const resource = monitor.stop()
             resource.sigkillDetected = detectSigkill([message])
             return {
@@ -390,7 +391,7 @@ export class ContainerExecutor implements ScanExecutor {
         }
     }
 
-    private async executeRun(ctx: ScanExecutorContext): Promise<ScanExecutorResult> {
+    private async executeRun(ctx: ScanExecutorContext, runLogger: PlatformLogger = platformLogger): Promise<ScanExecutorResult> {
         const startedAt = new Date().toISOString()
         // 活动句柄基线（运行起点，引擎启动前）：未落定时以「运行期净增」判读「未 settle 句柄」，
         // 常驻句柄不计入；采集不可用由诊断侧写明，不当作零基线
@@ -647,7 +648,7 @@ export class ContainerExecutor implements ScanExecutor {
 
             const executorFailMsg = `[executor] ${owner}/${name} failed: ${errorSource} - ${message}`
             memLogger.error(executorFailMsg)
-            platformLogger.error(executorFailMsg)
+            runLogger.error(executorFailMsg)
 
             let errorCode: string = 'execution_failed'
             if (isTimeout) {

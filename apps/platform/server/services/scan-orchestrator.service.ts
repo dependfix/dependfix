@@ -198,9 +198,7 @@ const persistRunTerminalState = async (
     // affected 缺省（部分驱动）按成功处理——与 stale-cleanup 的既有口径一致
     if ((update.affected ?? 1) === 0) {
         const current = await runRepo.findOne({ where: { id: run.id } })
-        logger.warn('[scan] run_terminal_write_skipped', {
-            runId: run.id,
-            repositoryId: run.repositoryId,
+        logger.child({ runId: run.id, repositoryId: run.repositoryId }).warn('[scan] run_terminal_write_skipped', {
             attemptedStatus: run.status,
             observedStatus: current?.status ?? 'missing',
         })
@@ -394,9 +392,16 @@ const runScanInternal = async (
         savedRun = await runRepo.save(run)
     }
 
+    // 关联上下文：本次 run 的后续日志统一带 runId / repositoryId / batchRunId（远程检索按这些列过滤）
+    const runLogger = logger.child({
+        runId: savedRun.id,
+        repositoryId: repository.id,
+        ...(savedRun.batchRunId ? { batchRunId: savedRun.batchRunId } : {}),
+    })
+
     const rollbackGranularityRaw = process.env.DEPENDFIX_ROLLBACK_GRANULARITY?.trim().toLowerCase()
     if (rollbackGranularityRaw && rollbackGranularityRaw !== 'unit' && rollbackGranularityRaw !== 'repo') {
-        logger.warn(
+        runLogger.warn(
             `[engine] invalid DEPENDFIX_ROLLBACK_GRANULARITY="${process.env.DEPENDFIX_ROLLBACK_GRANULARITY}" — fallback to unit`,
         )
     }
@@ -701,7 +706,7 @@ const runScanInternal = async (
                 result: decidedResult, runUrl: decidedRunUrl,
                 resource, logsJson, error,
                 errorJson: completed.status === 'degraded' ? (completed.errorJson ?? null) : null,
-                persist: persistRunTerminalState, notify: notifyTerminalSafe, logger,
+                persist: persistRunTerminalState, notify: notifyTerminalSafe, logger: runLogger,
                 onPersisted: async (persisted) => {
                     await recordEnvAuditEvent(persisted, completed, degradedReason, undefined)
                     repository.lastScanAt = new Date()

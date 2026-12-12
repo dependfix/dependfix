@@ -33,8 +33,16 @@ vi.mock('node:fs', () => ({
 // Mock winston
 vi.mock('winston', () => {
     const mockFormat = { format: Symbol('format') }
+    class MockTransport {
+        options: Record<string, unknown>
+
+        constructor(options: Record<string, unknown> = {}) {
+            this.options = options
+        }
+    }
     return {
         default: {
+            Transport: MockTransport,
             format: {
                 combine: vi.fn(() => mockFormat),
                 timestamp: vi.fn(() => mockFormat),
@@ -65,6 +73,7 @@ vi.mock('winston-daily-rotate-file', () => ({
 }))
 
 import {
+    AxiomTransport,
     buildAuditFilePath,
     buildConsoleFormat,
     buildConsoleFormatLine,
@@ -85,6 +94,7 @@ import {
     parseLogFiles,
     parseLogLevel,
     pickConsoleFormat,
+    pickWinstonMeta,
     readEnv,
     resolveLogDir,
     safeStringify,
@@ -93,6 +103,7 @@ import {
     winstonLogger,
 } from './logger'
 import { sanitizeDeep } from './sanitize'
+import { resetAxiomLogging } from './axiom'
 
 const mockedFs = vi.mocked(fs)
 const mockedWinston = vi.mocked(winston)
@@ -610,6 +621,32 @@ describe('createWinstonLogger', () => {
         createWinstonLogger({ env: readEnv({ LOGFILES: 'false' }) })
         expect(mockedWinston.createLogger).toHaveBeenCalledWith(expect.objectContaining({ exitOnError: false }))
     })
+
+    it('does not register a remote transport when Axiom is unconfigured (zero egress)', () => {
+        createWinstonLogger({ env: readEnv({ LOGFILES: 'false' }), processEnv: {} })
+        const options = mockedWinston.createLogger.mock.calls.at(-1)![0] as { transports: unknown[] }
+        expect(options.transports).toHaveLength(1)
+    })
+
+    it('registers the remote transport only when a forwarder is provided', () => {
+        const enqueue = vi.fn()
+        createWinstonLogger({
+            env: readEnv({ LOGFILES: 'false' }),
+            axiomSender: { enqueue },
+        })
+        const options = mockedWinston.createLogger.mock.calls.at(-1)![0] as { transports: unknown[] }
+        expect(options.transports).toHaveLength(2)
+    })
+
+    it('initializes the remote transport from an explicit processEnv', () => {
+        createWinstonLogger({
+            env: readEnv({ LOGFILES: 'false' }),
+            processEnv: { AXIOM_API_TOKEN: 'abc', AXIOM_DATASET_NAME: 'dependfix' },
+        })
+        const options = mockedWinston.createLogger.mock.calls.at(-1)![0] as { transports: unknown[] }
+        expect(options.transports).toHaveLength(2)
+        resetAxiomLogging()
+    })
 })
 
 // ---------------------------------------------------------------------------
@@ -751,6 +788,67 @@ describe('createPlatformLogger', () => {
     it('exposes a default platform logger', () => {
         logger.info('default')
         expect(String(lastCall()[1])).toBe('[platform] default')
+    })
+
+    it('child logger merges base meta into every call', () => {
+        const child = createPlatformLogger('test', { runId: 'run-1' })
+        child.warn('queued')
+        expect(lastCall()).toEqual(['warn', '[test] queued', { runId: 'run-1' }])
+    })
+
+    it('child() inherits parent meta and call context wins on conflicts', () => {
+        const child = createPlatformLogger('test', { runId: 'run-1' }).child({
+            jobId: 'job-9',
+            runId: 'run-2',
+        })
+        child.error('failed', { repositoryId: 'repo-1', runId: 'run-3' })
+        expect(lastCall()[2]).toEqual({
+            runId: 'run-3',
+            jobId: 'job-9',
+            repositoryId: 'repo-1',
+        })
+    })
+
+    it('sanitizes base meta (child 不能绕过脱敏)', () => {
+        createPlatformLogger('test', { token: 'abc123' }).info('hello')
+        expect(lastCall()[2]).toEqual({ token: '***' })
+    })
+})
+
+// ---------------------------------------------------------------------------
+// AxiomTransport
+// ---------------------------------------------------------------------------
+
+describe('AxiomTransport', () => {
+    it('forwards level / message / plain meta and drops symbol keys', () => {
+        const enqueue = vi.fn()
+        const transport = new AxiomTransport({ enqueue }, 'warn')
+        const callback = vi.fn()
+        const info: Record<string, unknown> = {
+            level: 'warn',
+            message: 'install failed',
+            runId: 'run-1',
+            [Symbol.for('level')]: 'warn',
+            [Symbol.for('message')]: 'rendered',
+        }
+        transport.log(info, callback)
+        expect(enqueue).toHaveBeenCalledWith('warn', 'install failed', { runId: 'run-1' })
+        expect(callback).toHaveBeenCalled()
+    })
+
+    it('keeps the log call safe when the forwarder throws', () => {
+        const transport = new AxiomTransport({
+            enqueue: () => {
+                throw new Error('boom')
+            },
+        }, 'warn')
+        const callback = vi.fn()
+        expect(() => transport.log({ level: 'error', message: 'x' }, callback)).not.toThrow()
+        expect(callback).toHaveBeenCalled()
+    })
+
+    it('pickWinstonMeta skips level / message / splat', () => {
+        expect(pickWinstonMeta({ level: 'warn', message: 'm', splat: ['x'], runId: 'r' })).toEqual({ runId: 'r' })
     })
 })
 

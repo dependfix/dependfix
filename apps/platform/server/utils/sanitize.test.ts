@@ -26,6 +26,20 @@ describe('sanitizeString', () => {
         expect(result).toBe('Authorization: bearer ***')
     })
 
+    it('脱敏 JSON 序列化的 Authorization / Cookie 文本', () => {
+        const input = 'headers={"Authorization":"Bearer xapt-secret","Cookie":"sid=secret"}'
+        const result = sanitizeString(input)
+        expect(result).not.toContain('xapt-secret')
+        expect(result).not.toContain('sid=secret')
+        expect(result).toContain('"Authorization":"***"')
+        expect(result).toContain('"Cookie":"***"')
+    })
+
+    it('脱敏未加引号的 cookie 赋值', () => {
+        expect(sanitizeString('cookie=sid=secret; theme=dark')).toBe('cookie=***; theme=dark')
+        expect(sanitizeString('Cookie: session=abc')).toBe('Cookie: ***')
+    })
+
     it('脱敏 github_pat_ 前缀 token（fine-grained）', () => {
         const input = 'fine-grained is github_pat_11ABCDEFG0abcdefghijklmnop'
         expect(sanitizeString(input)).toBe('fine-grained is github_pat_***')

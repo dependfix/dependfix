@@ -24,12 +24,14 @@ import {
     formatLogDateStamp,
     formatLogTimestamp,
     formatSyncLogLine,
+    forwardFatalLog,
     installProcessErrorHandlers,
     resolveErrorLogFilePath,
     resolveLogFilePath,
     writeFatalLogLine,
     writeSyncLogLine,
 } from './process-log'
+import { initializeAxiomLogging, resetAxiomLogging } from './axiom'
 
 const mockedFs = vi.mocked(fs)
 
@@ -193,6 +195,40 @@ describe('writeFatalLogLine', () => {
     })
 })
 
+describe('forwardFatalLog', () => {
+    afterEach(() => {
+        resetAxiomLogging()
+    })
+
+    it('is a no-op when the remote channel is disabled', () => {
+        expect(() => forwardFatalLog('uncaughtException', new Error('boom'))).not.toThrow()
+    })
+
+    it('enqueues a sanitized fatal event and flushes it', async () => {
+        const fetchImpl = vi.fn(() => Promise.resolve({
+            ok: true,
+            status: 200,
+            json: async () => ({ ingested: 1, failed: 0 }),
+        } as Response))
+        const initialized = initializeAxiomLogging({
+            env: { AXIOM_API_TOKEN: 'abc', AXIOM_DATASET_NAME: 'dependfix' },
+            autoStart: false,
+            deps: { fetchImpl: fetchImpl as unknown as typeof fetch, onWarning: () => undefined },
+            warn: () => undefined,
+        })
+        expect(initialized.sender).not.toBeNull()
+
+        forwardFatalLog('uncaughtException', new Error('boom ghp_secret'))
+        expect(initialized.sender!.getStats().buffered).toBe(1)
+        await initialized.sender!.flush()
+
+        const calls = fetchImpl.mock.calls as unknown as [string, { body: string }][]
+        const init = calls[0]![1]
+        expect(init.body).toContain('[fatal] uncaughtException: Error: boom ghp_***')
+        expect(init.body).not.toContain('ghp_secret')
+    })
+})
+
 describe('installProcessErrorHandlers', () => {
     it('registers both handlers and logs + exits on uncaughtException', () => {
         const processRef = makeProcess()
@@ -299,6 +335,74 @@ describe('installProcessErrorHandlers', () => {
 
         expect(exit).toHaveBeenCalledWith(1)
         uninstall()
+    })
+
+    it('flushes remote logs before exiting when a flush implementation is provided', async () => {
+        const processRef = makeProcess()
+        const exit = vi.fn()
+        let finishFlush: (value: boolean) => void = () => undefined
+        const flushRemoteLogs = vi.fn(() => new Promise<boolean>((resolve) => {
+            finishFlush = resolve
+        }))
+        const uninstall = installProcessErrorHandlers({
+            processRef: processRef as unknown as NodeJS.Process,
+            state: makeState(false),
+            writeStderr: vi.fn(),
+            exit,
+            flushRemoteLogs,
+        })
+
+        processRef.emit('uncaughtException', new Error('boom'))
+        expect(exit).not.toHaveBeenCalled()
+        expect(flushRemoteLogs).toHaveBeenCalledWith(1500)
+        finishFlush(true)
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(exit).toHaveBeenCalledWith(1)
+        uninstall()
+    })
+
+    it('still exits when the remote flush rejects', async () => {
+        const processRef = makeProcess()
+        const exit = vi.fn()
+        const uninstall = installProcessErrorHandlers({
+            processRef: processRef as unknown as NodeJS.Process,
+            state: makeState(false),
+            writeStderr: vi.fn(),
+            exit,
+            flushRemoteLogs: () => Promise.reject(new Error('flush failed')),
+        })
+
+        processRef.emit('uncaughtException', new Error('boom'))
+        await Promise.resolve()
+        await Promise.resolve()
+        expect(exit).toHaveBeenCalledWith(1)
+        uninstall()
+    })
+
+    it('hard-exits after the flush budget when the flush never settles', async () => {
+        vi.useFakeTimers()
+        try {
+            const processRef = makeProcess()
+            const exit = vi.fn()
+            const uninstall = installProcessErrorHandlers({
+                processRef: processRef as unknown as NodeJS.Process,
+                state: makeState(false),
+                writeStderr: vi.fn(),
+                exit,
+                flushRemoteLogs: () => new Promise(() => undefined),
+            })
+
+            processRef.emit('uncaughtException', new Error('boom'))
+            expect(exit).not.toHaveBeenCalled()
+            await vi.advanceTimersByTimeAsync(1499)
+            expect(exit).not.toHaveBeenCalled()
+            await vi.advanceTimersByTimeAsync(1)
+            expect(exit).toHaveBeenCalledWith(1)
+            uninstall()
+        } finally {
+            vi.useRealTimers()
+        }
     })
 
     it('is idempotent and uninstallable', () => {

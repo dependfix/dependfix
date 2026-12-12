@@ -4,13 +4,14 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
  * logger 插件单测：启动行 + 致命错误钩子安装 + close 钩子卸载 / 关闭文件流。
  * logger 与 process-log 均 mock（真实文件落盘见 utils/logger.files.test.ts）。
  */
-const { infoMock, uninstallMock, closeMock, installSpy, captureEventMock, flushMock } = vi.hoisted(() => ({
+const { infoMock, uninstallMock, closeMock, installSpy, captureEventMock, flushMock, axiomFlushMock } = vi.hoisted(() => ({
     infoMock: vi.fn(),
     uninstallMock: vi.fn(),
     closeMock: vi.fn(),
     installSpy: vi.fn(),
     captureEventMock: vi.fn(),
     flushMock: vi.fn(async () => true),
+    axiomFlushMock: vi.fn(async () => true),
 }))
 
 vi.mock('nitropack/runtime', () => ({
@@ -27,6 +28,10 @@ vi.mock('#server/utils/logger', () => ({
 vi.mock('#server/utils/observability', () => ({
     captureLifecycleEvent: captureEventMock,
     flushObservability: flushMock,
+}))
+
+vi.mock('#server/utils/axiom', () => ({
+    flushAxiomLogs: axiomFlushMock,
 }))
 
 vi.mock('#server/utils/process-log', () => ({
@@ -67,6 +72,7 @@ describe('logger 插件', () => {
 
         expect(uninstallMock).toHaveBeenCalledTimes(1)
         expect(closeMock).toHaveBeenCalledTimes(1)
+        expect(axiomFlushMock).toHaveBeenCalledWith(1500)
         expect(flushMock).toHaveBeenCalledWith(2000)
     })
 

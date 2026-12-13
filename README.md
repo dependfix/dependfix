@@ -15,7 +15,7 @@
     <img alt="Codecov" src="https://img.shields.io/codecov/c/github/dependfix/dependfix?branch=master">
   </a>
   <img src="https://img.shields.io/badge/node-%5E22.23.5%20%7C%7C%20%5E24.22.3%20%7C%7C%20%5E26.13.1-blue.svg" />
-  <a href="https://github.com/dependfix/dependfix#readme" target="_blank">
+  <a href="https://dependfix.cmyr.dev" target="_blank">
     <img alt="Documentation" src="https://img.shields.io/badge/documentation-yes-brightgreen.svg" />
   </a>
   <a href="https://github.com/dependfix/dependfix/graphs/commit-activity" target="_blank">
@@ -28,14 +28,23 @@
 
 > 自动化处理 GitHub Dependabot / Code Scanning 安全告警中那些简单、重复但数量庞大的修复工作。
 
+## 按任务进入
+
+| 任务 | 入口 |
+|:--|:--|
+| 在本地跑一次扫描或修复 | [快速开始](docs/guide/quick-start.md) / [CLI 使用](docs/guide/cli.md) |
+| 接进 CI 自动修复 | [GitHub Action](docs/guide/github-action.md) |
+| 自托管平台与隔离执行 | [平台使用](docs/guide/platform.md) / [沙箱执行](docs/guide/sandbox.md) |
+| 查参数、配置与接口 | [参考](docs/reference/index.md) |
+
 ## 功能
 
 - **告警获取**：自动拉取 Dependabot / Code Scanning alerts，按严重级别过滤
-- **自动修复**：依赖升级、pnpm frozen-lockfile 修复与验证（lint / build / typecheck / test）
-- **报告输出**：Markdown + JSON 双格式报告，可归档、可审计
-- **PR 创建**：`fix-and-pr` 模式自动创建修复分支并提交 Pull Request
+- **自动修复**：依赖升级、pnpm frozen-lockfile 修复与验证（lint / build / typecheck / test），失败自动回滚
+- **报告输出**：Markdown + JSON 双格式报告，可归档、可追溯
+- **PR 创建**：`fix-and-pr` 模式自动创建修复分支并提交 Pull Request，重复运行按修复内容去重
 - **多仓库支持**：按 owner / org 自动发现仓库（topic / glob 过滤），支持批量修复
-- **多入口**：CLI、GitHub Action、MCP Server、Agent Skill、管理平台（i18n）
+- **多入口**：CLI、GitHub Action、MCP Server、Agent Skill、管理平台（中英双语）
 
 ## 快速开始
 
@@ -48,62 +57,49 @@ pnpm add -g dependfix
 dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN
 ```
 
-完整命令与参数说明见 [CLI 包 README](packages/cli/README.md)。
+全部命令与参数见 [CLI 使用](docs/guide/cli.md)。
 
 ## 使用方式
 
 | 方式 | 说明 | 文档 |
 |:-----|:-----|:-----|
-| CLI | 命令行工具，支持 `report-only` / `fix` / `fix-and-pr` 三种模式 | [packages/cli/README.md](packages/cli/README.md) |
-| GitHub Action | 通过 `uses: dependfix/dependfix@v1.1.0` 一行接入 CI，支持定时与手动触发 | [快速开始 → GitHub Action](docs/guide/quick-start.md#github-action-使用) |
+| CLI | 命令行工具，支持 `report-only` / `fix` / `fix-and-pr` / `cleanup-branches` | [CLI 使用](docs/guide/cli.md) |
+| GitHub Action | 通过 `uses: dependfix/dependfix@v1.1.0` 一行接入 CI，支持定时与手动触发 | [GitHub Action](docs/guide/github-action.md) |
+| 管理平台 | 集中管理仓库、凭据、扫描与运行历史，支持简体中文 / English | [平台使用](docs/guide/platform.md) |
+| 沙箱执行 | rootless 容器内执行不可信依赖脚本，默认拒绝非白名单外联 | [沙箱执行](docs/guide/sandbox.md) |
 | MCP Server | 将扫描 / 修复能力暴露给 AI 编程助手（Claude / Copilot / Cursor 等） | [packages/mcp/README.md](packages/mcp/README.md) |
-| Agent Skill | `dependfix-remediator` 可分发给主流 AI 编码工具，对话式驱动修复闭环 | [packages/skills/README.md](packages/skills/README.md) |
-| 管理平台 | 集中管理平台，支持简体中文 / English 双语 | [系统架构 → 平台架构](docs/design/governance/architecture-platform.md#平台架构-apps-platform) |
-| **PR Check 监测**（M24.1）| 管理平台内置模块：监测 dependfix / dependabot PR 的 CI Test check 状态，CI 跑挂时通过 alerts firing + UI ack；与 mergify 自动合并互不干扰 | [archive/todo-archive-phases-m24.md §M24.1](docs/plan/archive/todo-archive-phases-m24.md#m24-1-p1-🚀-能力-pr-check-状态监测-mvp-7-commits-5-phase-串行-2637-行) |
+| Agent Skill | `dependfix-remediator` 可分发给主流 AI 编码工具，对话式驱动修复 | [packages/skills/README.md](packages/skills/README.md) |
 
 ## 仓库结构
 
-dependfix 采用 pnpm workspace Monorepo 布局：`packages/` 为核心库与可分发入口（core / engine / cli / mcp / skills），`apps/platform` 为管理平台，`docs/` 为 VitePress 文档站。详细结构见 [系统架构 → 项目组成](docs/design/governance/architecture.md#项目组成)。
+dependfix 采用 pnpm workspace Monorepo 布局：`packages/` 为核心库与可分发入口（core / engine / cli / mcp / skills），`apps/platform` 为管理平台，`docs/` 为 VitePress 文档站。详细结构见[系统架构](docs/design/governance/architecture.md#项目组成)。
 
 ## 开发
 
 ```bash
-# 安装依赖
-pnpm install
-
-# 开发模式
-pnpm dev
-
-# 构建
-pnpm build
-
-# 类型检查
-pnpm typecheck
-
-# Lint
-pnpm lint
-
-# 测试
-pnpm test
+pnpm install   # 安装依赖
+pnpm dev       # 开发模式
+pnpm build     # 构建
+pnpm typecheck # 类型检查
+pnpm lint      # Lint
+pnpm test      # 测试
 ```
 
 ## 文档
 
-详细文档请访问 [VitePress 文档站](https://dependfix.cmyr.dev)，或直接查看：
+完整文档：[dependfix.cmyr.dev](https://dependfix.cmyr.dev)。常用入口：
 
 - [快速开始](docs/guide/quick-start.md)
-- [配置说明](docs/guide/configuration.md)
-- [PR 自动合并配置](docs/guide/auto-merge.md)
-- [技术栈详解](docs/guide/tech-stack.md)
-- [系统架构](docs/design/governance/architecture.md)
-- [路线图](docs/plan/roadmap.md)
-- [当前阶段任务](docs/plan/todo.md)
+- [CLI 使用](docs/guide/cli.md) / [GitHub Action](docs/guide/github-action.md)
+- [配置说明](docs/guide/configuration.md) / [只读 API v1](docs/guide/api-v1.md)
+- [平台使用](docs/guide/platform.md) / [Docker 部署](docs/guide/deployment.md) / [沙箱执行](docs/guide/sandbox.md)
+- [系统架构](docs/design/governance/architecture.md) / [开发规范](docs/standards/development.md) / [路线图](docs/plan/roadmap.md)
 
 ## 作者
 
 **CaoMeiYouRen**
 
-* GitHub: [@CaoMeiYouRen](https://github.com/CaoMeiYouRen)
+- GitHub: [@CaoMeiYouRen](https://github.com/CaoMeiYouRen)
 
 ## 贡献
 

@@ -1,0 +1,30 @@
+# 参考
+
+> 查参数、配置、接口与契约时从这里进入。按任务一步步做，请看「使用」下的页面。
+
+## 命令与参数
+
+- [CLI 使用](../guide/cli.md) —— 四种运行模式、完整参数表、跨大版本升级边界
+- [GitHub Action 使用](../guide/github-action.md) —— 输入参数、输出、权限与 token
+- [配置说明](../guide/configuration.md) —— 全部配置项、环境变量与 token 权限映射
+
+## 接口与契约
+
+- [只读 API v1](../guide/api-v1.md) —— 运行与报告查询接口、鉴权与分页
+- [1.0 契约冻结与迁移](../guide/contract-freeze.md) —— 对外契约清单与弃用策略
+- [1.0 真实环境验证矩阵](../guide/real-env-matrix.md) —— 已验证环境与未覆盖边界
+
+## 平台与运维
+
+- [平台使用](../guide/platform.md) —— 凭据、仓库导入、扫描与只读观测
+- [Docker 部署](../guide/deployment.md) —— 镜像变体、环境变量、备份恢复与排障
+- [沙箱执行](../guide/sandbox.md) —— rootless 容器、出站策略与错误码
+
+## 版本与发布
+
+- [发布记录](../guide/release-records.md) —— 各版本变更摘要
+- [PR 自动合并配置](../guide/auto-merge.md) —— Mergify 规则与标签约定
+
+## 项目内部
+
+系统架构、模块设计、规范与规划面向贡献者与维护者，入口在顶部「参考」之外的侧栏分组（设计 / 项目规范 / 规划 / 调研）。初次使用不需要阅读这些内容。

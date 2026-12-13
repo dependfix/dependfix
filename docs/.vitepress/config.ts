@@ -15,15 +15,14 @@ import {
 //
 // https://vitepress.dev/reference/site-config
 const zhNav = [
-    { text: '首页', link: '/' },
-    { text: '快速开始', link: '/guide/quick-start' },
-    { text: '架构设计', link: '/design/governance/architecture' },
-    { text: '路线图', link: '/plan/roadmap' },
+    { text: '使用', link: '/guide/quick-start' },
+    { text: '参考', link: '/reference/' },
+    { text: 'GitHub', link: 'https://github.com/dependfix/dependfix' },
 ]
 const enNav = [
-    { text: 'Home', link: '/en-US/' },
     { text: 'Quick Start', link: '/en-US/guide/quick-start' },
-    { text: 'Architecture', link: '/en-US/design/governance/architecture' },
+    { text: 'Configuration', link: '/en-US/guide/configuration' },
+    { text: 'GitHub', link: 'https://github.com/dependfix/dependfix' },
 ]
 
 const zhSidebar = {
@@ -46,6 +45,21 @@ const zhSidebar = {
                 { text: '1.0 契约冻结与迁移', link: '/guide/contract-freeze' },
                 { text: '1.0 真实环境验证矩阵', link: '/guide/real-env-matrix' },
                 { text: 'AI 协同开发', link: '/guide/ai-development' },
+            ],
+        },
+    ],
+    '/reference/': [
+        {
+            text: '参考',
+            items: [
+                { text: '参考索引', link: '/reference/' },
+                { text: 'CLI 使用', link: '/guide/cli' },
+                { text: 'GitHub Action', link: '/guide/github-action' },
+                { text: '配置说明', link: '/guide/configuration' },
+                { text: '只读 API v1', link: '/guide/api-v1' },
+                { text: '契约冻结', link: '/guide/contract-freeze' },
+                { text: '真实环境验证矩阵', link: '/guide/real-env-matrix' },
+                { text: '发布记录', link: '/guide/release-records' },
             ],
         },
     ],

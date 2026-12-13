@@ -14,33 +14,28 @@ hero:
           link: https://github.com/dependfix/dependfix
 
 features:
-    - title: CLI with zero setup
-      details: Four command modes (report-only / fix / fix-and-pr / cleanup-branches), runnable via npx with no dependencies, supports owner / topic multi-repo management.
+    - title: Run a scan or fix locally
+      details: Zero-install via npx. Start with report-only to review alerts, then move to fix or fix-and-pr; supports multi-repo owner discovery and a token-free pnpm audit fallback.
       link: /en-US/guide/quick-start
-    - title: GitHub Action integration
-      details: "Wire into CI with a single line: uses: dependfix/dependfix@v1.1.0. Supports scheduled, manual and PR-triggered runs with customizable verification commands."
-      link: /en-US/guide/quick-start
-    - title: AI breaking-change assessment
-      details: Automatically fetch Changelog on major upgrades, multi-provider assessment (DeepSeek / OpenAI), structured patches with safety-gated recommendations.
-      link: /en-US/guide/quick-start
-    - title: Local fallback without a token
-      details: When GITHUB_TOKEN is missing, automatically fall back to pnpm audit (--alerts-source pnpm-audit) so offline single-host scans work.
-      link: /en-US/design/governance/architecture
-    - title: Standalone management platform
-      details: "Nuxt full-stack Web UI: repo / credential management, scan triggering, dashboard, RunDetailDialog, PR Check monitoring; deployable with one Docker command."
-      link: /en-US/design/governance/architecture
-    - title: Auto-fix frozen-lockfile
-      details: Seven categories of pnpm i --frozen-lockfile failures with multi-strategy repair chain (disclosure-driven per docs audit and supply-chain signal).
-      link: /en-US/design/governance/architecture
-    - title: Security & governance
-      details: PR content fingerprint dedup (close old, open new) + no-token-on-disk + minimum-privilege credential injection + egress allowlist audit + dangerous-PR threshold gating.
-      link: /en-US/design/governance/architecture
-    - title: Architecture & data model
-      details: Module boundaries, dependency-group upgrades, dependency graph and execution matrix; system design in architecture docs.
-      link: /en-US/design/governance/architecture
-    - title: Standards
-      details: "10 standards index entry: AI collaboration, development, testing, documentation, security, Git, planning, API and more."
-      link: /en-US/standards/i18n
+    - title: Automate fixes in CI
+      details: "Wire into GitHub Actions with a single uses: line; scheduled or manual runs open PRs, run verification and wait for CI results."
+      link: /guide/github-action
+    - title: Self-hosted platform and sandboxed execution
+      details: Deploy the management platform with Docker to manage repositories and credentials; sandbox execution runs dependency scripts in an isolated rootless container.
+      link: /guide/platform
 ---
 
-> **Note**: This is the English version of the documentation. Use the language switcher in the nav bar to switch back to the Chinese source of truth at any time.
+## How it works
+
+1. **Fetch**: read Dependabot / Code Scanning alerts from GitHub, or pull from `pnpm audit` locally.
+2. **Filter**: filter by severity, repository lists and topics; deduplicate alerts.
+3. **Fix**: upgrade affected dependencies and repair lockfiles or pnpm overrides when needed.
+4. **Verify**: run the target repository's install, lint, build, typecheck and test; roll back on failure.
+5. **Deliver**: commit, push and open a PR; repeated runs deduplicate by fix content.
+6. **Report**: emit Markdown + JSON reports and a trend index.
+
+## Version
+
+<img alt="Version" src="https://img.shields.io/github/v/tag/dependfix/dependfix" /> <img alt="Node" src="https://img.shields.io/badge/node-%5E22.23.5%20%7C%7C%20%5E24.22.3%20%7C%7C%20%5E26.13.1-blue.svg" />
+
+See [GitHub Releases](https://github.com/dependfix/dependfix/releases) for release notes. New pages are published in Chinese first; use the language menu to switch to the Chinese source of truth.

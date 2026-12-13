@@ -118,6 +118,7 @@
 | `docs/design/governance/experience-archive-§94-§99-execution-trust.md` | 经验归档分片（中文判例语料，翻译无收益） |
 | `docs/design/governance/experience-archive.md` | 经验归档分片（中文判例语料，翻译无收益） |
 | `docs/design/governance/github-action-workflow.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/human-readable-docs.md` | 未重译（M80 人类文档分层设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/gitignore-management.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/global-skill-dedup-and-audit-cadence.md` | 未重译（#304 / #305 治理落地设计；结构映射口径见文档规范 §6） |
 | `docs/design/governance/mcp-server.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

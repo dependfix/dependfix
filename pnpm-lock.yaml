@@ -220,8 +220,8 @@ importers:
         specifier: ^1.66.0
         version: 1.66.0
       '@sentry/core':
-        specifier: ^11.23.0
-        version: 11.23.0
+        specifier: ^11.26.0
+        version: 11.26.0
       '@types/better-sqlite3':
         specifier: ^9.6.0
         version: 9.6.0
@@ -3000,8 +3000,16 @@ packages:
     resolution: {integrity: sha512-5bJK79u1g3ATUn9pbv7v5DrBSBjc30Ae9NkjSj6YhR6PlZO80gHyppXnl7O6hsujwuRHhb9hVWIUA1dlkD1YFQ==}
     engines: {node: '>=14'}
 
+  '@sentry/conventions@0.38.0':
+    resolution: {integrity: sha512-JMjECG8vRRZUffebxoqx9BVorVd0J0u4t9xJGY3E2VAGce47v/C6JutV+5muoEXHgDrx68OnMFaQA8qNeD/0tw==}
+    engines: {node: '>=14'}
+
   '@sentry/core@11.23.0':
     resolution: {integrity: sha512-P3n6gGJXkTWvymroIVaQjk5O9yMngLONxHT8kn9B2ehgLytgCi1R0wgy2EVVfVnrCSFI9OPkaxX4ZwZYGMrz0w==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/core@11.26.0':
+    resolution: {integrity: sha512-YB9NFkO4hbw4CR7Jprwu15xykTN8y4xVK8qKPfax6EVx5uq4r8A92NHomGr+beUuw8/UoJ04X6G/VzdHjkBErA==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/feedback@11.23.0':
@@ -10801,9 +10809,15 @@ snapshots:
 
   '@sentry/conventions@0.37.0': {}
 
+  '@sentry/conventions@0.38.0': {}
+
   '@sentry/core@11.23.0':
     dependencies:
       '@sentry/conventions': 0.37.0
+
+  '@sentry/core@11.26.0':
+    dependencies:
+      '@sentry/conventions': 0.38.0
 
   '@sentry/feedback@11.23.0':
     dependencies:

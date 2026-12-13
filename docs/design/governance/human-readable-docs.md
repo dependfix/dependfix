@@ -1,6 +1,6 @@
 # 人类可读文档分层设计（M80 设计稿）
 
-> 状态：🔶 设计先行稿（2026-12-13，M80 规划；本稿冻结页面合同与门禁口径，页面正文由 M80.2-M80.7 落地）
+> 状态：✅ 已落地（2026-12-13，M80 七原子交付；页面正文与门禁同批上线）
 > 来源：[issue #331](https://github.com/dependfix/dependfix/issues/331) + [项目确认 comment 7648978163](https://github.com/dependfix/dependfix/issues/331#issuecomment-7648978163)（2026-12-12 项目所有者确认口径）
 > 范围：只约束人类文档平面（首页 / README / `docs/guide` / `docs/reference`）；`AGENTS.md`、`docs/standards`、`docs/plan`、`docs/design` 继续沿用现有规范，不因本稿改变写作口径。
 
@@ -130,7 +130,7 @@ quick-start 的参数表迁出后，两张契约表按「zh 新页 / en quick-st
 
 ### 6.4 门禁接线
 
-`check:human-docs` 进入 `DOC_GATES`（`scripts/run-doc-gates.mjs`）与 `.github/workflows/test.yml`，两侧集合由 `run-doc-gates.test.mjs` 双向校验；`gates:docs` 由 22 项扩为 23 项。
+`check:human-docs` 进入 `DOC_GATES`（`scripts/run-doc-gates.mjs`）与 `.github/workflows/test.yml`，两侧集合由 `run-doc-gates.test.mjs` 双向校验；`gates:docs` 由 22 项扩为 23 项（2026-12-13 已落地）。
 
 ## 7. 决策登记
 

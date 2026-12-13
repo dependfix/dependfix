@@ -8,7 +8,7 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | M80 人类可读文档分层（提案 P0 范围；阶段优先级 P1）（进行中，见下） |
+| 当前阶段任务 | M80 人类可读文档分层（提案 P0 范围；阶段优先级 P1）（7 原子已交付，待归档，见下） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M79 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M80 进行中） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
@@ -54,13 +54,13 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M80.1 设计稿与页面合同 | — | [ ] 待办 | — | — | 1 / 3-4 / 300-450 |
-| M80.2 首页 / README / 顶部导航 | — | [ ] 待办 | — | — | 1 / 4-5 / 180-280 |
-| M80.3 quick-start 收敛 + en 同步 | — | [ ] 待办 | — | — | 1 / 2-3 / 200-300 |
-| M80.4 CLI / GitHub Action 任务页 | — | [ ] 待办 | — | — | 1 / 3-5 / 300-400 |
-| M80.5 平台 / 沙箱任务页 + deployment 指针 | — | [ ] 待办 | — | — | 1 / 4-6 / 250-350 |
-| M80.6 文档门禁适配 | — | [ ] 待办 | — | — | 1 / 5-7 / 300-450 |
-| M80.7 页面合同机检 + quick-start 预算 | — | [ ] 待办 | — | — | 1 / 5-6 / 300-450 |
+| M80.1 设计稿与页面合同 | — | [x] 完成 | `12c57055` | Pass（standard） | 1 / 3 / +172 |
+| M80.2 首页 / README / 顶部导航 | — | [x] 完成 | `2522d508` | Pass（standard） | 1 / 5 / +130 |
+| M80.3 quick-start 收敛 + en 同步 | — | [x] 完成 | `bd4a000b` | Pass（standard） | 1 / 6 / +106 −612 |
+| M80.4 CLI / GitHub Action 任务页 | — | [x] 完成 | `8db9ea08` | Pass（standard） | 1 / 6 / +345 |
+| M80.5 平台 / 沙箱任务页 + deployment 指针 | — | [x] 完成 | `1fa1e4b3` | Pass（standard） | 1 / 7 / +216 |
+| M80.6 文档门禁适配 | — | [x] 完成 | `166cdcb7` | Pass（standard） | 1 / 6 / +340 |
+| M80.7 页面合同机检 + quick-start 预算 | — | [x] 完成 | `f7ec8509` | Pass（standard） | 1 / 7 / +512 |
 
 > **规划记录（2026-12-13）**：用户指令「开始规划下一阶段的任务」；候选自 backlog 上收，P0 范围按 backlog 项目确认口径（4 新页含沙箱；quick-start ≤100）。P1（configuration / deployment 拆分、5 how-to、3 排障、全量去编号、`ignoreDeadLinks: false`）留待下一阶段，不在本期范围。规划审计 R1 发现 6 blocker（阈值行提前、parity / contract-freeze 未纳入、循环依赖、`test.yml` 漏接、速查表状态、§3.4 缺证据），已按 7 原子重排。
 
@@ -166,3 +166,5 @@
 ### 执行记录
 
 > 规划轮（2026-12-13）：M80 立项，7 原子待 D 阶段执行；基线、容量、类型平衡与 D 阶段决策点见上。执行期回填每个原子的提交 / 审计 / 实际容量。
+>
+> 执行轮（2026-12-13）：7 原子全部交付（`12c57055` / `166cdcb7` / `1fa1e4b3` / `8db9ea08` / `2522d508` / `bd4a000b` / `f7ec8509`）。实际容量 7 commits / 40 file-touches（唯一文件约 30）/ +1,821 −799（新增行在规划区间内，M80.3 为删除密集型）。审计：7 个原子逐个 standard depth，0 blocker。实测读数：quick-start 469 → 56 行、首个命令第 15 行；en quick-start 489 → 400 行（保留 CLI / Action 参考表）；首页 3 条读者路径；导航 3 项；`gates:docs` 22 → 23 项；P0 页面编号与黑话 0 命中。注入标定：quick-start 106 行时 `check:human-docs` 失败、`check-doc-size` 仅 warning；126 行时两者同时失败，还原后通过。未覆盖边界：英文新页仍为中文页兜底入口（P1 翻译）；`ignoreDeadLinks` 保持 true（deferred）；configuration / deployment 拆分属 P1。

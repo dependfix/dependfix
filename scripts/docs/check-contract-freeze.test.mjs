@@ -18,7 +18,9 @@ import {
     extractQuickStartFlags,
     extractReportFields,
     extractRuntimeModes,
+    hasTableHeading,
     parseTableColumnLines,
+    resolveCliTableSources,
     toSnakeCase,
 } from './check-contract-freeze.mjs'
 
@@ -53,14 +55,19 @@ function copyRealSources(...mutators) {
         PATHS.action,
         PATHS.entitiesDir,
         ...packageSrcDirs(),
-        PATHS.quickStartZh,
+        PATHS.cliTableZh,
+        PATHS.cliTableFallbackZh,
         PATHS.quickStartEn,
         PATHS.contractDoc,
     ]
     for (const rel of entries) {
+        const source = join(repoRoot, rel)
+        if (!existsSync(source)) {
+            continue
+        }
         const target = join(root, rel)
         mkdirSync(dirname(target), { recursive: true })
-        cpSync(join(repoRoot, rel), target, { recursive: true })
+        cpSync(source, target, { recursive: true })
     }
     for (const mutate of mutators) {
         mutate(root)
@@ -231,11 +238,91 @@ describe('事实源抽取（真实仓库）', () => {
         expect(repository.filter((column) => column === 'organization_id')).toHaveLength(1)
     })
 
-    it('quick-start 表格键位与 argsDef 同集合', () => {
+    it('CLI 参数表键位与 argsDef 同集合（新任务页优先、迁移前回退 quick-start）', () => {
         const args = extractCliArgs(repoRoot)
-        const zh = extractQuickStartFlags(readFileSync(join(repoRoot, PATHS.quickStartZh), 'utf8'), PATHS.quickStartZhHeading)
-        expect(diffKeys(args, zh)).toEqual({ missing: [], extra: [] })
+        const sources = resolveCliTableSources(repoRoot)
+        expect(sources.length).toBeGreaterThan(0)
+        for (const source of sources) {
+            const zh = extractQuickStartFlags(source.content, source.heading)
+            expect({ path: source.path, ...diffKeys(args, zh) }).toEqual({ path: source.path, missing: [], extra: [] })
+        }
     })
+})
+
+/** 取某 H2 小节正文（含标题，到下一个 H2 为止）；缺失返回 undefined。 */
+function extractSection(content, heading) {
+    const lines = content.split('\n')
+    const start = lines.findIndex((line) => line.trim() === `## ${heading}`)
+    if (start < 0) {
+        return undefined
+    }
+    const next = lines.findIndex((line, idx) => idx > start && /^## /.test(line))
+    return lines.slice(start, next < 0 ? lines.length : next).join('\n')
+}
+
+describe('CLI 参数表双路径（迁移前旧表 / 迁移后新表）', () => {
+    const sectionOf = (root) => extractSection(readFileSync(join(root, PATHS.cliTableFallbackZh), 'utf8'), PATHS.cliTableHeadingZh)
+
+    it('旧态：只有 quick-start 表时通过，且来源标记为 fallback', () => {
+        const root = copyRealSources((target) => rmSync(join(target, PATHS.cliTableZh), { force: true }))
+        const result = checkContractFreeze(root)
+        const zh = result.quickStart.filter((entry) => entry.id.startsWith('cli-table-zh'))
+        expect(zh.map((entry) => entry.id)).toEqual(['cli-table-zh-fallback'])
+        expect({ missing: zh[0].missing, extra: zh[0].extra, error: zh[0].error }).toEqual({ missing: [], extra: [], error: undefined })
+    }, SPAWN_TEST_TIMEOUT)
+
+    it('新态：只有新任务页表时通过（quick-start 已无该小节）', () => {
+        const root = copyRealSources((target) => {
+            const section = extractSection(readFileSync(join(target, PATHS.cliTableFallbackZh), 'utf8'), PATHS.cliTableHeadingZh)
+            writeFileSync(join(target, PATHS.cliTableZh), `# CLI\n\n${section}\n`)
+            editFile(PATHS.cliTableFallbackZh, (doc) => doc.replace(section, ''))(target)
+        })
+        const result = checkContractFreeze(root)
+        const zh = result.quickStart.filter((entry) => entry.id.startsWith('cli-table-zh'))
+        expect(zh.map((entry) => entry.id)).toEqual(['cli-table-zh'])
+        expect({ missing: zh[0].missing, extra: zh[0].extra, error: zh[0].error }).toEqual({ missing: [], extra: [], error: undefined })
+    }, SPAWN_TEST_TIMEOUT)
+
+    it('双态：两张表同时存在时逐张比对且均通过', () => {
+        const root = copyRealSources((target) => {
+            const section = extractSection(readFileSync(join(target, PATHS.cliTableFallbackZh), 'utf8'), PATHS.cliTableHeadingZh)
+            writeFileSync(join(target, PATHS.cliTableZh), `# CLI\n\n${section}\n`)
+        })
+        const result = checkContractFreeze(root)
+        const zh = result.quickStart.filter((entry) => entry.id.startsWith('cli-table-zh'))
+        expect(zh.map((entry) => entry.id)).toEqual(['cli-table-zh', 'cli-table-zh-fallback'])
+        for (const entry of zh) {
+            expect({ id: entry.id, missing: entry.missing, extra: entry.extra, error: entry.error })
+                .toEqual({ id: entry.id, missing: [], extra: [], error: undefined })
+        }
+    }, SPAWN_TEST_TIMEOUT)
+
+    it('缺态：两张表都不存在时失败（双路径都缺不得静默通过）', () => {
+        const root = copyRealSources((target) => {
+            rmSync(join(target, PATHS.cliTableZh), { force: true })
+            const section = extractSection(readFileSync(join(target, PATHS.cliTableFallbackZh), 'utf8'), PATHS.cliTableHeadingZh)
+            editFile(PATHS.cliTableFallbackZh, (doc) => doc.replace(section, ''))(target)
+        })
+        const result = checkContractFreeze(root)
+        const failed = result.quickStart.filter((entry) => entry.error)
+        expect(failed).toHaveLength(1)
+        expect(failed[0].error).toContain('双路径均未找到')
+
+        const run = spawnSync(process.execPath, [SCRIPT, `--root=${root}`], { encoding: 'utf8' })
+        expect(run.status).toBe(1)
+        expect(run.stderr).toContain('双路径均未找到')
+    }, SPAWN_TEST_TIMEOUT)
+
+    it('标题在但表格为空 → fail-closed（区分标题缺失与空表）', () => {
+        const root = copyRealSources((target) => {
+            rmSync(join(target, PATHS.cliTableZh), { force: true })
+            editFile(PATHS.cliTableFallbackZh, (doc) => doc.replace(/\n\| 参数 \| 别名[\s\S]*?(?=\n### )/, '\n'))(target)
+        })
+        expect(hasTableHeading(readFileSync(join(root, PATHS.cliTableFallbackZh), 'utf8'), PATHS.cliTableHeadingZh)).toBe(true)
+        const result = checkContractFreeze(root)
+        const failed = result.quickStart.filter((entry) => entry.error)
+        expect(failed[0].error).toContain('表格为空')
+    }, SPAWN_TEST_TIMEOUT)
 })
 
 describe('checkContractFreeze', () => {
@@ -286,7 +373,7 @@ describe('checkContractFreeze', () => {
     })
 
     it('CLI 子进程：quick-start 表格缺参数同样 exit 1（导出仅看 lists 的变异会被击杀）', { timeout: SPAWN_TEST_TIMEOUT }, () => {
-        const root = copyRealSources(editFile(PATHS.quickStartZh, (doc) => doc.replace('| `--ai-trigger` |', '| `--ai-trigger-renamed` |')))
+        const root = copyRealSources(editFile(PATHS.cliTableFallbackZh, (doc) => doc.replace('| `--ai-trigger` |', '| `--ai-trigger-renamed` |')))
         const run = spawnSync(process.execPath, [SCRIPT, `--root=${root}`], { encoding: 'utf8' })
         expect(run.status).toBe(1)
         expect(run.stderr).toContain('表格缺少参数（argsDef 已有）: ai-trigger')

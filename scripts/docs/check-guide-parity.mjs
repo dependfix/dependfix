@@ -22,10 +22,33 @@ import { fileURLToPath } from 'node:url'
 import { getCliArgs, isDirectExecution } from '../shared/cli.mjs'
 import { fenceMask } from './md-scan.mjs'
 
-/** 指南对（zh 事实源 → en 镜像）与各自要比对的键位类别 */
+/**
+ * 指南对（zh 事实源 → en 镜像）与各自要比对的键位类别。
+ *
+ * `cli` / `action` 是契约表迁移的双路径 pair：zh 参数表的落点从 quick-start 迁到任务页后，
+ * 迁移前回退 quick-start（`zhFallback`），保证迁移前后每个 commit 自身门禁绿；
+ * en 侧参数表固定在 en quick-start（英文参考页的唯一落点）。
+ */
 export const GUIDE_PAIRS = [
     { id: 'configuration', zh: 'docs/guide/configuration.md', en: 'docs/i18n/en-US/guide/configuration.md', kinds: ['env'] },
-    { id: 'quick-start', zh: 'docs/guide/quick-start.md', en: 'docs/i18n/en-US/guide/quick-start.md', kinds: ['env', 'flag', 'action-input'] },
+    { id: 'quick-start', zh: 'docs/guide/quick-start.md', en: 'docs/i18n/en-US/guide/quick-start.md', kinds: ['env'] },
+    {
+        id: 'cli',
+        zh: 'docs/guide/cli.md',
+        zhFallback: 'docs/guide/quick-start.md',
+        en: 'docs/i18n/en-US/guide/quick-start.md',
+        kinds: ['flag'],
+        // 契约表的定位标题在任务页是 H2、在旧 quick-start 是 H2、en 参考页是 H2/H3，按两级匹配
+        headingLevels: [2, 3],
+    },
+    {
+        id: 'action',
+        zh: 'docs/guide/github-action.md',
+        zhFallback: 'docs/guide/quick-start.md',
+        en: 'docs/i18n/en-US/guide/quick-start.md',
+        kinds: ['action-input'],
+        headingLevels: [2, 3],
+    },
 ]
 
 /**
@@ -69,6 +92,13 @@ export const HEADING_PAIRS = {
         ['CLI 参数', 'CLI flags'],
         ['报告', 'Reports'],
         ['GitHub App 配置（M18.3 接入）', 'GitHub App configuration (M18.3)'],
+    ],
+    // 契约表 pair：zh 任务页的表格标题 → en quick-start 的参考小节（迁移前 zh 源回退 quick-start，标题同名）
+    cli: [
+        ['CLI 参数', 'CLI flags'],
+    ],
+    action: [
+        ['Action 输入参数', 'Action inputs'],
     ],
 }
 
@@ -182,25 +212,52 @@ export function extractKeys(content, kind) {
 }
 
 /**
+ * 解析 pair 的 zh 事实源：按 `zh` → `zhFallback` 顺序取第一个存在的文件。
+ * 双路径的意义是「迁移前旧表在、迁移后新表在」两种状态都能通过，两者都缺失才算失败。
+ * @returns {{ path: string, content: string | undefined, candidates: string[] }}
+ */
+export function resolveZhSource(pair, readFile) {
+    const candidates = [pair.zh, ...(pair.zhFallback ? [pair.zhFallback] : [])]
+    for (const rel of candidates) {
+        const content = readFile(rel)
+        if (typeof content === 'string') {
+            return { path: rel, content, candidates }
+        }
+    }
+    return { path: pair.zh, content: undefined, candidates }
+}
+
+/**
  * 计算某对指南的平价差异。
- * @returns {{ id: string, missing: Array<{ kind: string, key: string }>, headingGaps: Array<{ level: number, zh: number, en: number }> }}
+ * @returns {{ id: string, zhSource: string, missing: Array<{ kind: string, key: string }>, headingGaps: Array<{ level: number, zh: number, en: number }> }}
  */
 export function comparePair(pair, readFile) {
-    const zh = readFile(pair.zh)
+    const source = resolveZhSource(pair, readFile)
     const en = readFile(pair.en)
+    const zh = source.content
     const errors = []
     const missing = []
     const missingExemptions = []
     const usedExemptions = new Set()
 
+    if (zh === undefined) {
+        errors.push(`zh 事实源缺失: 已尝试 ${source.candidates.join(' / ')}`)
+    }
+    if (typeof en !== 'string') {
+        errors.push(`en 镜像缺失: ${pair.en}`)
+    }
+
     for (const kind of pair.kinds) {
+        if (zh === undefined || typeof en !== 'string') {
+            break
+        }
         const enKind = kind === 'action-input' ? 'action-input-en' : kind
         const zhKeys = extractKeys(zh, kind)
         const enKeys = extractKeys(en, enKind)
         // fail-closed：声明了这一类却在 zh 侧取不到键位，说明标题改名或表格缺失，
         // 静默通过等于把门禁关掉
         if (zhKeys.size === 0) {
-            errors.push(`${kind}: zh 侧未提取到任何键位（标题改名或表格缺失？请同步脚本的定位标题）`)
+            errors.push(`${kind}: zh 侧未提取到任何键位（${source.path}；标题改名或表格缺失？请同步脚本的定位标题）`)
             continue
         }
         for (const key of [...zhKeys].sort()) {
@@ -217,28 +274,31 @@ export function comparePair(pair, readFile) {
     }
 
     // H2 标题映射：zh 的每个 H2 必须落在 en 的对应小节上（数量相等拦不住「删一节加一节」）
-    const zhH2 = headingTitles(zh, 2)
-    const enH2 = headingTitles(en, 2)
-    const headingMapGaps = []
     const headingPairs = HEADING_PAIRS[pair.id]
     if (!headingPairs || headingPairs.length === 0) {
         errors.push(`H2 映射未登记: 请为 ${pair.id} 在 HEADING_PAIRS 中列出 zh→en 标题对（否则只比数量，可被「删一节加一节」绕过）`)
     }
-    for (const [zhTitle, enTitle] of headingPairs ?? []) {
-        if (!zhH2.includes(zhTitle)) {
-            errors.push(`H2 映射过期: zh 侧已无「${zhTitle}」，请更新 HEADING_PAIRS`)
-            continue
+    const headingMapGaps = []
+    const headingGaps = []
+    if (zh !== undefined && typeof en === 'string') {
+        const levels = pair.headingLevels ?? [2]
+        const zhHeadings = new Set(levels.flatMap((level) => headingTitles(zh, level)))
+        const enHeadings = new Set(levels.flatMap((level) => headingTitles(en, level)))
+        for (const [zhTitle, enTitle] of headingPairs ?? []) {
+            if (!zhHeadings.has(zhTitle)) {
+                errors.push(`H2 映射过期: zh 侧（${source.path}）已无「${zhTitle}」，请更新 HEADING_PAIRS`)
+                continue
+            }
+            if (!enHeadings.has(enTitle)) {
+                headingMapGaps.push({ zh: zhTitle, en: enTitle })
+            }
         }
-        if (!enH2.includes(enTitle)) {
-            headingMapGaps.push({ zh: zhTitle, en: enTitle })
-        }
+        headingGaps.push(...[2, 3]
+            .map((level) => ({ level, zh: countHeadings(zh, level), en: countHeadings(en, level) }))
+            .filter((gap) => gap.en < gap.zh))
     }
 
-    const headingGaps = [2, 3]
-        .map((level) => ({ level, zh: countHeadings(zh, level), en: countHeadings(en, level) }))
-        .filter((gap) => gap.en < gap.zh)
-
-    return { id: pair.id, errors, missing, headingGaps, headingMapGaps, missingExemptions, usedExemptions }
+    return { id: pair.id, zhSource: source.path, errors, missing, headingGaps, headingMapGaps, missingExemptions, usedExemptions }
 }
 
 /** 检查豁免表自身的健康度：键必须能解析、理由必须非空、且当前确实仍有缺口 */
@@ -261,9 +321,19 @@ export function auditExemptions(results) {
     return problems
 }
 
-/** 全量检查（读取仓库根下的指南对） */
+/** 全量检查（读取仓库根下的指南对）；新任务页尚未创建时按双路径回退，不算缺失。 */
 export function checkGuideParity(repoRoot) {
-    return GUIDE_PAIRS.map((pair) => comparePair(pair, (rel) => readFileSync(join(repoRoot, rel), 'utf8')))
+    const readGuide = (rel) => {
+        try {
+            return readFileSync(join(repoRoot, rel), 'utf8')
+        } catch (error) {
+            if (error?.code === 'ENOENT') {
+                return undefined
+            }
+            throw error
+        }
+    }
+    return GUIDE_PAIRS.map((pair) => comparePair(pair, readGuide))
 }
 
 if (isDirectExecution(import.meta.url)) {
@@ -282,7 +352,7 @@ if (isDirectExecution(import.meta.url)) {
         for (const result of results) {
             if (result.errors.length === 0 && result.missing.length === 0
                 && result.headingGaps.length === 0 && result.headingMapGaps.length === 0) {
-                console.log(`[check-guide-parity] OK: ${result.id}`)
+                console.log(`[check-guide-parity] OK: ${result.id}（zh 事实源：${result.zhSource}）`)
                 continue
             }
             console.error(`[check-guide-parity] FAIL: ${result.id}`)

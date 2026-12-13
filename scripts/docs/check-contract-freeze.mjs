@@ -17,7 +17,9 @@
  * - DB 表列：`apps/platform/server/entities/*.ts` 的 `@Entity` 类 → 列（含 BaseEntity 继承列），
  *   列名按平台 `SnakeCaseNamingStrategy` 换算为物理名
  *
- * 同时校验 zh / en quick-start 的 CLI 参数表 == `argsDef` 键位（避免「文档漏参数」回流）。
+ * 同时校验 zh / en 的 CLI 参数表 == `argsDef` 键位（避免「文档漏参数」回流）：zh 表以
+ * `docs/guide/cli.md` 为准、迁移前回退 `docs/guide/quick-start.md`（双路径）；en 表固定在
+ * `docs/i18n/en-US/guide/quick-start.md`。两张 zh 表同时存在时逐张比对，任一漂移即失败。
  *
  * fail-closed 三类：清单小节缺失 / 事实源抽取为空 / 出现抽取器未覆盖的写法（`@Embedded`、
  * `@Column(() => 类型)` 嵌入列、`@ManyToMany` 的 join table、env 解构、非常量 `readEnv` 实参）——后者的后果是静默少登记键位或产出错误列名，
@@ -40,9 +42,12 @@ import { extractTableKeys } from './check-guide-parity.mjs'
 /** 契约清单文档与各事实源路径（相对仓库根）。 */
 export const PATHS = {
     contractDoc: 'docs/guide/contract-freeze.md',
-    quickStartZh: 'docs/guide/quick-start.md',
+    // CLI 参数表：zh 事实源在任务页 `cli.md`；迁移前（任务页未建 / 表未迁）回退 quick-start。
+    // en 侧参数表固定在 en quick-start（英文参考页的唯一落点）。
+    cliTableZh: 'docs/guide/cli.md',
+    cliTableFallbackZh: 'docs/guide/quick-start.md',
+    cliTableHeadingZh: 'CLI 参数',
     quickStartEn: 'docs/i18n/en-US/guide/quick-start.md',
-    quickStartZhHeading: 'CLI 参数',
     quickStartEnHeading: 'CLI flags',
     argsDef: 'packages/cli/src/cli/index.ts',
     engineConfig: 'packages/engine/src/config/index.ts',
@@ -574,15 +579,49 @@ export function diffTableColumns(expectedTables, declaredTables) {
     return problems
 }
 
-/** quick-start 表格键位（`mode` + `--flag`）→ 去掉 `--` 前缀的键集。 */
+/** CLI 参数表键位（`mode` + `--flag`）→ 去掉 `--` 前缀的键集。 */
 export function extractQuickStartFlags(content, heading) {
     const keys = extractTableKeys(content, heading)
     return [...keys].map((key) => key.replace(/^--/, '')).filter((key) => /^[a-z][a-z0-9-]*$/.test(key))
 }
 
+/** 表格定位标题是否作为正文 H2 / H3 存在（区分「标题缺失」与「标题在但表格为空」）。 */
+export function hasTableHeading(content, heading) {
+    const lines = content.split(/\r?\n/)
+    const mask = fenceMask(lines)
+    const escaped = heading.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&')
+    const headingRe = new RegExp(`^#{2,3}\\s+${escaped}\\s*$`)
+    return lines.some((line, idx) => !mask[idx] && headingRe.test(line))
+}
+
+/**
+ * zh CLI 参数表的双路径候选：新任务页优先，迁移前回退 quick-start。
+ * 只有「文件存在且标题存在」的候选参与比对；两者都缺失由调用方判失败。
+ * @returns {Array<{ id: string, path: string, heading: string, content: string }>}
+ */
+export function resolveCliTableSources(repoRoot) {
+    const candidates = [
+        { id: 'cli-table-zh', path: PATHS.cliTableZh },
+        { id: 'cli-table-zh-fallback', path: PATHS.cliTableFallbackZh },
+    ]
+    const sources = []
+    for (const candidate of candidates) {
+        const abs = join(repoRoot, candidate.path)
+        if (!existsSync(abs)) {
+            continue
+        }
+        const content = readFileSync(abs, 'utf8')
+        if (!hasTableHeading(content, PATHS.cliTableHeadingZh)) {
+            continue
+        }
+        sources.push({ ...candidate, heading: PATHS.cliTableHeadingZh, content })
+    }
+    return sources
+}
+
 /**
  * 全量检查。
- * @returns {{ lists: Array<{ id: string, error?: string, missing: string[], extra: string[] }>, quickStart: Array<{ id: string, error?: string, missing: string[], extra: string[] }>, tables: string[] }}
+ * @returns {{ lists: Array<{ id: string, error?: string, missing: string[], extra: string[] }>, quickStart: Array<{ id: string, path?: string, error?: string, missing: string[], extra: string[] }>, tables: string[] }}
  */
 export function checkContractFreeze(repoRoot) {
     const doc = readFileSync(join(repoRoot, PATHS.contractDoc), 'utf8')
@@ -609,31 +648,51 @@ export function checkContractFreeze(repoRoot) {
     })
 
     const cliArgs = extractCliArgs(repoRoot) ?? []
-    const quickStart = [
-        { id: 'quick-start-zh', path: PATHS.quickStartZh, heading: PATHS.quickStartZhHeading },
-        { id: 'quick-start-en', path: PATHS.quickStartEn, heading: PATHS.quickStartEnHeading },
-    ].map((entry) => {
-        const content = readFileSync(join(repoRoot, entry.path), 'utf8')
-        const declared = extractQuickStartFlags(content, entry.heading)
+    const cliTables = resolveCliTableSources(repoRoot).map((source) => {
+        const declared = extractQuickStartFlags(source.content, source.heading)
         if (declared.length === 0) {
-            return { id: entry.id, error: `未在「${entry.heading}」表格中提取到 CLI 参数（标题改名或表格缺失？）`, missing: [], extra: [] }
+            return { id: source.id, path: source.path, error: `「${source.heading}」标题存在但表格为空（表格缺失或结构改名？）`, missing: [], extra: [] }
         }
-        return { id: entry.id, ...diffKeys(cliArgs, declared) }
+        return { id: source.id, path: source.path, ...diffKeys(cliArgs, declared) }
     })
+    if (cliTables.length === 0) {
+        cliTables.push({
+            id: 'cli-table-zh',
+            path: PATHS.cliTableZh,
+            error: `双路径均未找到「${PATHS.cliTableHeadingZh}」表格（已尝试 ${PATHS.cliTableZh} / ${PATHS.cliTableFallbackZh}）`,
+            missing: [],
+            extra: [],
+        })
+    }
+    const enContent = existsSync(join(repoRoot, PATHS.quickStartEn))
+        ? readFileSync(join(repoRoot, PATHS.quickStartEn), 'utf8')
+        : undefined
+    const enDeclared = enContent === undefined ? [] : extractQuickStartFlags(enContent, PATHS.quickStartEnHeading)
+    if (enDeclared.length === 0) {
+        cliTables.push({
+            id: 'cli-table-en',
+            path: PATHS.quickStartEn,
+            error: `未在「${PATHS.quickStartEnHeading}」表格中提取到 CLI 参数（en 镜像缺失、标题改名或表格缺失？）`,
+            missing: [],
+            extra: [],
+        })
+    } else {
+        cliTables.push({ id: 'cli-table-en', path: PATHS.quickStartEn, ...diffKeys(cliArgs, enDeclared) })
+    }
 
     const tableItems = extractFencedList(doc, '表与列（物理名）')
     const unsupported = detectUnsupportedPatterns(repoRoot)
     if (tableItems === null) {
         return {
             lists,
-            quickStart,
+            quickStart: cliTables,
             tables: ['文档未找到小节「表与列（物理名）」或其后的非空 fenced 清单'],
             unsupported,
         }
     }
     return {
         lists,
-        quickStart,
+        quickStart: cliTables,
         tables: diffTableColumns(extractEntityColumns(repoRoot), parseTableColumnLines(tableItems)),
         unsupported,
     }

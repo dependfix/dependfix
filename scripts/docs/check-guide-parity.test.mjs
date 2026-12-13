@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -164,6 +164,63 @@ describe('comparePair', () => {
     })
 })
 
+describe('双路径（契约表迁移）', () => {
+    const cliPair = GUIDE_PAIRS.find((pair) => pair.id === 'cli')
+    const enQuickStart = '## CLI flags\n\n用 `--repo` 指定仓库\n'
+    const zhTable = '## CLI 参数\n\n用 `--repo` 指定仓库\n'
+    const zhTrimmed = '## 安装\n\nnpx dependfix\n'
+
+    it('旧态：只有 quick-start 表时通过，并记录回退来源', () => {
+        const result = comparePair(cliPair, read({
+            [cliPair.zhFallback]: zhTable,
+            [cliPair.en]: enQuickStart,
+        }))
+        expect(result.zhSource).toBe(cliPair.zhFallback)
+        expect({ errors: result.errors, missing: result.missing, headingGaps: result.headingGaps, headingMapGaps: result.headingMapGaps })
+            .toEqual({ errors: [], missing: [], headingGaps: [], headingMapGaps: [] })
+    })
+
+    it('新态：只有新任务页表时通过（quick-start 已无该表）', () => {
+        const result = comparePair(cliPair, read({
+            [cliPair.zhFallback]: zhTrimmed,
+            [cliPair.zh]: zhTable,
+            [cliPair.en]: enQuickStart,
+        }))
+        expect(result.zhSource).toBe(cliPair.zh)
+        expect(result.errors).toEqual([])
+        expect(result.missing).toEqual([])
+    })
+
+    it('双态：两张 zh 表同时存在时以新任务页为准且通过', () => {
+        const result = comparePair(cliPair, read({
+            [cliPair.zh]: zhTable,
+            [cliPair.zhFallback]: `${zhTable}\n\`--history\`\n`,
+            [cliPair.en]: enQuickStart,
+        }))
+        expect(result.zhSource).toBe(cliPair.zh)
+        expect(result.missing).toEqual([])
+    })
+
+    it('缺态：两张 zh 表都不存在时失败（不允许静默通过）', () => {
+        const result = comparePair(cliPair, read({
+            [cliPair.zhFallback]: zhTrimmed,
+            [cliPair.en]: enQuickStart,
+        }))
+        expect(result.errors.join(' ')).toContain('未提取到任何键位')
+
+        const absent = comparePair(cliPair, read({ [cliPair.en]: enQuickStart }))
+        expect(absent.errors.join(' ')).toContain('zh 事实源缺失')
+    })
+
+    it('en 参考页缺表时失败（en 侧不参与回退）', () => {
+        const result = comparePair(cliPair, read({
+            [cliPair.zh]: zhTable,
+            [cliPair.en]: '## Prerequisites\n',
+        }))
+        expect(result.missing.length + result.errors.length).toBeGreaterThan(0)
+    })
+})
+
 describe('checkGuideParity（仓库真实指南）', () => {
     let root
 
@@ -181,7 +238,7 @@ describe('checkGuideParity（仓库真实指南）', () => {
         writeFileSync(file, content)
     }
 
-    it('仓库内的两对指南保持平价（含非空下限，避免抽取器整体失效时假绿）', () => {
+    it('仓库内的指南对保持平价（含非空下限，避免抽取器整体失效时假绿）', () => {
         // 直接读仓库真实文件：本用例在 CI 里就是「平价没被改坏」的守卫
         const results = checkGuideParity(repoRoot)
         expect(results.map((r) => r.id)).toEqual(GUIDE_PAIRS.map((p) => p.id))
@@ -189,27 +246,33 @@ describe('checkGuideParity（仓库真实指南）', () => {
             expect({ id: result.id, errors: result.errors, missing: result.missing, headingGaps: result.headingGaps, headingMapGaps: result.headingMapGaps })
                 .toEqual({ id: result.id, errors: [], missing: [], headingGaps: [], headingMapGaps: [] })
         }
-        // 抽取器下限：配置指南的 env 变量与 quick-start 的 CLI 参数都必须成规模
+        // 抽取器下限：配置指南的 env 变量与 CLI 参数表（新任务页优先、迁移前回退 quick-start）都必须成规模
         const zhConfig = readFileSync(join(repoRoot, 'docs/guide/configuration.md'), 'utf8')
-        const zhQuickStart = readFileSync(join(repoRoot, 'docs/guide/quick-start.md'), 'utf8')
+        const zhCliTablePath = existsSync(join(repoRoot, 'docs/guide/cli.md'))
+            ? 'docs/guide/cli.md'
+            : 'docs/guide/quick-start.md'
+        const zhCliTable = readFileSync(join(repoRoot, zhCliTablePath), 'utf8')
         expect(extractEnvVars(zhConfig).size).toBeGreaterThanOrEqual(40)
-        expect(extractFlags(zhQuickStart).size).toBeGreaterThanOrEqual(30)
+        expect(extractFlags(zhCliTable).size).toBeGreaterThanOrEqual(30)
         expect(headingTitles(zhConfig, 2)).toHaveLength(HEADING_PAIRS.configuration.length)
     })
 
     it('CLI 负例：删掉一条键位后 exit 1（端到端，覆盖 process.exit 路径）', () => {
         const fixture = mkdtempSync(join(tmpdir(), 'guide-parity-cli-'))
         try {
+            const zhPaths = new Set()
             for (const pair of GUIDE_PAIRS) {
-                for (const rel of [pair.zh, pair.en]) {
-                    const file = join(fixture, rel)
-                    mkdirSync(dirname(file), { recursive: true })
-                    const source = readFileSync(join(repoRoot, rel), 'utf8')
-                    // 只在 zh 侧追加一个 en 没有的键位，模拟「zh 新增、en 未同步」
-                    const content = rel === pair.zh ? `${source}\n\n\`DEPENDFIX_FAKE_ONLY_ZH\`\n` : source
-                    writeFileSync(file, content)
-
-                }
+                const active = pair.zhFallback && !existsSync(join(repoRoot, pair.zh)) ? pair.zhFallback : pair.zh
+                zhPaths.add(active)
+            }
+            const enPaths = new Set(GUIDE_PAIRS.map((pair) => pair.en))
+            for (const rel of [...zhPaths, ...enPaths]) {
+                const file = join(fixture, rel)
+                mkdirSync(dirname(file), { recursive: true })
+                const source = readFileSync(join(repoRoot, rel), 'utf8')
+                // 只在 zh 侧追加一个 en 没有的键位，模拟「zh 新增、en 未同步」
+                const content = zhPaths.has(rel) ? `${source}\n\n\`DEPENDFIX_FAKE_ONLY_ZH\`\n` : source
+                writeFileSync(file, content)
             }
             const script = join(repoRoot, 'scripts/docs/check-guide-parity.mjs')
             const result = spawnSync(process.execPath, [script, `--root=${fixture}`], { encoding: 'utf8' })

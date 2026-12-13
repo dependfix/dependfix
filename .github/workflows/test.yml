@@ -115,6 +115,10 @@ jobs:
       # 自指面：本文件为 yml，不在脚本扫描面（仅 md）内，新增注释不参与扫描。
       # 阻断强度：workflow 级阻断信号（仓库未配置 required status checks，与 visual job 同口径）。
       - run: pnpm run check:doc-size
+      # 人类文档页面合同门禁：只扫 P0 页面正文散文（剥离代码 / 链接 / 锚点 / 注释），
+      # 编号与六个黑话词零命中；quick-start 行数预算与首个命令位置读取
+      # docs/standards/documentation.md §3 专行（复用 check-doc-size 的阈值解析，不硬编码）。
+      - run: pnpm run check:human-docs
       # 文档治理结构与密度门禁：字符预算与规则条数预算取自
       # docs/design/governance/doc-governance.md §4.2（单一事实源，脚本不硬编码）；
       # 归档索引必须覆盖全部阶段分片、倒序、无正文标题、无重复（todo-archive.md 只做索引）；

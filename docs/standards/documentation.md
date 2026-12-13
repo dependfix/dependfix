@@ -41,6 +41,9 @@
 | `docs/plan/archive/archive-log.md`（批次日志） | <= 400 行 | 401-600 | > 600 行 |
 | `docs/research/*.md`（调研） | <= 500 行 | 501-800 | > 800 行 |
 | `docs/guide/*.md`（使用指南） | <= 500 行 | 501-800 | > 800 行 |
+| `docs/guide/quick-start.md`（快速开始预算） | <= 100 行 | 101-120 | > 120 行 |
+
+> `docs/guide/quick-start.md` 专行为快速开始预算：101-120 行由 `check:human-docs` 阻断（`check-doc-size` 在该带只报 warning），>120 行由 `check-doc-size` 的强制分片规则阻断，两门禁同向。
 
 > **字符与规则条数预算**：行数不足以约束长段落堆叠，`docs/standards/*.md` 的字符上限、`development.md §5.1` 的规则条数与单条字符上限见 [文档治理执行规范 §4.2](../design/governance/doc-governance.md#_4-2-字符与密度预算)，由 `check-doc-governance` 计量。
 

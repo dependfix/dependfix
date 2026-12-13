@@ -84,14 +84,13 @@ export const HEADING_PAIRS = {
         ['平台配置（apps/platform）', 'Platform configuration (apps/platform)'],
     ],
     'quick-start': [
-        ['前置要求', 'Prerequisites'],
-        ['安装', 'Installation'],
-        ['基本使用', 'Basic Usage'],
-        ['GitHub Action 使用', 'GitHub Action usage'],
+        ['前置条件', 'Prerequisites'],
+        ['最短成功路径', 'Shortest path to success'],
+        ['步骤与预期结果', 'Steps and expected results'],
+        ['验证', 'Verification'],
+        ['失败与修复', 'Troubleshooting'],
         ['安全注意事项', 'Security considerations'],
-        ['CLI 参数', 'CLI flags'],
-        ['报告', 'Reports'],
-        ['GitHub App 配置（M18.3 接入）', 'GitHub App configuration (M18.3)'],
+        ['下一步', 'Next steps'],
     ],
     // 契约表 pair：zh 任务页的表格标题 → en quick-start 的参考小节（迁移前 zh 源回退 quick-start，标题同名）
     cli: [

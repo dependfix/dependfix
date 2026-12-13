@@ -1,126 +1,45 @@
 # Quick Start
 
+> **What this page solves**: complete your first alert scan in about ten minutes and know which page to read next. **Who it is for**: first-time users who want to verify the result locally. CI integration is covered under [GitHub Action usage](#github-action-usage); the full command list under [CLI flags](#cli-flags).
+
 ## Prerequisites
 
-- Node.js ^22.23.5 || ^24.22.3 || ^26.13.1 (baseline of the 2026-11-11 Node.js security advisory; older versions carry unfixed High-severity vulnerabilities, and 20.x is EOL; 26.x is part of the declared support surface, and CI follows `lts/*`)
+- Node.js `^22.23.5 || ^24.22.3 || ^26.13.1` (older versions carry unfixed high-severity vulnerabilities; 20.x is EOL)
 - pnpm (latest stable recommended)
-- GitHub Token (for alert fetching and PR creation; **a local run without a token can fall back to `--alerts-source pnpm-audit`**, see [Local without a token](#local-without-a-token-pnpm-audit-fallback))
-  - `report-only` / `fix` modes: require `security-events: read`
-  - `fix-and-pr` mode: additionally requires `contents: write` + `pull-requests: write`
+- GitHub token: `report-only` / `fix` need `security-events: read`; `fix-and-pr` additionally needs `contents: write` + `pull-requests: write`
+- No token yet? Run with `--alerts-source pnpm-audit` to scan the local lockfile without credentials
 
-## Installation
+## Shortest path to success
 
 ```bash
-# Global install
-pnpm add -g dependfix
-
-# Or run directly (no install required)
 npx dependfix report-only --repo owner/repo --github-token $GITHUB_TOKEN
 ```
 
-## Basic Usage
+Expected: reports land in `./dependfix-reports/` (Markdown + JSON). Inside a git repository, `--repo` can be inferred automatically.
 
-### Report-only mode (view alerts)
+## Steps and expected results
 
-```bash
-# When running inside a git repository, --repo is inferred automatically
-cd /path/to/your-repo
-dependfix report-only --github-token $GITHUB_TOKEN
+1. **Read-only scan**: `report-only` lists alerts filtered by severity and never modifies files.
+2. **Fix locally**: `dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --severity-threshold high` upgrades dependencies and runs install / lint / build / typecheck / test, rolling back on failure. Nothing is committed by default.
+3. **Fix and open a PR**: `dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN` creates a `dependfix/auto-fix-*` branch, commits, pushes and opens a PR. Re-running with the same fix content does not open a duplicate PR.
+4. **Wire into CI**: use `uses: dependfix/dependfix@v1.1.0` in GitHub Actions; inputs and outputs are listed under [Action inputs](#action-inputs).
+5. **Scan many repositories**: `--owner your-org` discovers repositories; narrow the scope with `--repo-include` / `--repo-exclude` / `--repo-topics`.
 
-# Specify the repository explicitly
-dependfix report-only --repo owner/repo --github-token $GITHUB_TOKEN
-```
+## Verification
 
-Reports are written to `./dependfix-reports/` (Markdown + JSON).
+- A new file appears under `dependfix-reports/`: `ls dependfix-reports/ | tail`
+- The JSON report contains alert and fix counts; `fix` mode additionally shows a working-tree diff
+- `fix-and-pr` mode shows the new branch and PR in the repository
 
-### Fix mode
+## Troubleshooting
 
-```bash
-dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --severity-threshold high
-```
-
-Runs dependency upgrades and lockfile repairs; changes stay in local files and are not committed by default.
-
-Add `--commit` to commit to the current branch right after the fixes (no push, no PR):
-
-```bash
-dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --commit
-```
-
-> Note: `--commit` commits **all** uncommitted changes in the working tree (including your own edits and fixes that failed verification). Run it on a clean working tree.
-
-### Fix and open a PR
-
-```bash
-dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN
-```
-
-After the full fix flow it creates a `dependfix/auto-fix-{content fingerprint}` branch (the fingerprint is the first 8 characters of the fix content sha256), commits the changes, pushes and opens a Pull Request. The PR body contains the fix summary, the change list and the verification results.
-
-**PR deduplication (since v0.2)**: rerunning with the same fix content (same alert set) does not open a duplicate PR; when the content changes, the old PR is closed and a new one is opened (the new body notes `Supersedes`), so only one up-to-date dependfix PR exists at a time.
-
-### Cleaning up merged branches
-
-```bash
-dependfix cleanup-branches --repo owner/repo --github-token $GITHUB_TOKEN
-```
-
-Lists remote branches with the `dependfix/` prefix and classifies them (merged / closed / open kept); branches are deleted **only after interactive confirmation (y/N)**. Non-interactive environments (CI / pipes) refuse to delete by default.
-
-In `fix-and-pr` mode, `--cleanup-branches` only lists merged branches in the report as a cleanup list (no deletion):
-
-```bash
-dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN --cleanup-branches
-```
-
-### Multiple repositories
-
-```bash
-# Comma-separated repositories
-dependfix fix --repo owner/repo-a,owner/repo-b --github-token $GITHUB_TOKEN
-
-# Read the repository list from a file
-dependfix fix --repos-file ./repos.txt --github-token $GITHUB_TOKEN
-```
-
-#### org / user auto-discovery (`--owner`)
-
-`--owner` (or `DEPENDFIX_OWNER`) discovers repositories under an organization / user and merges them with explicit `--repo` entries (deduplicated, explicit wins):
-
-```bash
-# Discover every repository in the org and open fix PRs
-dependfix fix-and-pr --owner your-org --github-token $GITHUB_TOKEN
-```
-
-Discovery mechanism: first `GET /users/{owner}` decides the subject type (Organization / User); organizations go through `GET /orgs/{org}/repos`, users through `GET /users/{user}/repos`. Then filter in order — drop archived / disabled / forks → topic whitelist (AND) → include / exclude / topicsExclude list policy → probe `.github/dependabot.yml` (candidates only, bounded concurrency). Results are sorted lexicographically by `owner/repo`, so repeated runs are identical. Token permission requirements: see [Configuration → list policy](./configuration.md#m4-list-policy-precedence-semantics-t403).
-
-> ⚠️ **SAML SSO note**: in organizations with SAML SSO enabled, a classic PAT needs **Enable SSO** per organization on the GitHub website; a fine-grained PAT needs an org admin to authorize the repository scope. Private org repositories are only returned within what the token can see — `--owner` discovery does not guarantee full private-repo coverage; authorize per repository.
->
-> **Limits and boundaries**: the `cleanup-branches` mode (positional) does not support `--owner` (branch cleanup needs an explicit target repository; config validation fails fast); `--cleanup-branches` / `--cleanup-branches-auto` are `fix-and-pr` add-ons and are compatible with `--owner`. Fix branches are pushed straight to the target repository (the PR is created in the same repository, no fork needed), so org repositories need a token with `Contents: write`.
-
-### Local without a token (pnpm-audit fallback)
-
-When no GitHub token is available (or Dependabot alerts permission cannot be obtained), use the local `pnpm audit` as the alert source — zero credentials, and non-GitHub directories work too:
-
-```bash
-cd /path/to/your-repo
-dependfix report-only --alerts-source pnpm-audit
-dependfix fix --alerts-source pnpm-audit --commit
-```
-
-- Repository resolution priority: explicit `--repo` → git remote (no token does not mean no remote) → `local` fallback
-- The report header states `Alert Source: pnpm-audit`; every alert has `source` = `pnpm-audit`, distinguishable from the GitHub source
-- Limits: `report-only` / `fix` modes only (`fix-and-pr` needs a GitHub PR); at most 1 `--repo`
-- 403 (token present but insufficient permission) does **not** degrade automatically — it still fails hard and suggests switching to `--alerts-source pnpm-audit`
-- Details in [pnpm audit fallback design](https://github.com/dependfix/dependfix/blob/master/docs/design/modules/pnpm-audit-fallback.md)
-
-### Dry run
-
-```bash
-dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --dry-run
-```
-
-With `--dry-run` no file is modified; only the planned operations are printed.
+| Symptom | Fix |
+|:--|:--|
+| 401 / 403 | Check the token and its permissions; Dependabot alerts need a fine-grained PAT with `Dependabot alerts: read` only |
+| Cannot read Dependabot alerts | Switch to `--alerts-source pnpm-audit` (report-only / fix only) |
+| `--repo` inference fails | Pass `--repo owner/repo` explicitly |
+| Verification fails after a fix | Read the failure reasons in the report; use `--rollback-granularity repo` as a last resort |
+| 429 rate limit | Tune `--max-retries` and `--max-backoff-ms` |
 
 ## GitHub Action usage
 
@@ -136,7 +55,7 @@ on:
 permissions:
   contents: write          # required by fix-and-pr mode
   pull-requests: write     # required by fix-and-pr mode
-  issues: write            # since M19.3: duplicate PR auto-comment + duplicate label (wider than pull-requests: write)
+  issues: write            # duplicate PR auto-comment + duplicate label
   security-events: read
 
 jobs:
@@ -145,33 +64,25 @@ jobs:
     steps:
       - uses: dependfix/dependfix@v1.1.0
         with:
-          # mode already defaults to fix-and-pr (can be omitted); declared explicitly here
           mode: fix-and-pr
           severity-threshold: high
           github-token: ${{ secrets.GITHUB_TOKEN }}
-          # ⚠️ GITHUB_TOKEN cannot read the Dependabot alerts API (GitHub App-only permission, always 403).
-          # Configure a minimum-permission fine-grained PAT (Dependabot alerts: read only) as a dedicated token:
-          # GitHub → Settings → Developer settings → Personal access tokens → Fine-grained tokens,
-          # Repository permissions → Dependabot alerts → Read-only.
+          # GITHUB_TOKEN cannot read the Dependabot alerts API (GitHub App-only permission, always 403).
+          # Configure a minimum-permission fine-grained PAT (Dependabot alerts: read only) as a dedicated token.
           dependabot-alerts-token: ${{ secrets.GH_PAT }}
-          # Optional: also fetch Code Scanning alerts (parallel source next to Dependabot;
-          # requires the security-events: read permission, which GITHUB_TOKEN has by default)
+          # Optional: also fetch Code Scanning alerts (requires security-events: read)
           code-scanning: true
 ```
 
-> **⚠️ Breaking change (since v0.2)**: the Action default `mode` changed from `report-only` to `fix-and-pr` (`dry-run` default changed from `true` to `false`). Existing consumers that pass no explicit input go from "report only" to "automatically create fix branches and PRs" (PRs are not auto-merged, so they can be reviewed safely). For report-only behavior, pass `mode: report-only` or `dry-run: true` explicitly. After migrating, confirm the workflow `permissions` include `contents: write` + `pull-requests: write` (see the example above).
->
-> **⚠️ Breaking change (0.2.0, artifact format)**: `dependfix` / `@dependfix/core` became **pure ESM** (the dual CJS artifact was removed). CLI commands and GitHub Action consumption are unaffected; programmatic consumers must use `import`; `require()` needs Node 22.12+ (native `require(ESM)`). CJS programmatic consumers on Node 20.x must switch to dynamic `import()`.
->
-> 💡 **Branch cleanup tips**: ① enable **Settings → General → Pull Requests → "Automatically delete head branches"** in the repository settings (head branches are deleted after a PR merges); ② or enable `cleanup-branches-auto: true` in the workflow (after every run it deletes merged / closed `dependfix/` branches, never branches with an open PR).
+> The Action default `mode` is `fix-and-pr` with `dry-run: false`; pass `mode: report-only` or `dry-run: true` for report-only behavior. `dependfix` / `@dependfix/core` are pure ESM since 0.2.0 (CLI and Action consumption are unaffected). Enable "Automatically delete head branches" in repository settings, or `cleanup-branches-auto: true` in the workflow, to clean merged `dependfix/` branches.
 
-### Action inputs
+## Action inputs
 
 | Action input | Required | Default | Description |
 |:-----|:----:|:------|:-----|
 | `mode` | No | `fix-and-pr` | Run mode: `report-only` / `fix` / `fix-and-pr` |
 | `repos` | No | `''` (current repository) | Target repositories (comma-separated); merged and deduplicated with `owner` (explicit wins) |
-| `owner` | No | `''` | owner / org auto-discovery (M4, comma-separated). ⚠️ GITHUB_TOKEN can only reach the current repository; discovering other repositories by owner requires a PAT (`github-token`); **configuring one action per repository is recommended** to bound the token scope (see the note below) |
+| `owner` | No | `''` | owner / org auto-discovery (comma-separated). ⚠️ GITHUB_TOKEN can only reach the current repository; discovering other repositories by owner requires a PAT (`github-token`); **configuring one action per repository is recommended** to bound the token scope (see the note below) |
 | `repo-topics` | No | `''` | Discovery-result topic whitelist (comma-separated, AND semantics; affects owner discovery only) |
 | `repo-include` | No | `''` | Repository whitelist glob (comma-separated, e.g. `owner/*`, `owner/pkg-*`; affects discovery results only) |
 | `repo-exclude` | No | `''` | Repository blacklist glob (comma-separated; constrains both the explicit list and discovery results, and wins over include) |
@@ -202,12 +113,12 @@ jobs:
 | `ai-api-url` | No | `''` | Anthropic-compatible endpoint (falls back to the official endpoint; set it for self-hosted / gateway setups) |
 | `ai-trigger` | No | `both` | AI trigger scope: `both` / `failure` / `major` |
 
-> **⚠️ M4 recommendation: configure one action per repository (2026-08-06)**: multi-repository governance inputs are wired into the Action, but per-repository actions are recommended:
+> **⚠️ Recommendation: configure one action per repository (2026-08-06)**: multi-repository governance inputs are wired into the Action, but per-repository actions are recommended:
 > - **Least privilege**: a single-repository action only needs `GITHUB_TOKEN` plus that repository's least-privilege `dependabot-alerts-token`; owner discovery needs a cross-repository PAT, so a leak has a wider blast radius.
 > - **Alert source and failure isolation**: Dependabot alerts always need the dedicated PAT; per-repository actions fail independently, while owner mode aggregates multi-repository PRs on the first repository.
 > - Owner mode (self-hosted multi-repository patrol / organization-wide governance) fits local CLI or organization-level PAT scenarios better.
 
-### Action outputs
+## Action outputs
 
 | Output | Description |
 |:-----|:-----|
@@ -227,7 +138,7 @@ After the run, the report content is written to the workflow summary and can be 
 
 #### sandbox execution (report-only / fix / fix-and-pr)
 
-> **Entry point restored (M57.1, 2026-11-09; fix allowed since M59.1, 2026-11-13)**: a self-contained CLI runs inside a dedicated container (`node /app/sandbox/bin.mjs`), returning results through the container-local `/tmp/result.json` + a stdout sentinel, with the same contract as `ContainerExecutor`. `report-only` stays read-only; `fix` / `fix-and-pr` clone → install → fix → verify inside the container when the egress policy is in place (no host mounts), and only degrade to `container` when the daemon is unavailable (`sandbox_unavailable`).
+> **Entry point restored (2026-11-09; fix allowed since 2026-11-13)**: a self-contained CLI runs inside a dedicated container (`node /app/sandbox/bin.mjs`), returning results through the container-local `/tmp/result.json` + a stdout sentinel, with the same contract as `ContainerExecutor`. `report-only` stays read-only; `fix` / `fix-and-pr` clone → install → fix → verify inside the container when the egress policy is in place (no host mounts), and only degrade to `container` when the daemon is unavailable (`sandbox_unavailable`).
 >
 > **Scope**: owner/org multi-repository scans and fixes; read-only inventories are still preferred for untrusted repositories. Sandbox isolates execution in a dedicated rootless container (decoupled from the platform container), see [executor-sandbox.md §7](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/executor-sandbox-implementation.md).
 >
@@ -405,7 +316,7 @@ Every run produces reports in two formats:
 
 `HHmmss` in the file name is the run start time (UTC) and `{runId tail}` is the last `-`-separated segment of the runId (at most 8 characters). Date plus time means sorting by file name sorts by run time, which makes the newest report easy to find.
 
-### Archive and trends (M4)
+### Archive and trends
 
 - **Archive layout**: `dependfix-reports/{YYYY-MM}/{runId}/` — `summary.json` (global summary) + one `{owner}-{repo}.md|.json` per repository (report split); the existing flat report output is unchanged (backward compatible).
 - **Trend index**: `dependfix-reports/index.json` — per run it records runId, time, repository list, alert / fix / failure counts and duration (idempotent update, same runId overwrites).
@@ -420,7 +331,7 @@ dependfix --history your-org/app
 
 Report files live in `./dependfix-reports/`.
 
-## GitHub App configuration (M18.3)
+## GitHub App configuration
 
 > The self-hosted platform supports GitHub App credentials as an advanced alternative to PATs. PATs remain the default quick-start path (CLI quickstart / Action input / single-repo debugging); GitHub Apps are recommended for self-hosted multi-repository org scenarios (installation-scoped access + 1 h short-lived token rotation + a real `[bot]` identity + per-installation audit logs).
 
@@ -471,7 +382,7 @@ Report files live in `./dependfix-reports/`.
 
 ### Install flow (Manifest flow not implemented yet)
 
-The current documentation-led path (see above) + `.pem` download + manual registration is the only entry point. The **Manifest flow** (a manifest URL that creates the App in one click + auto callback) is **not implemented** — the M18.3 commit 3 evaluation report is still pending (M19+ feasibility candidate).
+The current documentation-led path (see above) + `.pem` download + manual registration is the only entry point. The **Manifest flow** (a manifest URL that creates the App in one click + auto callback) is **not implemented** — the evaluation report is still pending.
 
 ## Exit codes
 

@@ -175,7 +175,7 @@ curl -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 - [GitHub Docs · Managing personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
 - [GitHub Docs · Dependabot alerts API](https://docs.github.com/en/rest/dependabot/alerts)
 - [GitHub Docs · Code Scanning API](https://docs.github.com/en/rest/code-scanning)
-- [quick-start.md](./quick-start.md) — full CLI command list + SAML SSO notes
+- [quick-start.md](./quick-start.md) — CLI flags and Action inputs reference
 - [security.md §5.2 supply-chain trust boundary](https://github.com/dependfix/dependfix/blob/master/docs/standards/security.md) — AI-suggested packages / MCP / skill provenance verification + token trust levels
 
 ### M4 list-policy precedence semantics (T403)

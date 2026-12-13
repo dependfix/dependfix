@@ -177,7 +177,7 @@ curl -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 - [GitHub Docs · Managing personal access tokens](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens)
 - [GitHub Docs · Dependabot alerts API](https://docs.github.com/en/rest/dependabot/alerts)
 - [GitHub Docs · Code Scanning API](https://docs.github.com/en/rest/code-scanning)
-- [quick-start.md](../guide/quick-start.md) — 完整 CLI 命令清单 + SAML SSO 注意
+- [cli.md](../guide/cli.md) — 完整 CLI 命令清单 + SAML SSO 注意
 - [security.md §5.2 供应链信任边界](../standards/security.md) — AI 推荐包 / MCP / skill 来源验证 + Token 信任级别
 
 ### M4 名单策略优先级语义（T403）

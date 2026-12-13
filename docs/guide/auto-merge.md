@@ -144,6 +144,6 @@ pull_request_rules:
 
 ## 相关文档
 
-- [快速开始 → GitHub Action 使用](quick-start.md#github-action-使用)
+- [GitHub Action 使用](./github-action.md)
 - [配置说明](configuration.md)
 - [backlog §B3 PR 自动合并闭环](../plan/backlog.md)（项目级 backlog 历史）

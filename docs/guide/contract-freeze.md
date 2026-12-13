@@ -2,7 +2,7 @@
 
 > **用途**：本页是 `1.0.0` 起**对外承诺不变**的契约面清单。1.x 内只允许新增（可缺省的）键位，改名 / 删除 / 语义变更一律留到 `2.0.0`。
 > **事实源**：清单里的每个键位都由代码抽取，`pnpm run check:contract-freeze` 比对代码与本文档（差异即 CI 失败）——**不要手改清单来「修绿」**，先确认代码改动是否真的是有意的契约变更。
-> **关联**：1.0 门槛 G2 的判定口径见 [1.0 发布门槛与就绪度台账](../design/governance/release-1.0-readiness.md)；发布流程见 [发布指南](release.md)；配置项说明见 [配置说明](configuration.md)；参数用法见[快速开始](quick-start.md)。
+> **关联**：1.0 门槛 G2 的判定口径见 [1.0 发布门槛与就绪度台账](../design/governance/release-1.0-readiness.md)；发布流程见 [发布指南](release.md)；配置项说明见 [配置说明](configuration.md)；参数用法见 [CLI 使用](cli.md)。
 
 ## 1. 冻结范围与判据
 
@@ -33,7 +33,7 @@
 
 ### CLI 参数（argsDef）
 
-> 键位不带 `--` 前缀（`mode` 为位置参数，其余为 `--<键位>`）。用法与默认值见[快速开始](quick-start.md)。
+> 键位不带 `--` 前缀（`mode` 为位置参数，其余为 `--<键位>`）。用法与默认值见 [CLI 使用](cli.md)。
 
 ```text
 mode

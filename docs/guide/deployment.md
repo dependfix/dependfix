@@ -423,25 +423,16 @@ docker compose start platform
 
 ## 沙箱执行器（可选）
 
-平台镜像默认不内置 docker CLI（`WITH_DOCKER_CLI=false`）；未启用时沙箱运行会以 `sandbox_unavailable` 降级到平台容器，并在运行详情显示原因。
+平台镜像默认不内置 docker CLI（`WITH_DOCKER_CLI=false`）；未启用时 `executorKind=sandbox` 的仓库会降级 `container`（`sandbox_unavailable`），运行详情显示原因。前置条件、rootless daemon 安装、部署形态矩阵、镜像选择、自检与错误码判读以 [沙箱执行](./sandbox.md) 为准；本页只保留容器形态的构建与启动命令：
 
-启用步骤：
+1. 以 `WITH_DOCKER_CLI=true` 本地构建平台镜像（已发布镜像**不含** docker CLI）：`WITH_DOCKER_CLI=true docker compose -f docker-compose.yml -f docker-compose.build.yml build`
+2. 叠加沙箱覆盖文件启动（uid/gid 取宿主用户，与 rootless socket 属主一致；镜像用第 1 步的本地 tag）：`DEPENDFIX_IMAGE=caomeiyouren/dependfix:local SANDBOX_DOCKER_UID=$(id -u) SANDBOX_DOCKER_GID=$(id -g) docker compose -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox up -d`
 
-1. 宿主启动 **rootless** Docker daemon（`dockerd-rootless-setuptool.sh install`），socket 位于 `/run/user/<uid>/docker.sock`；
-2. 以 `WITH_DOCKER_CLI=true` 本地构建平台镜像（已发布镜像**不含** docker CLI）：`WITH_DOCKER_CLI=true docker compose -f docker-compose.yml -f docker-compose.build.yml build`；
-3. 叠加沙箱覆盖文件启动（uid/gid 取宿主用户，与 rootless socket 属主一致；镜像用第 2 步的本地 tag）：`DEPENDFIX_IMAGE=caomeiyouren/dependfix:local SANDBOX_DOCKER_UID=$(id -u) SANDBOX_DOCKER_GID=$(id -g) docker compose -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox up -d`；
-4. 管理员调用 `GET /api/sandbox/self-check` 核对 `available` / `reason` / 镜像候选 / 出站白名单；
-5. 需要独立核对已发布沙箱镜像本身（自包含入口 / skills / 非 root / 工具链姿态）时，用仓库内的
-   `apps/platform/docker/sandbox-smoke.sh`（如 `SMOKE_IMAGE=caomeiyouren/dependfix-sandbox:latest sh apps/platform/docker/sandbox-smoke.sh`），
-   CI 侧同脚本在 amd64 + arm64 上由 `image-smoke` workflow 每周巡检。
-
-部署形态矩阵与错误码判读以 [快速开始 §sandbox 执行](./quick-start.md) 为单一事实源（本页只保留容器 opt-in 命令）。
-
-**安全边界**：只允许 rootless socket，禁止挂载宿主 `/var/run/docker.sock`；自检端点只读且不返回凭据。完整口径见 [安全规范 §5.3](../standards/security.md) 与 [快速开始](./quick-start.md)。
+**安全边界**：只允许 rootless socket，禁止挂载宿主 `/var/run/docker.sock`；自检端点只读且不返回凭据。完整口径见 [安全规范 §5.3](../standards/security.md) 与 [沙箱执行](./sandbox.md)。
 
 ## 安全注意
 
 - **不要挂载宿主 `/var/run/docker.sock`**、不要授予容器特权（`privileged`）；执行不可信代码的进程默认非 root。
 - `AUTH_SECRET` / `NUXT_ENCRYPTION_KEY` 使用强随机值，勿提交到版本库。
 - 公网部署建议置于 HTTPS 反代之后，注册完成后关闭注册。
-- 多租户 / owner 模式扫描可使用 rootless sandbox 执行（`report-only` 自 M57.1 起真实执行；`fix` / `fix-and-pr` 自 M59.1 起在出站策略就位时同样在沙箱内执行，策略缺失由第二道闸拒绝、不静默降级 `container`）。需在宿主启动 rootless Docker daemon，并只把其 unix socket（不是宿主 `/var/run/docker.sock`）挂入平台容器，详见[快速开始](./quick-start.md)。
+- 多租户 / owner 模式扫描可使用 rootless sandbox 执行（`report-only` 在独立容器内真实执行；`fix` / `fix-and-pr` 在出站策略就位时同样在沙箱内执行，策略缺失由第二道闸拒绝、不静默降级 `container`）。需在宿主启动 rootless Docker daemon，并只把其 unix socket（不是宿主 `/var/run/docker.sock`）挂入平台容器，详见[沙箱执行](./sandbox.md)。

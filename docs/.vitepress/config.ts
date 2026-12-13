@@ -32,6 +32,8 @@ const zhSidebar = {
             text: '指南',
             items: [
                 { text: '快速开始', link: '/guide/quick-start' },
+                { text: '平台使用', link: '/guide/platform' },
+                { text: '沙箱执行', link: '/guide/sandbox' },
                 { text: '技术栈详解', link: '/guide/tech-stack' },
                 { text: '配置说明', link: '/guide/configuration' },
                 { text: 'Docker 部署', link: '/guide/deployment' },

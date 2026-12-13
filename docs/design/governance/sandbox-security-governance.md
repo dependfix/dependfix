@@ -176,5 +176,5 @@ dependfix 批量处理仓库与依赖，若防护不足会成为恶意依赖的"
 - [执行器设计与沙箱评估](./executor-sandbox.md)：执行器契约与威胁建模（T607）
 - [安全设计](./security.md)：总体安全设计（认证、Prompt 注入、部署安全）
 - [安全规范 §5.3](../../standards/security.md)：权威安全基线（修复执行安全）
-- [快速开始 → 安全注意事项](../../guide/quick-start.md)：使用侧指引
+- [沙箱执行](../../guide/sandbox.md)：使用侧指引
 - [backlog.md](../../plan/backlog.md)：C26/C38-C43 登记

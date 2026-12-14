@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-14 新增第四条 MCP 能力面候选后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓、MCP 本地 / 远程能力面区分四条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4` / 本次 MCP 设计评估）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）、MCP 本地 / 远程能力面区分（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-14 新增跳过计数残留候选后复算）**：本区 **7 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 7/7）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓、MCP 本地 / 远程能力面区分四条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4` / 本次 MCP 设计评估），同日按 A 阶段审计 suggest 新增「受保护 / 多版本跳过按告警级计数」候选（来源 run `6898d080ad001cdc`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区七条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）、MCP 本地 / 远程能力面区分（计划）、受保护 / 多版本跳过计数按告警级收敛（暂缓）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -70,7 +70,7 @@
   - **风险与缓解**：可变引用削弱可复现性 → 仅作便利入口；force push 失败留中间态 → 步骤置于 tag 推送之后并 fail-fast。
 
 - **MCP `history` 补运行状态与失败分类字段（P2 🔍，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——远程巡检主路径依赖）** —— 现状：remote `history` 只映射 `runId / startedAt / durationMs / repositories / summary / repoStats / runUrl / prNumber`（`packages/mcp/src/tools/history.ts` 的 `getHistoryRemote`），平台 `/api/v1/runs` 已返回的 `status` / `failureCode` / `failureStage` / `failureKind` 被丢弃；失败 run 只能靠 `durationMs=0`、空 summary 与日志反推，非空 summary 的失败无法与正常 run 区分。
-  - **复算依据**：`history("CaoMeiYouRen/push-all-in-cloud")` 最新 run `689c5ae028c01c47` 仅见空 summary 与 36.6 分钟时长，且该 run 无任何可导出日志（`get_run_logs` grouped / raw 均返回「平台资源不存在：没有可导出的执行日志」）；`get_last_report` 返回的 `platform://runs/<id>` 详情才带 `status` / `failureCode` / `failureKind`。同一日 `dependfix/dependfix` run `689c5ae02a001437` 的 `history` 输出同样不含 `status`。
+  - **复算依据**：`history("CaoMeiYouRen/push-all-in-cloud")` 最新 run `689c5ae028c01c47` 仅见空 summary 与 36.6 分钟时长，且该 run 无任何可导出日志（`get_run_logs` grouped / raw 均返回「平台资源不存在：没有可导出的执行日志」）；`get_last_report` 返回的 `platform://runs/<id>` 详情才带 `status` / `failureCode` / `failureKind`。同一日 `dependfix/dependfix` run `689c5ae02a001437` 的 `history` 输出同样不含 `status`。2026-12-14 13:00 复巡：`689c5ae028c01c47` 仍是 `durationMs=2198905`（约 36.6 分钟）且无 summary、`get_run_logs` 仍返回「平台资源不存在：没有可导出的执行日志」，同仓前一日 run `689b1149130012a7` 耗时 82s 且 summary 正常 → 按单次瞬态记录，不单独登记。
   - **待评估 / 方案**：给 `HistoryResult.runs[]` 增加可选 `status` / `failureCode` / `failureStage` / `failureKind`（只增字段，保持向后兼容），remote 直接透传平台 v1 字段；补 `packages/mcp/src/tools/history.test.ts` 与 `packages/mcp/src/remote-backend.test.ts` 的契约断言（`index.test.ts` 只是工具注册名快照，不承载字段契约）。
   - **验收标准（草案）**：① remote `history` 对失败 run 返回上述四字段，且 `status=failed` 与 `failureKind=transient` 可读；② 现有调用方不因新增可选字段改变行为；③ 契约测试覆盖 remote 映射与缺字段降级；④ `pnpm --filter @dependfix/mcp test` 通过（含上述两处断言）。
   - **交付物（草案）**：`packages/mcp/src/tools/history.ts` + `packages/mcp/src/tools/history.test.ts` + `packages/mcp/src/remote-backend.test.ts`；1 commit。
@@ -80,7 +80,7 @@
 
 - **验证失败日志补失败用例与命令输出摘要（P2 🔍，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——远程日志无法定位目标仓库失败点）** —— 现状：`pre-existing` / `environment-limited` 两个 warn 分支不拼命令输出摘要（真失败分支与 baseline install 已带 `${error}` 摘要）；本次实测的 3 个 run 都落在 `pre-existing` 分支，grouped / raw 只有命令级 warning（如 `Verification failed for ...: pnpm test — pre-existing failure ...`），看不到归类依据的底层输出，难以区分目标仓库真实红与沙箱环境差异。
   - **归因**：`packages/engine/src/app/verify-project.ts` 的 `pre-existing` 分支（`logger.warn` 未拼 `${error}`）与 `environment-limited` 分支；平台侧 `allErrors` 不落库、`summaryJson` 只有 `RunSummary` 计数，缺少可展示的明细。
-  - **复算依据**：`get_run_logs("689c5ae024401d9a", view="raw", page_size=200)` 共 14 条，仅 1 条 `pnpm test` 预存失败 warning；同类样本 `CaoMeiYouRen/eslint-config-cmyr` run `6898d080b6001be8`、`CaoMeiYouRen/rss-image-download` run `6898d080d440158c` 也只有命令级摘要。
+  - **复算依据**：`get_run_logs("689c5ae024401d9a", view="raw", page_size=200)` 共 14 条，仅 1 条 `pnpm test` 预存失败 warning；同类样本 `CaoMeiYouRen/eslint-config-cmyr` run `6898d080b6001be8`、`CaoMeiYouRen/rss-image-download` run `6898d080d440158c` 也只有命令级摘要。2026-12-14 复巡追加样本：`CaoMeiYouRen/caomei-ui` 连续 3 个自然日（run `6899c7b1f14017bd` / `689b11490b801db4` / `689c5ae024401d9a`）均为 `alertsFound=0` / `verificationsFailed=1` / `verificationsPassed=4`，grouped 日志只有一条 `pnpm test — pre-existing failure (no alerts or pending fixes...)`，无法从日志判定是目标仓库自身测试红还是沙箱环境差异。
   - **待评估 / 方案**：验证命令失败时落「失败命令 + 截断后的 stdout/stderr 尾部（脱敏、限长）」到 `logsJson` 或平台日志 digest，grouped 视图展示首个失败用例 / 退出码；需评估日志体积（建议单条 ≤ 4KB）、密钥与 URL 脱敏、以及双语文案成本。
   - **验收标准（草案）**：① 失败的 `pnpm test` / `pnpm install` run 能在 `get_run_logs` 看到首个失败用例名或 stderr 尾部；② 输出经过脱敏与长度截断，不泄露 token / 内嵌凭据；③ 现有日志 digest 测试不回归；④ grouped 组 `sample` 含首个失败用例名或 `exit code`，且 `errorTruncated` 不因摘要超长变为 true。
   - **交付物（草案）**：engine 验证日志落库点 + 平台日志 digest 展示 + 对应测试；1-2 commits。
@@ -107,6 +107,15 @@
   - **风险与缓解**：拆包增加维护成本 → 先做单包区分，远程执行有明确需求再拆；远程执行放大误操作面 → 独立 `execute` scope + 审计 + 限流 + 人工授权；旧客户端依赖 `auto` → 保留只读兼容，执行类工具要求显式 profile / work_dir。
   - **触发条件**：13:00 巡检需要无人值守重试 / 触发扫描，或第二个消费者被 backend 混淆，或 MCP 工具面继续扩张。
   - **不做**：不在本轮拆包、不新增 remote write、不给 remote 默认执行权限、不做破坏性工具重命名。
+
+- **受保护 / 多版本跳过计数按告警级收敛（P2 🔍，2026-12-14 登记；重要 3 / 紧急 2 / 建议：暂缓——巡检判据误报来源）** —— 现状：`mixed-instance` / `cross-major` 的 group 路径已按告警数计数（run `6898d080ad001cdc` 暴露、2026-12-14 同批修复）；`override-protect.ts`、`family-upgrade.ts` 的受保护跳过、`upgrade-alert.ts` 的 peer-only 分支、`repo-fix.ts` 的多版本 override 保护循环仍为「每包记 1 次跳过 + 只记代表告警」，同包多条 advisory 时 `alertsUnfixed`（告警级）会大于 `alertsSkipped`，巡检据此误判为「未解释的未修复」。
+  - **复算依据**：`packages/engine/src/app/repo-fix.ts:453-471` 的多版本循环用 `upgradedMultiVersion` 守卫，同包第二条告警直接 `continue`（既不计数也不记录明细），第 470 行仅 `recordSkippedAlerts(ctx, [alert], 'override-protected')`；`override-protect.ts:55` 固定 `addSkipped(..., 'override-protected')`（默认 1）；`family-upgrade.ts:432-433` 的 `blockedAttempt` 同形；`upgrade-alert.ts:160` 只记单条告警、`upgrade-alert.ts:194-195` 的 peer-only 分支固定计 1。本次修复只覆盖 `repo-fix-group.ts` 的 `safety.status === 'skip'` 分支，其余四处未动。
+  - **待评估 / 方案**：跳过判定改为先按包收集全部相关告警（与 `mixed-instance` 路径同形的 `packageAlerts`），再统一 `addSkipped(..., alerts.length)` + `recordSkippedAlerts(ctx, alerts, reason)`；`repo-fix.ts` 的多版本循环需先确认「同包第二条告警是否也受同一保护策略约束」再决定记录口径。
+  - **验收标准（草案）**：① 同包 2 条 advisory 命中受保护 / peer-only / 多版本保护时，`alertsSkipped` 与 `alertsSkippedByReason` 均按 2 累加，且 `alertsUnfixed <= alertsSkipped + alertsTruncated`；② 单告警既有用例行为不变；③ 定向测试覆盖上述四处的多 advisory 形态；④ `pnpm --filter @dependfix/engine test` 通过。
+  - **交付物（草案）**：`packages/engine/src/app/{override-protect,family-upgrade,upgrade-alert,repo-fix}.ts` + 对应测试；1-2 commits。
+  - **风险与缓解**：多版本 override 保护的真实语义未取证 → 先补最小复现再改计数；计数口径变化影响平台报表读数 → 该候选实施时统一说明并回归报表聚合测试。
+  - **触发条件**：巡检再次出现 `alertsUnfixed > alertsSkipped + alertsTruncated` 且日志显示受保护 / peer-only / 多版本跳过，或报表口径需要精确到告警级时。
+  - **不做**：不改保护策略本身、不改 `alertsUnfixed` 计算、不调整跳过原因枚举。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -334,7 +343,8 @@
 - **背景**：`Security Auto Fix` 定时任务在 `07eabd4f` 的 run `47481256033` 失败，日志显示 `[baseline] "pnpm test" already failing before this run (exit code 1)` 与 `Verification failed for dependfix/dependfix — skipping PR creation`；同一 sha 的 push CI Test job 全绿，该失败前连续多次 schedule 成功（最近一次 2026-12-04T11:51Z，run `47328973216`）。
 - **影响面**：dogfood 自修复被跳过（未产出误 PR），失败点在沙箱环境的基线判定而非修复本身；不阻断 push CI 与发布。
 - **持续观察项**：① 再次失败时保留完整失败用例名（当前 action 日志把 vitest 输出截断在 JSON message 内）；② 对比沙箱 Node / pnpm / 环境变量与 CI 差异；③ 若连续复现，评估在 self-scan 中排除环境相关用例或提升基线判定的可观测性。
-- **触发条件**：下一次 schedule 复现同一 `pnpm test` 基线红，或出现 dogfood 交付被阻断的用户可见影响。
+- **观察记录（2026-12-14 平台巡检）**：平台每日 self-scan run `689c5ae02a001437`（2026-12-13T22:15Z，buildCommit `9f6bdca5`）summary 为 `alertsFound=0` / `verificationsFailed=1`，日志两条 warning：`Verification failed for dependfix/dependfix: pnpm install --frozen-lockfile — pre-existing failure (no alerts or pending fixes for this repository in this run), not attributed to this change` + `Verification chain for dependfix/dependfix stopped at install: 4 gate command(s) not run (pnpm lint, pnpm build, pnpm typecheck, pnpm test) — delivery is handled by the baseline-red channel`；失败命令已从 2026-12-05 的 `pnpm test` 变为 `pnpm install --frozen-lockfile`，且 2026-12-09 至 2026-12-13 连续 5 次平台 run 均为 `alertsFound=0` / `verificationsFailed=1` 同一形态。本地同配方实测 `pnpm install --frozen-lockfile` exit 0（`Already up to date`，pnpm 11.17.0），与平台容器结论矛盾 → 按平台环境差异记录，暂不改修复逻辑。
+- **触发条件**：下一次 schedule 复现同一 `pnpm test` / `pnpm install` 基线红，或出现 dogfood 交付被阻断的用户可见影响。
 
 ### 依赖审计豁免复核（picomatch，持续观察）
 

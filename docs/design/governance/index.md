@@ -62,7 +62,7 @@
 | [平台可观测性与 UX 补齐 + 文档预算收口（M77 设计稿）](./platform-observability-ux-and-doc-budget-m77.md) | 专项设计（M77：运行日志视觉 / API 密钥视觉与无障碍 / 队列降级可观测性 / e2e 列表假设清收 / 规范预算与门禁规则；决策 D1–D5） | ✅ 已归档（2026-12-10；5 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m77.md)） |
 | [平台可观测性与凭据安全边界收口（M78 设计稿）](./platform-observability-security-m78.md) | 专项设计（M78：运行详情暗色日志 / API 密钥失效态与可达性 / liveness 依赖图守卫 / MCP 最近报告取数 / 测试稳定性 / 文档治理；决策 D1–D6） | ✅ 已归档（2026-12-10；6 原子全部闭环） |
 | [Axiom 远程日志聚合（M79 设计稿）](./axiom-remote-logging-m79.md) | 专项设计（M79：配置闸门与发送器 / 进程级日志转发 / run·job 关联上下文 / 运行详情查询入口 / 文档部署 / 门禁；决策 D1–D6） | ✅ 已归档（2026-12-12，6 原子闭环） |
-| [人类可读文档分层（M80 设计稿）](./human-readable-docs.md) | 专项设计（M80：两个平面 / 5 类页面与页面合同 1-8 / 导航与三条读者路径 / P0-P2 范围 / `check:human-docs` 扫描面与 quick-start 预算；决策 D1–D8） | ✅ 已落地（2026-12-13，7 原子交付） |
+| [人类可读文档分层（M80 设计稿）](./human-readable-docs.md) | 专项设计（M80：两个平面 / 5 类页面与页面合同 1-8 / 导航与三条读者路径 / P0-P2 范围 / `check:human-docs` 扫描面与 quick-start 预算；决策 D1–D8） | ✅ 已归档（2026-12-15；7 原子 + 1 追加临时待办，见 [todo 分片](../../plan/archive/todo-archive-phases-m80.md)） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |
 

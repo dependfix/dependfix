@@ -1,6 +1,6 @@
 # 人类可读文档分层设计（M80 设计稿）
 
-> 状态：✅ 已落地（2026-12-13，M80 七原子交付；页面正文与门禁同批上线）
+> 状态：✅ 已落地并归档（2026-12-15，M80 七原子 + MCP 能力面追加临时待办；页面正文与门禁同批上线）
 > 来源：[issue #331](https://github.com/dependfix/dependfix/issues/331) + [项目确认 comment 7648978163](https://github.com/dependfix/dependfix/issues/331#issuecomment-7648978163)（2026-12-12 项目所有者确认口径）
 > 范围：只约束人类文档平面（首页 / README / `docs/guide` / `docs/reference`）；`AGENTS.md`、`docs/standards`、`docs/plan`、`docs/design` 继续沿用现有规范，不因本稿改变写作口径。
 
@@ -98,7 +98,7 @@ P0 的 8 篇人类文档（首页、README、参考落地页、quick-start、cli
 
 ### 5.2 P1（后续阶段）
 
-`configuration` / `deployment` 拆分；5 个 top task how-to（report-only、fix-and-pr、Action、平台部署、token 配置）；3 篇排障页；`docs/guide` / `docs/reference` 全量去编号与黑话；21 条 en-US 跨 locale 断链修复与 `ignoreDeadLinks` 前缀白名单；`documentation.md §17` 同步。
+`configuration` / `deployment` 拆分；5 个 top task how-to（report-only、fix-and-pr、Action、平台部署、token 配置）；3 篇排障页；`docs/guide` / `docs/reference` 全量去编号与黑话；21 条 en-US 跨 locale 断链修复与 `ignoreDeadLinks` 前缀白名单；`documentation.md` §2 / §3 / §6 同步。
 
 ### 5.3 P2（可跳过）
 
@@ -141,7 +141,7 @@ quick-start 的参数表迁出后，两张契约表按「zh 新页 / en quick-st
 | D3 | 新增页先中文；本期只同步 en quick-start | 全量翻译属 1.0 后评估项；en 契约表保留在 en quick-start |
 | D4 | `check:human-docs` 只扫 8 篇 P0 页 + 6 个黑话词 + allowlist | 存量 `门禁` / `验收` 有技术语境，全量治理属 P1；阻断面收窄才能长期存活 |
 | D5 | `ignoreDeadLinks` 本阶段保持 `true` | 实测 116 条 dead link 中 95 条是允许的仓库源码指针；关闭需先做前缀白名单，属 P1 |
-| D6 | 设计稿落 `docs/design/governance/human-readable-docs.md` | 治理专项设计惯例；`todo.md` 原子写满 8 要素，不写一行指针 |
+| D6 | 设计稿落 `docs/design/governance/human-readable-docs.md` | 治理专项设计惯例；阶段待办原子写满 8 要素，不写一行指针 |
 | D7 | quick-start 阈值只从 `documentation.md §3` 读取 | 单一事实源；`check:human-docs` 与 `check-doc-size` 不硬编码、不各写一套 |
 | D8 | zh 契约表落新页、en 契约表保留 en quick-start | en quick-start 是英文参考页的唯一落点；zh 侧按任务拆分 |
 
@@ -167,4 +167,4 @@ quick-start 的参数表迁出后，两张契约表按「zh 新页 / en quick-st
 - [文档规范 §3 文档行数阈值](../../standards/documentation.md#_3-文档行数阈值) / [§6 文档同步原则](../../standards/documentation.md#_6-文档同步原则)
 - [文档治理执行规范](./doc-governance.md)
 - [issue #331 项目确认口径](https://github.com/dependfix/dependfix/issues/331)
-- [当前阶段待办](../../plan/todo.md#当前阶段-m80-人类可读文档分层-提案-p0-范围-阶段优先级-p1-2026-12-13-用户指令规划)
+- [M80 阶段待办（归档）](../../plan/archive/todo-archive-phases-m80.md#当前阶段-m80-人类可读文档分层-提案-p0-范围-阶段优先级-p1-2026-12-13-用户指令规划)

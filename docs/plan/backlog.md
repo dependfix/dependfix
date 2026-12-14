@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-14 新增跳过计数残留候选后复算）**：本区 **7 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 7/7）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓、MCP 本地 / 远程能力面区分四条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4` / 本次 MCP 设计评估），同日按 A 阶段审计 suggest 新增「受保护 / 多版本跳过按告警级计数」候选（来源 run `6898d080ad001cdc`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区七条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）、MCP 本地 / 远程能力面区分（计划）、受保护 / 多版本跳过计数按告警级收敛（暂缓）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-15 M80 归档清理后复算）**：本区 **7 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 7/7）。2026-12-10 M79 上收 Axiom 远程日志聚合；2026-12-13 人类可读文档分层（issue #331 P0）上收 M80 并于 2026-12-15 归档；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓、MCP 本地 / 远程能力面区分四条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4` / 本次 MCP 设计评估），同日按 A 阶段审计 suggest 新增「受保护 / 多版本跳过按告警级计数」候选（来源 run `6898d080ad001cdc`）；2026-12-15 MCP 本地 / 远程能力面区分已由追加临时待办实施并移出本区（远程执行评估转远期登记），同日新增人类文档分层 P1 候选；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区七条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）、受保护 / 多版本跳过计数按告警级收敛（暂缓）、人类文档分层 P1（暂缓）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -98,16 +98,6 @@
   - **触发条件**：任何调用方使用 MCP `run_scan` 的 fix / fix-and-pr 模式，或需要在 MCP 内做可信验证时。
   - **不做**：不改变 `report-only` 语义、不新增远程执行能力、不对目标仓库做额外写入。
 
-- **MCP 本地 / 远程能力面区分与远程执行评估（P2 🧭，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——先区分，远程执行立项时再拆包）** —— 现状：`@dependfix/mcp` 单包同时承载 local / remote 两个后端（`packages/mcp/src/platform.ts` 的 `resolveBackend`：显式 local / remote，或 URL + key 齐备时 `auto` 走 remote）；`fetch_alerts` / `history` / `get_last_report` / `get_run_logs` / `discover_repos` 走平台只读，`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 仍为本地执行；工具名不区分后端，没有 `capabilities` 工具，调用方无法从工具面判断能力边界。平台 key 仅 `read` / `logs`，retry / scan 端点为 session + admin/org_admin（`apps/platform/server/api/runs/[id]/retry.post.ts` 与 `apps/platform/server/api/repos/[id]/scan.post.ts` 的 `requireRole`），MCP 当前无法执行。
-  - **复算依据**：工具 schema 的 `[remote]` 标记覆盖 `fetch_alerts` / `discover_repos` / `history` / `get_last_report` / `get_run_logs`，但 README Tool 清单未标注 `run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 的本地执行语义；`packages/mcp/src/tools/run-scan.ts` 的 `workDir: process.cwd()` 与本次 `run_scan` 串仓问题（另条候选）证明双模混用已有真实风险；13:00 巡检任务需先调 `get_last_report` 探测 remote 可用性，说明缺少显式能力发现入口。
-  - **决策（2026-12-14）**：**先区分，不立即拆包**。短期在单包内落地：① `DEPENDFIX_MCP_PROFILE=local|platform`（`auto` 收敛为只读工具或废弃，不再让 remote 配置隐式决定本地执行）；② 新增 `capabilities` 工具（backend / 读工具 / 执行工具 / 是否可写 / 平台地址脱敏）；③ 工具描述加 `[local]` / `[platform]`，统一现有 `[remote]` 命名（迁移说明：`[remote]` → `[platform]`，本地工具补 `[local]`），README 增能力矩阵与迁移说明；④ platform profile 下拒绝本地执行工具，`run_scan` fix / fix-and-pr 的隔离 clone / `work_dir` 依赖第五条候选「`run_scan` 工作目录隔离」，本候选不重复实现。
-  - **后续（远程执行立项时）**：拆分 `@dependfix/mcp`（本地执行）与 `@dependfix/mcp-platform`（平台读 + execute）；v1 增 `execute` scope 与 `POST /api/v1/runs`、`POST /api/v1/runs/{id}/retry`；带 `triggeredBy`、`api_request_log` + `audit_event`、限流、幂等；retry 仅 `transient`，fix-and-pr 需显式 flag，禁止任意 shell。评估结论先写入 `docs/design/governance/mcp-server.md`，拆包与 execute 实现需用户单独授权。
-  - **验收标准（草案）**：① `capabilities` 返回 backend 与工具分类，测试覆盖 local / platform / auto；② 显式 profile 生效，platform profile 下本地执行工具被拒绝（隔离 clone / `work_dir` 的具体实现由第五条候选验收）；③ README 能力矩阵 + `[remote]` → `[platform]` 迁移说明，`pnpm --filter @dependfix/mcp test` 通过；④ 若进入远程执行，另立设计稿含 scope / 审计 / 限流 / retry-only 验收，不在本候选内直接实现。
-  - **交付物（草案）**：`packages/mcp/src/platform.ts` + `packages/mcp/src/index.ts` + `packages/mcp/README*.md` + 测试；1-2 commits（区分与文档可拆）。依赖第五条候选的 `work_dir` 契约，不修改 `run-scan.ts` 的隔离实现。
-  - **风险与缓解**：拆包增加维护成本 → 先做单包区分，远程执行有明确需求再拆；远程执行放大误操作面 → 独立 `execute` scope + 审计 + 限流 + 人工授权；旧客户端依赖 `auto` → 保留只读兼容，执行类工具要求显式 profile / work_dir。
-  - **触发条件**：13:00 巡检需要无人值守重试 / 触发扫描，或第二个消费者被 backend 混淆，或 MCP 工具面继续扩张。
-  - **不做**：不在本轮拆包、不新增 remote write、不给 remote 默认执行权限、不做破坏性工具重命名。
-
 - **受保护 / 多版本跳过计数按告警级收敛（P2 🔍，2026-12-14 登记；重要 3 / 紧急 2 / 建议：暂缓——巡检判据误报来源）** —— 现状：`mixed-instance` / `cross-major` 的 group 路径已按告警数计数（run `6898d080ad001cdc` 暴露、2026-12-14 同批修复）；`override-protect.ts`、`family-upgrade.ts` 的受保护跳过、`upgrade-alert.ts` 的 peer-only 分支、`repo-fix.ts` 的多版本 override 保护循环仍为「每包记 1 次跳过 + 只记代表告警」，同包多条 advisory 时 `alertsUnfixed`（告警级）会大于 `alertsSkipped`，巡检据此误判为「未解释的未修复」。
   - **复算依据**：`packages/engine/src/app/repo-fix.ts:453-471` 的多版本循环用 `upgradedMultiVersion` 守卫，同包第二条告警直接 `continue`（既不计数也不记录明细），第 470 行仅 `recordSkippedAlerts(ctx, [alert], 'override-protected')`；`override-protect.ts:55` 固定 `addSkipped(..., 'override-protected')`（默认 1）；`family-upgrade.ts:432-433` 的 `blockedAttempt` 同形；`upgrade-alert.ts:160` 只记单条告警、`upgrade-alert.ts:194-195` 的 peer-only 分支固定计 1。本次修复只覆盖 `repo-fix-group.ts` 的 `safety.status === 'skip'` 分支，其余四处未动。
   - **待评估 / 方案**：跳过判定改为先按包收集全部相关告警（与 `mixed-instance` 路径同形的 `packageAlerts`），再统一 `addSkipped(..., alerts.length)` + `recordSkippedAlerts(ctx, alerts, reason)`；`repo-fix.ts` 的多版本循环需先确认「同包第二条告警是否也受同一保护策略约束」再决定记录口径。
@@ -116,6 +106,13 @@
   - **风险与缓解**：多版本 override 保护的真实语义未取证 → 先补最小复现再改计数；计数口径变化影响平台报表读数 → 该候选实施时统一说明并回归报表聚合测试。
   - **触发条件**：巡检再次出现 `alertsUnfixed > alertsSkipped + alertsTruncated` 且日志显示受保护 / peer-only / 多版本跳过，或报表口径需要精确到告警级时。
   - **不做**：不改保护策略本身、不改 `alertsUnfixed` 计算、不调整跳过原因枚举。
+
+- **人类文档分层 P1（P2 📚，2026-12-15 M80 归档登记；重要 3 / 紧急 2 / 建议：暂缓——文档可读性增量，非交付阻断）** —— 范围：`configuration` / `deployment` 拆分；5 个 top task how-to（report-only、fix-and-pr、Action、平台部署、token 配置）；3 篇排障页；`docs/guide` / `docs/reference` 全量去编号与黑话；新增任务页英文翻译；21 条 en-US 跨 locale 断链修复与 `ignoreDeadLinks` 前缀白名单；`documentation.md` §2 / §3 / §6 同步。
+  - **复算依据**：M80 设计稿 §5.2 P1 清单与 §5.3 P2 边界（`docs/design/governance/human-readable-docs.md`）；`check:human-docs` 只扫 8 篇 P0 页与 6 个黑话词（允许清单见 `scripts/check-human-docs.mjs`）；`ignoreDeadLinks: true` 见 `docs/.vitepress/config.ts`。
+  - **验收标准（草案）**：① P1 页面按同一页面合同落地，英文新页不再依赖中文兜底；② `docs/guide` / `docs/reference` 编号与黑话 0 命中并扩大 `check:human-docs` 扫描面；③ `ignoreDeadLinks` 关闭且 `check:docs` 0 死链；④ `pnpm run gates:docs` 通过。
+  - **交付物（草案）**：指南 / 参考页 + 英文同步 + 门禁扩面；预计按 2-4 个子阶段拆分实施。
+  - **触发条件**：下一轮文档规划立项，或用户反馈英文站 / 排障信息不足时。
+  - **不做**：P2 项（`/project` 入口、`development` 入口、页面模板、`llms.txt`、全量 frontmatter、中文分词搜索）；不在本候选内直接立项或实施。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -143,6 +140,8 @@
 #### MCP 能力
 
 - **C37** 语言偏好多设备同步（当前仅单一设备语言偏好；多设备切换需重新设置；触发：用户实测反馈多设备用户；前置：服务端 API i18n 基础已就绪）
+
+- **MCP 远程执行评估与拆包（P2 🧭，2026-12-15 自候选评估中转登记）** —— 单包内本地 / 平台能力面区分已由 2026-12-14 追加临时待办落地（`5d99af2a`：`DEPENDFIX_MCP_PROFILE`、`capabilities`、工具能力面标注、platform profile 拒绝本地执行）；远程执行仍需 v1 增 `execute` scope 与 `POST /api/v1/runs`、`POST /api/v1/runs/{id}/retry`（带 `triggeredBy`、`api_request_log` + `audit_event`、限流、幂等；retry 仅 `transient`，fix-and-pr 需显式 flag，禁止任意 shell），并评估拆分为 `@dependfix/mcp`（本地执行）与 `@dependfix/mcp-platform`（平台读 + execute）。**触发条件**：13:00 巡检需要无人值守重试 / 触发扫描，或第二个消费者被 backend 混淆，或 MCP 工具面继续扩张。**不做**：不在本轮拆包、不新增 remote write、不给 remote 默认执行权限；拆包与 execute 实现需用户单独授权。详见 `docs/design/governance/mcp-server.md §2.1` 与 `docs/design/governance/platform-public-api.md §7.1`。
 
 #### 多组织 / 多租户
 
@@ -417,9 +416,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M80 人类可读文档分层（提案 P0 范围；阶段优先级 P1）进行中（2026-12-13 用户指令规划；7 原子，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M80 进行中；候选池 2 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M79 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M80 进行中；M0-M79 已归档） |
+| 当前阶段活跃任务 | 无活跃阶段（M80 人类可读文档分层已于 2026-12-15 归档，见 [todo-archive.md](todo-archive.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | 无活跃阶段；候选池 7 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M80 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M80 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

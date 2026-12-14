@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-14 新增第三条可观测性 / MCP 候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓三条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-14 新增第四条 MCP 能力面候选后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓、MCP 本地 / 远程能力面区分四条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4` / 本次 MCP 设计评估）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）、MCP 本地 / 远程能力面区分（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -97,6 +97,16 @@
   - **风险与缓解**：clone 成本与凭据 → 复用现有 `GITHUB_TOKEN`，临时目录 `finally` 清理；Windows 路径 / 权限 → 使用 `os.tmpdir()` + `mkdtemp`，测试覆盖相对路径。
   - **触发条件**：任何调用方使用 MCP `run_scan` 的 fix / fix-and-pr 模式，或需要在 MCP 内做可信验证时。
   - **不做**：不改变 `report-only` 语义、不新增远程执行能力、不对目标仓库做额外写入。
+
+- **MCP 本地 / 远程能力面区分与远程执行评估（P2 🧭，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——先区分，远程执行立项时再拆包）** —— 现状：`@dependfix/mcp` 单包同时承载 local / remote 两个后端（`packages/mcp/src/platform.ts` 的 `resolveBackend`：显式 local / remote，或 URL + key 齐备时 `auto` 走 remote）；`fetch_alerts` / `history` / `get_last_report` / `get_run_logs` / `discover_repos` 走平台只读，`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 仍为本地执行；工具名不区分后端，没有 `capabilities` 工具，调用方无法从工具面判断能力边界。平台 key 仅 `read` / `logs`，retry / scan 端点为 session + admin/org_admin（`apps/platform/server/api/runs/[id]/retry.post.ts` 与 `apps/platform/server/api/repos/[id]/scan.post.ts` 的 `requireRole`），MCP 当前无法执行。
+  - **复算依据**：工具 schema 的 `[remote]` 标记覆盖 `fetch_alerts` / `discover_repos` / `history` / `get_last_report` / `get_run_logs`，但 README Tool 清单未标注 `run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 的本地执行语义；`packages/mcp/src/tools/run-scan.ts` 的 `workDir: process.cwd()` 与本次 `run_scan` 串仓问题（另条候选）证明双模混用已有真实风险；13:00 巡检任务需先调 `get_last_report` 探测 remote 可用性，说明缺少显式能力发现入口。
+  - **决策（2026-12-14）**：**先区分，不立即拆包**。短期在单包内落地：① `DEPENDFIX_MCP_PROFILE=local|platform`（`auto` 收敛为只读工具或废弃，不再让 remote 配置隐式决定本地执行）；② 新增 `capabilities` 工具（backend / 读工具 / 执行工具 / 是否可写 / 平台地址脱敏）；③ 工具描述加 `[local]` / `[platform]`，统一现有 `[remote]` 命名（迁移说明：`[remote]` → `[platform]`，本地工具补 `[local]`），README 增能力矩阵与迁移说明；④ platform profile 下拒绝本地执行工具，`run_scan` fix / fix-and-pr 的隔离 clone / `work_dir` 依赖第五条候选「`run_scan` 工作目录隔离」，本候选不重复实现。
+  - **后续（远程执行立项时）**：拆分 `@dependfix/mcp`（本地执行）与 `@dependfix/mcp-platform`（平台读 + execute）；v1 增 `execute` scope 与 `POST /api/v1/runs`、`POST /api/v1/runs/{id}/retry`；带 `triggeredBy`、`api_request_log` + `audit_event`、限流、幂等；retry 仅 `transient`，fix-and-pr 需显式 flag，禁止任意 shell。评估结论先写入 `docs/design/governance/mcp-server.md`，拆包与 execute 实现需用户单独授权。
+  - **验收标准（草案）**：① `capabilities` 返回 backend 与工具分类，测试覆盖 local / platform / auto；② 显式 profile 生效，platform profile 下本地执行工具被拒绝（隔离 clone / `work_dir` 的具体实现由第五条候选验收）；③ README 能力矩阵 + `[remote]` → `[platform]` 迁移说明，`pnpm --filter @dependfix/mcp test` 通过；④ 若进入远程执行，另立设计稿含 scope / 审计 / 限流 / retry-only 验收，不在本候选内直接实现。
+  - **交付物（草案）**：`packages/mcp/src/platform.ts` + `packages/mcp/src/index.ts` + `packages/mcp/README*.md` + 测试；1-2 commits（区分与文档可拆）。依赖第五条候选的 `work_dir` 契约，不修改 `run-scan.ts` 的隔离实现。
+  - **风险与缓解**：拆包增加维护成本 → 先做单包区分，远程执行有明确需求再拆；远程执行放大误操作面 → 独立 `execute` scope + 审计 + 限流 + 人工授权；旧客户端依赖 `auto` → 保留只读兼容，执行类工具要求显式 profile / work_dir。
+  - **触发条件**：13:00 巡检需要无人值守重试 / 触发扫描，或第二个消费者被 backend 混淆，或 MCP 工具面继续扩张。
+  - **不做**：不在本轮拆包、不新增 remote write、不给 remote 默认执行权限、不做破坏性工具重命名。
 
 ### 待上收候选（评估完成，等待用户决策）
 

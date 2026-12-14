@@ -372,6 +372,34 @@ describe('processRepoFix 修复前基线采样面', () => {
         expect(ctx.summary.alertsSkippedByReason?.['cross-major'] ?? 0).toBe(0)
     })
 
+    it('group 路径：同包多条 advisory 的 mixed-instance 跳过按告警计数', async () => {
+        writeFileSync(join(workDir, 'pnpm-lock.yaml'), [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  lodash@3.9.0:',
+            '    resolution: {integrity: sha512-c}',
+            '',
+            '  lodash@3.10.1:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+            '  lodash@4.17.21:',
+            '    resolution: {integrity: sha512-b}',
+            '',
+        ].join('\n'))
+        // 同一包两条 advisory（不同 GHSA）都被判 mixed-instance：跳过计数必须按告警数累加，
+        // 与告警级 `alertsUnfixed` 同口径（包级只计 1 会让未修复数大于已归因跳过数）。
+        mockFetchRepoAlerts.mockResolvedValue([
+            makeCrossMajorLockfileAlert({ id: 1, upstreamId: 'dependabot:1', vulnerableRange: '>= 3.10.0, < 4.0.0' }),
+            makeCrossMajorLockfileAlert({ id: 2, upstreamId: 'dependabot:2', vulnerableRange: '>= 3.10.0, < 4.0.0' }),
+        ])
+        const ctx = makeCtx(workDir)
+
+        await processRepoFix(ctx, null, 'foo/bar')
+
+        expect(ctx.summary.alertsSkippedByReason?.['mixed-instance']).toBe(2)
+        expect(ctx.summary.alertsSkipped).toBe(2)
+    })
+
     it('多仓共享 workDir：零告警仓库先处理不采样，有可写工作的仓库采样一次（运行级首采复用不变）', async () => {
         mockFetchRepoAlerts
             .mockResolvedValueOnce([])

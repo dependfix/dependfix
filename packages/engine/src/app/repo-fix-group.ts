@@ -205,7 +205,9 @@ export async function applyGroupUpgrades(
             if (safety.status === 'skip') {
                 ctx.logger.warn(`Skipping ${alert.packageName}: ${safety.belowTarget.join(', ')} below target `
                     + `${alert.recommendedVersion} (${safety.reason}; lower-major instance needs manual review)`)
-                addSkipped(ctx.summary, safety.reason)
+                // 跳过是包级的，但同包可能对应多条 advisory：计数必须按告警累加，
+                // 否则 `alertsUnfixed`（告警级）会大于 `alertsSkipped`，让巡检误判为「未解释的未修复」。
+                addSkipped(ctx.summary, safety.reason, Math.max(packageAlerts.length, 1))
                 recordSkippedAlerts(ctx, packageAlerts, safety.reason)
                 continue
             }

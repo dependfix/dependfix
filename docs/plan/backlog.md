@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-13 M80 上收后复算）**：本区 **2 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 2/2）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；其余两条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-14 新增两条可观测性候选后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段与验证失败日志失败用例两条可观测性候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -68,6 +68,25 @@
   - **验收标准（草案，仅恢复实施时适用）**：① `vN` 指向当前 major 最大版本（semver 非字典序）；② 已指向 HEAD 跳过；③ immutable releases 开启时显式失败；④ 回滚命令与演练记录成文。
   - **不做**：不改变「具体版本」示例口径；默认不实施。
   - **风险与缓解**：可变引用削弱可复现性 → 仅作便利入口；force push 失败留中间态 → 步骤置于 tag 推送之后并 fail-fast。
+
+- **MCP `history` 补运行状态与失败分类字段（P2 🔍，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——远程巡检主路径依赖）** —— 现状：remote `history` 只映射 `runId / startedAt / durationMs / repositories / summary / repoStats / runUrl / prNumber`（`packages/mcp/src/tools/history.ts` 的 `getHistoryRemote`），平台 `/api/v1/runs` 已返回的 `status` / `failureCode` / `failureStage` / `failureKind` 被丢弃；失败 run 只能靠 `durationMs=0`、空 summary 与日志反推，非空 summary 的失败无法与正常 run 区分。
+  - **复算依据**：`history("CaoMeiYouRen/push-all-in-cloud")` 最新 run `689c5ae028c01c47` 仅见空 summary 与 36.6 分钟时长，且该 run 无任何可导出日志（`get_run_logs` grouped / raw 均返回「平台资源不存在：没有可导出的执行日志」）；`get_last_report` 返回的 `platform://runs/<id>` 详情才带 `status` / `failureCode` / `failureKind`。同一日 `dependfix/dependfix` run `689c5ae02a001437` 的 `history` 输出同样不含 `status`。
+  - **待评估 / 方案**：给 `HistoryResult.runs[]` 增加可选 `status` / `failureCode` / `failureStage` / `failureKind`（只增字段，保持向后兼容），remote 直接透传平台 v1 字段；补 `packages/mcp/src/tools/history.test.ts` 与 `packages/mcp/src/remote-backend.test.ts` 的契约断言（`index.test.ts` 只是工具注册名快照，不承载字段契约）。
+  - **验收标准（草案）**：① remote `history` 对失败 run 返回上述四字段，且 `status=failed` 与 `failureKind=transient` 可读；② 现有调用方不因新增可选字段改变行为；③ 契约测试覆盖 remote 映射与缺字段降级；④ `pnpm --filter @dependfix/mcp test` 通过（含上述两处断言）。
+  - **交付物（草案）**：`packages/mcp/src/tools/history.ts` + `packages/mcp/src/tools/history.test.ts` + `packages/mcp/src/remote-backend.test.ts`；1 commit。
+  - **风险与缓解**：平台旧数据 / 缺失字段 → 映射为 `undefined` 并由消费方降级；新增字段不影响旧客户端 → 仅加可选字段，不修改现有键。
+  - **触发条件**：13:00 远程巡检任务需要可靠识别失败 run，或再次出现「history 看不出失败、必须逐 run 取详情」的取证成本。
+  - **不做**：不新增写入端点、不改变本地后端语义、不引入按 run 详情批量拉取。
+
+- **验证失败日志补失败用例与命令输出摘要（P2 🔍，2026-12-14 登记；重要 4 / 紧急 3 / 建议：计划——远程日志无法定位目标仓库失败点）** —— 现状：`pre-existing` / `environment-limited` 两个 warn 分支不拼命令输出摘要（真失败分支与 baseline install 已带 `${error}` 摘要）；本次实测的 3 个 run 都落在 `pre-existing` 分支，grouped / raw 只有命令级 warning（如 `Verification failed for ...: pnpm test — pre-existing failure ...`），看不到归类依据的底层输出，难以区分目标仓库真实红与沙箱环境差异。
+  - **归因**：`packages/engine/src/app/verify-project.ts` 的 `pre-existing` 分支（`logger.warn` 未拼 `${error}`）与 `environment-limited` 分支；平台侧 `allErrors` 不落库、`summaryJson` 只有 `RunSummary` 计数，缺少可展示的明细。
+  - **复算依据**：`get_run_logs("689c5ae024401d9a", view="raw", page_size=200)` 共 14 条，仅 1 条 `pnpm test` 预存失败 warning；同类样本 `CaoMeiYouRen/eslint-config-cmyr` run `6898d080b6001be8`、`CaoMeiYouRen/rss-image-download` run `6898d080d440158c` 也只有命令级摘要。
+  - **待评估 / 方案**：验证命令失败时落「失败命令 + 截断后的 stdout/stderr 尾部（脱敏、限长）」到 `logsJson` 或平台日志 digest，grouped 视图展示首个失败用例 / 退出码；需评估日志体积（建议单条 ≤ 4KB）、密钥与 URL 脱敏、以及双语文案成本。
+  - **验收标准（草案）**：① 失败的 `pnpm test` / `pnpm install` run 能在 `get_run_logs` 看到首个失败用例名或 stderr 尾部；② 输出经过脱敏与长度截断，不泄露 token / 内嵌凭据；③ 现有日志 digest 测试不回归；④ grouped 组 `sample` 含首个失败用例名或 `exit code`，且 `errorTruncated` 不因摘要超长变为 true。
+  - **交付物（草案）**：engine 验证日志落库点 + 平台日志 digest 展示 + 对应测试；1-2 commits。
+  - **风险与缓解**：日志体积 / 敏感信息 → 单条 ≤ 4KB 并复用 `sanitizeString` 脱敏；失败用例名解析不稳定 → 只保留尾部摘要并显式标注截断。
+  - **触发条件**：下一次需要人工或自动区分「目标仓库既有失败」与「dependfix 验证环境问题」时。
+  - **不做**：不保留完整 stdout、不改变报告 schema、不引入 AI 日志研判。
 
 ### 待上收候选（评估完成，等待用户决策）
 

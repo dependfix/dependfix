@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-14 新增两条可观测性候选后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段与验证失败日志失败用例两条可观测性候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-14 新增第三条可观测性 / MCP 候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。2026-12-05 M75 上收 6 条 UI suggest（S01–S06，已移出本文件）与 1 条发布窗口延期项（M75.5，2026-12-07 移入本文件延期项）；2026-12-10 M79 上收 Axiom 远程日志聚合（账号与数据集 `dependfix` 已具备）；2026-12-13 人类可读文档分层与页面合同（issue #331 试点）上收 M80（提案 P0 范围）；2026-12-14 新增 MCP `history` 状态字段、验证失败日志失败用例、`run_scan` 工作目录串仓三条候选（来源 run `689c5ae028c01c47` / `689c5ae024401d9a` / `dependfix-mxmo673i-jt2uf4`）；M76 / M78 立项来源为自仓取证、Dependabot 告警与既有残余 / 已知边界，**未从本候选池上收**；本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、MCP `history` 补运行状态字段（计划）、验证失败日志补失败用例（计划）、MCP `run_scan` 工作目录隔离（计划）。（评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -87,6 +87,16 @@
   - **风险与缓解**：日志体积 / 敏感信息 → 单条 ≤ 4KB 并复用 `sanitizeString` 脱敏；失败用例名解析不稳定 → 只保留尾部摘要并显式标注截断。
   - **触发条件**：下一次需要人工或自动区分「目标仓库既有失败」与「dependfix 验证环境问题」时。
   - **不做**：不保留完整 stdout、不改变报告 schema、不引入 AI 日志研判。
+
+- **MCP `run_scan` fix 模式工作目录隔离（P2 🔍，2026-12-14 登记；重要 5 / 紧急 3 / 建议：计划——可能在错误仓库执行修复 / 验证）** —— 现状：`packages/mcp/src/tools/run-scan.ts` 以 `workDir: process.cwd()` 构造 `DependfixApp`；引擎的 `processRepoFix` / `verifyProject` 全程使用 `ctx.workDir` 做安装、lockfile 修复与验证。MCP 本地模式下 `process.cwd()` 是 MCP 进程启动目录（本次为 `/root/projects/dependfix`），不是 `repo` 参数指向的目标仓库；`report-only` 不 clone / 不安装 / 不验证，但不保证绝对无副作用（引擎收尾仍可能对启动目录执行 `ensureGitignore`），`fix` / `fix-and-pr` 会把修复与验证跑在 MCP 启动目录。
+  - **复算依据**：本地 `run_scan("CaoMeiYouRen/push-all-in-cloud", mode="fix-and-pr")` 生成 run `dependfix-mxmo673i-jt2uf4`，耗时 456.8 秒、审计 262 条外联、`NETWORK_VIOLATION: CONNECT idp.example.com:443`；`idp.example.com` 仅出现在本仓测试 / 测试 setup 与 workflow 注释（`apps/platform/server/utils/auth.test.ts`、`apps/platform/tests/setup-nuxt-server.ts`、egress-audit 测试等），目标仓库全树无该字符串（`gh api` tarball 实查）。同一调用路径下 `mode=report-only` 的 MCP 返回为 2.5 秒、0 错误（该次运行未落本地报告，仅 tool 返回值；不作为报告文件证据）。
+  - **影响**：fix 模式可能在错误工作区安装 / 改 lockfile / 跑验证，产生假验证结论、假外联违规，极端情况下把修复落到 MCP 启动仓库（本仓有回滚与运行前后变更对比兜底，但结果不可信；目标仓库若与启动目录同名会放大误判）。
+  - **待评估 / 方案**：MCP 在 fix / fix-and-pr 前把目标仓库 clone 到 `mkdtemp()` 隔离目录，并以该目录作为 `workDir`；或新增显式 `work_dir` 参数（仅接受已 clone 目录并按 `repo` 校验 remote）；`report-only` 保持不 clone。补 `packages/mcp/src/tools/run-scan.test.ts` 的临时仓库用例，断言验证命令 cwd 与变更文件均在隔离目录。
+  - **验收标准（草案）**：① fix / fix-and-pr 的安装与验证命令 cwd = 目标仓库隔离目录；② 运行前后 MCP 启动目录的变更集合对比未新增变更（允许运行前已有未提交改动；不得把 `.gitignore` 等引擎收尾写入误判为本次新增），且外联审计不含启动目录测试的 host；③ `report-only` 行为与耗时不变；④ `run-scan.test.ts` 覆盖 clone / 清理 / 显式 `work_dir` 三条路径。
+  - **交付物（草案）**：`packages/mcp/src/tools/run-scan.ts` + `packages/mcp/src/tools/run-scan.test.ts`（必要时新增 clone helper）；1 commit。
+  - **风险与缓解**：clone 成本与凭据 → 复用现有 `GITHUB_TOKEN`，临时目录 `finally` 清理；Windows 路径 / 权限 → 使用 `os.tmpdir()` + `mkdtemp`，测试覆盖相对路径。
+  - **触发条件**：任何调用方使用 MCP `run_scan` 的 fix / fix-and-pr 模式，或需要在 MCP 内做可信验证时。
+  - **不做**：不改变 `report-only` 语义、不新增远程执行能力、不对目标仓库做额外写入。
 
 ### 待上收候选（评估完成，等待用户决策）
 

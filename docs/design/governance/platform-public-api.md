@@ -35,7 +35,7 @@
 | 日志消费面 | Web UI 已有「复制」与「下载」，但**均为原始全文**；本地 MCP 的 `RunResult` **不含日志**，离线取不到 | `run-detail-dialog.vue` 的 `copyLogs` / `downloadLogs`；`packages/core/src/report/types.ts` 的 `RunResult` |
 | 执行链 | 平台 `fix-and-pr` 与引擎 `executeFixAndPrMode` 是**两份实现**（注释自述「逻辑等价」） | `server/services/executor/platform-delivery.ts` 文件头 |
 | 队列 | BullMQ + Redis，缺失时同步降级 | `server/services/queue/*`、`bullmq ^6.7.5` |
-| 本地 MCP | 9 个 tool，stdio；直调 `@dependfix/core` + `@dependfix/engine`（**不经 CLI**）；`fetch_alerts` / `run_scan` / `cleanup_branches` 会经 GitHub API 或 `git clone` 出网 | `packages/mcp/package.json` 依赖 + `src/index.ts` 注册 |
+| 本地 MCP | 10 个 tool，stdio；直调 `@dependfix/core` + `@dependfix/engine`（**不经 CLI**）；`fetch_alerts` / `run_scan` / `cleanup_branches` 会经 GitHub API 或 `git clone` 出网 | `packages/mcp/package.json` 依赖 + `src/index.ts` 注册 |
 | 认证插件可用性 | `better-auth/plugins` **不含** `apiKey`；只有 `bearer`（把 token 转成 session Cookie） | `node_modules/better-auth/dist/plugins/` 实测 |
 
 ## 3. 关键决策
@@ -43,7 +43,7 @@
 | 编号 | 决策 | 理由 |
 |:--|:--|:--|
 | D1 | 首批只开**只读观测**端点 | 绕过写侧三类风险；大部分查询逻辑已在服务层，边际成本最低 |
-| D2 | MCP **不新建包**，`@dependfix/mcp` 增加 remote 后端 | 9 个 tool 中多个平台已有对应数据源；新包会让分发、文档、skill 三处翻倍 |
+| D2 | MCP **不新建包**，`@dependfix/mcp` 增加 remote 后端 | 10 个 tool 中多个平台已有对应数据源；新包会让分发、文档、skill 三处翻倍 |
 | D3 | 独立 API key，不复用会话 Cookie / `bearer` | key 需要命名、scope、独立吊销与审计；`bearer` 的 token 语义是会话，有效期随会话且不可分级 |
 | D4 | 公开契约走 `/api/v1` **子集**，不镜像内部路由 | 内部路由是 UI 实现细节，随 UX 改动（`GET /api/runs` 已加过 `sortBy` / `from` / `to`） |
 | D5 | 写能力（触发 → 交付）分两期后置 | 前置条件是执行链语义收口，见 §8 |
@@ -55,7 +55,7 @@
 
 - **日志可消费化（首要目标）**：共享聚合函数 `digestLogEntries`（噪音折叠 + `error` 条目保留）+ Web UI「复制聚合日志」+ 截断丢弃数披露（期 1a，不依赖 API key）
 - 9 个只读端点（§6，含 `runs/{id}/logs` 的 grouped / raw 双视图）+ key 管理接口 `/api/v1/keys`（会话 + admin / org_admin，见 §5.7）
-- `@dependfix/mcp` remote 后端（4 个工具走 remote + 1 个降级），新增 `get_run_logs`
+- `@dependfix/mcp` platform profile（5 个读工具走 platform + 1 个降级），新增 `get_run_logs`
 - key 的 scope 模型、限流、访问日志、吊销
 
 **明确不做**：
@@ -227,31 +227,31 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 **Web UI 路径（期 1a）**：`run-detail-dialog` 与 `repo-history-dialog` 的复制 / 下载各增「聚合」档（默认），由 `shared/log-digest` 在客户端计算（详情响应已带 `logs` 数组），下载用本地 `Blob`；「原始」档保留现状。这一档**不需要 API key**（仍走会话 Cookie）。
 
-## 7. MCP remote 后端
+## 7. MCP platform 能力面
 
-### 7.1 后端选择
+### 7.1 能力面选择（2026-12-14）
 
 | 配置 | 行为 |
 |:--|:--|
-| `DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 齐备 | `remote` |
-| 两者缺任一 | `local`（现有行为，零回归） |
-| `DEPENDFIX_MCP_BACKEND=local` / `remote` / `auto` | 显式覆盖；`auto` 为默认 |
+| `DEPENDFIX_MCP_PROFILE=local` | 本地执行（`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 可用） |
+| `DEPENDFIX_MCP_PROFILE=platform` | 平台只读；上述 4 个本地执行 tool 拒绝，需显式 `local` |
+| 未设置 profile | 兼容旧 `DEPENDFIX_MCP_BACKEND=local` / `remote` / `auto`；两者都未设置时 `auto`：平台 URL + key 齐备 → `platform`，否则 `local` |
 
-工具名、入参 schema、返回类型**保持不变**，避免 AI 助手与既有 skill 需要两套认知。工具 `description` 追加后端标识（如 `[remote]`）。
+工具名、入参 schema、返回类型**保持不变**。工具 `description` 使用 `[local]` / `[platform]` / `[platform/local]` 能力面标注（旧 `[remote]` 已迁移为 `[platform]`）；`capabilities` tool 返回当前 profile、读写工具与平台配置（不含 key）。
 
 ### 7.2 工具映射
 
-| tool | remote 支持 | 映射 |
+| tool | platform 支持 | 映射 |
 |:--|:--:|:--|
 | `fetch_alerts` | ✅ | `GET /api/v1/alerts`；`repo`（`owner/name`）经 `GET /api/v1/repos?owner=…&name=…` 精确解析为 `repositoryId`（不全量拉取） |
 | `history` | ✅ | 同样按 `owner` / `name` 解析 `repositoryId`，再 `GET /api/v1/runs?repositoryId=…&pageSize=…` |
 | `get_last_report` | ✅ | `GET /api/v1/runs?pageSize=1` + `GET /api/v1/runs/{id}`。**语义差异**：local 读本地最近报告文件，remote 取平台侧最近一次 run；结果形状对齐，但需带 `source: platform` 标注 |
-| `get_run_logs` | ✅ 仅 remote | 透传 `GET /api/v1/runs/{id}/logs?view=grouped`（默认）/ `view=raw`，支持 `level` / `q` / 分页；**MCP 侧不做归一化**（实现点在 `shared/log-digest`）。local 无平台日志数据源（`RunResult` 不含日志），返回明确提示而非空结果 |
+| `get_run_logs` | ✅ 仅 platform | 透传 `GET /api/v1/runs/{id}/logs?view=grouped`（默认）/ `view=raw`，支持 `level` / `q` / 分页；**MCP 侧不做归一化**（实现点在 `shared/log-digest`）。local 无平台日志数据源（`RunResult` 不含日志），返回明确提示而非空结果 |
 | `discover_repos` | ⚠️ 降级 | 平台已有同源能力 `GET /api/repos/importable`（文件头注释即写明与 MCP `discover_repos` 的 `owner: string[]` 同源），但它要求 `admin` / `org_admin` 角色 + 显式 `credentialId`，与只读 key 的权限语义不匹配。期 2 默认降级为 `list_repos`（返回已纳管仓库，标注 `source: platform`）；如需完整能力，作为独立评估项（涉及 key 提权，不在只读范围） |
-| `run_scan` | ❌ 期 3 | 需触发面 + 异步任务模型 |
-| `cleanup_branches` | ❌ 期 4 | 写操作 |
-| `fix_dependency` | ❌ 永不 | 依赖本地 `workDir` |
-| `pnpm_audit` | ❌ 永不 | 依赖本地 `workDir` 与 pnpm 环境（不需要 GitHub 凭据） |
+| `run_scan` | ❌ platform profile 拒绝（期 3 触发面另评估） | 需触发面 + 异步任务模型 |
+| `cleanup_branches` | ❌ platform profile 拒绝（期 4 写操作另评估） | 写操作 |
+| `fix_dependency` | ❌ platform profile 拒绝（依赖本地 `workDir`） | 依赖本地 `workDir` |
+| `pnpm_audit` | ❌ platform profile 拒绝（依赖本地 `workDir`） | 依赖本地 `workDir` 与 pnpm 环境（不需要 GitHub 凭据） |
 
 ### 7.3 错误映射
 
@@ -355,7 +355,7 @@ key 绑定 `organizationId`，所有查询强制注入（复用 `resolveOrganiza
 
 - [API 规范](../../standards/api.md)（通用规范；§3 信封漂移见 §9）
 - [安全规范](../../standards/security.md)（key、脱敏与 CORS 边界）
-- [MCP Server 设计](./mcp-server.md)（9 个 tool 的入参与实现要点）
+- [MCP Server 设计](./mcp-server.md)（10 个 tool 的入参与实现要点）
 - [平台认证与用户体系设计](./platform-auth-users.md)（三角色与组织隔离）
 - [平台架构](./architecture-platform.md)（分层与执行模型）
 - [对外 PR 交付闭环设计](./pr-delivery-closure.md)（期 4 的语义来源）

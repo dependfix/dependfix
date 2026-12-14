@@ -1,4 +1,5 @@
 import { overrideTransitiveDependency, repairLockfile, upgradeDependency, type LockfileDiff } from '@dependfix/engine'
+import { localProfileError } from '../platform'
 import { toToolError } from './errors'
 
 /** `fix_dependency` 返回结构（按 fixType 判别） */
@@ -44,6 +45,10 @@ export const fixDependency = async (input: {
     targetVersion?: string
 }): Promise<FixDependencyResult> => {
     const fixType = input.fix_type ?? 'override'
+    const profileError = localProfileError()
+    if (profileError) {
+        return { ok: false, fixType, error: profileError }
+    }
     try {
         switch (fixType) {
             case 'lockfile': {

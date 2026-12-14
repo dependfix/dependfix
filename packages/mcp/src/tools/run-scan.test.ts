@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DependfixApp } from '@dependfix/engine'
 import { runScan } from './run-scan'
 
@@ -43,6 +43,15 @@ beforeEach(() => {
         return { run: runFn }
     } as never)
     delete process.env.GITHUB_TOKEN
+    delete process.env.DEPENDFIX_MCP_PROFILE
+    delete process.env.DEPENDFIX_AI_API_KEY
+})
+
+afterEach(() => {
+    delete process.env.DEPENDFIX_MCP_PROFILE
+    delete process.env.DEPENDFIX_PLATFORM_URL
+    delete process.env.DEPENDFIX_PLATFORM_API_KEY
+    delete process.env.DEPENDFIX_AI_API_KEY
 })
 
 const resolveOkRun = (): void => {
@@ -50,6 +59,21 @@ const resolveOkRun = (): void => {
 }
 
 describe('runScan（config 映射与参数透传）', () => {
+    it('platform profile 下拒绝本地执行', async () => {
+        process.env.DEPENDFIX_MCP_PROFILE = 'platform'
+        const result = await runScan({ repo: 'owner-a/repo-b', mode: 'report-only', severity: 'high' })
+        expect(result.ok).toBe(false)
+        expect((result as { error: string }).error).toContain('platform profile')
+    })
+
+    it('auto + 平台配置下拒绝本地执行', async () => {
+        process.env.DEPENDFIX_PLATFORM_URL = 'https://platform.test'
+        process.env.DEPENDFIX_PLATFORM_API_KEY = 'dfk_test'
+        const result = await runScan({ repo: 'owner-a/repo-b', mode: 'report-only', severity: 'high' })
+        expect(result.ok).toBe(false)
+        expect((result as { error: string }).error).toContain('platform profile')
+    })
+
     it('returns error when GITHUB_TOKEN is not set', async () => {
         const result = await runScan({ repo: 'owner-a/repo-b', mode: 'report-only', severity: 'high' })
         expect(result.ok).toBe(false)

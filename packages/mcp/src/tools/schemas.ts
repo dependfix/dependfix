@@ -17,6 +17,9 @@ export const fetchAlertsSchema = z.object({
 /** `get_last_report` 输入：读取最近一次运行报告（归档 `summary.json` 优先，顶层 `*.json` 兜底） */
 export const getLastReportSchema = z.object({})
 
+/** `capabilities` 输入：查询当前 MCP 能力面（无参数） */
+export const capabilitiesSchema = z.object({})
+
 /** `run_scan` 输入：对目标仓库执行 dependfix 扫描并修复 */
 export const runScanSchema = z.object({
     repo: z.string().describe('目标仓库，格式 owner/repo'),
@@ -66,7 +69,7 @@ export const historySchema = z.object({
     repo: z.string().describe('目标仓库，格式 owner/repo'),
 })
 
-/** `get_run_logs` 输入：读取平台侧单次运行日志（仅 remote 后端） */
+/** `get_run_logs` 输入：读取平台侧单次运行日志（仅 platform profile） */
 export const getRunLogsSchema = z.object({
     run_id: z.string().min(1).describe('平台运行 id（ScanRun.id）'),
     repo: z.string().optional().describe('所属仓库 owner/repo（可选，仅用于格式校验）'),

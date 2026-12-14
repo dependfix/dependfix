@@ -1,6 +1,7 @@
 import { createGitHubClient, deleteRemoteBranch, getBranchPrStatus, listDependfixBranches } from '@dependfix/engine'
 import { fromPat } from '@dependfix/engine/auth'
 import { isValidRepoIdentifier } from '@dependfix/core'
+import { localProfileError } from '../platform'
 import { requireToken, toToolError } from './errors'
 
 /** `cleanup_branches` 返回结构 */
@@ -31,6 +32,10 @@ export type CleanupBranchesResult =
  * 含交互式确认（非 TTY 默认拒绝），MCP stdio 下不可用。
  */
 export const cleanupBranches = async (input: { repo: string, dry_run?: boolean }): Promise<CleanupBranchesResult> => {
+    const profileError = localProfileError()
+    if (profileError) {
+        return { ok: false, error: profileError }
+    }
     const token = requireToken()
     if (typeof token !== 'string') {
         return token

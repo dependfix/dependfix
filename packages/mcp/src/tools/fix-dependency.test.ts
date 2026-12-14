@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { overrideTransitiveDependency, repairLockfile, upgradeDependency } from '@dependfix/engine'
 import { fixDependency } from './fix-dependency'
 
@@ -16,9 +16,21 @@ beforeEach(() => {
     overrideMock.mockReset()
     upgradeMock.mockReset()
     repairMock.mockReset()
+    delete process.env.DEPENDFIX_MCP_PROFILE
+})
+
+afterEach(() => {
+    delete process.env.DEPENDFIX_MCP_PROFILE
 })
 
 describe('fixDependency（fix_type 分发）', () => {
+    it('platform profile 下拒绝本地执行', async () => {
+        process.env.DEPENDFIX_MCP_PROFILE = 'platform'
+        const result = await fixDependency({ workDir: '/tmp/repo' })
+        expect(result.ok).toBe(false)
+        expect((result as { error: string }).error).toContain('platform profile')
+    })
+
     it('defaults to override and requires packageName/targetVersion', async () => {
         const result = await fixDependency({ workDir: '/tmp/repo' })
         expect(result.ok).toBe(false)

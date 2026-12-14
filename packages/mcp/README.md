@@ -15,6 +15,7 @@ pnpm add @dependfix/mcp
 
 | Tool | 功能 | 输入 |
 |:-----|:-----|:-----|
+| `capabilities` | 查询当前 MCP 能力面（profile / 读写工具 / 平台配置；不含凭据） | — |
 | `fetch_alerts` | 拉取指定仓库的 Dependabot 安全告警（可选并行 Code Scanning，只读） | `repo`, `severity?`, `code_scanning?` |
 | `discover_repos` | 按 owner / org 自动发现仓库（只读） | `owner[]`, `topics?`, `include?`, `exclude?`, `probe_dependabot?`, `max_repos?` |
 | `run_scan` | 对目标仓库执行 dependfix 扫描并修复 | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` |
@@ -23,9 +24,25 @@ pnpm add @dependfix/mcp
 | `history` | 查询指定仓库的历史运行摘要（只读） | `repo` |
 | `get_last_report` | 读取最近一次运行报告（只读）：按归档布局 `YYYY-MM/<runId>/summary.json` 取最新，仅在没有归档报告时回退顶层 `*.json`；趋势索引 `index.json` 不会被当作运行报告返回 | — |
 | `pnpm_audit` | 本地 pnpm audit 回退数据源（**不需要 GitHub token**；audit 失败硬返回错误） | `workDir`, `repository` |
-| `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 remote 后端） | `run_id`, `view?`, `level?`, `q?`, `page?`, `page_size?` |
+| `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 platform profile） | `run_id`, `view?`, `level?`, `q?`, `page?`, `page_size?` |
 
 参数语义与 CLI 对齐（severity 为阈值语义：`high` 保留 critical + high；`dry_run` 缺省按 mode 推断；AI 参数仅透传开关与模型，apiKey 从环境变量读取）。
+
+## 能力面（Profile）
+
+`DEPENDFIX_MCP_PROFILE=local|platform` 显式声明能力面；未设置时兼容旧的 `DEPENDFIX_MCP_BACKEND=local|remote|auto`，两者都未设置时按 `auto` 推断（平台 URL + key 齐备 → `platform`，否则 `local`）。
+
+| Tool | local profile | platform profile |
+|:-----|:-----|:-----|
+| `fetch_alerts` / `discover_repos` | GitHub API / owner 发现 | 平台 v1 / 平台纳管仓库（`degraded`） |
+| `history` / `get_last_report` | 本地报告 | 平台运行列表 / 最新运行详情 |
+| `get_run_logs` | 不可用（明确报错） | 平台日志 digest |
+| `run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` | 本地执行 | **拒绝**（返回明确错误） |
+| `capabilities` | 元信息 | 元信息 |
+
+- `platform` 是平台只读能力面；本地执行 tool 在 `platform` profile 下不再隐式执行。
+- `auto` 且平台 URL + key 齐备时解析为 `platform`；如需在同一环境使用本地执行，显式设置 `DEPENDFIX_MCP_PROFILE=local`。
+- 迁移：工具描述中的 `[remote]` 标记改为 `[platform]`；本地执行 tool 标注 `[local]`；双后端只读 tool 标注 `[platform/local]`。
 
 ## 配置
 
@@ -52,15 +69,16 @@ pnpm add @dependfix/mcp
 | `GITHUB_TOKEN` | GitHub 访问凭据（拉取告警 / 执行扫描 / 分支清理必需；`pnpm_audit` 不需要） |
 | `DEPENDFIX_MCP_REPORT_DIR` | JSON 报告输出目录（默认 `./dependfix-reports`） |
 | `DEPENDFIX_AI_API_KEY` | AI 研判 API Key（启用 `run_scan` 的 `ai_enabled` 时必需；仅经 env 读取，禁止经 tool 参数传入） |
-| `DEPENDFIX_MCP_BACKEND` | `local` / `remote` / `auto`（默认 `auto`：平台 URL 与 key 齐备即 remote） |
-| `DEPENDFIX_PLATFORM_URL` | 平台地址（remote 后端） |
-| `DEPENDFIX_PLATFORM_API_KEY` | 平台只读 API key（`dfk_`，remote 后端） |
-| `DEPENDFIX_MCP_PLATFORM_TIMEOUT_MS` | remote 请求超时（默认 10000ms） |
+| `DEPENDFIX_MCP_PROFILE` | `local` / `platform`（首选；显式声明能力面） |
+| `DEPENDFIX_MCP_BACKEND` | `local` / `remote` / `auto`（旧配置兼容；未设置 profile 时生效） |
+| `DEPENDFIX_PLATFORM_URL` | 平台地址（platform profile） |
+| `DEPENDFIX_PLATFORM_API_KEY` | 平台只读 API key（`dfk_`，platform profile） |
+| `DEPENDFIX_MCP_PLATFORM_TIMEOUT_MS` | platform 请求超时（默认 10000ms） |
 
-### Remote 后端
+### Platform 后端
 
-配置 `DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 后，`fetch_alerts` / `history` / `get_last_report` / `get_run_logs` 走平台 `/api/v1`；
-`discover_repos` 降级为平台已纳管仓库列表并标注 `source: platform`；`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 仍为本地能力。
+设置 `DEPENDFIX_MCP_PROFILE=platform`（或兼容的 `DEPENDFIX_MCP_BACKEND=remote`）并配置 `DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 后，`fetch_alerts` / `history` / `get_last_report` / `get_run_logs` 走平台 `/api/v1`；
+`discover_repos` 降级为平台已纳管仓库列表并标注 `source: platform`；`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 在 platform profile 下拒绝，需显式设置 `DEPENDFIX_MCP_PROFILE=local` 才能本地执行。
 remote 失败（401 / 403 / 404 / 429 / 5xx）返回明确错误，**不静默降级到 local**。
 
 ## 安全边界

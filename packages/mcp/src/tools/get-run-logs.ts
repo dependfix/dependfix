@@ -7,7 +7,7 @@ export type GetRunLogsResult =
     | { ok: false, error: string }
 
 /**
- * `get_run_logs`：读取平台侧单次运行日志（仅 remote 后端）。
+ * `get_run_logs`：读取平台侧单次运行日志（仅 platform profile）。
  *
  * - grouped（默认）/ raw 两视图由平台返回，MCP 侧不做归一化（实现点在 shared/log-digest）
  * - local 后端没有平台日志数据源（RunResult 不含日志），返回明确提示而非空结果
@@ -25,7 +25,7 @@ export const getRunLogs = async (input: {
         return { ok: false, error: `repo 格式非法（预期 owner/repo，收到 ${input.repo}）` }
     }
     if (resolveBackend() !== 'remote') {
-        return { ok: false, error: '本地后端没有平台日志数据源；请配置 DEPENDFIX_PLATFORM_URL / DEPENDFIX_PLATFORM_API_KEY 使用 remote 后端' }
+        return { ok: false, error: '当前为本地后端（local profile），没有平台日志数据源；请设置 DEPENDFIX_MCP_PROFILE=platform 并配置 DEPENDFIX_PLATFORM_URL / DEPENDFIX_PLATFORM_API_KEY' }
     }
     try {
         getPlatformConfig()

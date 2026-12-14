@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { getPlatformConfig, platformErrorToTool, platformGet, resolveBackend, PlatformHttpError } from './platform'
+import { getPlatformConfig, platformErrorToTool, platformGet, resolveBackend, resolveProfile, PlatformHttpError } from './platform'
 import { fetchAlerts } from './tools/fetch-alerts'
 import { getHistory } from './tools/history'
 import { getLastReport } from './tools/get-last-report'
@@ -41,6 +41,17 @@ describe('backend selection', () => {
 
     it('requires config for explicit remote', () => {
         expect(() => getPlatformConfig({ DEPENDFIX_MCP_BACKEND: 'remote' })).toThrow(/DEPENDFIX_PLATFORM_URL/)
+    })
+
+    it('resolves explicit profile / legacy / auto / invalid source', () => {
+        expect(resolveProfile({ DEPENDFIX_MCP_PROFILE: 'platform' })).toMatchObject({ profile: 'platform', source: 'explicit', warning: null })
+        expect(resolveProfile({ DEPENDFIX_MCP_PROFILE: 'local', DEPENDFIX_PLATFORM_URL: 'https://x', DEPENDFIX_PLATFORM_API_KEY: 'k' }))
+            .toMatchObject({ profile: 'local', source: 'explicit' })
+        expect(resolveProfile({ DEPENDFIX_MCP_BACKEND: 'remote' })).toMatchObject({ profile: 'platform', source: 'legacy' })
+        expect(resolveProfile({ DEPENDFIX_MCP_BACKEND: 'local' })).toMatchObject({ profile: 'local', source: 'legacy' })
+        expect(resolveProfile({ DEPENDFIX_PLATFORM_URL: 'https://x', DEPENDFIX_PLATFORM_API_KEY: 'k' })).toMatchObject({ profile: 'platform', source: 'auto' })
+        expect(resolveProfile({ DEPENDFIX_MCP_PROFILE: 'typo' })).toMatchObject({ profile: 'local', source: 'invalid' })
+        expect(resolveProfile({ DEPENDFIX_MCP_PROFILE: 'typo' }).warning).toContain('typo')
     })
 })
 
@@ -227,11 +238,13 @@ describe('remote tools', () => {
         expect((result as { error: string }).error).toContain('GITHUB_TOKEN')
     })
 
-    it('registers 9 tools and marks remote tools', () => {
+    it('registers 10 tools and marks platform tools', () => {
         const server = createMcpServer()
         const registered = (server as unknown as { _registeredTools: Record<string, { description?: string }> })._registeredTools
-        expect(Object.keys(registered)).toHaveLength(9)
+        expect(Object.keys(registered)).toHaveLength(10)
+        expect(registered.capabilities).toBeTruthy()
         expect(registered.get_run_logs).toBeTruthy()
-        expect(registered.fetch_alerts?.description).toContain('[remote]')
+        expect(registered.get_run_logs?.description).toContain('[platform]')
+        expect(registered.fetch_alerts?.description).toContain('[platform/local]')
     })
 })

@@ -111,18 +111,19 @@
 |------|---------|
 | Claude Code | `claude mcp list`；或项目根 `.mcp.json` 的 `mcpServers` 字段含 dependfix server |
 | OpenCode | `opencode.json` / `~/.config/opencode/opencode.json` 的 `mcp` 配置含 dependfix server |
-| 通用 | 当前会话工具列表中存在以下 9 个 tool 即视为 MCP 后端可用 |
+| 通用 | 当前会话工具列表中存在 `capabilities` 之外的 9 个核心 tool 即视为 MCP 后端可用；`capabilities` 为可选（用于探测 profile） |
 
 ### MCP tool 映射明细
 
 | 能力 | MCP tool | 入参（以实际 schema 为准） | CLI 对应 |
 |------|----------|---------------------------|---------|
+| 能力探测 | `capabilities` | 无参数（返回 profile / 读写工具 / 平台配置） | 无（MCP meta） |
 | 拉取告警 | `fetch_alerts` | `repo`（owner/repo）、`severity`（critical/high/medium/all，默认 high）、`code_scanning`? | `dependfix report-only` |
 | 扫描并修复 | `run_scan` | `repo`、`mode`（report-only/fix/fix-and-pr，默认 report-only）、`severity`、`code_scanning`?、`max_alerts`?、`max_concurrency`?、`dry_run`?、`allow_major_upgrade`?、`ai_enabled`? / `ai_provider`? / `ai_model`? / `ai_trigger`? | `dependfix fix` / `fix-and-pr` |
 | 修复指定依赖 | `fix_dependency` | `workDir`（本地已 clone）、`fix_type`（override/direct/lockfile，默认 override）、`packageName`?、`targetVersion`? | `dependfix fix --groups <name>:<pkg>` |
 | 查询最近报告 | `get_last_report` | 无参数（读取最近一次运行报告：归档 `YYYY-MM/<runId>/summary.json` 优先，顶层 `*.json` 兜底） | 读取 `dependfix-reports/` 最近报告 |
 | 发现仓库 | `discover_repos` | `owner[]`、`topics[]`?、`include[]`?、`exclude[]`?、`probe_dependabot`?（默认 true）、`max_repos`?（默认 100） | `--owner` + `--repo-topics` / `--repo-include` / `--repo-exclude` / `--max-repos` |
-| 读取运行日志 | `get_run_logs` | `run_id`、`view`（grouped/raw）、`level`?、`q`?、`page`?、`page_size`?（仅 remote 后端） | 平台 `/api/v1/runs/{id}/logs` |
+| 读取运行日志 | `get_run_logs` | `run_id`、`view`（grouped/raw）、`level`?、`q`?、`page`?、`page_size`?（仅 platform profile） | 平台 `/api/v1/runs/{id}/logs` |
 | 清理分支 | `cleanup_branches` | `repo`、`dry_run`? | `dependfix cleanup-branches` |
 | 历史摘要 | `history` | `repo` | `dependfix --history <owner/repo>` |
 | 本地审计 | `pnpm_audit` | `workDir`（本地已 clone）、`repository`（owner/repo 或 local） | `--alerts-source pnpm-audit` |

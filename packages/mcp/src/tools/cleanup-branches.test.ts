@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createGitHubClient, deleteRemoteBranch, getBranchPrStatus, listDependfixBranches } from '@dependfix/engine'
 import { cleanupBranches } from './cleanup-branches'
 
@@ -21,6 +21,11 @@ beforeEach(() => {
     clientMock.mockReset()
     clientMock.mockReturnValue({} as never)
     delete process.env.GITHUB_TOKEN
+    delete process.env.DEPENDFIX_MCP_PROFILE
+})
+
+afterEach(() => {
+    delete process.env.DEPENDFIX_MCP_PROFILE
 })
 
 const status = (branch: string, merged: boolean, closed: boolean) => ({
@@ -31,6 +36,13 @@ const status = (branch: string, merged: boolean, closed: boolean) => ({
 })
 
 describe('cleanupBranches（非交互清理，语义对齐 autoCleanupMergedBranches）', () => {
+    it('platform profile 下拒绝本地执行', async () => {
+        process.env.DEPENDFIX_MCP_PROFILE = 'platform'
+        const result = await cleanupBranches({ repo: 'owner-a/repo-b' })
+        expect(result.ok).toBe(false)
+        expect((result as { error: string }).error).toContain('platform profile')
+    })
+
     it('returns error when GITHUB_TOKEN is not set', async () => {
         const result = await cleanupBranches({ repo: 'owner-a/repo-b' })
         expect(result.ok).toBe(false)

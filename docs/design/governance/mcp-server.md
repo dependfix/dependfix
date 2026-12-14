@@ -1,6 +1,6 @@
 # MCP Server 设计（`@dependfix/mcp`）
 
-> 状态：✅ 已落地（`@dependfix/mcp` 0.2.0 已发布；当前 9 个 tool）。
+> 状态：✅ 已落地（`@dependfix/mcp` 0.2.0 已发布；当前 10 个 tool）。
 
 > 通过 [Model Context Protocol](https://modelcontextprotocol.io/) 将 dependfix 的能力暴露给 AI 编程助手（Claude、Copilot、Cursor 等），实现 CLI + Skills 自动化闭环。
 
@@ -8,7 +8,7 @@
 
 ## 1. 定位
 
-`@dependfix/mcp` 是一个 MCP Server，运行后向 AI 助手注册 9 个 tool。AI 助手可通过工具调用直接拉取告警、执行修复、获取报告，无需用户手动输入 CLI 命令。
+`@dependfix/mcp` 是一个 MCP Server，运行后向 AI 助手注册 10 个 tool。AI 助手可通过工具调用直接拉取告警、执行修复、获取报告，无需用户手动输入 CLI 命令。
 
 ```
 用户："检查这个仓库的安全告警"
@@ -23,34 +23,40 @@
 
 ## 2. Tool 清单
 
-| Tool | 功能 | 输入 Schema | 输出 |
-|:-----|:-----|:-----|:-----|
-| `fetch_alerts` | 拉取 Dependabot / Code Scanning 告警（只读） | `repo`, `severity?`, `code_scanning?` | 告警列表 |
-| `discover_repos` | 按 owner / org 自动发现仓库（只读） | `owner[]`, `topics?`, `include?`, `exclude?`, `probe_dependabot?`, `max_repos?` | 仓库列表 |
-| `run_scan` | 执行完整扫描 / 修复 | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` | `RunResult` |
-| `fix_dependency` | 修复单个依赖或 lockfile | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` | 修复结果 |
-| `cleanup_branches` | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
-| `history` | 查询仓库历史运行摘要（只读） | `repo` | 历史摘要 |
-| `get_last_report` | 读取最近一次运行报告（只读）：优先归档布局 `YYYY-MM/<runId>/summary.json`，其次顶层 `*.json`，趋势索引 `index.json` 不返回 | — | 运行报告 |
-| `pnpm_audit` | 本地 pnpm audit 回退数据源（只读；不需要 GitHub token，供无 token / 403 场景回退） | `workDir`, `repository` | 告警列表 |
-| `get_run_logs` | 读取平台侧单次运行日志（grouped / raw；仅 remote） | `run_id`, `repo?`, `view?`, `level?`, `q?`, `page?`, `page_size?` | 日志 digest |
+| Tool | 能力面 | 功能 | 输入 Schema | 输出 |
+|:-----|:-----|:-----|:-----|:-----|
+| `capabilities` | meta | 查询当前 profile / 读写工具 / 平台配置（不含凭据） | — | 能力面摘要 |
+| `fetch_alerts` | platform/local | 拉取 Dependabot / Code Scanning 告警（只读） | `repo`, `severity?`, `code_scanning?` | 告警列表 |
+| `discover_repos` | platform/local | 按 owner / org 自动发现仓库（只读；platform 下降级为平台纳管列表） | `owner[]`, `topics?`, `include?`, `exclude?`, `probe_dependabot?`, `max_repos?` | 仓库列表 |
+| `run_scan` | local | 执行完整扫描 / 修复 | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` | `RunResult` |
+| `fix_dependency` | local | 修复单个依赖或 lockfile | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` | 修复结果 |
+| `cleanup_branches` | local | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
+| `history` | platform/local | 查询仓库历史运行摘要（只读） | `repo` | 历史摘要 |
+| `get_last_report` | platform/local | 读取最近一次运行报告（只读）：优先归档布局 `YYYY-MM/<runId>/summary.json`，其次顶层 `*.json`，趋势索引 `index.json` 不返回 | — | 运行报告 |
+| `pnpm_audit` | local | 本地 pnpm audit 回退数据源（只读；不需要 GitHub token，供无 token / 403 场景回退） | `workDir`, `repository` | 告警列表 |
+| `get_run_logs` | platform | 读取平台侧单次运行日志（grouped / raw） | `run_id`, `repo?`, `view?`, `level?`, `q?`, `page?`, `page_size?` | 日志 digest |
 
-### 2.1 Remote 后端（M63.5）
+### 2.1 能力面（Profile，2026-12-14）
 
-`DEPENDFIX_MCP_BACKEND=local|remote|auto`（默认 `auto`）；`auto` 在
-`DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 齐备时启用 remote。
+`DEPENDFIX_MCP_PROFILE=local|platform` 为首选；未设置时兼容旧 `DEPENDFIX_MCP_BACKEND=local|remote|auto`；两者都未设置时 `auto` 在
+`DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 齐备时解析为 `platform`，否则 `local`。
 key 在平台「API 密钥」页（`/api-keys`，admin / org_admin）创建，明文仅显示一次；不要下发到前端。
 
-| 工具 | remote 行为 |
+- `local`：读工具走本地报告 / GitHub；执行工具（`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit`）在 MCP 宿主机工作区执行。
+- `platform`：读工具走平台 v1；执行工具由 `localProfileError()` 明确拒绝（需显式 `DEPENDFIX_MCP_PROFILE=local`）。
+- `auto` 且平台配置齐备时解析为 `platform`，不再隐式允许本地执行；`capabilities` 返回 `profileSource=auto` 便于排障。
+- 迁移：工具描述中的 `[remote]` 标记改为 `[platform]`；本地执行 tool 标注 `[local]`；双后端只读 tool 标注 `[platform/local]`。
+
+| 工具 | platform profile 行为 |
 |:--|:--|
 | `fetch_alerts` | 平台 v1 告警；`owner/name` 精确解析仓库，按 source 与严重级别阈值过滤（静态分析 `unknown` 恒透传） |
 | `history` | 平台运行列表映射为原 shape |
 | `get_last_report` | 最近一次运行详情，标注 `source: platform` |
-| `get_run_logs` | 仅 remote；透传平台 grouped / raw digest |
+| `get_run_logs` | 透传平台 grouped / raw digest |
 | `discover_repos` | 降级为平台已纳管仓库，标注 `source: platform` + `degraded: true` |
-| 其余 4 个工具 | 保持本地能力，不受后端切换影响 |
+| 执行工具（4 个） | 拒绝并返回 `DEPENDFIX_MCP_PROFILE=local` 提示 |
 
-remote 错误（401 / 403 / 404 / 429 / 5xx / 不可达）返回明确错误，**不静默降级 local**；请求超时默认 10s
+platform 错误（401 / 403 / 404 / 429 / 5xx / 不可达）返回明确错误，**不静默降级 local**；请求超时默认 10s
 （`DEPENDFIX_MCP_PLATFORM_TIMEOUT_MS`）。`discover_repos` 的结果标 `degraded: true` / `probed: false`，
 `topics` / `hasDependabotConfig` 为占位默认值，不代表真实探测。
 
@@ -66,7 +72,7 @@ remote 错误（401 / 403 / 404 / 429 / 5xx / 不可达）返回明确错误，*
 ┌──────────────▼──────────────────────┐
 │  @dependfix/mcp                     │
 │  ├── index.ts     # server / stdio  │
-│  ├── tools/       # 9 tools         │
+│  ├── tools/       # 10 tools        │
 │  └── bin.ts       # entry           │
 └──────────────┬──────────────────────┘
                │ 直接调用（无网络）
@@ -134,7 +140,7 @@ MCP Server 不依赖 CLI args 解析，直接走程序化 API。这要求 `Depen
 
 ### 4.3 认证
 
-MCP Server 本身不管理凭据。`GITHUB_TOKEN` / `DEPENDFIX_AI_API_KEY` / `DEPENDFIX_PLATFORM_API_KEY`（remote 还需 `DEPENDFIX_PLATFORM_URL`）从环境变量读取；平台 key 从 `/api-keys` 页面创建（一次性明文）：
+MCP Server 本身不管理凭据。`GITHUB_TOKEN` / `DEPENDFIX_AI_API_KEY` / `DEPENDFIX_PLATFORM_API_KEY`（platform profile 还需 `DEPENDFIX_PLATFORM_URL`）从环境变量读取；平台 key 从 `/api-keys` 页面创建（一次性明文）：
 
 ```
 mcpServer.connect(transport)

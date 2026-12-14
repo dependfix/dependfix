@@ -1,13 +1,29 @@
 /**
- * 平台 remote 后端选择与 HTTP 客户端（设计稿 §7）。
+ * 平台 profile 选择与 HTTP 客户端（设计稿 §7）。
  *
- * - `DEPENDFIX_MCP_BACKEND=local|remote|auto`（默认 auto）
- * - auto：`DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 齐备 → remote，否则 local
+ * 能力面（2026-12-14）：
+ * - 首选 `DEPENDFIX_MCP_PROFILE=local|platform`；显式 profile 不再让 platform 配置隐式决定本地执行。
+ * - 兼容 `DEPENDFIX_MCP_BACKEND=local|remote|auto`（旧配置；remote → platform，local → local）。
+ * - 两者都未设置时 auto：`DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 齐备 → platform，否则 local。
+ * - `platform` profile 只读；本地执行 tool 由 `localProfileError()` 明确拒绝（不再静默本地执行）。
  * - 401 / 403 / 404 / 429 / 5xx 统一抛 `PlatformHttpError`，由各 tool 转成结构化错误；
  *   **不静默降级到 local**（数据源切换会造成口径混淆）
  */
 
 export type McpBackend = 'local' | 'remote'
+
+/** MCP 能力面 profile：local = 本地执行；platform = 平台只读。 */
+export type McpProfile = 'local' | 'platform'
+
+/** profile 来源：显式 / 旧配置兼容 / auto 推断 / 非法显式值降级。 */
+export type McpProfileSource = 'explicit' | 'legacy' | 'auto' | 'invalid'
+
+export interface ResolvedProfile {
+    profile: McpProfile
+    source: McpProfileSource
+    /** 非法 `DEPENDFIX_MCP_PROFILE` 等需要向调用方提示的降级说明。 */
+    warning: string | null
+}
 
 export interface PlatformConfig {
     url: string
@@ -28,22 +44,58 @@ export class PlatformHttpError extends Error {
     }
 }
 
-export const resolveBackend = (env: NodeJS.ProcessEnv = process.env): McpBackend => {
-    const explicit = env.DEPENDFIX_MCP_BACKEND?.trim().toLowerCase()
-    if (explicit === 'local') {
-        return 'local'
+/** 解析能力面 profile（显式 `DEPENDFIX_MCP_PROFILE` 优先，旧 `DEPENDFIX_MCP_BACKEND` 兼容，最后 auto）。 */
+export const resolveProfile = (env: NodeJS.ProcessEnv = process.env): ResolvedProfile => {
+    const explicitProfile = env.DEPENDFIX_MCP_PROFILE?.trim().toLowerCase()
+    if (explicitProfile === 'local' || explicitProfile === 'platform') {
+        return { profile: explicitProfile, source: 'explicit', warning: null }
     }
-    if (explicit === 'remote') {
-        return 'remote'
+    if (explicitProfile) {
+        // 非法显式值 fail-closed 到 local，避免拼写错误意外获得平台只读能力。
+        return {
+            profile: 'local',
+            source: 'invalid',
+            warning: `未知 DEPENDFIX_MCP_PROFILE=${explicitProfile}，已按 local 处理（可选 local / platform）`,
+        }
     }
-    return env.DEPENDFIX_PLATFORM_URL && env.DEPENDFIX_PLATFORM_API_KEY ? 'remote' : 'local'
+
+    const legacy = env.DEPENDFIX_MCP_BACKEND?.trim().toLowerCase()
+    if (legacy === 'local') {
+        return { profile: 'local', source: 'legacy', warning: null }
+    }
+    if (legacy === 'remote') {
+        return { profile: 'platform', source: 'legacy', warning: null }
+    }
+
+    const hasPlatformConfig = Boolean(env.DEPENDFIX_PLATFORM_URL && env.DEPENDFIX_PLATFORM_API_KEY)
+    return {
+        profile: hasPlatformConfig ? 'platform' : 'local',
+        source: 'auto',
+        warning: null,
+    }
+}
+
+export const resolveBackend = (env: NodeJS.ProcessEnv = process.env): McpBackend => (
+    resolveProfile(env).profile === 'platform' ? 'remote' : 'local'
+)
+
+/** 本地执行 tool 的 profile 守卫：platform profile / 非法显式 profile 时返回明确错误。 */
+export const localProfileError = (env: NodeJS.ProcessEnv = process.env): string | null => {
+    const resolved = resolveProfile(env)
+    if (resolved.profile === 'platform') {
+        return '当前为 platform profile（平台只读）；run_scan / fix_dependency / cleanup_branches / pnpm_audit 仅 local profile 可用。如需本地执行，请设置 DEPENDFIX_MCP_PROFILE=local。'
+    }
+    if (resolved.source === 'invalid') {
+        return resolved.warning
+    }
+    return null
 }
 
 export const getPlatformConfig = (env: NodeJS.ProcessEnv = process.env): PlatformConfig => {
     const url = env.DEPENDFIX_PLATFORM_URL?.trim()
     const apiKey = env.DEPENDFIX_PLATFORM_API_KEY?.trim()
     if (!url || !apiKey) {
-        throw new PlatformHttpError('remote 后端缺少 DEPENDFIX_PLATFORM_URL / DEPENDFIX_PLATFORM_API_KEY', 0, 'CONFIG_MISSING')
+        throw new PlatformHttpError('platform profile 缺少 DEPENDFIX_PLATFORM_URL / DEPENDFIX_PLATFORM_API_KEY', 0, 'CONFIG_MISSING')
     }
     return { url: url.replace(/\/+$/, ''), apiKey }
 }

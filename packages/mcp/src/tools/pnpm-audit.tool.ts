@@ -1,4 +1,5 @@
 import { fetchPnpmAuditAlerts, type FetchPnpmAuditAlertsParams } from '@dependfix/engine'
+import { localProfileError } from '../platform'
 import { toToolError } from './errors'
 
 /**
@@ -46,6 +47,10 @@ export type PnpmAuditResult =
  * @param input.repository 仓库标识（owner/repo 或 local 兜底；与 CLI --repo 同源语义）
  */
 export const pnpmAudit = async (input: FetchPnpmAuditAlertsParams): Promise<PnpmAuditResult> => {
+    const profileError = localProfileError()
+    if (profileError) {
+        return { ok: false, error: profileError }
+    }
     try {
         const normalizedAlerts = await fetchPnpmAuditAlerts(input)
         return {

@@ -1,5 +1,6 @@
 import { DependfixApp, DEFAULT_RUNTIME_CONFIG, type RuntimeConfig } from '@dependfix/engine'
 import { isValidRepoIdentifier } from '@dependfix/core'
+import { localProfileError } from '../platform'
 import { requireToken, toToolError } from './errors'
 
 /** `run_scan` 返回结构（RunResult 对齐 + 向后兼容）
@@ -52,6 +53,10 @@ export const runScan = async (input: {
     ai_model?: string
     ai_trigger?: 'failure' | 'major' | 'both'
 }): Promise<RunScanResult> => {
+    const profileError = localProfileError()
+    if (profileError) {
+        return { ok: false, error: profileError }
+    }
     const token = requireToken()
     if (typeof token !== 'string') {
         return token

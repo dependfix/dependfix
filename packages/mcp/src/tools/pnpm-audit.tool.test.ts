@@ -34,11 +34,20 @@ describe('pnpmAudit MCP tool', () => {
     beforeEach(() => {
         vi.clearAllMocks()
         vi.unstubAllEnvs()
+        delete process.env.DEPENDFIX_MCP_PROFILE
     })
 
     afterEach(() => {
         vi.unstubAllEnvs()
         vi.restoreAllMocks()
+        delete process.env.DEPENDFIX_MCP_PROFILE
+    })
+
+    it('platform profile 下拒绝本地执行', async () => {
+        process.env.DEPENDFIX_MCP_PROFILE = 'platform'
+        const result = await pnpmAudit({ workDir: '/repo', repository: 'owner/repo' })
+        expect(result.ok).toBe(false)
+        expect((result as { error: string }).error).toContain('platform profile')
     })
 
     it('returns ok=true with normalized alerts on success', async () => {

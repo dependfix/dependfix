@@ -168,3 +168,13 @@
 > 规划轮（2026-12-13）：M80 立项，7 原子待 D 阶段执行；基线、容量、类型平衡与 D 阶段决策点见上。执行期回填每个原子的提交 / 审计 / 实际容量。
 >
 > 执行轮（2026-12-13）：7 原子全部交付（`12c57055` / `166cdcb7` / `1fa1e4b3` / `8db9ea08` / `2522d508` / `bd4a000b` / `f7ec8509`）。实际容量 7 commits / 40 file-touches（唯一文件约 30）/ +1,821 −799（新增行在规划区间内，M80.3 为删除密集型）。审计：7 个原子逐个 standard depth，0 blocker。实测读数：quick-start 469 → 56 行、首个命令第 15 行；en quick-start 489 → 400 行（保留 CLI / Action 参考表）；首页 3 条读者路径；导航 3 项；`gates:docs` 22 → 23 项；P0 页面编号与黑话 0 命中。注入标定：quick-start 106 行时 `check:human-docs` 失败、`check-doc-size` 仅 warning；126 行时两者同时失败，还原后通过。未覆盖边界：英文新页仍为中文页兜底入口（P1 翻译）；`ignoreDeadLinks` 保持 true（deferred）；configuration / deployment 拆分属 P1。
+
+### 追加临时待办（不占阶段条目编号）
+
+- **MCP 本地 / 远程能力面区分（2026-12-14 用户授权追加；来源 backlog 2026-12-14 候选）**
+  - **目标**：在单包内显式区分 local / platform 能力面，消除同名工具的后端歧义；不拆包、不新增远程写。
+  - **范围**：`packages/mcp/src/platform.ts`（profile 解析 / 本地执行守卫）、`packages/mcp/src/index.ts`（capabilities tool + 标注）、`packages/mcp/src/tools/{capabilities,run-scan,fix-dependency,cleanup-branches,pnpm-audit.tool}.ts`、`packages/mcp/src/tools/schemas.ts`、对应测试、`packages/mcp/README*.md`、`docs/design/governance/mcp-server.md`。
+  - **验收**：`DEPENDFIX_MCP_PROFILE=local|platform` 生效且兼容旧 `DEPENDFIX_MCP_BACKEND`；`capabilities` 返回 profile / 读写工具 / 平台配置（不含 key）；platform profile 下 4 个本地执行 tool 明确拒绝；`pnpm --filter @dependfix/mcp test`、`pnpm run lint:check`、`pnpm typecheck`、`pnpm run gates:docs` 通过。
+  - **依赖 / 不做**：`run_scan` 工作目录隔离由 backlog 候选另行实施，本项不修改 `run-scan.ts` 的 workDir；不拆包、不新增 remote execute、不做破坏性工具重命名。
+  - **风险**：`auto` + 平台配置下本地执行由「隐式可用」变为「显式拒绝」，属行为变更 → README 迁移说明 + `capabilities` 提示；旧客户端可设置 `DEPENDFIX_MCP_PROFILE=local` 恢复。
+  - **容量影响**：M80 已交付、待归档；本项为追加临时待办（不占阶段条目编号），预计 1-2 commits / 约 20 files，仅占用执行预算，未触发 §3.1.1 再平衡阈值（阶段原子条目数不变）。

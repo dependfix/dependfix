@@ -63,7 +63,7 @@
 | M81.3 MCP run_scan 工作目录隔离 | — | [ ] 待办 | — | — | — |
 | M81.4 MCP history 状态与失败字段 | — | [x] 完成 | `cf2673fc` | Pass（standard） | 1 / 6 / +137 −3 |
 | M81.5 验证失败日志摘要与失败用例 | — | [ ] 待办 | — | — | — |
-| M81.6 跳过计数按告警级收敛 | — | [ ] 待办 | — | — | — |
+| M81.6 跳过计数按告警级收敛 | — | [x] 完成 | `d0441afb` + `1d097021` | Pass（standard） | 2 / 10 / +156 −29 |
 
 > **规划记录（2026-12-15）**：用户指令「开始规划下一阶段的任务」；方向选择 A「可信与可观测收口」+ Runtime Surface 失败「并入下一阶段」，备注「A+B」按两期处理（本期 A + 安全基座；文档 P1 留 backlog 下期候选）。候选池 7 → 4（上收 4、新登记 1：Node 声明基线同步）。规划审计结果执行期回填。
 
@@ -154,3 +154,4 @@
 - **依赖**：`7d8f9f38`（repo-fix-group skip 分支已按告警级）；`addSkipped(summary, reason, count)` 已支持 count（`packages/core/src/report/summary-counters.ts:36`）；`recordSkippedAlerts` 接收数组。
 - **交付物**：2 commits / 4-6 files / 120-220 行。
 - **风险与缓解**：多版本 override 同包第二条告警语义未取证 → D 阶段先补最小复现确认是否同受保护，再统一计数；家族锁步 `blockedAttempt` 目前只拿单 alert → 需把同包相关告警集合传入或按 packageName 过滤上下文告警（D4）；计数口径变化影响报表 → 回归报表聚合测试与巡检断言。
+- **执行记录（2026-12-15）**：`d0441afb` 收敛四处跳过计数（`handleOverrideProtection` count 参数、家族锁步 `blockedAttempt`、`upgradeAlert` override-protected / peer-only、多版本 override 保护循环），分组 / 跨线 / 成员调用侧统一按同包 `relatedAlerts`（major 按 `packageName`、member 按 `packageName` + `manifestDir`）计数并逐条记录明细；`1d097021` 补四处多 advisory 用例与单 advisory 回归、集成用例补不变量断言。D4 实证：保护判定按 packageName、peer-only 为包级结论、家族整族放弃，同包告警均同受保护。验证：engine 全量 146 文件 / 2249 passed / 1 skipped、定向 3 文件 44 passed、`pnpm -r build` 与 engine build 通过、`pnpm typecheck` 7 项目通过、`pnpm run lint:check` 0 error / 9 存量 warning、编号标记扫描零命中。A 阶段 standard R1 Pass（RG-W01 `max-params` 已修）→ R2 quick Pass；RG-S01（major / member 调用侧过滤无用例）接受为残余。

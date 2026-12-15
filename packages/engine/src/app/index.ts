@@ -84,7 +84,7 @@ import { logSkippedByPackageSummary } from './result-assembly'
 import { attachRunEgressResult, beginRunEgressAudit, finishRunEgressAudit } from './run-egress'
 import { pullRequestCreationHint } from './token-hints'
 import { runStartupSecurityChecks as runStartupSecurityChecksImpl } from './startup-checks'
-import { deliveryBranchPushed, deliveryPrCreated, deliveryPrReused, recordFixModeDelivery } from './self-delivery'
+import { deliveryBranchPushed, deliveryPrCreated, deliveryPrReused, recordFixModeDelivery, resolveDeliveryGitCredential } from './self-delivery'
 import { handleDuplicatePRs } from './duplicate-prs'
 
 // 仅 re-export 平台直接调用的辅助函数（PR 创建在平台 A 模式复用）
@@ -453,6 +453,7 @@ export class DependfixApp {
                 logger: this.logger,
                 allErrors: this.allErrors,
                 ...(headBeforeCommit ? { headBeforeCommit } : {}),
+                credential: resolveDeliveryGitCredential(this.config, this.githubAppAuth),
                 abortBlocked: () => abortBlocksDelivery(this.ctx, 'branch push'),
             })
             if (delivery) {
@@ -644,7 +645,7 @@ export class DependfixApp {
 
             this.logger.info(`Pushing branch: ${branchName}`)
             const commitSha = await readHeadCommit(this.workDir).catch(() => undefined)
-            await pushBranch(branchName, this.workDir, this.logger)
+            await pushBranch(branchName, this.workDir, this.logger, resolveDeliveryGitCredential(this.config, this.githubAppAuth))
             // 分支已推：先落 `pushed`（后续 PR 失败 / 取消时平台据 branch 清理，不推测命名）
             this.deliveryRecord = deliveryBranchPushed(branchName, commitSha)
 

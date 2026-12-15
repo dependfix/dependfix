@@ -58,6 +58,50 @@ export interface RunGitOptions {
     binary?: string
 }
 
+/** 推送 / 交付类 git 命令的凭据（Basic Auth）。 */
+export interface GitCredential {
+    username: string
+    token: string
+}
+
+/** 凭据 header 的作用域键：仅匹配 GitHub 主机，避免把 GitHub 凭据发给任意 remote。 */
+export const GITHUB_HTTP_EXTRAHEADER_KEY = 'http.https://github.com/.extraheader'
+
+/** 过滤会回显请求头的 git 调试变量，避免 trace 输出泄漏 Authorization。 */
+const stripGitTraceEnv = (env: NodeJS.ProcessEnv): NodeJS.ProcessEnv => {
+    const cleaned: NodeJS.ProcessEnv = {}
+    for (const [key, value] of Object.entries(env)) {
+        if (/^GIT_(?:TRACE|CURL_VERBOSE)/i.test(key)) {
+            continue
+        }
+        cleaned[key] = value
+    }
+    return cleaned
+}
+
+/**
+ * 构造仅用于单次 git 命令的凭据环境：经 GitHub 主机作用域的 URL 级配置键注入 Basic Auth，
+ * 不写入 URL / argv / `.git/config`；未提供凭据时只清理调试变量并原样返回。
+ * 注意：`baseEnv` 由调用方提供时须为已过滤环境；经 `runGit` 执行时还会再经受管命令过滤。
+ */
+export const buildGitCredentialEnv = (
+    credential: GitCredential | undefined,
+    baseEnv: NodeJS.ProcessEnv = process.env,
+): NodeJS.ProcessEnv => {
+    const env = stripGitTraceEnv(baseEnv)
+    if (!credential?.token) {
+        return env
+    }
+    const basic = Buffer.from(`${credential.username}:${credential.token}`).toString('base64')
+    return {
+        ...env,
+        GIT_TERMINAL_PROMPT: '0',
+        GIT_CONFIG_COUNT: '1',
+        GIT_CONFIG_KEY_0: GITHUB_HTTP_EXTRAHEADER_KEY,
+        GIT_CONFIG_VALUE_0: `Authorization: basic ${basic}`,
+    }
+}
+
 export interface GitCommandResult {
     stdout: string
     stderr: string

@@ -3,7 +3,30 @@
 // 契约：只有显式开启 `push`（沙箱自包含执行）才推分支；容器路径保持
 // `{ deliveredBy: 'platform', status: 'none' }`，由平台接管 push / PR。
 import type { FixError, Logger, RunDelivery } from '@dependfix/core'
-import { pushBranch, readCurrentBranch, readHeadCommit, type DependfixOpenPR } from '../github'
+import { PAT_GIT_USERNAME, type AuthProvider } from '../auth'
+import type { RuntimeConfig } from '../config'
+import { pushBranch, readCurrentBranch, readHeadCommit, type DependfixOpenPR, type GitCredential } from '../github'
+
+/**
+ * 交付类 git 命令凭据：PAT 路径返回 config.githubToken；
+ * GitHub App 的 installation token 由 Octokit 托管，`getGitCredential()` 仅为占位符，
+ * 不能当作真实推送凭据注入，保持沿用 workDir 既有 origin 凭据；均无时返回 undefined。
+ */
+export const resolveDeliveryGitCredential = (
+    config: Pick<RuntimeConfig, 'githubToken'>,
+    authProvider?: AuthProvider,
+): GitCredential | undefined => {
+    if (authProvider) {
+        if (authProvider.authProvider === 'github-app') {
+            return undefined
+        }
+        return authProvider.getGitCredential()
+    }
+    if (config.githubToken) {
+        return { username: PAT_GIT_USERNAME, token: config.githubToken }
+    }
+    return undefined
+}
 
 export interface FixModeDeliveryInput {
     commit: boolean
@@ -14,6 +37,8 @@ export interface FixModeDeliveryInput {
     allErrors: FixError[]
     /** 提交前 HEAD（用于判定是否产生新提交） */
     headBeforeCommit?: string
+    /** 推送凭据（缺省依赖 workDir 既有 origin 凭据） */
+    credential?: GitCredential
     /** 运行级取消守卫：返回 true 时不推分支（半成品不落地） */
     abortBlocked: () => boolean
 }
@@ -55,7 +80,11 @@ export async function recordFixModeDelivery(input: FixModeDeliveryInput): Promis
             return undefined
         }
         logger.info(`Pushing branch (self-contained delivery): ${branch}`)
-        await pushBranch(branch, workDir, logger)
+        if (input.credential) {
+            await pushBranch(branch, workDir, logger, input.credential)
+        } else {
+            await pushBranch(branch, workDir, logger)
+        }
         return { deliveredBy: 'engine', status: 'pushed', branch, ...(commitSha ? { commitSha } : {}) }
     } catch (error: unknown) {
         const message = error instanceof Error ? error.message : String(error)

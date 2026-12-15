@@ -19,7 +19,7 @@ import { commitStaged, stageScopedChanges, type StageAndCommitOptions, type Stag
 import { buildDraftDeliveryNotice } from './delivery-issue'
 import { formatAttemptMarker, type AttemptMarker } from './fix-fingerprint'
 import { branchExists, ensureGitConfig, PAT_DEFAULT_COMMIT_AUTHOR } from './git-config'
-import { runGit, runGitOrThrow } from './git-run'
+import { buildGitCredentialEnv, runGit, runGitOrThrow, type GitCredential } from './git-run'
 import { escapeTableCell } from './markdown-table'
 
 // ---------------------------------------------------------------------------
@@ -230,10 +230,14 @@ export async function stageAndCommit(
 }
 
 /** 解析远程同名分支当前 tip（无分支 / 查询失败返回 undefined）。 */
-async function resolveRemoteBranchTip(branchName: string, workDir: string): Promise<string | undefined> {
+async function resolveRemoteBranchTip(
+    branchName: string,
+    workDir: string,
+    credential?: GitCredential,
+): Promise<string | undefined> {
     const result = await runGit(
         ['ls-remote', 'origin', `refs/heads/${branchName}`],
-        { cwd: workDir },
+        { cwd: workDir, ...(credential ? { env: buildGitCredentialEnv(credential) } : {}) },
     )
     if (!result.started || result.code !== 0) {
         return undefined
@@ -260,10 +264,11 @@ export async function pushBranch(
     branchName: string,
     workDir: string,
     logger?: Pick<Logger, 'info'>,
+    credential?: GitCredential,
 ): Promise<void> {
     let leaseArg: string | undefined
     if (branchName.startsWith(DEPENDFIX_BRANCH_PREFIX)) {
-        const remoteTip = await resolveRemoteBranchTip(branchName, workDir)
+        const remoteTip = await resolveRemoteBranchTip(branchName, workDir, credential)
         if (remoteTip) {
             leaseArg = `--force-with-lease=refs/heads/${branchName}:${remoteTip}`
             logger?.info(`[push] force-with-lease ${branchName} (expected remote tip ${remoteTip})`)
@@ -276,7 +281,7 @@ export async function pushBranch(
         ...(leaseArg ? [leaseArg] : []),
         'origin',
         branchName,
-    ], { cwd: workDir, what: `push branch ${branchName}` })
+    ], { cwd: workDir, what: `push branch ${branchName}`, ...(credential ? { env: buildGitCredentialEnv(credential) } : {}) })
 }
 
 // ---------------------------------------------------------------------------

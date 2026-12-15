@@ -9,7 +9,53 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { requestAbort, resetProcessControlState, trackedChildProcessCount } from '../runners/process-control'
-import { GitCommandError, runGit, runGitOrThrow } from './git-run'
+import { buildGitCredentialEnv, GITHUB_HTTP_EXTRAHEADER_KEY, GitCommandError, runGit, runGitOrThrow } from './git-run'
+
+describe('buildGitCredentialEnv', () => {
+    it('注入 GitHub 主机作用域 extraheader 并清理 git 调试变量，无凭据时只清理调试变量', () => {
+        const env = buildGitCredentialEnv(
+            { username: 'x-access-token', token: 'ghp_secret_token' },
+            { PATH: '/usr/bin', GIT_CURL_VERBOSE: '1', GIT_TRACE: '1', GIT_TRACE_CURL: '1' },
+        )
+        const basic = Buffer.from('x-access-token:ghp_secret_token').toString('base64')
+        expect(env).toEqual({
+            PATH: '/usr/bin',
+            GIT_TERMINAL_PROMPT: '0',
+            GIT_CONFIG_COUNT: '1',
+            GIT_CONFIG_KEY_0: GITHUB_HTTP_EXTRAHEADER_KEY,
+            GIT_CONFIG_VALUE_0: `Authorization: basic ${basic}`,
+        })
+        expect(GITHUB_HTTP_EXTRAHEADER_KEY).toBe('http.https://github.com/.extraheader')
+        expect(Object.keys(env).join(' ')).not.toContain('ghp_secret_token')
+
+        const plain = buildGitCredentialEnv(undefined, { PATH: '/usr/bin', GIT_TRACE: '1' })
+        expect(plain).toEqual({ PATH: '/usr/bin' })
+    })
+
+    it('凭据仅对 GitHub 主机生效，非 GitHub remote 不获得 Authorization（真实 git urlmatch）', async () => {
+        const dir = mkdtempSync(join(tmpdir(), 'dependfix-git-credential-scope-'))
+        try {
+            const env = buildGitCredentialEnv({ username: 'x-access-token', token: 'ghp_secret_token' })
+            const github = await runGit(
+                ['config', '--get-urlmatch', 'http.extraheader', 'https://github.com/owner/repo.git'],
+                { cwd: dir, env },
+            )
+            expect(github.code).toBe(0)
+            expect(github.stdout.trim()).toBe(
+                `Authorization: basic ${Buffer.from('x-access-token:ghp_secret_token').toString('base64')}`,
+            )
+
+            const other = await runGit(
+                ['config', '--get-urlmatch', 'http.extraheader', 'https://gitlab.example/owner/repo.git'],
+                { cwd: dir, env },
+            )
+            expect(other.code).not.toBe(0)
+            expect(other.stdout.trim()).toBe('')
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
+    })
+})
 
 describe('runGit', () => {
     let dir: string

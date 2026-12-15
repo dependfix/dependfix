@@ -19,7 +19,7 @@ vi.mock('../github', () => ({
     readHeadCommit: mocks.readHeadCommit,
 }))
 
-const { recordFixModeDelivery, deliveryBranchPushed, deliveryPrCreated, deliveryPrReused } = await import('./self-delivery')
+const { recordFixModeDelivery, deliveryBranchPushed, deliveryPrCreated, deliveryPrReused, resolveDeliveryGitCredential } = await import('./self-delivery')
 
 const logger: Logger = {
     debug: vi.fn(),
@@ -71,6 +71,12 @@ describe('recordFixModeDelivery', () => {
         })
     })
 
+    it('passes the delivery credential through to pushBranch when provided', async () => {
+        const credential = { username: 'x-access-token', token: 'ghp_secret_token' }
+        await recordFixModeDelivery({ ...baseInput(), push: true, headBeforeCommit: 'old', credential })
+        expect(mocks.pushBranch).toHaveBeenCalledWith('main', '/tmp/work', logger, credential)
+    })
+
     it('skips the push when HEAD did not move (no new commit)', async () => {
         const delivery = await recordFixModeDelivery({ ...baseInput(), push: true, headBeforeCommit: 'aaa111' })
         expect(mocks.pushBranch).not.toHaveBeenCalled()
@@ -102,6 +108,41 @@ describe('recordFixModeDelivery', () => {
             category: 'PUSH_FAILED',
             message: 'protected branch',
         })
+    })
+})
+
+describe('resolveDeliveryGitCredential', () => {
+    it('returns PAT credential from config when no auth provider exists', () => {
+        expect(resolveDeliveryGitCredential({ githubToken: 'ghp_pat' })).toEqual({
+            username: 'x-access-token',
+            token: 'ghp_pat',
+        })
+    })
+
+    it('does not use the GitHub App placeholder token as a git credential', () => {
+        const appProvider = {
+            authProvider: 'github-app',
+            getGitCredential: () => ({
+                username: 'x-access-token',
+                token: 'installation-token-managed-by-octokit-auth-app',
+            }),
+        } as never
+        expect(resolveDeliveryGitCredential({ githubToken: 'ghp_should_not_use' }, appProvider)).toBeUndefined()
+    })
+
+    it('returns the provider credential for PAT auth providers', () => {
+        const patProvider = {
+            authProvider: 'pat',
+            getGitCredential: () => ({ username: 'x-access-token', token: 'ghp_from_provider' }),
+        } as never
+        expect(resolveDeliveryGitCredential({ githubToken: '' }, patProvider)).toEqual({
+            username: 'x-access-token',
+            token: 'ghp_from_provider',
+        })
+    })
+
+    it('returns undefined when neither config token nor provider exists', () => {
+        expect(resolveDeliveryGitCredential({ githubToken: '' })).toBeUndefined()
     })
 })
 

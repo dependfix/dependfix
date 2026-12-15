@@ -80,6 +80,7 @@ Environment variables:
 With `DEPENDFIX_MCP_PROFILE=platform` (or legacy `DEPENDFIX_MCP_BACKEND=remote`) and `DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY`, `fetch_alerts` / `history` / `get_last_report` / `get_run_logs` use platform `/api/v1`;
 `discover_repos` degrades to the platform-managed repo list and marks `source: platform`; `run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` are rejected under the platform profile and require `DEPENDFIX_MCP_PROFILE=local` for local execution.
 Remote failures (401 / 403 / 404 / 429 / 5xx) return explicit errors and **never silently fall back to local**. Tool descriptions carry `[platform]` / `[local]` / `[platform/local]` capability markers.
+`history` platform output adds optional `status` / `failureCode` / `failureStage` / `failureKind` alongside existing fields (omitted when missing or null; old clients can ignore them); local output is unchanged.
 
 ## Security boundaries
 

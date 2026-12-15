@@ -80,6 +80,7 @@ pnpm add @dependfix/mcp
 设置 `DEPENDFIX_MCP_PROFILE=platform`（或兼容的 `DEPENDFIX_MCP_BACKEND=remote`）并配置 `DEPENDFIX_PLATFORM_URL` + `DEPENDFIX_PLATFORM_API_KEY` 后，`fetch_alerts` / `history` / `get_last_report` / `get_run_logs` 走平台 `/api/v1`；
 `discover_repos` 降级为平台已纳管仓库列表并标注 `source: platform`；`run_scan` / `fix_dependency` / `cleanup_branches` / `pnpm_audit` 在 platform profile 下拒绝，需显式设置 `DEPENDFIX_MCP_PROFILE=local` 才能本地执行。
 remote 失败（401 / 403 / 404 / 429 / 5xx）返回明确错误，**不静默降级到 local**。
+`history` 的 platform 输出在既有字段外增加可选 `status` / `failureCode` / `failureStage` / `failureKind`（缺字段或 null 时不输出，旧客户端忽略即可）；local 输出不变。
 
 ## 安全边界
 

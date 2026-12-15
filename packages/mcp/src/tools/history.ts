@@ -20,6 +20,14 @@ export type HistoryResult =
             runUrl?: string | null
             /** 平台侧交付 PR 编号（platform profile；非 PR 交付为 null） */
             prNumber?: number | null
+            /** 平台侧运行状态（platform profile；旧平台缺字段或 null 时不输出） */
+            status?: string
+            /** 平台侧失败归一化码（platform profile；缺字段或 null 时不输出） */
+            failureCode?: string
+            /** 平台侧失败阶段（platform profile；缺字段或 null 时不输出） */
+            failureStage?: string
+            /** 平台侧失败处置建议（platform profile；缺字段或 null 时不输出） */
+            failureKind?: string
         }>
     }
     | { ok: false, error: string }
@@ -59,14 +67,21 @@ export const getHistory = async (input: { repo: string }): Promise<HistoryResult
 
 interface PlatformRun {
     id: string
-    status: string
+    status?: string | null
     startedAt: string | null
     finishedAt: string | null
     createdAt: string
     runUrl: string | null
     prNumber: number | null
     summary: Record<string, unknown> | null
+    failureCode?: string | null
+    failureStage?: string | null
+    failureKind?: string | null
 }
+
+/** 平台可选字符串字段：缺失 / null / 空串统一映射为 undefined（JSON 序列化省略）。 */
+const optionalString = (value: unknown): string | undefined =>
+    typeof value === 'string' && value.length > 0 ? value : undefined
 
 const getHistoryRemote = async (repo: string): Promise<HistoryResult> => {
     const [owner, name] = repo.split('/')
@@ -86,6 +101,10 @@ const getHistoryRemote = async (repo: string): Promise<HistoryResult> => {
             runs: response.items.map((run) => {
                 const started = run.startedAt ?? run.createdAt
                 const durationMs = run.finishedAt ? Math.max(0, Date.parse(run.finishedAt) - Date.parse(started)) : 0
+                const status = optionalString(run.status)
+                const failureCode = optionalString(run.failureCode)
+                const failureStage = optionalString(run.failureStage)
+                const failureKind = optionalString(run.failureKind)
                 return {
                     runId: run.id,
                     startedAt: started,
@@ -95,6 +114,10 @@ const getHistoryRemote = async (repo: string): Promise<HistoryResult> => {
                     repoStats: [],
                     runUrl: run.runUrl ?? null,
                     prNumber: run.prNumber ?? null,
+                    ...(status !== undefined ? { status } : {}),
+                    ...(failureCode !== undefined ? { failureCode } : {}),
+                    ...(failureStage !== undefined ? { failureStage } : {}),
+                    ...(failureKind !== undefined ? { failureKind } : {}),
                 }
             }),
         }

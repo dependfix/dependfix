@@ -183,7 +183,112 @@ describe('remote tools', () => {
             repositories: ['o/r'],
             runUrl: 'https://github.com/o/r/pull/42',
             prNumber: 42,
+            status: 'completed',
         })
+    })
+
+    it('history exposes optional failure fields for failed platform runs', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
+            const url = new URL(String(input))
+            if (url.pathname === '/api/v1/repos') {
+                return json({ items: [{ id: 'repo-1', owner: 'o', name: 'r', defaultBranch: 'main', tags: [] }], total: 1 })
+            }
+            return json({
+                items: [{
+                    id: 'run-2',
+                    status: 'failed',
+                    startedAt: '2026-12-15T00:00:00Z',
+                    finishedAt: '2026-12-15T00:00:30Z',
+                    createdAt: '2026-12-15T00:00:00Z',
+                    runUrl: null,
+                    prNumber: null,
+                    summary: null,
+                    failureCode: 'clone_timeout',
+                    failureStage: 'clone',
+                    failureKind: 'transient',
+                }],
+                total: 1,
+            })
+        }))
+        const result = await getHistory({ repo: 'o/r' })
+        expect(result.ok).toBe(true)
+        expect(result.ok && result.runs[0]).toMatchObject({
+            runId: 'run-2',
+            status: 'failed',
+            failureCode: 'clone_timeout',
+            failureStage: 'clone',
+            failureKind: 'transient',
+        })
+    })
+
+    it('history omits missing or null failure fields instead of returning null', async () => {
+        vi.stubGlobal('fetch', vi.fn(async (input: string | URL | Request) => {
+            const url = new URL(String(input))
+            if (url.pathname === '/api/v1/repos') {
+                return json({ items: [{ id: 'repo-1', owner: 'o', name: 'r', defaultBranch: 'main', tags: [] }], total: 1 })
+            }
+            return json({
+                items: [
+                    {
+                        id: 'run-3',
+                        status: null,
+                        startedAt: '2026-12-15T00:00:00Z',
+                        finishedAt: null,
+                        createdAt: '2026-12-15T00:00:00Z',
+                        runUrl: null,
+                        prNumber: null,
+                        summary: null,
+                        failureCode: null,
+                        failureStage: null,
+                        failureKind: null,
+                    },
+                    {
+                        id: 'run-4',
+                        startedAt: '2026-12-15T00:01:00Z',
+                        finishedAt: '2026-12-15T00:01:02Z',
+                        createdAt: '2026-12-15T00:01:00Z',
+                        runUrl: null,
+                        prNumber: null,
+                        summary: null,
+                    },
+                    {
+                        id: 'run-5',
+                        status: '',
+                        startedAt: '2026-12-15T00:02:00Z',
+                        finishedAt: null,
+                        createdAt: '2026-12-15T00:02:00Z',
+                        runUrl: null,
+                        prNumber: null,
+                        summary: null,
+                        failureCode: '',
+                        failureStage: '',
+                        failureKind: '',
+                    },
+                ],
+                total: 3,
+            })
+        }))
+        const result = await getHistory({ repo: 'o/r' })
+        expect(result.ok).toBe(true)
+        const runs = (result as { runs: Array<Record<string, unknown>> }).runs
+        expect(runs[0]).toMatchObject({ runId: 'run-3' })
+        expect(runs[0].status).toBeUndefined()
+        expect(runs[0].failureCode).toBeUndefined()
+        expect(runs[0].failureStage).toBeUndefined()
+        expect(runs[0].failureKind).toBeUndefined()
+        expect(runs[1]).toMatchObject({ runId: 'run-4' })
+        expect(runs[1].status).toBeUndefined()
+        expect(runs[1].failureCode).toBeUndefined()
+        expect(runs[2]).toMatchObject({ runId: 'run-5' })
+        expect(runs[2].status).toBeUndefined()
+        expect(runs[2].failureCode).toBeUndefined()
+        expect(runs[2].failureStage).toBeUndefined()
+        expect(runs[2].failureKind).toBeUndefined()
+        const serialized = JSON.stringify(runs)
+        expect(serialized).not.toContain('failureCode')
+        expect(serialized).not.toContain('failureStage')
+        expect(serialized).not.toContain('failureKind')
+        expect(serialized).not.toContain('"status"')
     })
 
     it('get_last_report returns the latest run with source=platform', async () => {

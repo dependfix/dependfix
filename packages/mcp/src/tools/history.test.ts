@@ -44,9 +44,13 @@ describe('getHistory（复用 queryRepoHistory）', () => {
         const result = await getHistory({ repo: 'owner-a/repo-b' })
 
         expect(result.ok).toBe(true)
-        const ok = result as { runs: Array<{ runId: string, durationMs: number }> }
+        const ok = result as { runs: Array<Record<string, unknown>> }
         expect(ok.runs).toHaveLength(2)
         expect(ok.runs[0]).toMatchObject({ runId: 'run-2', durationMs: 1200 })
+        expect(ok.runs[0].status).toBeUndefined()
+        expect(ok.runs[0].failureCode).toBeUndefined()
+        expect(ok.runs[0].failureStage).toBeUndefined()
+        expect(ok.runs[0].failureKind).toBeUndefined()
         expect(queryMock).toHaveBeenCalledWith('owner-a/repo-b', './dependfix-reports')
     })
 

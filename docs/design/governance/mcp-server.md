@@ -31,7 +31,7 @@
 | `run_scan` | local | 执行完整扫描 / 修复 | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` | `RunResult` |
 | `fix_dependency` | local | 修复单个依赖或 lockfile | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` | 修复结果 |
 | `cleanup_branches` | local | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
-| `history` | platform/local | 查询仓库历史运行摘要（只读） | `repo` | 历史摘要 |
+| `history` | platform/local | 查询仓库历史运行摘要（只读；platform 输出含可选 `status` / `failureCode` / `failureStage` / `failureKind`） | `repo` | 历史摘要 |
 | `get_last_report` | platform/local | 读取最近一次运行报告（只读）：优先归档布局 `YYYY-MM/<runId>/summary.json`，其次顶层 `*.json`，趋势索引 `index.json` 不返回 | — | 运行报告 |
 | `pnpm_audit` | local | 本地 pnpm audit 回退数据源（只读；不需要 GitHub token，供无 token / 403 场景回退） | `workDir`, `repository` | 告警列表 |
 | `get_run_logs` | platform | 读取平台侧单次运行日志（grouped / raw） | `run_id`, `repo?`, `view?`, `level?`, `q?`, `page?`, `page_size?` | 日志 digest |

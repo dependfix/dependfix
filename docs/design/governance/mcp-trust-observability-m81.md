@@ -1,6 +1,6 @@
 # MCP 可信与运行观测收口设计（M81 设计稿）
 
-> 状态：🔶 设计中（2026-12-15 建档；M81.2 已落地，其余原子待实施）
+> 状态：✅ 已落地（2026-12-15；M81 六原子全部闭环，待阶段归档）
 > 来源：backlog 4 条候选（2026-12-14 登记）+ Runtime Surface Weekly run `49318978690` 失败 + 用户 2026-12-15 决策「A 可信与可观测收口 + 运行面安全基座并入」
 > 范围：MCP 本地执行工作目录隔离、MCP `history` 状态与失败字段、验证失败日志摘要、引擎跳过计数按告警级收敛、运行镜像 Node 安全基座
 > 关联：[mcp-server.md](./mcp-server.md)（§2.1 能力面 / §4.2 `run_scan` 口径）、[platform-public-api.md](./platform-public-api.md)（§6.4 日志 digest 契约）、[override-protect-policy.md](./override-protect-policy.md)、[run-failure-taxonomy.md](./run-failure-taxonomy.md)、[runtime-surface-weekly-scan.md](./runtime-surface-weekly-scan.md)

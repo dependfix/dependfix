@@ -60,7 +60,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M81.1 设计稿与接口契约 | — | [x] 完成 | `1a570068` | Pass（standard） | 1 / 3 / +157 |
 | M81.2 运行镜像 Node 基座抬升 | — | [x] 完成 | `133b16ee` | Pass（standard） | 4 / 8 / +36 −24 |
-| M81.3 MCP run_scan 工作目录隔离 | — | [ ] 待办 | — | — | — |
+| M81.3 MCP run_scan 工作目录隔离 | — | [x] 完成 | `869c4872` + `fb9910fe` | Pass（deep R3） | 2 / 17 / +568 −18 |
 | M81.4 MCP history 状态与失败字段 | — | [x] 完成 | `cf2673fc` | Pass（standard） | 1 / 6 / +137 −3 |
 | M81.5 验证失败日志摘要与失败用例 | — | [ ] 待办 | — | — | — |
 | M81.6 跳过计数按告警级收敛 | — | [x] 完成 | `d0441afb` + `1d097021` | Pass（standard） | 2 / 10 / +156 −29 |
@@ -111,6 +111,7 @@
 - **依赖**：M81.1 契约；M80 临时待办 `5d99af2a` 的 profile 守卫；`GITHUB_TOKEN` env（复用）。
 - **交付物**：2 commits / 4-6 files / 200-350 行。
 - **风险与缓解**：clone 成本 / 凭据泄漏 → 复用 env token、错误脱敏、临时目录 finally 清理；新增参数兼容 → D1 默认不加，若加则仅可选且旧调用不变。
+- **执行记录（2026-12-15）**：`869c4872` 引擎交付类 git 命令支持凭据环境注入（`buildGitCredentialEnv` 以 GitHub 主机作用域 `http.https://github.com/.extraheader` 注入 Basic Auth、不写入 URL / argv / `.git/config`、过滤 git trace 变量；`pushBranch` / `ls-remote` / fix 自包含推送按需注入；GitHub App 占位 token 不注入、沿用 origin 凭据）；`fb9910fe` MCP `run_scan` 的 fix / fix-and-pr 在 `os.tmpdir()` 下 `mkdtemp` 隔离目录浅克隆目标仓库执行、finally 清理（含失败）、错误脱敏、report-only 不 clone；文档同步不写启动目录仓库文件（报告沿用 `DEPENDFIX_MCP_REPORT_DIR` / 默认目录）与 fix 本地提交不保留（持久交付用 fix-and-pr）。验证：engine 全量 147 文件 / 2258 passed / 1 skipped、mcp 12 文件 / 92 passed（含真实本地 git clone 与 urlmatch 作用域用例）、engine / mcp build 通过、`pnpm typecheck` 7 项目通过、`pnpm run lint:check` 0 error / 9 存量 warning、`gates:docs` 23 项通过、mutation 3/3（删 finally cleanup / 跳过 fix 克隆 / 删 token 脱敏）。A 阶段 deep R1 Reject（RG-B01 推送凭据缺失）→ R2 Reject（RG-B02 App 占位 token / RG-B03 通用 extraheader 外泄面）→ R3 Pass；RG-W05 规模按引擎 8 文件 + MCP 9 文件双 commit 拆分落痕。残余：RG-S04 `resolveRemoteBranchTip` 失败静默、RG-S05 GitHub Enterprise 主机不在 scoped key 范围（退化为 origin 凭据，不泄露）；GitHub App 路径无真实 push 联调。AC2 口径：不写启动目录仓库文件，报告目录仍按既有配置输出。
 
 ### M81.4 MCP history 状态与失败字段（P2 🚀🎨）
 

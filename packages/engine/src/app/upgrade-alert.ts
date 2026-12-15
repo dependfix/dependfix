@@ -23,6 +23,8 @@ export interface UpgradeAlertOptions {
      * 显式 `upgradeGroups` / 组内告警给出的目标优先于家族规则解析结果。
      */
     familyTargets?: Readonly<Record<string, string>>
+    /** 同包相关告警（告警级跳过计数与明细；缺省仅触发告警） */
+    relatedAlerts?: readonly NormalizedSecurityAlert[]
 }
 
 /**
@@ -108,6 +110,7 @@ export async function upgradeAlert(
 ): Promise<FixAction> {
     const { config, logger, workDir } = ctx
     const startMs = Date.now()
+    const relatedAlerts = options.relatedAlerts && options.relatedAlerts.length > 0 ? options.relatedAlerts : [alert]
 
     if (config.dryRun) {
         logger.info(`[dry-run] Would upgrade ${alert.packageName} to ${alert.recommendedVersion}`)
@@ -131,6 +134,7 @@ export async function upgradeAlert(
         const familyAttempt = await attemptFamilyUpgrade(ctx, {
             alert,
             alertTargets: options.familyTargets,
+            relatedAlerts,
         })
         familyPhase = false
         if (familyAttempt.action) {
@@ -155,9 +159,10 @@ export async function upgradeAlert(
                 packageName: alert.packageName,
                 toVersion: alert.recommendedVersion,
                 scope: 'override',
+                count: relatedAlerts.length,
             })
             if (protectedAction) {
-                recordSkippedAlerts(ctx, [alert], 'override-protected')
+                recordSkippedAlerts(ctx, relatedAlerts, 'override-protected')
                 return protectedAction
             }
             strategy = 'override'
@@ -191,8 +196,8 @@ export async function upgradeAlert(
         if (!result.success && result.manualReview) {
             // peer-only 等不可自动修复形态：记跳过而非失败动作（与版本化 overrides 路径同口径），
             // 否则常规单包 override 链路会把「无法自动修复」计入 alertsFailed。
-            addSkipped(ctx.summary, 'peer-only', 1)
-            recordSkippedAlerts(ctx, [alert], 'peer-only')
+            addSkipped(ctx.summary, 'peer-only', relatedAlerts.length)
+            recordSkippedAlerts(ctx, relatedAlerts, 'peer-only')
             logger.warn(`[upgrade] ${result.packageName}: ${result.error ?? 'manual review required'}`)
             return buildFixAction({
                 repository: alert.repository,

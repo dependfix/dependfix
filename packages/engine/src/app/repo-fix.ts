@@ -457,17 +457,19 @@ async function applyLockfileFixes(
             continue
         }
         upgradedMultiVersion.add(alert.packageName)
+        const packageAlerts = multiVersionAlerts.filter((a) => a.packageName === alert.packageName)
         const protectedAction = handleOverrideProtection(ctx, {
             overrideProtect: ctx.config.overrideProtect,
             repository: alert.repository,
             packageName: alert.packageName,
             toVersion: alert.recommendedVersion,
             scope: 'versioned-override',
+            count: packageAlerts.length,
         })
         if (protectedAction) {
             ctx.allActions.push(protectedAction)
             // 显式记录：被保护名单跳过的实例不能被同包其他实例的包级成功覆盖
-            recordSkippedAlerts(ctx, [alert], 'override-protected')
+            recordSkippedAlerts(ctx, packageAlerts, 'override-protected')
             continue
         }
         const versionedOverrides = versionedOverridesByPackage.get(alert.packageName) ?? {}

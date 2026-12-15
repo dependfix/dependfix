@@ -21,6 +21,8 @@ interface OverrideProtectParams {
     toVersion?: string
     /** 命中来源路径（写入报告便于区分） */
     scope: 'override' | 'versioned-override'
+    /** 同包相关告警数（告警级跳过计数；缺省 = 1） */
+    count?: number
 }
 
 /**
@@ -52,7 +54,7 @@ export function handleOverrideProtection(
         category: 'OVERRIDE_PROTECTED',
         message: reason,
     })
-    addSkipped(ctx.summary, 'override-protected')
+    addSkipped(ctx.summary, 'override-protected', params.count ?? 1)
     return {
         type: 'dependency-upgrade',
         repository: params.repository,

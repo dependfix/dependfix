@@ -63,6 +63,8 @@ export interface FamilyUpgradeParams {
     manifestDir?: string
     /** 同批告警给出的目标版本（显式 upgradeGroups / 组内告警优先于家族规则） */
     alertTargets?: Readonly<Record<string, string>>
+    /** 同包相关告警（告警级跳过计数与明细；缺省仅触发告警） */
+    relatedAlerts?: readonly NormalizedSecurityAlert[]
 }
 
 export interface FamilyUpgradeAttempt {
@@ -150,6 +152,7 @@ export function classificationToAttempt(
     alert: NormalizedSecurityAlert,
     classification: FamilyUpgradeClassification,
     startedAt: number,
+    relatedAlerts?: readonly NormalizedSecurityAlert[],
 ): FamilyUpgradeAttempt {
     if (classification.status === 'not-applicable') {
         return classification.plan === undefined
@@ -157,7 +160,11 @@ export function classificationToAttempt(
             : { status: 'not-applicable', plan: classification.plan }
     }
     if (classification.status === 'blocked') {
-        return blockedAttempt(ctx, alert, classification.plan, startedAt, classification.triggerFromVersion)
+        return blockedAttempt(ctx, alert, classification.plan, {
+            startedAt,
+            triggerFromVersion: classification.triggerFromVersion,
+            relatedAlerts,
+        })
     }
     if (classification.status === 'failed') {
         return failedAttempt(ctx, alert, classification.plan, {
@@ -315,7 +322,7 @@ export async function attemptFamilyUpgrade(
     const startedAt = Date.now()
     const classification = await classifyFamilyUpgrade(ctx, params)
     if (classification.status !== 'applicable') {
-        return classificationToAttempt(ctx, params.alert, classification, startedAt)
+        return classificationToAttempt(ctx, params.alert, classification, startedAt, params.relatedAlerts)
     }
     const { alert, manifestDir } = params
     const { plan, family, triggerUpdate } = classification
@@ -415,10 +422,15 @@ function blockedAttempt(
     ctx: FamilyUpgradeContext,
     alert: NormalizedSecurityAlert,
     plan: FamilyPlan,
-    startedAt: number,
-    triggerFromVersion: string | undefined,
+    params: {
+        startedAt: number
+        triggerFromVersion?: string
+        relatedAlerts?: readonly NormalizedSecurityAlert[]
+    },
 ): FamilyUpgradeAttempt {
+    const { startedAt, triggerFromVersion, relatedAlerts } = params
     const members = plan.blocked?.members ?? []
+    const skippedAlerts = relatedAlerts && relatedAlerts.length > 0 ? relatedAlerts : [alert]
     const trigger = plan.updates.find((update) => update.packageName === alert.packageName)
     const reason = `family "${plan.family.id}" lockstep skipped: ${members.map((member) => `"${member}"`).join(', ')} protected by repo policy`
     ctx.logger.warn(`[family] ${alert.repository}: ${reason}`)
@@ -429,8 +441,8 @@ function blockedAttempt(
         category: 'OVERRIDE_PROTECTED',
         message: reason,
     })
-    addSkipped(ctx.summary, 'override-protected')
-    recordSkippedAlerts(ctx, [alert], 'override-protected')
+    addSkipped(ctx.summary, 'override-protected', skippedAlerts.length)
+    recordSkippedAlerts(ctx, skippedAlerts, 'override-protected')
     return {
         status: 'blocked',
         plan,

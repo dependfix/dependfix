@@ -93,6 +93,9 @@ export async function applyMemberUpgrades(
             alert,
             manifestDir,
             alertTargets: familyTargetsByDir.get(manifestDir),
+            relatedAlerts: memberManifestAlerts
+                .filter((entry) => entry.alert.packageName === alert.packageName && entry.manifestDir === manifestDir)
+                .map((entry) => entry.alert),
         })
         const memberFamily = familyAttempt.family
         if (familyAttempt.action && familyAttempt.status !== 'applied') {

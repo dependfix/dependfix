@@ -91,6 +91,7 @@ export async function applyAutoMajorUpgrades(
         const familyAttempt = await attemptFamilyUpgrade(ctx, {
             alert,
             alertTargets: majorFamilyTargets,
+            relatedAlerts: autoMajorAlerts.filter((item) => item.packageName === alert.packageName),
         })
         let majorFamily: FixActionFamily | undefined
         if (familyAttempt.action && familyAttempt.status !== 'applied') {

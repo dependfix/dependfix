@@ -217,7 +217,7 @@ export async function applyGroupUpgrades(
                 )
             }
 
-            const action = await upgradeAlert(ctx, alert, { familyTargets })
+            const action = await upgradeAlert(ctx, alert, { familyTargets, relatedAlerts: packageAlerts })
             pendingActions.push(action)
             if (!action.success) {
                 // 运行级取消：剩余包装不下去，也不该产出 K 条同因失败动作（口径同多版本路径）
@@ -300,7 +300,10 @@ export async function applyGroupUpgrades(
                 return
             }
             await recordVerificationCheckpoint(ctx, repo, progress, `group:${group.name}:${alert.packageName}`)
-            const action = await upgradeAlert(ctx, alert, { familyTargets })
+            const packageAlerts = singleVersionAlerts.filter(
+                (a) => a.packageName === alert.packageName && a.fixable && a.recommendedVersion,
+            )
+            const action = await upgradeAlert(ctx, alert, { familyTargets, relatedAlerts: packageAlerts })
             ctx.allActions.push(action)
             if (!action.success) {
                 if (isAbortRequested()) {

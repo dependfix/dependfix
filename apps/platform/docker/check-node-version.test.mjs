@@ -39,7 +39,8 @@ describe('check-node-version', () => {
     it('低于基线的同发布线版本被拒', () => {
         expect(checkNodeVersion('24.18.1')).toMatchObject({ ok: false, minimum: '24.22.3' })
         expect(checkNodeVersion('22.23.4')).toMatchObject({ ok: false, minimum: '22.23.5' })
-        expect(checkNodeVersion('26.12.1')).toMatchObject({ ok: false, minimum: '26.13.1' })
+        expect(checkNodeVersion('26.13.1')).toMatchObject({ ok: false, minimum: '26.15.0' })
+        expect(checkNodeVersion('26.15.0')).toMatchObject({ ok: true, minimum: '26.15.0' })
     })
 
     it('已 EOL / 不在补丁范围的发布线被拒（不能用单一下界放行 25.x）', () => {
@@ -63,7 +64,8 @@ describe('check-node-version', () => {
 
     it('低于 --min-line 的同发布线版本被拒，达标版本通过', () => {
         expect(checkNodeVersion('24.22.3', 26)).toMatchObject({ ok: false, reason: 'Node 24.22.3 低于要求的最低发布线 26.x' })
-        expect(checkNodeVersion('26.13.1', 26)).toMatchObject({ ok: true })
+        expect(checkNodeVersion('26.13.1', 26)).toMatchObject({ ok: false, minimum: '26.15.0' })
+        expect(checkNodeVersion('26.15.0', 26)).toMatchObject({ ok: true })
     })
 
     it('main 达标返回 0 并打印基线，未达标返回 1 并提示公告链接', () => {
@@ -75,7 +77,7 @@ describe('check-node-version', () => {
         const failLog = { log: vi.fn(), error: vi.fn() }
         expect(main('24.18.1', failLog)).toBe(1)
         expect(failLog.error).toHaveBeenCalledWith('[node-baseline] Node 24.18.1 低于 24.x 安全基线 24.22.3')
-        expect(failLog.error).toHaveBeenCalledWith(expect.stringContaining('https://nodejs.org/en/blog/vulnerability/november-2026-security-releases'))
+        expect(failLog.error).toHaveBeenCalledWith(expect.stringContaining('https://nodejs.org/en/blog/vulnerability/december-2026-security-releases'))
         expect(failLog.log).not.toHaveBeenCalled()
 
         const lineLog = { log: vi.fn(), error: vi.fn() }

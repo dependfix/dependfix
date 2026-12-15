@@ -1,6 +1,6 @@
 # dependfix 平台容器镜像（控制面 + 容器内执行工具链）
 # 参考 momei / caomei-auth Dockerfile 结构：nodejs → deps → builder → docker-minifier → runtime。
-# 基础镜像：官方 node:26.13.1-alpine（含 node）；pnpm 在 nodejs 阶段全局安装，runtime 继承。
+# 基础镜像：官方 node:26.15.0-alpine（含 node）；pnpm 在 nodejs 阶段全局安装，runtime 继承。
 # 原自建 caomeiyouren/alpine-nodejs 系列依赖 Alpine 仓库的 `apk add nodejs`，安全补丁滞后，
 # 2026-10-22 起临时改用官方镜像止血，收敛计划见下方注释与 docs/plan/archive/todo-archive-phases-m47.md。
 #
@@ -20,8 +20,8 @@
 # （`docker-compose.build.yml` / `SMOKE_BUILD=1`）需可达 docker.io 或先配 registry mirror。
 # FROM 保持字面 image:tag@digest，便于工具解析（Dependabot docker 生态当前未接入，运行面漏洞检测已上收
 # `docs/plan/todo.md` M68.2）；抬升基线时同时改 tag 与 digest。
-# 安全基线（2026-11-11 Node.js 安全公告）：运行时必须 >= 26.13.1（26.x 线）。
-# 使用官方 node:26.13.1-alpine：自建 caomeiyouren/alpine-nodejs 走 `apk add nodejs`，安全补丁
+# 安全基线（2026-12 Node.js 安全发布，2026-12-09 公告）：26 线运行时必须 >= 26.15.0。
+# 使用官方 node:26.15.0-alpine：自建 caomeiyouren/alpine-nodejs 走 `apk add nodejs`，安全补丁
 # 滞后于官方 tarball；等 docker-builder 改为官方 tarball 并发布对应线后再评估收敛
 # （用户 2026-10-22 决定暂不迁移）；记录见 docs/plan/archive/todo-archive-phases-m47.md。
 # 平台镜像工具链变体（2026-11-26 决策：slim 默认 + full 回退，不引入独立 installer 容器）。
@@ -31,7 +31,7 @@
 ARG PLATFORM_VARIANT=slim
 
 # 2026-11-19 起镜像基座随声明支持面切到 26 线；24.x 修复版仍保留在门禁表。
-FROM docker.io/library/node:26.13.1-alpine@sha256:6bd9ab43c0ec0190ca7b2d193906cb8b7edf6e7f4afa43ddeccd6452710bffb5 AS nodejs
+FROM docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS nodejs
 
 # pnpm 工具链：统一钉住 11.18.0，切基底不改变目标仓库的安装语义。官方 Node 26 镜像不再内置
 # corepack（pnpm shim 随之消失），仍先清理潜在残留，再全局安装，避免回源下载 packageManager 版本造成不一致。

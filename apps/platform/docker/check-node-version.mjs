@@ -11,8 +11,9 @@
  * 20 / 23 / 25）一律判失败——它们不再接收安全补丁，`>= 某条线的最低版本` 的简单下界会让
  * 未修复的 25.x / 26.0 混过检查。
  *
- * 与发布包 engines 的关系：engines 声明支持面 22 / 24 / 26（26 线自 26.13.1 起）；CI 以
- * `lts/*` 动态跟随（当前 26.x）。当前镜像基底为 26.13.1，门禁直接按 26 线基线断言。
+ * 与发布包 engines 的关系：engines 声明支持面 22 / 24 / 26（26 线自 26.13.1 起；运行镜像门禁
+ * 自 2026-12 起高于声明基线，声明面同步已登记 backlog 候选）；CI 以 `lts/*` 动态跟随（当前 26.x）。
+ * 当前镜像基底为 26.15.0，门禁直接按 26 线基线断言。
  *
  * 用法：
  *   node check-node-version.mjs                    # 校验当前进程的 Node 版本
@@ -24,11 +25,11 @@
 
 import { pathToFileURL } from 'node:url'
 
-/** 各发布线的最低已修复版本（2026-11-11 安全公告） */
+/** 各发布线的最低已修复版本（22 / 24 线为 2026-11-11 安全公告基线；26 线为 2026-12 安全发布 26.15.0） */
 export const NODE_SECURITY_BASELINE = {
     '22': '22.23.5',
     '24': '24.22.3',
-    '26': '26.13.1',
+    '26': '26.15.0',
 }
 
 /**
@@ -127,7 +128,7 @@ export function main(version = process.versions.node, log = console, minLine = n
     const result = checkNodeVersion(version, minLine)
     if (!result.ok) {
         log.error(`[node-baseline] ${result.reason}`)
-        log.error('[node-baseline] 修复版本见 https://nodejs.org/en/blog/vulnerability/november-2026-security-releases')
+        log.error('[node-baseline] 修复版本见 https://nodejs.org/en/blog/vulnerability/december-2026-security-releases')
         return 1
     }
     log.log(`[node-baseline] ${result.reason}`)

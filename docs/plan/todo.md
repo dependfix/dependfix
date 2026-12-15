@@ -62,7 +62,7 @@
 | M81.2 运行镜像 Node 基座抬升 | — | [x] 完成 | `133b16ee` | Pass（standard） | 4 / 8 / +36 −24 |
 | M81.3 MCP run_scan 工作目录隔离 | — | [x] 完成 | `869c4872` + `fb9910fe` | Pass（deep R3） | 2 / 17 / +568 −18 |
 | M81.4 MCP history 状态与失败字段 | — | [x] 完成 | `cf2673fc` | Pass（standard） | 1 / 6 / +137 −3 |
-| M81.5 验证失败日志摘要与失败用例 | — | [ ] 待办 | — | — | — |
+| M81.5 验证失败日志摘要与失败用例 | — | [x] 完成 | `ad8c1b08` + `2178ef6e` | Pass（standard 分区） | 2 / 6 / +205 −16 |
 | M81.6 跳过计数按告警级收敛 | — | [x] 完成 | `d0441afb` + `1d097021` | Pass（standard） | 2 / 10 / +156 −29 |
 
 > **规划记录（2026-12-15）**：用户指令「开始规划下一阶段的任务」；方向选择 A「可信与可观测收口」+ Runtime Surface 失败「并入下一阶段」，备注「A+B」按两期处理（本期 A + 安全基座；文档 P1 留 backlog 下期候选）。候选池 7 → 4（上收 4、新登记 1：Node 声明基线同步）。规划审计结果执行期回填。
@@ -141,6 +141,7 @@
 - **依赖**：M81.1 契约；`verification-runner.ts:387` 的 `formatVerificationError` / `:372` 的 `summarizeVerificationOutput`；`apps/platform/shared/log-digest.ts` 清洗与 2KB 单条上限。
 - **交付物**：2 commits / 5-8 files / 150-280 行。
 - **风险与缓解**：日志膨胀 / 脱敏面 → 复用既有函数并单测，长度控制低于 2KB；warn 文案断言兼容 → 保留原前缀并追加摘要，更新定向断言；跨引擎 / 平台两模块 → 按分区并发审计并合并结论。
+- **执行记录（2026-12-15）**：`ad8c1b08` 引擎两处验证失败 warn（pre-existing / environment-limited）追加 `formatVerificationError` 摘要；`formatVerificationError` 经 `sanitizeOutput` 兜底脱敏并按 UTF-8 字节截断到 1.5 KB 上限；新增 `boundVerificationLogMessage` 将整条 warn 约束在 2 KB 上限；补多字节截断 / 首个失败用例名 / 凭据脱敏 / 超长前缀单测。`2178ef6e` 平台 digest grouped + raw 契约断言（长摘要不触发 `errorTruncated`、sample 保留退出码与失败用例名）。验证：引擎定向 3 文件 56 passed、引擎全量 148 文件 / 2262 passed / 1 skipped、platform log-digest 1 文件 28 passed、engine build 通过、`pnpm typecheck` 7 项目通过、`pnpm run lint:check` 0 error / 9 存量 warning、编号标记扫描零命中。A 阶段分区并发：引擎 standard R1 Pass（RG-W01 整条 warn 预算 → 修复 → R2 Pass）、平台 quick R1 Pass（RG-W01 raw 断言 → 修复 → R2 Pass），合并结论 Pass；残余：`sanitizeOutput` 规则面窄于平台 `sanitizeString`（日志聚合路径由 `cleanLogMessage` 覆盖）、`truncateWithMarker` 极端小预算边界、平台测试手写 warn 夹具、平台全量本地因依赖链接陈旧未跑（CI 裁决）。
 
 ### M81.6 跳过计数按告警级收敛（P2 🛠️）
 

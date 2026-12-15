@@ -344,6 +344,42 @@ export function resolveCommandTimeoutMs(
 
 const MAX_OUTPUT_LINES = 200
 
+/** 失败摘要 UTF-8 字节上限（低于平台日志聚合单条 2 KB，为 warn 前缀留余量） */
+export const VERIFICATION_ERROR_MAX_BYTES = 1536
+/** 验证失败 warn 整条消息的 UTF-8 字节上限（与平台日志聚合单条上限对齐） */
+export const VERIFICATION_LOG_MESSAGE_MAX_BYTES = 2048
+const utf8Encoder = new TextEncoder()
+const utf8ByteLength = (value: string): number => utf8Encoder.encode(value).length
+const TRUNCATED_MARKER = '\n... (output truncated)'
+
+const truncateUtf8Bytes = (value: string, maxBytes: number): string => {
+    if (maxBytes <= 0) {
+        return ''
+    }
+    if (utf8ByteLength(value) <= maxBytes) {
+        return value
+    }
+    let result = ''
+    let size = 0
+    for (const char of value) {
+        const charBytes = utf8ByteLength(char)
+        if (size + charBytes > maxBytes) {
+            break
+        }
+        result += char
+        size += charBytes
+    }
+    return result
+}
+
+const truncateWithMarker = (value: string, maxBytes: number): string => {
+    if (utf8ByteLength(value) <= maxBytes) {
+        return value
+    }
+    const budget = Math.max(0, maxBytes - utf8ByteLength(TRUNCATED_MARKER))
+    return `${truncateUtf8Bytes(value, budget)}${TRUNCATED_MARKER}`
+}
+
 /**
  * 已知工具链 telemetry 关闭开关（治本实证 2026-08-25 —— Nuxt CLI 默认 telemetry 上报
  * 会向 telemetry.nuxt.com:443 真实外联，被审计代理 deny-by-default 命中，触发 verification
@@ -366,23 +402,36 @@ const TELEMETRY_DISABLED_VARS: ReadonlyArray<readonly [string, string]> = [
 ]
 
 /**
- * 压缩验证命令输出为报告可读的摘要（首尾各取若干行，超长中间省略）。
+ * 压缩验证命令输出为报告可读的摘要（首尾各取若干行，超长中间省略），
+ * 并按 UTF-8 字节截断到不超过 1.5 KB（低于平台日志聚合单条 2 KB 上限）。
  * 完整输出由日志承载；报告保持紧凑，避免 error 字段失控膨胀。
  */
 export function summarizeVerificationOutput(output: string): string {
+    return summarizeVerificationOutputToBytes(output, VERIFICATION_ERROR_MAX_BYTES)
+}
+
+/** 约束验证失败 warn 消息长度，避免极端长前缀使整条消息超过平台日志聚合单条 2 KB 上限。 */
+export const boundVerificationLogMessage = (
+    message: string,
+    maxBytes: number = VERIFICATION_LOG_MESSAGE_MAX_BYTES,
+): string => truncateWithMarker(message, maxBytes)
+
+function summarizeVerificationOutputToBytes(output: string, maxBytes: number): string {
     const maxLength = 1200
-    if (output.length <= maxLength) {
-        return output
+    let summary = output
+    if (output.length > maxLength) {
+        const head = output.slice(0, 600).trimEnd()
+        const tail = output.slice(-500).trimStart()
+        summary = `${head}\n... (${output.length - head.length - tail.length} chars omitted) ...\n${tail}`
     }
-    const head = output.slice(0, 600).trimEnd()
-    const tail = output.slice(-500).trimStart()
-    return `${head}\n... (${output.length - head.length - tail.length} chars omitted) ...\n${tail}`
+    return truncateWithMarker(summary, maxBytes)
 }
 
 /**
  * 构造失败验证命令的 error 描述：`exit code N — <stdout/stderr 摘要>`。
  * 无输出时退化为裸 `exit code N`；超时命令归类为 `timed out after Xms`。
- * stdout/stderr 已在 execCommand 中脱敏、截断 200 行。
+ * stdout/stderr 已在 execCommand 中脱敏、截断 200 行；此处再经 `sanitizeOutput`
+ * 兜底脱敏，并把整条摘要按 UTF-8 字节截断到不超过 1.5 KB。
  */
 export function formatVerificationError(cr: CommandResult): string {
     if (cr.timedOut) {
@@ -391,9 +440,13 @@ export function formatVerificationError(cr: CommandResult): string {
             : `timed out after ${cr.durationMs}ms`
     }
     const detail = [cr.stdout, cr.stderr].filter(Boolean).join('\n--- stderr ---\n').trim()
-    return detail
-        ? `exit code ${cr.exitCode} — ${summarizeVerificationOutput(detail)}`
-        : `exit code ${cr.exitCode}`
+    if (!detail) {
+        return `exit code ${cr.exitCode}`
+    }
+    const prefix = `exit code ${cr.exitCode} — `
+    const detailBudget = Math.max(0, VERIFICATION_ERROR_MAX_BYTES - utf8ByteLength(prefix))
+    const summary = summarizeVerificationOutputToBytes(sanitizeOutput(detail), detailBudget)
+    return `${prefix}${summary}`
 }
 
 /**

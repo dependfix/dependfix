@@ -374,6 +374,67 @@ describe('verifyProject', () => {
         ])
     })
 
+    it('pre-existing 失败 warn 附带 formatVerificationError 摘要并脱敏', async () => {
+        writePkg({ lint: 'eslint .', build: 'tsc', typecheck: 'tsc --noEmit', test: 'vitest run' })
+        const okResult = (command: string): CommandResult => ({
+            command, exitCode: 0, durationMs: 1, stdout: '', stderr: '',
+        })
+        verificationRunnerMock.runVerification.mockResolvedValue({
+            success: false,
+            failedCommand: 'pnpm test',
+            commandResults: [
+                okResult('pnpm install --frozen-lockfile'),
+                okResult('pnpm lint'),
+                okResult('pnpm build'),
+                okResult('pnpm typecheck'),
+                {
+                    command: 'pnpm test',
+                    exitCode: 1,
+                    durationMs: 1,
+                    stdout: '',
+                    stderr: 'FAIL src/foo.test.ts > handles token\nGITHUB_TOKEN=ghp_secretvalue\nAssertionError',
+                },
+            ],
+        })
+        const ctx = makeVerifyCtx(undefined)
+        const actions = await verifyProject(ctx, 'foo/bar', { baseline: baselineWithTestFailure() })
+
+        expect(actions.find((action) => action.target === 'pnpm test')?.preExisting).toBe(true)
+        const warnMessages = (ctx.logger.warn as unknown as { mock: { calls: unknown[][] } }).mock.calls
+            .map(([message]) => String(message))
+        const preExistingWarn = warnMessages.find((message) => message.includes('pre-existing failure'))
+        expect(preExistingWarn).toContain('exit code 1 — FAIL src/foo.test.ts > handles token')
+        expect(preExistingWarn).toContain('GITHUB_TOKEN=***')
+        expect(preExistingWarn).not.toContain('ghp_secretvalue')
+    })
+
+    it('超长 repo 前缀下验证失败 warn 整条仍不超过 2 KB', async () => {
+        writePkg({ lint: 'eslint .', build: 'tsc', typecheck: 'tsc --noEmit', test: 'vitest run' })
+        const okResult = (command: string): CommandResult => ({
+            command, exitCode: 0, durationMs: 1, stdout: '', stderr: '',
+        })
+        verificationRunnerMock.runVerification.mockResolvedValue({
+            success: false,
+            failedCommand: 'pnpm test',
+            commandResults: [
+                okResult('pnpm install --frozen-lockfile'),
+                okResult('pnpm lint'),
+                okResult('pnpm build'),
+                okResult('pnpm typecheck'),
+                { command: 'pnpm test', exitCode: 1, durationMs: 1, stdout: '', stderr: 'x'.repeat(3000) },
+            ],
+        })
+        const ctx = makeVerifyCtx(undefined)
+        const longRepo = `owner/${'r'.repeat(900)}`
+        await verifyProject(ctx, longRepo, { baseline: baselineWithTestFailure() })
+
+        const warnMessages = (ctx.logger.warn as unknown as { mock: { calls: unknown[][] } }).mock.calls
+            .map(([message]) => String(message))
+        const preExistingWarn = warnMessages.find((message) => message.includes('pre-existing failure'))
+        expect(preExistingWarn).toContain('exit code 1')
+        expect(new TextEncoder().encode(preExistingWarn ?? '').length).toBeLessThanOrEqual(2048)
+    })
+
     // 回归：pristine 安装失败会在收尾阶段（recordInstallBaselineFailure）先写一条审计；
     // 修复后验证再遇同一命令失败时不得重复记第二条（否则报告把同一根因渲染两次）。
     it('基线安装失败已先记录 → 修复后同命令只保留一条 PRE_EXISTING_FAILURE', async () => {

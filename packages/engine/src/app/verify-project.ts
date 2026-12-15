@@ -29,6 +29,7 @@ import { buildCiAlignmentRecord } from '../github/ci-alignment'
 import { planCiMirrorCommands } from '../github/ci-mirror'
 import { logNetworkAudit, redactUrlForReport } from '../runners/network-audit'
 import {
+    boundVerificationLogMessage,
     buildDefaultVerifyCommands,
     formatVerificationError,
     runVerification,
@@ -649,9 +650,10 @@ export async function verifyProject(
             const preExisting = preExistingReason !== undefined
             if (preExisting) {
                 // 既有失败：不归因本次改动（门禁不据此回滚），但必须显式记录，避免"静默放过"
-                logger.warn(
-                    `Verification failed for ${repo}: ${cr.command} — pre-existing failure (${preExistingReason}), not attributed to this change`,
-                )
+                logger.warn(boundVerificationLogMessage(
+                    `Verification failed for ${repo}: ${cr.command} — pre-existing failure (${preExistingReason}), `
+                    + `not attributed to this change: ${error ?? ''}`,
+                ))
                 // 基线阶段可能已记录同一条安装失败（recordInstallBaselineFailure）；
                 // 按仓库 + 命令 + 类别去重，避免同一根因在报告里出现两次。
                 const alreadyRecorded = allErrors.some((e) => (
@@ -670,10 +672,10 @@ export async function verifyProject(
                 }
             } else if (environmental) {
                 // 环境受限 ≠ 目标仓库红：不能豁免（否则未验证改动被静默交付）
-                logger.warn(
+                logger.warn(boundVerificationLogMessage(
                     `Verification failed for ${repo}: ${cr.command} — environment-limited (timeout / OOM / unconfirmed termination); `
-                    + 'not eligible for pre-existing exemption — delivery will be blocked',
-                )
+                    + `not eligible for pre-existing exemption — delivery will be blocked: ${error ?? ''}`,
+                ))
             } else if (failed) {
                 logger.error(`Verification failed for ${repo}: ${cr.command} — ${error}`)
             }

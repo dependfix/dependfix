@@ -130,6 +130,7 @@ describe('verifyProject 交付证据口径', () => {
         expect(testAction?.oomKilled).toBe(true)
         expect(ctx.allErrors.some((error) => error.category === 'PRE_EXISTING_FAILURE')).toBe(false)
         expect(ctx.logger.warn).toHaveBeenCalledWith(expect.stringContaining('not eligible for pre-existing exemption'))
+        expect(ctx.logger.warn).toHaveBeenCalledWith(expect.stringContaining('exit code 1 — FATAL ERROR: Reached heap limit'))
     })
 
     it('修复后 test 超时 + 基线同命令也红 → 不豁免（超时不算仓库既有失败）', async () => {

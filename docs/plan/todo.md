@@ -59,7 +59,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M81.1 设计稿与接口契约 | — | [ ] 待办 | — | — | — |
-| M81.2 运行镜像 Node 基座抬升 | — | [x] 完成 | `133b16ee` | Pass（standard） | 3 / 8 / +34 −22 |
+| M81.2 运行镜像 Node 基座抬升 | — | [x] 完成 | `133b16ee` | Pass（standard） | 4 / 8 / +36 −24 |
 | M81.3 MCP run_scan 工作目录隔离 | — | [ ] 待办 | — | — | — |
 | M81.4 MCP history 状态与失败字段 | — | [ ] 待办 | — | — | — |
 | M81.5 验证失败日志摘要与失败用例 | — | [ ] 待办 | — | — | — |
@@ -94,7 +94,7 @@
 - **依赖**：Runtime Surface Weekly run `49318978690`；Node 三线 2026-12-07 安全发布；镜像 mirror 可解析 digest。
 - **交付物**：2 commits / 5-7 files / 60-120 行。
 - **风险与缓解**：Docker Hub 直连超时 → mirror 解析 manifest list 后在 CI 构建复核；周检回执依赖推送后镜像重建 → 未回执前保留「周检待复验」残余，不写已绿。
-- **执行记录（2026-12-15）**：Runtime Surface Weekly run `49318978690`（schedule，headSha `98c1a45e`）命中 high `node:v26.13.1`（低于 26 线最新安全发布 `26.15.0`）。`133b16ee` 将 `apps/platform/Dockerfile` 基座切到 `node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e`（经 `docker.m.daocloud.io` 解析 OCI image index，含 linux/amd64 + linux/arm64/v8），`check-node-version.mjs` 仅抬 26 线基线到 `26.15.0`（22 / 24 线按 D5 保留），单测覆盖 `26.13.1` 拒绝 / `26.15.0` 通过，smoke-test 与失败提示同步 2026 年 12 月安全发布；同批文档同步 deployment zh / en 镜像 tag。验证：定向 vitest 10 passed、`pnpm run lint:check` 0 error、`pnpm run typecheck` 7 包通过、`check:docs` / `lint:md:check` / `gates:docs`（23 项）/ `dependfix-docs build` 通过；首次推送 run `49469452902` 在 amd64 推送 ACR 时挂起超过 65 分钟（Docker Hub / GHCR 已推完），已取消；同批给 `docker.yml` 三个 push 步骤加 60 分钟上限（历史成功 ACR 慢推最长 53m56s；job 90 分钟维持），避免单 registry 挂起占满 job 预算。A 阶段 standard depth Pass（RG-W01 仅余 CI 镜像构建与周检 dispatch 回执，回执前不写已绿）。
+- **执行记录（2026-12-15）**：Runtime Surface Weekly run `49318978690`（schedule，headSha `98c1a45e`）命中 high `node:v26.13.1`（低于 26 线最新安全发布 `26.15.0`）。`133b16ee` 将 `apps/platform/Dockerfile` 基座切到 `node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e`（经 `docker.m.daocloud.io` 解析 OCI image index，含 linux/amd64 + linux/arm64/v8），`check-node-version.mjs` 仅抬 26 线基线到 `26.15.0`（22 / 24 线按 D5 保留），单测覆盖 `26.13.1` 拒绝 / `26.15.0` 通过，smoke-test 与失败提示同步 2026 年 12 月安全发布；同批文档同步 deployment zh / en 镜像 tag。验证：定向 vitest 10 passed、`pnpm run lint:check` 0 error、`pnpm run typecheck` 7 包通过、`check:docs` / `lint:md:check` / `gates:docs`（23 项）/ `dependfix-docs build` 通过；首次推送 run `49469452902` 在 amd64 推送 ACR 时挂起超过 65 分钟（Docker Hub / GHCR 已推完），已取消；同批给 `docker.yml` 三个 push 步骤加 60 分钟上限（历史成功 ACR 慢推最长 53m56s；job 90 分钟维持），避免单 registry 挂起占满 job 预算。A 阶段 standard depth Pass；复验：Docker `workflow_dispatch` run `49480691386` success（head `78d65b2f`，amd64 17m37s），Runtime Surface Weekly `49484740220` success（Node v26.15.0 / Alpine 3.25.0，PASS 无 finding），RG-W01 关闭。
 
 ### M81.3 MCP run_scan 工作目录隔离（P2 🛠️）
 

@@ -87,6 +87,8 @@ Remote failures (401 / 403 / 404 / 429 / 5xx) return explicit errors and **never
 - Credentials only read from environment variables (`GITHUB_TOKEN` / `DEPENDFIX_AI_API_KEY` / `DEPENDFIX_PLATFORM_API_KEY`), tool params do not pass sensitive information
 - `cleanup_branches` is pure GitHub API ops (list/status/delete remote branch), no local repo needed; only deletes `dependfix/` prefixed merged/closed branches, never touches open PR branches
 - `fix_dependency` requires locally cloned repo dir (`workDir`, operates on package.json / pnpm-workspace.yaml / pnpm-lock.yaml)
+- `run_scan` `fix` / `fix-and-pr` shallow-clones the target repo into an isolated temporary directory under `os.tmpdir()` and cleans it up on exit (including failure), without writing repository files in the launch directory (reports still go to `DEPENDFIX_MCP_REPORT_DIR` or the default `./dependfix-reports`); `report-only` does not clone
+- `run_scan` `fix` mode commits exist only in the isolated temporary directory and are removed on exit; use `fix-and-pr` for durable delivery (pushes the fix branch and creates a PR)
 
 ## Local development
 

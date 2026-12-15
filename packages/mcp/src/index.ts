@@ -78,7 +78,7 @@ export const createMcpServer = (): McpServer => {
     server.registerTool(
         'run_scan',
         {
-            description: '[local] 对目标仓库执行 dependfix 扫描并修复（默认 report-only；支持 code-scanning / AI 研判等参数；在 MCP 宿主机工作区执行，platform profile 下拒绝）',
+            description: '[local] 对目标仓库执行 dependfix 扫描并修复（默认 report-only；fix / fix-and-pr 在隔离临时目录 clone 目标仓库执行，fix 本地提交不保留、持久交付用 fix-and-pr；支持 code-scanning / AI 研判等参数；platform profile 下拒绝）',
             inputSchema: runScanSchema,
         },
         async (input) => {

@@ -25,6 +25,15 @@ vi.mock('@dependfix/engine', () => ({
     },
 }))
 
+const workdirMock = vi.hoisted(() => ({
+    createIsolatedWorkspace: vi.fn(),
+    cleanup: vi.fn(),
+}))
+
+vi.mock('../workdir', () => ({
+    createIsolatedWorkspace: workdirMock.createIsolatedWorkspace,
+}))
+
 const DependfixAppMock = vi.mocked(DependfixApp)
 
 const runResult = {
@@ -38,6 +47,13 @@ const runFn = vi.fn()
 beforeEach(() => {
     DependfixAppMock.mockReset()
     runFn.mockReset()
+    workdirMock.createIsolatedWorkspace.mockReset()
+    workdirMock.cleanup.mockReset()
+    workdirMock.cleanup.mockResolvedValue(undefined)
+    workdirMock.createIsolatedWorkspace.mockResolvedValue({
+        workDir: '/tmp/dependfix-mcp-isolated',
+        cleanup: workdirMock.cleanup,
+    })
     // 注意：DependfixApp 以 `new` 调用，mock 实现必须是 function（箭头函数不可构造）
     DependfixAppMock.mockImplementation(function () {
         return { run: runFn }
@@ -45,6 +61,7 @@ beforeEach(() => {
     delete process.env.GITHUB_TOKEN
     delete process.env.DEPENDFIX_MCP_PROFILE
     delete process.env.DEPENDFIX_AI_API_KEY
+    delete process.env.DEPENDFIX_MCP_REPORT_DIR
 })
 
 afterEach(() => {
@@ -52,6 +69,7 @@ afterEach(() => {
     delete process.env.DEPENDFIX_PLATFORM_URL
     delete process.env.DEPENDFIX_PLATFORM_API_KEY
     delete process.env.DEPENDFIX_AI_API_KEY
+    delete process.env.DEPENDFIX_MCP_REPORT_DIR
 })
 
 const resolveOkRun = (): void => {
@@ -145,6 +163,60 @@ describe('runScan（config 映射与参数透传）', () => {
         const result = await runScan({ repo: 'owner-a/repo-b', mode: 'report-only', severity: 'all' })
 
         expect(result).toMatchObject({ ok: true, exitCode: 0, runId: 'run-1' })
+        expect(workdirMock.createIsolatedWorkspace).not.toHaveBeenCalled()
+        expect(DependfixAppMock.mock.calls[0][0].workDir).toBe(process.cwd())
+        expect(DependfixAppMock.mock.calls[0][0].reportOutputDir).toBe('./dependfix-reports')
+        expect(workdirMock.cleanup).not.toHaveBeenCalled()
+    })
+
+    it('honours DEPENDFIX_MCP_REPORT_DIR for report output', async () => {
+        process.env.GITHUB_TOKEN = 'ghp_test'
+        process.env.DEPENDFIX_MCP_REPORT_DIR = '/tmp/mcp-reports'
+        resolveOkRun()
+
+        await runScan({ repo: 'owner-a/repo-b', mode: 'report-only', severity: 'high' })
+
+        expect(DependfixAppMock.mock.calls[0][0].reportOutputDir).toBe('/tmp/mcp-reports')
+    })
+
+    it('clones into an isolated workspace for fix / fix-and-pr and cleans it up', async () => {
+        process.env.GITHUB_TOKEN = 'ghp_test'
+        resolveOkRun()
+
+        const result = await runScan({ repo: 'owner-a/repo-b', mode: 'fix-and-pr', severity: 'high' })
+
+        expect(result.ok).toBe(true)
+        expect(workdirMock.createIsolatedWorkspace).toHaveBeenCalledWith('owner-a/repo-b', 'ghp_test')
+        expect(DependfixAppMock.mock.calls[0][0].workDir).toBe('/tmp/dependfix-mcp-isolated')
+        expect(DependfixAppMock.mock.calls[0][0].reportOutputDir).toBe('./dependfix-reports')
+        expect(workdirMock.cleanup).toHaveBeenCalledTimes(1)
+    })
+
+    it('cleans up the isolated workspace even when the app run rejects', async () => {
+        process.env.GITHUB_TOKEN = 'ghp_test'
+        runFn.mockRejectedValue(new Error('boom'))
+
+        const result = await runScan({ repo: 'owner-a/repo-b', mode: 'fix', severity: 'high' })
+
+        expect(result).toEqual({ ok: false, error: 'boom' })
+        expect(DependfixAppMock.mock.calls[0][0].workDir).toBe('/tmp/dependfix-mcp-isolated')
+        expect(workdirMock.cleanup).toHaveBeenCalledTimes(1)
+    })
+
+    it('returns a structured error without starting the app when clone fails', async () => {
+        process.env.GITHUB_TOKEN = 'ghp_test'
+        workdirMock.createIsolatedWorkspace.mockRejectedValue(
+            new Error('克隆目标仓库失败（owner-a/repo-b）：fatal: repository not found'),
+        )
+
+        const result = await runScan({ repo: 'owner-a/repo-b', mode: 'fix', severity: 'high' })
+
+        expect(result).toEqual({
+            ok: false,
+            error: '克隆目标仓库失败（owner-a/repo-b）：fatal: repository not found',
+        })
+        expect(DependfixAppMock).not.toHaveBeenCalled()
+        expect(workdirMock.cleanup).not.toHaveBeenCalled()
     })
 
     it('builds ai config from params when ai_enabled is true (apiKey from env only)', async () => {

@@ -87,6 +87,8 @@ remote 失败（401 / 403 / 404 / 429 / 5xx）返回明确错误，**不静默�
 - 凭据仅从环境变量读取（`GITHUB_TOKEN` / `DEPENDFIX_AI_API_KEY` / `DEPENDFIX_PLATFORM_API_KEY`），tool 参数不透传敏感信息
 - `cleanup_branches` 为纯 GitHub API 操作（列表/状态/删除远程分支），无需本地仓库；只删除 `dependfix/` 前缀且已合并/已关闭的分支，绝不触碰 open PR 分支
 - `fix_dependency` 需要本地已 clone 仓库目录（`workDir`，操作 package.json / pnpm-workspace.yaml / pnpm-lock.yaml）
+- `run_scan` 的 `fix` / `fix-and-pr` 在 `os.tmpdir()` 下创建的隔离临时目录浅克隆目标仓库后执行，结束（含失败）清理，不写启动目录中的仓库文件（报告仍按 `DEPENDFIX_MCP_REPORT_DIR` 或默认 `./dependfix-reports` 输出）；`report-only` 不 clone
+- `run_scan` 的 `fix` 模式本地提交仅存在于隔离临时目录，随运行结束删除；需要持久交付请使用 `fix-and-pr`（推送修复分支并创建 PR）
 
 ## 本地开发
 

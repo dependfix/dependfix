@@ -48,8 +48,8 @@ M81 收口两类问题：
 | 3 执行 | `DependfixApp({ workDir: 隔离目录, reportOutputDir: 既有配置 })` | 运行异常 → 走既有 `toToolError`，仍清理目录 |
 | 4 清理 | `finally` 递归移除临时目录（含 `.git` 与安装产物） | 清理失败不掩盖步骤 2 / 3 的原始错误 |
 
-- **变更边界**：安装、修复、验证、变更文件与 `.gitignore` 收尾均只作用于隔离目录；MCP 启动目录不产生仓库写入。`reportOutputDir` 继续遵循 `DEPENDFIX_MCP_REPORT_DIR` 与既有默认，不写入隔离仓库。
-- **凭据与错误**：复用 `GITHUB_TOKEN`，凭据经 git 环境配置（`http.extraheader`，不写入 clone URL 或命令行参数，与平台执行器既有约定一致）注入，不进日志或错误文本；克隆失败、仓库不可达、缺 token 返回 `{ ok: false, error }` 结构化错误（脱敏），并保证临时目录清理；单测覆盖失败错误文本脱敏与清理。
+- **变更边界**：安装、修复、验证、变更文件与 `.gitignore` 收尾均只作用于隔离目录；MCP 启动目录不产生仓库文件写入（报告仍按 `DEPENDFIX_MCP_REPORT_DIR` 或默认 `./dependfix-reports` 输出）。`reportOutputDir` 继续遵循既有配置，不写入隔离仓库。`fix` 模式本地提交随临时目录清理丢弃，持久交付使用 `fix-and-pr`。
+- **凭据与错误**：复用 `GITHUB_TOKEN`，凭据经 git 环境配置（GitHub 主机作用域 `http.https://github.com/.extraheader`，不写入 clone URL 或命令行参数，与平台执行器既有约定一致）注入，不进日志或错误文本；交付类 git 命令（push / ls-remote）由引擎以同一 `config.githubToken` 凭据环境注入，仅作用于 GitHub origin，不写入 `.git/config`、不暴露给目标仓库安装 / 验证脚本；GitHub App 的 Octokit 托管占位 token 不注入 git 凭据。克隆失败、仓库不可达、缺 token 返回 `{ ok: false, error }` 结构化错误（脱敏），并保证临时目录清理；单测覆盖失败错误文本脱敏与清理。
 - **跨平台**：路径用 `os.tmpdir()` + `mkdtemp` 拼接，不假设 POSIX 分隔符；清理失败不掩盖主错误。
 - **不变量**：不新增 `work_dir` 显式参数（D1）；不写入目标仓库（PR 仅按 `fix-and-pr` 既有交付链）；旧调用签名与返回结构不变。
 

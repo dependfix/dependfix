@@ -1,6 +1,7 @@
 import { DependfixApp, DEFAULT_RUNTIME_CONFIG, type RuntimeConfig } from '@dependfix/engine'
 import { isValidRepoIdentifier } from '@dependfix/core'
 import { localProfileError } from '../platform'
+import { createIsolatedWorkspace, type IsolatedWorkspace } from '../workdir'
 import { requireToken, toToolError } from './errors'
 
 /** `run_scan` 返回结构（RunResult 对齐 + 向后兼容）
@@ -37,7 +38,8 @@ export type RunScanResult =
 
 /**
  * `run_scan`：对目标仓库执行 dependfix 扫描并修复。
- * 凭据从 GITHUB_TOKEN 环境变量读取；repo 为 GitHub 远程仓库（report-only 无需 clone）。
+ * 凭据从 GITHUB_TOKEN 环境变量读取；report-only 无需 clone，
+ * fix / fix-and-pr 在隔离临时目录浅克隆目标仓库后执行，结束后（含失败）清理。
  */
 export const runScan = async (input: {
     repo: string
@@ -103,10 +105,14 @@ export const runScan = async (input: {
             : undefined,
     }
 
+    let workspace: IsolatedWorkspace | undefined
     try {
+        if (input.mode !== 'report-only') {
+            workspace = await createIsolatedWorkspace(input.repo, token)
+        }
         const app = new DependfixApp({
             config,
-            workDir: process.cwd(),
+            workDir: workspace?.workDir ?? process.cwd(),
             reportOutputDir: process.env.DEPENDFIX_MCP_REPORT_DIR ?? './dependfix-reports',
         })
         const { result, exitCode } = await app.run()
@@ -142,5 +148,9 @@ export const runScan = async (input: {
         }
     } catch (error) {
         return toToolError(error)
+    } finally {
+        if (workspace) {
+            await workspace.cleanup().catch(() => undefined)
+        }
     }
 }

@@ -28,7 +28,7 @@
 | `capabilities` | meta | 查询当前 profile / 读写工具 / 平台配置（不含凭据） | — | 能力面摘要 |
 | `fetch_alerts` | platform/local | 拉取 Dependabot / Code Scanning 告警（只读） | `repo`, `severity?`, `code_scanning?` | 告警列表 |
 | `discover_repos` | platform/local | 按 owner / org 自动发现仓库（只读；platform 下降级为平台纳管列表） | `owner[]`, `topics?`, `include?`, `exclude?`, `probe_dependabot?`, `max_repos?` | 仓库列表 |
-| `run_scan` | local | 执行完整扫描 / 修复 | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` | `RunResult` |
+| `run_scan` | local | 执行完整扫描 / 修复（fix / fix-and-pr 在隔离临时目录 clone 目标仓库） | `repo`, `mode?`, `severity?`, `code_scanning?`, `max_alerts?`, `max_concurrency?`, `dry_run?`, `allow_major_upgrade?`, `ai_enabled?`, `ai_provider?`, `ai_model?`, `ai_trigger?` | `RunResult` |
 | `fix_dependency` | local | 修复单个依赖或 lockfile | `workDir`, `fix_type?`, `packageName?`, `targetVersion?` | 修复结果 |
 | `cleanup_branches` | local | 清理已合并 / 已关闭的 dependfix 分支 | `repo`, `dry_run?` | 清理结果 |
 | `history` | platform/local | 查询仓库历史运行摘要（只读；platform 输出含可选 `status` / `failureCode` / `failureStage` / `failureKind`） | `repo` | 历史摘要 |
@@ -136,7 +136,7 @@ MCP Server 不依赖 CLI args 解析，直接走程序化 API。这要求 `Depen
 ```
 
 > 注意：`fix` / `fix-and-pr` 模式会修改文件或创建 PR，应以 `report-only` 为默认。
-> `fix` 类模式依赖进程 cwd 为目标仓库 clone 目录（fix_dependency 同理需本地 workDir）。
+> fix / fix-and-pr 在 `os.tmpdir()` 下 `mkdtemp` 的隔离临时目录浅克隆目标仓库执行，结束后（含失败）清理；report-only 不 clone。凭据经 git 环境配置注入，不写入 clone URL / argv（修复后 push / ls-remote 复用同一 `config.githubToken` 凭据环境）。不写启动目录中的仓库文件，报告仍按 `DEPENDFIX_MCP_REPORT_DIR` 或默认目录输出；`fix` 模式本地提交随临时目录清理删除，持久交付用 `fix-and-pr`。`fix_dependency` 仍需本地 workDir（已 clone 目录）。
 
 ### 4.3 认证
 

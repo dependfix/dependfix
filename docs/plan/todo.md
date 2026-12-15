@@ -61,7 +61,7 @@
 | M81.1 设计稿与接口契约 | — | [x] 完成 | `1a570068` | Pass（standard） | 1 / 3 / +157 |
 | M81.2 运行镜像 Node 基座抬升 | — | [x] 完成 | `133b16ee` | Pass（standard） | 4 / 8 / +36 −24 |
 | M81.3 MCP run_scan 工作目录隔离 | — | [ ] 待办 | — | — | — |
-| M81.4 MCP history 状态与失败字段 | — | [ ] 待办 | — | — | — |
+| M81.4 MCP history 状态与失败字段 | — | [x] 完成 | `cf2673fc` | Pass（standard） | 1 / 6 / +137 −3 |
 | M81.5 验证失败日志摘要与失败用例 | — | [ ] 待办 | — | — | — |
 | M81.6 跳过计数按告警级收敛 | — | [ ] 待办 | — | — | — |
 
@@ -125,6 +125,7 @@
 - **依赖**：M81.1 契约；`apps/platform/server/schemas/api-v1-fields.ts:77,90-92` 与 `docs/guide/api-v1.md` 已返回四字段。
 - **交付物**：1 commit / 3-5 files / 60-120 行。
 - **风险与缓解**：旧平台缺字段 → 可选类型 + undefined 降级用例；类型膨胀 → 只加可选字段、不改现有键。
+- **执行记录（2026-12-15）**：`cf2673fc` 为 platform history 的每条 run 增加可选 `status` / `failureCode` / `failureStage` / `failureKind`；`optionalString` 将缺失 / null / 空串映射为 undefined 并经条件展开省略键；契约测试覆盖四字段齐全、null / 缺失 / 空串降级与 local 输出不变；README 中英与 mcp-server.md 同步字段说明。验证：`pnpm --filter @dependfix/mcp test` 84 passed、`pnpm --filter @dependfix/mcp build` 通过、`pnpm run lint:check` 0 error、`pnpm typecheck` 7 项目通过、`pnpm run gates:docs`（23 项）通过、编号标记扫描零命中。A 阶段 standard R1 Pass（RG-S01 空串用例已随提交补入）。
 
 ### M81.5 验证失败日志摘要与失败用例（P2 🎨🧪）
 

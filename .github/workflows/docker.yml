@@ -34,8 +34,11 @@ on:
 # - 发布构建禁取消（多架构构建耗时长，被后续 push 取代会白烧算力）；
 # - 普通 push 之间互相取代（后一次 push 的镜像覆盖前一次）。
 # 原生 arm runner 实测（2026-11-07）：冷缓存 amd64 9m37s / arm64 3m43s，热缓存 amd64 2m21s / arm64 1m10s；
-# 单架构预算 90 分钟按「冷缓存 + runner 争用」留余量（实测最慢 41m32s）。同一提交上「push 构建 + release 派发」仍会各跑一次，
-# 但已不再互相拖慢到超时。
+# 2026-12 近 8 次成功构建：单架构 job 最长 14m42s，推送步骤最长 3m14s；但更早成功运行含 ACR 慢推：
+# 单个 push 步骤 14m51s / 22m18s / 53m56s（均最终成功），单架构 job 最长 72m45s。
+# job 预算维持 90 分钟（覆盖成功上限）；三个 push 步骤各设 60 分钟，超过历史成功上限才判挂起，
+# 避免单个 registry 慢推无限占用 job 预算（2026-12-15 run 49469452902 卡在 ACR 推送超过 65 分钟）。
+# 同一提交上「push 构建 + release 派发」仍会各跑一次，但已不再互相拖慢到超时。
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}-${{ inputs.platform_version && 'release' || 'push' }}
   cancel-in-progress: ${{ inputs.platform_version == '' }}
@@ -88,7 +91,8 @@ jobs:
             runner: ubuntu-24.04-arm
             arch: arm64
     runs-on: ${{ matrix.runner }}
-    # 单架构实测波动大（热缓存 1-3 分钟，冷缓存 9m37s，最慢 41m32s）：60 分钟对冷缓存 + 争用偏紧
+    # 历史成功单架构 job 最长 72m45s（含 ACR 慢推 53m56s），90 分钟覆盖成功上限；
+    # 单个 push 步骤另设 60 分钟，挂起时不必等满 job 预算。
     timeout-minutes: 90
     permissions:
       packages: write
@@ -277,8 +281,10 @@ jobs:
       # 已发布 tag 不受影响、不会跨 registry 污染；不做 tag 级灰度，回滚 = revert 本 workflow。
       # provenance 统一关闭：ACR 个人版拒绝 OCI attestation artifact
       # （application/vnd.oci.empty.v1+json → unknown manifest class）。
+      # 三个 push 步骤各设 60 分钟：历史成功 ACR 慢推最长 53m56s，覆盖后再判挂起（job 级 90 分钟兜底）。
       - name: Build and push platform by digest (3 registries)
         id: build-platform
+        timeout-minutes: 60
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -295,6 +301,7 @@ jobs:
 
       - name: Build and push sandbox by digest (3 registries)
         id: build-sandbox
+        timeout-minutes: 60
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -314,6 +321,7 @@ jobs:
 
       - name: Build and push sandbox-full by digest (3 registries)
         id: build-sandbox-full
+        timeout-minutes: 60
         uses: docker/build-push-action@v7
         with:
           context: .

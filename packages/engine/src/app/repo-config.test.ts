@@ -232,22 +232,23 @@ describe('DependfixApp 目标仓库配置接线（.github/dependfix.yml）', () 
     })
 
     /** 挂载 Dependabot 告警 + 默认分支两个端点（与既有版本化 overrides 集成用例同形） */
-    function mockDependabotEndpoints(): void {
+    function mockDependabotEndpoints(alertCount = 1): void {
+        const alerts = Array.from({ length: alertCount }, (_, index) => ({
+            number: index + 1,
+            state: 'open',
+            security_advisory: { ghsa_id: `GHSA-f8p3-7c7w-h6x${index}`, severity: 'high' },
+            security_vulnerability: {
+                package: { ecosystem: 'npm', name: 'fast-uri' },
+                severity: 'high',
+                vulnerable_version_range: '< 3.1.5',
+                first_patched_version: { identifier: '3.1.5' },
+            },
+            dependency: { package: { ecosystem: 'npm', name: 'fast-uri' }, manifest_path: 'pnpm-lock.yaml' },
+        }))
         nock('https://api.github.com')
             .get('/repos/foo/bar/dependabot/alerts')
             .query({ state: 'open', per_page: '100' })
-            .reply(200, [{
-                number: 1,
-                state: 'open',
-                security_advisory: { ghsa_id: 'GHSA-f8p3-7c7w-h6x4', severity: 'high' },
-                security_vulnerability: {
-                    package: { ecosystem: 'npm', name: 'fast-uri' },
-                    severity: 'high',
-                    vulnerable_version_range: '< 3.1.5',
-                    first_patched_version: { identifier: '3.1.5' },
-                },
-                dependency: { package: { ecosystem: 'npm', name: 'fast-uri' }, manifest_path: 'pnpm-lock.yaml' },
-            }])
+            .reply(200, alerts)
         nock('https://api.github.com')
             .get('/repos/foo/bar')
             .reply(200, { default_branch: 'master' })
@@ -277,7 +278,30 @@ describe('DependfixApp 目标仓库配置接线（.github/dependfix.yml）', () 
         const protectedActions = result.actions.filter((a) => a.strategy === 'override-protected' && a.target === 'fast-uri')
         expect(protectedActions).toHaveLength(1)
         expect(protectedActions[0]!.noOp).toBe(true)
+        expect(result.summary.alertsSkipped).toBe(1)
+        expect(result.summary.alertsSkippedByReason?.['override-protected']).toBe(1)
         expect(result.errors.filter((e) => e.category === 'OVERRIDE_PROTECTED')).toHaveLength(1)
+        expect(nock.pendingMocks()).toEqual([])
+    })
+
+    it('同包多 advisory 命中共用保护名单：跳过计数与明细按告警级累加', async () => {
+        writeRepoConfig(workDir, 'overrideProtect:\n  foo/bar:\n    - fast-uri\n')
+        mockDependabotEndpoints(2)
+
+        const app = new DependfixApp({ config: makeConfig(), workDir, reportOutputDir: join(workDir, 'reports') })
+        const { exitCode, result } = await app.run()
+
+        expect(exitCode).toBe(0)
+        expect(result.actions.filter((a) => a.strategy === 'versioned-override' && a.target === 'fast-uri')).toHaveLength(0)
+        expect(result.errors.filter((e) => e.category === 'OVERRIDE_PROTECTED')).toHaveLength(1)
+        expect(result.summary.alertsSkipped).toBe(2)
+        expect(result.summary.alertsSkippedByReason?.['override-protected']).toBe(2)
+        const sumByReason = Object.values(result.summary.alertsSkippedByReason ?? {}).reduce((sum, count) => sum + count, 0)
+        expect(sumByReason).toBe(result.summary.alertsSkipped)
+        expect(result.summary.alertsUnfixed).toBeLessThanOrEqual(result.summary.alertsSkipped + result.summary.alertsTruncated)
+        const skippedOutcomes = (result.alertOutcomes ?? []).filter((outcome) => outcome.status === 'skipped')
+        expect(skippedOutcomes).toHaveLength(2)
+        expect(skippedOutcomes.every((outcome) => outcome.reason === 'override-protected')).toBe(true)
         expect(nock.pendingMocks()).toEqual([])
     })
 

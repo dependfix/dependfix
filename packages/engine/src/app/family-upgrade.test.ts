@@ -1,7 +1,7 @@
 // family-upgrade.test.ts — 家族锁步编排：计划 / registry 解析 / 一次写盘 / 失败与阻断口径。
 import { readFileSync, writeFileSync } from 'node:fs'
 import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest'
-import type { FixError, NormalizedSecurityAlert } from '@dependfix/core'
+import type { AlertFixOutcome, FixError, NormalizedSecurityAlert } from '@dependfix/core'
 
 const { mockRunTrackedCommand } = vi.hoisted(() => ({
     mockRunTrackedCommand: vi.fn(),
@@ -39,6 +39,7 @@ function makeCtx(workDir: string, options: { dryRun?: boolean, overrideProtect?:
         logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() },
         workDir,
         allErrors: [] as FixError[],
+        alertOutcomes: new Map<string, AlertFixOutcome>(),
         summary: { alertsSkipped: 0, alertsSkippedByReason: {} as Record<string, number> },
     }
 }
@@ -251,6 +252,30 @@ describe('attemptFamilyUpgrade', () => {
         expect(ctx.summary.alertsSkippedByReason['override-protected']).toBe(1)
         expect(fetchFn).not.toHaveBeenCalled()
         expect(mockRunTrackedCommand).not.toHaveBeenCalled()
+    })
+
+    it('counts every same-package advisory when the family is blocked by override-protect', async () => {
+        const project = projectWithDevDeps({ vitest: '^3.2.4' }, { '@vitest/coverage-v8': '^3.2.4' })
+        const ctx = makeCtx(project.dir, { overrideProtect: { 'owner/repo': ['@vitest/coverage-v8'] } })
+        const first = {
+            ...alert('vitest', '4.0.1'),
+            id: 1,
+            source: 'dependabot',
+            manifestPath: 'package.json',
+            upstreamId: 'dependabot:1',
+        } as NormalizedSecurityAlert
+        const second = { ...first, id: 2, upstreamId: 'dependabot:2' } as NormalizedSecurityAlert
+        const fetchFn = vi.fn()
+        vi.stubGlobal('fetch', fetchFn)
+
+        const attempt = await attemptFamilyUpgrade(ctx, { alert: first, relatedAlerts: [first, second] })
+
+        expect(attempt.status).toBe('blocked')
+        expect(ctx.summary.alertsSkipped).toBe(2)
+        expect(ctx.summary.alertsSkippedByReason['override-protected']).toBe(2)
+        expect(ctx.alertOutcomes.size).toBe(2)
+        expect([...ctx.alertOutcomes.values()].every((outcome) => outcome.status === 'skipped' && outcome.reason === 'override-protected')).toBe(true)
+        expect(fetchFn).not.toHaveBeenCalled()
     })
 
     it('marks environmental install failures as ENVIRONMENT_ERROR without attributing the repository', async () => {

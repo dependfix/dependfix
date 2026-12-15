@@ -2,7 +2,7 @@
 // 间接依赖 override 路径的 overrides 保护名单覆盖。
 // 该路径（upgradeAlert 的 `not found in dependencies` 回退分支）此前零覆盖。
 import { describe, expect, it, vi } from 'vitest'
-import type { NormalizedSecurityAlert } from '@dependfix/core'
+import type { AlertFixOutcome, NormalizedSecurityAlert } from '@dependfix/core'
 
 const { mockUpgradeDependency, mockOverrideTransitiveDependency } = vi.hoisted(() => ({
     mockUpgradeDependency: vi.fn(),
@@ -17,9 +17,19 @@ vi.mock('../fixers/dependency', () => ({
 import { upgradeAlert } from './upgrade-alert'
 
 const alert = {
+    id: 1,
+    source: 'dependabot',
     repository: 'foo/bar',
+    manifestPath: 'package.json',
     packageName: 'decode-uri-component',
     recommendedVersion: '0.5.0',
+    upstreamId: 'dependabot:1',
+} as NormalizedSecurityAlert
+
+const secondAlert = {
+    ...alert,
+    id: 2,
+    upstreamId: 'dependabot:2',
 } as NormalizedSecurityAlert
 
 function makeCtx(overrideProtect?: Record<string, string[]>) {
@@ -28,7 +38,8 @@ function makeCtx(overrideProtect?: Record<string, string[]>) {
         logger: { info: vi.fn(), warn: vi.fn(), error: vi.fn(), debug: vi.fn() } as never,
         workDir: '/tmp/m294',
         allErrors: [] as { category?: string, message: string }[],
-        summary: { alertsSkipped: 0, alertsSkippedByReason: {} },
+        alertOutcomes: new Map<string, AlertFixOutcome>(),
+        summary: { alertsSkipped: 0, alertsSkippedByReason: {} as Record<string, number> },
     }
 }
 
@@ -140,6 +151,45 @@ describe('upgradeAlert overrides 保护名单（间接依赖 override 路径）'
         expect(action.filePath).toBeUndefined()
         expect(action.error).toContain('promote one of them to 8.3.3 manually')
         expect(ctx.summary.alertsSkippedByReason['peer-only']).toBe(1)
+    })
+
+    it('同包多告警命中保护：按告警级累加跳过并逐条记录明细', async () => {
+        mockUpgradeDependency.mockReset()
+        mockOverrideTransitiveDependency.mockReset()
+        mockUpgradeDependency.mockResolvedValue({ success: false, error: 'decode-uri-component not found in dependencies' })
+
+        const ctx = makeCtx({ 'foo/bar': ['decode-uri-component'] })
+        const action = await upgradeAlert(ctx as never, alert, { relatedAlerts: [alert, secondAlert] })
+
+        expect(action.noOp).toBe(true)
+        expect(ctx.summary.alertsSkipped).toBe(2)
+        expect(ctx.summary.alertsSkippedByReason['override-protected']).toBe(2)
+        expect(ctx.alertOutcomes.size).toBe(2)
+        expect([...ctx.alertOutcomes.values()].every((outcome) => outcome.status === 'skipped' && outcome.reason === 'override-protected')).toBe(true)
+    })
+
+    it('同包多告警命中 peer-only：按告警级累加跳过并逐条记录明细', async () => {
+        mockUpgradeDependency.mockReset()
+        mockOverrideTransitiveDependency.mockReset()
+        mockUpgradeDependency.mockResolvedValue({ success: false, error: 'decode-uri-component not found in dependencies' })
+        mockOverrideTransitiveDependency.mockResolvedValue({
+            packageName: 'decode-uri-component',
+            fromVersion: '8.3.1',
+            toVersion: '',
+            isMajor: false,
+            success: false,
+            manualReview: true,
+            error: 'manual review: peer-only instances do not follow pnpm overrides — 8.3.1 remain below 8.3.3; changes rolled back',
+        })
+
+        const ctx = makeCtx()
+        const action = await upgradeAlert(ctx as never, alert, { relatedAlerts: [alert, secondAlert] })
+
+        expect(action.noOp).toBe(true)
+        expect(ctx.summary.alertsSkipped).toBe(2)
+        expect(ctx.summary.alertsSkippedByReason['peer-only']).toBe(2)
+        expect(ctx.alertOutcomes.size).toBe(2)
+        expect([...ctx.alertOutcomes.values()].every((outcome) => outcome.status === 'skipped' && outcome.reason === 'peer-only')).toBe(true)
     })
 
     it('未命中保护名单：正常走 override 路径（回归，行为不变）', async () => {

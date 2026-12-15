@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-16 M81 归档后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。M81 的 backlog 候选已上收并归档，本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1（暂缓，仅保留候选，是否上收由后续规划研判）、Node 声明支持基线同步（计划）、平台 Web 页脚（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-16 M82 规划后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。本区三条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）；2026-12-16 M82 上收人类文档分层 P1 / Node 声明支持基线同步 / 平台 Web 页脚三条候选，并新登记 P1 新增页英文全量翻译候选。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -69,29 +69,12 @@
   - **不做**：不改变「具体版本」示例口径；默认不实施。
   - **风险与缓解**：可变引用削弱可复现性 → 仅作便利入口；force push 失败留中间态 → 步骤置于 tag 推送之后并 fail-fast。
 
-- **人类文档分层 P1（P2 📚，2026-12-15 M80 归档登记；重要 3 / 紧急 2 / 建议：暂缓——文档可读性增量，非交付阻断）** —— 范围：`configuration` / `deployment` 拆分；5 个 top task how-to（report-only、fix-and-pr、Action、平台部署、token 配置）；3 篇排障页；`docs/guide` / `docs/reference` 全量去编号与黑话；新增任务页英文翻译；21 条 en-US 跨 locale 断链修复与 `ignoreDeadLinks` 前缀白名单；`documentation.md` §2 / §3 / §6 同步。
-  - **复算依据**：M80 设计稿 §5.2 P1 清单与 §5.3 P2 边界（`docs/design/governance/human-readable-docs.md`）；`check:human-docs` 只扫 8 篇 P0 页与 6 个黑话词（允许清单见 `scripts/check-human-docs.mjs`）；`ignoreDeadLinks: true` 见 `docs/.vitepress/config.ts`。
-  - **验收标准（草案）**：① P1 页面按同一页面合同落地，英文新页不再依赖中文兜底；② `docs/guide` / `docs/reference` 编号与黑话 0 命中并扩大 `check:human-docs` 扫描面；③ `ignoreDeadLinks` 关闭且 `check:docs` 0 死链；④ `pnpm run gates:docs` 通过。
-  - **交付物（草案）**：指南 / 参考页 + 英文同步 + 门禁扩面；预计按 2-4 个子阶段拆分实施。
-  - **触发条件**：下一轮文档规划立项，或用户反馈英文站 / 排障信息不足时。
-  - **不做**：P2 项（`/project` 入口、`development` 入口、页面模板、`llms.txt`、全量 frontmatter、中文分词搜索）；不在本候选内直接立项或实施。
-
-- **Node 声明支持基线同步到 2026-12-07 安全发布（P2 🛡️，2026-12-15 M81 规划登记；重要 4 / 紧急 3 / 建议：计划——安全公告含 high，涉及 engines 破坏性变更）** —— 现状：根与 5 个含 `engines` 的包（`apps/platform` + `packages/{cli,engine,mcp,skills}`，共 6 个 package.json；`packages/core` 无 engines）、README / 首页徽章、`docs/guide`（quick-start / cli / platform / tech-stack）与 skill 副本仍声明 `^22.23.5 || ^24.22.3 || ^26.13.1`（2026-11-11 安全公告基线）；Node 2026-12-07 安全发布（含 high CVE）将三线最低安全发布推进到 22.24.0 / 24.24.0 / 26.15.0（`https://nodejs.org/dist/index.json` 实测 `security=true`）。M81.2 仅抬运行镜像与构建期门禁到 26.15.0，不涉及声明面。
-  - **复算依据**：`rg -n "22\.23\.5|26\.13\.1"` 可复算命中 `AGENTS.md:30`、`package.json:10`、`apps/platform` + `packages/{cli,engine,mcp,skills}` 的 `engines`（共 6 个 package.json，含根）、`docs/guide/{quick-start,cli,platform,tech-stack}.md`、README / 首页徽章、skill 副本（历史归档 / CHANGELOG 除外）；Node 三线最新 security 发布 v22.24.0 / v24.24.0 / v26.15.0（2026-12-07）。
-  - **待评估 / 方案**：同步升级 `engines` 三线到 22.24.0 / 24.24.0 / 26.15.0（破坏性提交 `build(deps)!`，须用户确认并按 git 规范 §3.9 写入 `Breaking-Review:`），同批同步 AGENTS（需用户授权）与用户面文档 / 徽章 / skill 副本，并把 `tech-stack.md` 安全公告链接改到 2026-12-07 公告；核对 `check-node-version.mjs` 的 `NODE_SECURITY_BASELINE['22'] / ['24']` 是否同步抬到 22.24.0 / 24.24.0，避免声明与门禁不同源。
-  - **验收标准（草案）**：① 6 个 package.json（含根）engines 与 AGENTS / 用户文档 / 徽章口径一致；② `rg` 仅历史归档 / CHANGELOG 保留旧版本；③ `pnpm install --frozen-lockfile`、`pnpm run lint:check`、`pnpm typecheck` 通过；④ 破坏性提交具备用户确认与 `Breaking-Review:` 记录。
-  - **交付物（草案）**：6 package.json + AGENTS + README / 首页徽章 / guide zh+en + skill 副本；2-3 commits。
-  - **触发条件**：用户确认破坏性支持面变更，或下一次 Node 安全基线治理窗口。
-  - **不做**：不修改运行镜像（M81.2 已覆盖）；不回溯历史设计稿 / CHANGELOG 中的旧版本记录。
-
-- **平台 Web 页脚（GitHub / 文档 / 版权许可入口）（P3 🎨，2026-12-15 用户需求登记；重要 2 / 紧急 1 / 建议：暂缓——体验优化，非交付阻断）** —— 目标：给 `apps/platform` 平台 Web 增加极简全站页脚，提供 GitHub 仓库与文档入口，不干扰页面主体展示。现状：默认布局 `apps/platform/app/layouts/default.vue:255-264` 仅有 `header` + `main`（`platform__body`），无 footer；`.platform` 已是 flex column 且 `&__body { flex: 1 }`（`apps/platform/app/assets/styles/main.scss:63-225`），页脚可自然贴底；文档站 VitePress 已有页脚（`docs/.vitepress/config.ts:217-220` / `:236-239`，MIT + 版权；GitHub socialLinks 见 `:215` / `:234`），平台 Web 无对应入口；登录 / 注册页为 `layout: false` 独立布局（`apps/platform/app/pages/login.vue:8-10`、`apps/platform/app/pages/register.vue:6-8`）。
-  - **复算依据**：`rg -n "footer|页脚" apps/platform/app` 仅命中 PEM 测试变量，无 Web 页脚实现；文档地址 `https://dependfix.cmyr.dev`（`README.md:18,90`），英文站前缀 `/en-US/`（`docs/.vitepress/config.ts:23`）；GitHub 仓库地址 `https://github.com/dependfix/dependfix`（`package.json:130-136`、`docs/.vitepress/config.ts:20,215`）；视觉回归现有 37 张基线（`find apps/platform/tests/visual -name '*.png' | wc -l`，2026-12-15 执行角色实测），页脚可能影响短页截图。
-  - **范围 / 方案（首版推荐，最多三组内容）**：① GitHub 仓库；② 文档（随界面语言：zh-CN → `https://dependfix.cmyr.dev/`，en → `https://dependfix.cmyr.dev/en-US/`）；③ 版权与许可 `© 2026 CaoMeiYouRen · MIT License`。实现：`layouts/default.vue` 的 `<main>` 后加 `<footer class="platform__footer">`；样式单行小号 muted 文本 + 顶部细分隔线、高约 44–52px、宽度与 `.platform__content` 对齐、窄屏换行居中、暗色复用 `--app-text-muted` / `--app-border`；外链 `target="_blank" rel="noopener noreferrer"`；i18n 键放 `common.footer.*`（zh-CN / en-US 双份）。登录 / 注册页默认不加（如需复用共享组件）；不做 sticky / fixed。
-  - **验收标准（草案）**：① 默认布局各页面底部可见页脚，含 GitHub / 文档 / 版权许可三组，语言切换后文案与文档链接同步；② 不遮挡主体（长内容页随文档流滚动、短内容页贴底），1440×900 与 390 视口无横向溢出，暗色对比度可读；③ `pnpm run i18n:audit:missing` 无缺键，平台定向 e2e 与视觉测试通过并重建受影响基线；④ `pnpm --filter @dependfix/platform build`、`pnpm typecheck`、`pnpm run lint:check`、`pnpm run lint:css:check` 通过。
-  - **交付物（草案）**：`apps/platform/app/layouts/default.vue` + `apps/platform/app/assets/styles/main.scss` + `apps/platform/i18n/locales/{zh-CN,en-US}.json`（可选共享 footer 组件 / 登录页）；1 commit + 受影响视觉基线。
-  - **风险与缓解**：全站视觉基线变化 → 先跑基线定位受影响短页并重建；文档站英文前缀 / 平台 locale 映射写错 → 抽常量或用例断言映射；文案与文档站漂移 → 与 VitePress 页脚同源口径并加断言。
-  - **触发条件**：下一轮平台 UX 规划立项，或用户授权从 backlog 上收时。
-  - **不做**：不加版本号 / commit、Issue 反馈等重复入口、备案号；不做多列站点地图式页脚、sticky / fixed 页脚；不改文档站页脚；首版不改登录 / 注册页。
+- **人类文档分层 P1 新增页英文全量翻译（P3 📚，2026-12-16 M82 规划登记；重要 2 / 紧急 1 / 建议：暂缓——英文站增量，P1 新页先中文 fallback）** —— 范围：M82 P1 新增 zh 页面（report-only / fix-and-pr / token 配置 / 三篇排障页 / configuration·deployment 拆分新增子页）的 en-US 全文翻译、guide-parity / mirror 登记与 fallback 清理。
+  - **复算依据**：M82 D3 默认英文范围为 M80 四篇任务页 + configuration / deployment en 主文件；`docs/i18n/en-US/guide/` 仅 4 篇（configuration / deployment / quick-start / tech-stack，2026-12-16 实测）；P1 新增 zh 页走 VitePress fallback（`docs:check:fallback`）。
+  - **验收标准（草案）**：① P1 新增页均有 en-US 对应页且不再依赖 fallback；② 指南平价 / 链接 / 锚点 / fallback 检查通过；③ guide / reference / troubleshooting 的 en 与 zh 结构可映射并同步 mirror / 索引；④ `pnpm run gates:docs` 通过。
+  - **交付物（草案）**：en-US guide / troubleshooting 页 + 索引 / mirror 登记；预计 2-3 commits。
+  - **触发条件**：英文站需求增强或下一轮文档规划立项时。
+  - **不做**：不重译 P2 入口页 / 模板 / 全量 frontmatter；不改运行时。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -249,6 +232,12 @@
 - `release:auto-version` 完整流程待 schedule 首个成功窗口裁决（首窗口已在安全门禁失败，由 backlog 延期项「定时发布首窗口取证」继续承接）
 - main 副作用路径测试观察项
 
+### M82 P1 人工可用性测试与 docs:dev 搜索冒烟（2026-12-16 M82 规划登记）
+
+- **n=1 可用性测试**：按 issue #331 P1 验收，需 1 名未使用过 dependfix 的受试者在干净环境（Node 版本按 README、公开测试仓库 fixture URL 执行前补齐、只读 token）从文档首页按 quick start 完成 `report-only`；≤5 分钟通过，6-10 分钟或 2 次求助记 warning，>10 分钟或 >2 次求助失败。需人工受试，自动化门禁不替代。
+- **docs:dev 搜索冒烟**：本地 `pnpm docs:dev` 搜索 `403`、`OOM`、`lockfile`、`token`，每个查询前 3 条结果包含对应页面；需人工浏览器验证。
+- **前置 / 回填**：M82.2 / M82.3 / M82.4 页面与搜索索引落地后执行；未执行前不声称闭环，完成后回填 M82 归档记录。
+
 ## 已知边界与 known-issue
 
 ### 出站审计代理的明文代理路径未纳入隧道登记集（2026-11-19 登记，持续观察）
@@ -395,9 +384,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M81 已于 2026-12-16 归档）；人类文档分层 P1 仅保留候选，是否上收由后续规划研判；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | 无活跃阶段（M81 已于 2026-12-16 归档）；候选池 5 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M82 文档可读性与支持面收口（2026-12-16 用户决策方案 A；6 原子，见 [todo.md](todo.md)）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
+| 阶段状态 | M82 进行中；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M81 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M81 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M82 进行中；M0-M81 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

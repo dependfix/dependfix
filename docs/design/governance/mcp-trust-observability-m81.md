@@ -25,8 +25,8 @@ M81 收口两类问题：
 - 不新增平台 `/api/v1` 字段清单项，不改本地 `history` 输出语义。
 - 不保留完整 stdout / stderr，不改 RunResult / summaryJson schema，不引入 AI 日志研判，不改 logsJson 采集与丢弃逻辑。
 - 不改保护策略判定本身（`matchesOverrideProtect`）、不改跳过原因枚举、不改家族 / 多版本语义。
-- 不改 `package.json` engines / `AGENTS.md` 声明基线（D5，已登记 backlog 候选）。
-- 不展开 B「人类文档分层 P1」（保留 backlog 候选）。
+- 不改 `package.json` engines / `AGENTS.md` 声明基线（D5，由 M82.6 承接）。
+- 不展开 B「人类文档分层 P1」（由 M82.2-M82.4 承接）。
 
 ## 3. 行为契约
 
@@ -105,7 +105,7 @@ M81 收口两类问题：
 | D2（M81.4） | history 缺失字段映射为 `undefined`（JSON 省略），不映射 `null` | 保持旧客户端兼容与「字段缺失」语义一致；不把缺失伪装成空值 |
 | D3（M81.5） | 复用 `formatVerificationError` / `summarizeVerificationOutput`；按 UTF-8 字节截断到 ≤1.5 KB（留前缀余量，低于 log-digest 单条 2 KB 上限），必要时调整截断 helper | 复用既有格式与脱敏链，避免双份实现；长度余量防止 `errorTruncated` 误置 |
 | D4（M81.6） | 同包相关告警集合按 `packageName` 收集（与 mixed-instance 同形）；`family-upgrade` / `upgrade-alert` 先确认同包多 advisory 是否同受保护再定计数 | 避免把未受保护的告警误计为跳过；单告警路径保持原行为 |
-| D5（M81.2） | 仅抬运行镜像与构建期门禁（26 线 26.15.0，22 / 24 线基线不动）并同步 deployment 文档；engines / AGENTS / 用户文档声明基线不在本阶段（已登记 backlog 候选，破坏性变更需用户确认） | 本周检 finding 只覆盖运行镜像；声明面变更属破坏性变更，需单独决策 |
+| D5（M81.2） | 仅抬运行镜像与构建期门禁（26 线 26.15.0，22 / 24 线基线不动）并同步 deployment 文档；engines / AGENTS / 用户文档声明基线不在本阶段（由 M82.6 承接，破坏性变更需用户确认） | 本周检 finding 只覆盖运行镜像；声明面变更属破坏性变更，需单独决策 |
 
 ## 5. 原子映射与依赖顺序
 

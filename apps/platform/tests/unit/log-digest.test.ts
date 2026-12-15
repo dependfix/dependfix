@@ -159,6 +159,25 @@ describe('shared/log-digest 分组', () => {
         expect(result.groups[0]!.sample).toContain('{"repo":"a/b"}')
     })
 
+    it('验证失败 warn 的 grouped sample 保留退出码与失败用例名，且长摘要不触发 errorTruncated', () => {
+        const message = 'Verification failed for foo/bar: pnpm test — pre-existing failure (baseline), '
+            + `not attributed to this change: exit code 1 — FAIL src/foo.test.ts > handles token\n${'错'.repeat(400)}`
+        const result = digestLogEntries([{ timestamp: '2026-12-15T00:00:00Z', level: 'warn', message }])
+
+        expect(byteLength(message)).toBeLessThanOrEqual(LOG_DIGEST_MAX_MESSAGE_BYTES)
+        expect(result.errorTruncated).toBe(false)
+        expect(result.groups).toHaveLength(1)
+        const [group] = result.groups
+        expect(group!.sample).toContain('exit code 1 — FAIL src/foo.test.ts')
+        expect(group!.sample).toContain('handles token')
+        expect(group!.template).toContain('exit code <n> — FAIL src/foo.test.ts')
+
+        const raw = prepareRawLogEntries([{ timestamp: '2026-12-15T00:00:00Z', level: 'warn', message }])
+        expect(raw.errorTruncated).toBe(false)
+        expect(raw.entries[0]!.message).toContain('exit code 1 — FAIL src/foo.test.ts')
+        expect(raw.entries[0]!.message).toContain('handles token')
+    })
+
     it('sample 为首次出现的清洗后原文，firstAt 与 sample 同一次遍历取值', () => {
         const result = digestLogEntries([
             { timestamp: '2026-01-01T00:00:02Z', level: 'info', message: 'done in 2s' },

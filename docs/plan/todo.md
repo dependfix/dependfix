@@ -79,7 +79,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M82.1 设计稿与契约 | — | [ ] 待办 | — | — | — |
+| M82.1 设计稿与契约 | — | [x] 完成 | `42624f56` | Pass（standard R2） | 1 / 3 / +211 |
 | M82.2 配置 / 部署页面拆分 | — | [ ] 待办 | — | — | — |
 | M82.3 任务 how-to 与排障页 | — | [ ] 待办 | — | — | — |
 | M82.4 用户文档清理、英文同步与门禁收口 | — | [ ] 待办 | — | — | — |
@@ -101,6 +101,7 @@
 - **依赖**：已上收 3 候选（2026-12-16 移出 backlog）+ issue #331 P1 + M80 设计稿 §5.2 / §6 + 用户方案 A；M82.6 Node 2026-12-07 基线。
 - **交付物**：1 commit / 3 files / 150-250 行。
 - **风险与缓解**：范围膨胀 → 只冻结契约与决策，实现细节留各原子；与 `human-readable-docs.md` 冲突 → 增量契约并交叉链接。
+- **执行记录（2026-12-16）**：`42624f56` 新增 `docs/design/governance/docs-readability-and-support-m82.md`（209 行）并登记治理索引 / en 设计镜像清单；冻结 P1 URL / 锚点映射（配置 / 部署两页全仓入站锚点表）、5 how-to 与 3 排障页、侧栏顶层「排障」分组、英文范围与 fallback、七类源码指针 allowlist 前缀（AGENTS 20 / `.github/agents/` 19 / `.github/skills/` 33 / `apps/platform/` 17 / `scripts/` 4 / `.lintmdrc` 1 / `.ai/` 1，合计 95 条探针命中；20 条 en-US 断链修复落点）、`documentation.md` §2/§3/§6 唯一负责原子（M82.4.3 / M82.2.2 / M82.4.1 / 矩阵挂接 M82.4.4）、页脚三组内容与 locale、Node 声明矩阵（声明面文件集合 + 排除清单）与破坏性记录口径、D1-D7、不变量 / 回滚 / 验证矩阵。验证：`gates:docs` 23 项通过（262 页 / 1072 锚点命中，fallback 251 root page）、`lint:md:check` 通过；探针 `ignoreDeadLinks: false` 实测 115 条 dead link（en-US 20 / 源码指针 95，配置已还原）。A 阶段 standard R1 Reject（RG-B01 allowlist 未冻结 + 5W/3S）→ 全收口 → R2 quick Pass（0 blocker，0 新 blocker；遗留 RG-W06 错误层级负例由 M82.4.3 补测、RG-S04 todo 文案 / RG-S05 deployment 预算目标由 M82.2.2 同步）。
 
 ### M82.2 配置 / 部署页面拆分（P2 🎨📚）
 

@@ -81,7 +81,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M82.1 设计稿与契约 | — | [x] 完成 | `42624f56` | Pass（standard R2） | 1 / 3 / +211 |
 | M82.2 配置 / 部署页面拆分 | — | [x] 完成 | `f2307a8e` + `67949a33` | Pass（standard R2 / R1） | 2 / 15 / — |
-| M82.3 任务 how-to 与排障页 | — | [ ] 待办 | — | — | — |
+| M82.3 任务 how-to 与排障页 | — | [x] 完成 | `6b91d20d` + `81e66dae` | Pass（standard R2） | 2 / 8 / — |
 | M82.4 用户文档清理、英文同步与门禁收口 | — | [ ] 待办 | — | — | — |
 | M82.5 平台 Web 页脚 | — | [ ] 待办 | — | — | — |
 | M82.6 Node 声明支持基线同步 | — | [ ] 待办 | — | — | — |
@@ -157,6 +157,7 @@
 
 - **目标**：新增 scan-queue / verification 排障页，与 deployment 页构成 3 篇。
 - **验收标准**：AC2 / AC3；三篇结构统一；导航 / 索引双向可达；`docs:build` / `docs:check:fallback`。**交付物**：1 commit / 2-3 files / 100-180 行。**依赖**：M82.1 D2 / D3 / D5；M82.2.2 落点；M82.3.1 导航。
+- **执行记录（2026-12-16）**：`81e66dae`（5 files）：新增 `troubleshooting/scan-queue.md`（110 行）与 `troubleshooting/verification.md`（106 行），统一「症状 → 原因 → 修复 → 验证」；参考索引排障节与侧栏排障分组补齐 3 篇；按源码修正队列 Redis 键命令（`zcard bull:scan:prioritized` / `llen bull:scan:active`，priority ≥ 1 落 prioritized zset、active 为 LIST）、`QUEUE_ENABLED=true` 的 Redis failover 语义与真实日志关键字，同步修正 `troubleshooting/deployment.md` 同类命令；verification 页补平台「基线红交付载体（`baselineRedCarrier`）」、`ENVIRONMENT_ERROR` 报告审计 / 环境性失败计数口径与 `--override-protect` 正确定义。验证：`gates:docs` 23 项、`check:docs`（319 md）、`lint:md` 通过；三页编号 / 黑话扫描 0 命中；A 阶段 standard R1 Reject（3 blocker + 2 warning）→ 全收口 → R2 quick Pass。
 
 ### M82.4 用户文档清理、英文同步与门禁收口（P2 🧪🛠️📚）
 

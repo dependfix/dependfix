@@ -82,7 +82,7 @@
 | M82.1 设计稿与契约 | — | [x] 完成 | `42624f56` | Pass（standard R2） | 1 / 3 / +211 |
 | M82.2 配置 / 部署页面拆分 | — | [x] 完成 | `f2307a8e` + `67949a33` | Pass（standard R2 / R1） | 2 / 15 / — |
 | M82.3 任务 how-to 与排障页 | — | [x] 完成 | `6b91d20d` + `81e66dae` | Pass（standard R2） | 2 / 8 / — |
-| M82.4 用户文档清理、英文同步与门禁收口 | — | [ ] 待办 | — | — | — |
+| M82.4 用户文档清理、英文同步与门禁收口 | — | [x] 完成 | `62bb8b58` + `ea97157a` + `aea058df` + `797a8864` | Pass（standard，M82.4.1 R2 / M82.4.2 双分区 / M82.4.3 / M82.4.4） | 4 / — / — |
 | M82.5 平台 Web 页脚 | — | [ ] 待办 | — | — | — |
 | M82.6 Node 声明支持基线同步 | — | [ ] 待办 | — | — | — |
 
@@ -199,6 +199,7 @@
 
 - **目标**：扩大 `check:human-docs` 扫描面、同步 `documentation.md §2 / §3 / §6`（含 troubleshooting 阈值行）与门禁测试。
 - **验收标准**：AC4；门禁 / 规则单测覆盖新扫描面与 allowlist 四态；`gates:docs` / `check:doc-governance`。**交付物**：1 commit / 3-5 files / 80-140 行。**依赖**：M82.4.1-M82.4.3 落定；现有门禁脚本与 `documentation.md`。
+- **执行记录（2026-12-16）**：`797a8864`（3 files）：`check-human-docs.mjs` 新增 `GUIDE_SCAN_ALLOWLIST`（19 篇 docs/guide，含新增任务 / 参考页）与 `SCAN_DIRS`（reference / troubleshooting 递归），保留 `SCAN_FILES` 8 篇 P0，目录缺失 / 允许清单缺页 fail-closed；单测覆盖扩面目录与嵌套子目录命中、guide 页命中、缺页 / 目录缺失、allowlist 四态（命中通过 / 无豁免报 finding / 未命中报问题 / 理由过短），真实仓库断言 `docs/guide` 与允许清单逐一相等（20 passed）；`code-quality-checklist` 矩阵补 allowlist 与排障阈值两行（同 locale 规则补全）。验证：定向 vitest 2 文件 / 36 passed、`node scripts/check-human-docs.mjs` 扫描 27 页 OK、`eslint` / `lint:check`（0 error / 9 存量 warning）/ `typecheck`（7 项目）通过、`gates:docs` 23 项通过；A 阶段 standard R1 Pass（RG-W01 P0 显式断言 / RG-W02 头注释指针 / RG-S01 四态用例 / RG-S02 删除未用 files 选项 / RG-S03 矩阵措辞 → 同批收口）。
 
 ### M82.5 平台 Web 页脚（P3 🎨）
 

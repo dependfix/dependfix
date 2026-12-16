@@ -64,6 +64,7 @@
 | [Axiom 远程日志聚合（M79 设计稿）](./axiom-remote-logging-m79.md) | 专项设计（M79：配置闸门与发送器 / 进程级日志转发 / run·job 关联上下文 / 运行详情查询入口 / 文档部署 / 门禁；决策 D1–D6） | ✅ 已归档（2026-12-12，6 原子闭环） |
 | [人类可读文档分层（M80 设计稿）](./human-readable-docs.md) | 专项设计（M80：两个平面 / 5 类页面与页面合同 1-8 / 导航与三条读者路径 / P0-P2 范围 / `check:human-docs` 扫描面与 quick-start 预算；决策 D1–D8） | ✅ 已归档（2026-12-15；7 原子 + 1 追加临时待办，见 [todo 分片](../../plan/archive/todo-archive-phases-m80.md)） |
 | [MCP 可信与运行观测收口（M81 设计稿）](./mcp-trust-observability-m81.md) | 专项设计（M81：MCP 工作目录隔离 / history 状态与失败字段 / 验证失败日志摘要 / 跳过计数告警级 / 运行面 Node 基座；决策 D1–D5） | ✅ 已归档（2026-12-16；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m81.md)） |
+| [文档可读性与支持面收口（M82 设计稿）](./docs-readability-and-support-m82.md) | 专项设计（M82：人类文档分层 P1 / 平台 Web 页脚 / Node 声明支持基线同步；决策 D1–D7） | 🔶 设计中（2026-12-16 立项；6 原子，见 [todo.md](../../plan/todo.md)） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |
 

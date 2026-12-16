@@ -123,6 +123,7 @@
 
 - **目标**：按 D1 拆分 zh / en configuration，旧 URL 与锚点保留。
 - **验收标准**：AC1 + M80 页面合同 + D5 预算；`gates:docs` / `check:docs` / `check-guide-parity`。**交付物**：1 commit / 5-7 files / 220-340 行。**依赖**：M82.1 D1 / D3 / D5。
+- **执行记录（2026-12-16）**：`f2307a8e`（7 files）：`configuration.md` 与 en 镜像收敛为入口页（来源 / 常用速查 / 配置示例 / 环境变量用法；保留 6 个原 H2 + 远程日志聚合 H3 + M4 旧锚点 stub，约 78 行）；新增 `reference/configuration.md`（49 行全配置项表 + AI 说明 + 名单策略语义）、`guide/token-configuration.md`（权限矩阵 / PAT 创建 / 验证 / 常见问题 / 对比与边界）、`reference/platform-environment.md`（平台 env 完整参考，链接改 `../guide/deployment.md`）；`reference/index.md` 与侧栏登记新页；en configuration 全部指回 zh 新页的链接改 GitHub 绝对 URL（消除 7 条潜在跨 locale 死链，旧 en 配置页 `executor-process-isolation` 跨 locale 死链随平台表迁出消失 → M82.4.3 探针 en-US 断链基线预计 20 → 19）。验证：`gates:docs` 23 项、`check:docs`（314 md）、`check-guide-parity` 4 对、`lint:md:check` 通过；A 阶段 standard R1 Reject（RG-B01 en 跨 locale 相对链接 / W01 Config file 合并顺序 / W02 M4 锚点 stub）→ 全收口 → R2 quick Pass。
 
 #### M82.2.2 部署拆分
 

@@ -156,6 +156,10 @@ const enSidebar = {
             text: 'Guide',
             items: [
                 { text: 'Quick Start', link: '/en-US/guide/quick-start' },
+                { text: 'CLI Usage', link: '/en-US/guide/cli' },
+                { text: 'GitHub Action', link: '/en-US/guide/github-action' },
+                { text: 'Platform', link: '/en-US/guide/platform' },
+                { text: 'Sandbox', link: '/en-US/guide/sandbox' },
                 { text: 'Tech Stack', link: '/en-US/guide/tech-stack' },
                 { text: 'Configuration', link: '/en-US/guide/configuration' },
                 { text: 'Docker Deployment', link: '/en-US/guide/deployment' },

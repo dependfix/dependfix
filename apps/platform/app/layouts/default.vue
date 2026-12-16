@@ -69,6 +69,12 @@ const navItems = computed<NavItem[]>(() => {
     return items
 })
 
+const docsUrl = computed(() => (
+    locale.value === 'en'
+        ? 'https://dependfix.cmyr.dev/en-US/'
+        : 'https://dependfix.cmyr.dev/'
+))
+
 /**
  * 移动导航 Drawer 状态：路由变化后自动关闭（点击链接后即使浏览器退格也不会残留浮层）。
  */
@@ -262,5 +268,27 @@ watch(() => route.fullPath, () => {
                 <slot />
             </div>
         </main>
+        <footer class="platform__footer">
+            <nav
+                class="platform__footer-links"
+                :aria-label="t('common.footer.navLabel')"
+            >
+                <a
+                    href="https://github.com/dependfix/dependfix"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    {{ t('common.footer.github') }}
+                </a>
+                <a
+                    :href="docsUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    {{ t('common.footer.docs') }}
+                </a>
+            </nav>
+            <span class="platform__footer-copy">{{ t('common.footer.copyright') }}</span>
+        </footer>
     </div>
 </template>

@@ -101,6 +101,12 @@
             "admin": "Admin",
             "orgAdmin": "Org Admin",
             "viewer": "Viewer"
+        },
+        "footer": {
+            "navLabel": "Footer navigation",
+            "github": "GitHub repository",
+            "docs": "Documentation",
+            "copyright": "© 2026 CaoMeiYouRen · MIT License"
         }
     },
     "repos": {

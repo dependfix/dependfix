@@ -101,6 +101,12 @@
             "admin": "管理员",
             "orgAdmin": "组织管理员",
             "viewer": "观察者"
+        },
+        "footer": {
+            "navLabel": "页脚导航",
+            "github": "GitHub 仓库",
+            "docs": "文档",
+            "copyright": "© 2026 CaoMeiYouRen · MIT License"
         }
     },
     "repos": {

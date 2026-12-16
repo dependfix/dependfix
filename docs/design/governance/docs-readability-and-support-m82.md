@@ -1,6 +1,6 @@
 # 文档可读性与支持面收口设计（M82 设计稿）
 
-> 状态：🔶 设计中（2026-12-16 立项；M82 六原子待落地）
+> 状态：✅ 已归档（2026-12-16；M82 六原子全部闭环，阶段正文见 [todo 归档分片](../../plan/archive/todo-archive-phases-m82.md) / [roadmap 归档分片](../../plan/archive/roadmap-phases-m82.md)）
 > 来源：用户 2026-12-16 方案 A 决策（人类文档分层 P1 + 平台 Web 页脚 + Node 声明支持基线同步）；[M80 设计稿](./human-readable-docs.md) §5.2 / §6；[issue #331](https://github.com/dependfix/dependfix/issues/331)（OPEN，P0 已由 M80 归档）
 > 范围：人类文档边界（`docs/guide` / `docs/reference` / `docs/troubleshooting` / en-US 镜像）、平台默认布局页脚、Node `engines` 声明面与构建期门禁；不改 Agent / 治理文档平面口径（除 M82.6 的 Node 声明行）。
 > 关联：[human-readable-docs.md](./human-readable-docs.md)（页面合同 1-8 / P1 分期）、[documentation.md](../../standards/documentation.md)（§2 / §3 / §6）、[planning.md](../../standards/planning.md)、[mcp-trust-observability-m81.md](./mcp-trust-observability-m81.md)（M81.2 运行镜像基座）、[platform-ui-quality-remediation.md](./platform-ui-quality-remediation.md)（语义 token）、[git.md](../../standards/git.md)（§3.9 破坏性提交）
@@ -111,7 +111,7 @@ M80 已把人类文档与 Agent / 治理文档分成两个平面，落地页面�
 
 ### 3.5 编号 / 术语清理与扫描面（M82.4.2 / M82.4.4）
 
-- **清理目标（D5）与口径**：`docs/guide`、`docs/reference`、`docs/troubleshooting` 正文散文中 `M\d+` / `AC\d+` / `T\d{3,}` 与 6 个内部术语（`收口` / `闭环` / `事实源` / `原子` / `挂接` / `消费方`）零命中。2026-12-16 以 `check-human-docs` 同口径（`proseLines` 剥离 frontmatter / 代码块 / 行内代码 / URL / 链接目标后匹配）复测：guide + reference 中 `M` 22 / `AC` 8 / `T` 5，黑话 `闭环` 9 / `事实源` 3 / `收口` 3（`原子` / `挂接` / `消费方` 0）。**与 todo 规划基线差异**：todo.md 规划基线写 `M` 24（`rg` 粗测包含行内代码 / 链接目标中的编号），本设计稿的 22 为门禁同口径实测值，清理与验收以 22 为准，M82.4.2 执行前同步 todo 文案。清理方式为改写为读者可理解的表述或指向 CHANGELOG / 发布记录指针，不改历史归档 / CHANGELOG 语义。
+- **清理目标（D5）与口径**：`docs/guide`、`docs/reference`、`docs/troubleshooting` 正文散文中 `M\d+` / `AC\d+` / `T\d{3,}` 与 6 个内部术语（`收口` / `闭环` / `事实源` / `原子` / `挂接` / `消费方`）零命中。2026-12-16 以 `check-human-docs` 同口径（`proseLines` 剥离 frontmatter / 代码块 / 行内代码 / URL / 链接目标后匹配）复测：guide + reference 中 `M` 22 / `AC` 8 / `T` 5，黑话 `闭环` 9 / `事实源` 3 / `收口` 3（`原子` / `挂接` / `消费方` 0）。**与规划基线差异**：[M82 归档分片](../../plan/archive/todo-archive-phases-m82.md) 规划段写 `M` 24（`rg` 粗测包含行内代码 / 链接目标中的编号），本设计稿的 22 为门禁同口径实测值，清理与验收以 22 为准，M82.4.2 执行前已同步 todo 文案。清理方式为改写为读者可理解的表述或指向 CHANGELOG / 发布记录指针，不改历史归档 / CHANGELOG 语义。
 - **扫描面扩面（`check-human-docs`）**：保留既有 8 篇 P0 扫描文件（含 `README.md`、`docs/index.md`），再扩为「扫描文件白名单（`SCAN_FILES`，显式文件 / 目录集合）」= 既有 8 篇 + `docs/guide` 显式文件清单（覆盖全部用户面向指南 + M82.2 / M82.3 新页）+ `docs/reference/**/*.md` + `docs/troubleshooting/**/*.md`；术语 allowlist（`HUMAN_DOCS_ALLOWLIST`）仍逐条写理由且必须被命中。新增页与清理后三目录编号 / 术语零命中；单测覆盖旧 / 新 / 缺页 / allowlist 四态与扩面目录。
 - **阈值表**：`documentation.md §3` 新增 `docs/troubleshooting/*.md` 行，`check-doc-size` 直接解析；guide 保持 ≤500 行健康线（`troubleshooting` 独立 ≤200 行）。
 

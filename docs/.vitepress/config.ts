@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitepress'
+import { isAllowedSourcePointer } from './dead-links.mjs'
 import {
     CLICK_HANDLER_MARKER,
     injectFallbackTargetMeta,
@@ -194,7 +195,7 @@ export default defineConfig({
     lang: 'zh-CN',
     lastUpdated: true,
     cleanUrls: true,
-    ignoreDeadLinks: true,
+    ignoreDeadLinks: [isAllowedSourcePointer],
     // 文档站 favicon 与品牌资产（与仓库根 assets/brand/svg/ 同步；
     // 复制而非符号链接，避免 Windows + WSL 跨平台 symlink 兼容问题）
     head: [

@@ -1,6 +1,6 @@
 # Design Mirror Manifest (en-US)
 
-> 中文入口页见 [design/mirror-manifest.md](../../../design/mirror-manifest.md)（站点根 locale 入口）。
+> 中文入口页见 [design/mirror-manifest.md](https://github.com/dependfix/dependfix/blob/master/docs/design/mirror-manifest.md)（站点根 locale 入口）。
 > 本文件是 en-US 设计镜像的**唯一登记处**：哪些 zh 设计分片被镜像、哪些没有、每个镜像页的 H2 如何对应，都在这里。
 > 背景与决策见 [文档规范 §6 「设计镜像结构映射」](https://github.com/dependfix/dependfix/blob/master/docs/standards/documentation.md)（结构映射 + 索引补全，不逐字重译 60+ 篇）。
 > 机检：`pnpm run docs:check:mirror`（`scripts/docs/check-design-mirror.mjs`）会校验三方一致——zh 文件集、

@@ -151,6 +151,7 @@
 
 - **目标**：新增 report-only / fix-and-pr how-to 并接入参考索引与侧栏。
 - **验收标准**：AC1 / AC3；与 cli / token / deployment / github-action 双向可达；`gates:docs` / `check:docs`。**交付物**：1 commit / 4-5 files / 150-240 行。**依赖**：M82.1 D2 / D3 / D5；M82.2.1 token 页。
+- **执行记录（2026-12-16）**：`6b91d20d`（6 files）：新增 `guide/report-only.md`（84 行）与 `guide/fix-and-pr.md`（68 行），按页面合同 1-8 组织；参考索引新增「任务指南」5 条入口；侧栏「指南」加入只读扫描 / 修复并提 PR；github-action / token-configuration / 新页互链；基线红交付参数写明 CLI 用 `DEPENDFIX_ON_BASELINE_RED`、Action 用 `on-baseline-red`（修正 R1 误写 CLI 参数）。验证：`gates:docs` 23 项、`check:docs`（317 md）、`lint:md` 通过；新页编号 / 黑话扫描 0 命中；A 阶段 standard R1 Reject（B1）→ 修复 → R2 quick Pass。
 
 #### M82.3.2 两篇排障页
 

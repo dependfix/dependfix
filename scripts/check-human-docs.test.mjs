@@ -1,15 +1,18 @@
 import { spawnSync } from 'node:child_process'
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { afterEach, describe, expect, it } from 'vitest'
 import {
     FIRST_COMMAND_MAX_LINE,
+    GUIDE_SCAN_ALLOWLIST,
+    SCAN_DIRS,
     SCAN_FILES,
     checkFile,
     checkHumanDocs,
     checkQuickStartBudget,
+    collectScanFiles,
     firstExecutableCommandLine,
     proseLines,
 } from './check-human-docs.mjs'
@@ -183,11 +186,23 @@ describe('checkQuickStartBudget', () => {
 describe('checkHumanDocs（仓库真实页面）', () => {
     it('人类文档页面零命中且允许清单健康', () => {
         const result = checkHumanDocs(repoRoot)
-        expect(result.scanned).toEqual(SCAN_FILES.filter((rel) => result.scanned.includes(rel)))
-        expect(result.scanned.length).toBe(SCAN_FILES.length)
+        expect(result.scanned).toEqual(collectScanFiles(repoRoot))
+        expect(result.scanned).toEqual(expect.arrayContaining(SCAN_FILES))
+        expect(result.scanned).toContain('docs/guide/report-only.md')
+        expect(result.scanned).toContain('docs/reference/configuration.md')
+        expect(result.scanned).toContain('docs/troubleshooting/deployment.md')
+        expect(result.scanned.length).toBeGreaterThan(SCAN_FILES.length)
         expect(result.findings).toEqual([])
         expect(result.allowlistProblems).toEqual([])
         expect(result.budget.problems).toEqual([])
+    })
+
+    it('docs/guide 全部页面均登记在扫描允许清单中', () => {
+        const actual = readdirSync(join(repoRoot, 'docs/guide'))
+            .filter((name) => name.endsWith('.md'))
+            .map((name) => `docs/guide/${name}`)
+            .sort()
+        expect([...GUIDE_SCAN_ALLOWLIST].sort()).toEqual(actual)
     })
 
     it('CLI 负例：页面出现阶段编号时 exit 1 并给出位置', () => {
@@ -199,5 +214,97 @@ describe('checkHumanDocs（仓库真实页面）', () => {
         expect(run.status).toBe(1)
         expect(run.stdout).toContain('docs/index.md:3')
         expect(run.stdout).toContain('用户文档不得出现阶段编号')
+    })
+})
+
+/** 生成包含全部扫描目标的最小干净仓库夹具；`overrides` 覆盖指定页面内容。 */
+function makeCleanRepo(overrides = {}) {
+    const root = makeTempRoot()
+    writeFixture(root, 'docs/standards/documentation.md', THRESHOLD_FIXTURE)
+    writeFixture(root, 'docs/guide/quick-start.md', quickStartFixture(90, 10))
+    for (const rel of [...SCAN_FILES, ...GUIDE_SCAN_ALLOWLIST]) {
+        if (rel === 'docs/guide/quick-start.md') {
+            continue
+        }
+        writeFixture(root, rel, '# 页面\n')
+    }
+    for (const dir of SCAN_DIRS) {
+        writeFixture(root, `${dir}/index.md`, '# 目录\n')
+    }
+    for (const [rel, content] of Object.entries(overrides)) {
+        writeFixture(root, rel, content)
+    }
+    return root
+}
+
+describe('checkHumanDocs 扩面（guide 允许清单 + reference / troubleshooting 目录）', () => {
+    it('干净夹具通过且 scanned 包含扩面目录与 guide 允许清单', () => {
+        const root = makeCleanRepo()
+        const result = checkHumanDocs(root)
+        expect(result.findings).toEqual([])
+        expect(result.scanned).toContain('docs/reference/index.md')
+        expect(result.scanned).toContain('docs/troubleshooting/index.md')
+        expect(result.scanned).toContain('docs/guide/release.md')
+    })
+
+    it('reference 与 troubleshooting 子目录页面命中编号 / 黑话时报告', () => {
+        const root = makeCleanRepo({
+            'docs/reference/extra.md': '# 参考\n\n本阶段 M80 说明。\n',
+            'docs/troubleshooting/nested/flow.md': '# 排障\n\n修复后完成闭环。\n',
+        })
+        const result = checkHumanDocs(root)
+        expect(result.scanned).toContain('docs/reference/extra.md')
+        expect(result.scanned).toContain('docs/troubleshooting/nested/flow.md')
+        expect(result.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({ file: 'docs/reference/extra.md', term: 'M80', kind: '阶段编号' }),
+            expect.objectContaining({ file: 'docs/troubleshooting/nested/flow.md', term: '闭环', kind: '内部术语' }),
+        ]))
+    })
+
+    it('guide 允许清单页面命中时报告', () => {
+        const root = makeCleanRepo({
+            'docs/guide/release.md': '# 发布指南\n\n本阶段 T405 与 AC3。\n',
+        })
+        const result = checkHumanDocs(root)
+        expect(result.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({ file: 'docs/guide/release.md', term: 'T405', kind: '任务编号' }),
+            expect.objectContaining({ file: 'docs/guide/release.md', term: 'AC3', kind: '验收编号' }),
+        ]))
+    })
+
+    it('允许清单页面缺页与扫描目录缺失均判缺页', () => {
+        const root = makeCleanRepo()
+        rmSync(join(root, 'docs/guide/report-only.md'))
+        const result = checkHumanDocs(root)
+        expect(result.findings.some((finding) => finding.message.includes('待扫描页面缺失: docs/guide/report-only.md'))).toBe(true)
+
+        const minimal = makeTempRoot()
+        writeFixture(minimal, 'docs/standards/documentation.md', THRESHOLD_FIXTURE)
+        writeFixture(minimal, 'docs/guide/quick-start.md', quickStartFixture(90, 10))
+        const minimalResult = checkHumanDocs(minimal)
+        expect(minimalResult.findings.some((finding) => finding.message.includes('扫描目录缺失: docs/troubleshooting'))).toBe(true)
+    })
+
+    it('允许清单四态：命中通过、未命中无豁免报 finding、未命中报问题、理由过短报问题', () => {
+        const root = makeCleanRepo({ 'docs/index.md': '# 首页\n\n原子结构示例。\n' })
+        const noAllowlist = checkHumanDocs(root)
+        expect(noAllowlist.findings).toEqual(expect.arrayContaining([
+            expect.objectContaining({ file: 'docs/index.md', term: '原子', kind: '内部术语' }),
+        ]))
+        const matched = checkHumanDocs(root, {
+            allowlist: [{ file: 'docs/index.md', term: '原子', reason: '化学语境说明' }],
+        })
+        expect(matched.findings.filter((finding) => finding.term === '原子')).toEqual([])
+        expect(matched.allowlistProblems).toEqual([])
+
+        const unused = checkHumanDocs(root, {
+            allowlist: [{ file: 'docs/guide/cli.md', term: '门禁', reason: '技术语境说明' }],
+        })
+        expect(unused.allowlistProblems.some((problem) => problem.includes('允许清单未被命中'))).toBe(true)
+
+        const tooShort = checkHumanDocs(root, {
+            allowlist: [{ file: 'docs/index.md', term: '原子', reason: '短' }],
+        })
+        expect(tooShort.allowlistProblems.some((problem) => problem.includes('允许清单缺少理由'))).toBe(true)
     })
 })

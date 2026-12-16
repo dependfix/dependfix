@@ -83,7 +83,7 @@
 | M82.2 配置 / 部署页面拆分 | — | [x] 完成 | `f2307a8e` + `67949a33` | Pass（standard R2 / R1） | 2 / 15 / — |
 | M82.3 任务 how-to 与排障页 | — | [x] 完成 | `6b91d20d` + `81e66dae` | Pass（standard R2） | 2 / 8 / — |
 | M82.4 用户文档清理、英文同步与门禁收口 | — | [x] 完成 | `62bb8b58` + `ea97157a` + `aea058df` + `797a8864` | Pass（standard，M82.4.1 R2 / M82.4.2 双分区 / M82.4.3 / M82.4.4） | 4 / — / — |
-| M82.5 平台 Web 页脚 | — | [ ] 待办 | — | — | — |
+| M82.5 平台 Web 页脚 | — | [x] 完成 | `ac3f006e` + `aac048eb` | Pass（deep） | 2 / 45 / +142+PNG |
 | M82.6 Node 声明支持基线同步 | — | [ ] 待办 | — | — | — |
 
 > **规划记录（2026-12-16）**：用户选择方案 A；上收 3 候选 + 新登记英文翻译 1 条，候选池 5 → 3；审计结果回填。
@@ -215,6 +215,7 @@
 - **依赖**：已上收平台页脚候选（2026-12-15 用户需求；2026-12-16 移出 backlog）；`default.vue` / `main.scss` / i18n 现状；37 张既有基线。
 - **交付物**：2 commits（实现 4-6 files / 120-220 行；受影响视觉基线重建另立 `test(platform)` 提交，图数执行期实测）。
 - **风险与缓解**：全站基线变化 → 先定位受影响短页，重建后复跑两遍；locale 映射错 → 抽常量并断言；暗色对比不足 → 用语义 token 并出对比度证据；短页被撑高 → 流式布局，390 实测。
+- **执行记录（2026-12-16）**：`ac3f006e`（5 files）在默认布局 `<main>` 后新增 `<footer class="platform__footer">`：GitHub 仓库、随 locale 文档链接（`zh-CN` → `https://dependfix.cmyr.dev/`，`en` → `https://dependfix.cmyr.dev/en-US/`）、版权许可；外链 `target="_blank" rel="noopener noreferrer"`；语义 token 与响应式 flex 流式布局（`.platform__body flex:1` 短页贴底、长页随流），登录注册独立布局不显示；i18n `common.footer.*` 中英四键；新增 `platform-footer.e2e.test.ts` 4 用例（中英链接 / 外链属性 / 版权、390 无横向溢出、login/register 无页脚）。`aac048eb`（30 PNG）重建页脚影响的视觉基线（37 张中 30 张更新；login 2 / mobile-header 2 / alerts-right 2 / dialog-import-repos 1 未变）。CLS 处理：初版 45px 触发现有 `loading-skeleton` CLS 0.1129 > 0.1，收紧页脚 padding / 行高后通过（未放宽测试阈值）；语义 token 对比度复算 light 7.58:1 / dark 6.96:1。验证：platform build、typecheck、lint:check（0 error / 9 存量）、lint:css:check、i18n:audit:missing / duplicates 通过；定向 e2e 5 passed；视觉 update 后不带 update 连跑两遍 38 passed。A 阶段 deep R1 Pass（RG-S01 URL 映射抽常量 / RG-S02 1440 溢出断言为 suggest，未阻断）。
 
 ### M82.6 Node 声明支持基线同步（P2 🛡️）
 

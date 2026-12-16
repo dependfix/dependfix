@@ -1,6 +1,6 @@
 # 只读观测 API v1
 
-> 状态：只读面已实施（M63.2-M63.4）。触发面 / 交付写（期 3 / 4）不在本期。
+> 状态：只读面已实施（2026-11-20）。触发面 / 交付写（后续阶段）不在本期。
 > 设计依据：[platform-public-api.md](../design/governance/platform-public-api.md)。
 
 ## 1. 认证

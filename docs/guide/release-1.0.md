@@ -1,6 +1,6 @@
 # 1.0.0 发布清单与发布说明骨架
 
-> **状态**：**已执行（2026-11-07，M54.6）**——六个发布包 `1.0.0` 已发布（npm 5 包 + `@dependfix/platform` tag-only + `v1.0.0`），`@v1` 滚动标签已创建，镜像 `platform-1.0.0` 由 dispatch `42376735406` 发布（`42373335914` 为首个通过回读门禁的 run）（原生多架构，三仓库 12/12 tag 回读双架构）；发布链、校验和与复核结果见[发布记录 §1.0.0](release-records.md#_1-0-0-发布记录-m54-6-2026-11-07-已执行)，台账回填见[就绪度台账](../design/governance/release-1.0-readiness.md) §2。
+> **状态**：**已执行（2026-11-07）**——六个发布包 `1.0.0` 已发布（npm 5 包 + `@dependfix/platform` tag-only + `v1.0.0`），`@v1` 滚动标签已创建，镜像 `platform-1.0.0` 由 dispatch `42376735406` 发布（`42373335914` 为首个通过回读门禁的 run）（原生多架构，三仓库 12/12 tag 回读双架构）；发布链、校验和与复核结果见[发布记录 §1.0.0](release-records.md#_1-0-0-发布记录-2026-11-07-已执行)，台账回填见[就绪度台账](../design/governance/release-1.0-readiness.md) §2。
 > **口径**：**有条件发布**——G3 实跑 / G4 窗口按已披露豁免降级（见[就绪度台账 §2](../design/governance/release-1.0-readiness.md)），G5 / G6 / G7 可执行项补齐，G8 引用真实读数。**豁免不等于通过**：发布说明必须照实披露，不得写成 G3 / G4 已验收。
 > **决策来源**：[就绪度台账 §2.2](../design/governance/release-1.0-readiness.md) + 用户 2026-11-01 四项决策（先中间版本再 `1.0.0` / 有条件发布 / 接受 Google OAuth 未测 / 目标窗口 2026-11-15）+ 当日执行期裁定第 ⑤ 条（中间版本按 `release:plan` 推导，落地为 `0.7.0`）。
 > **通用机制**：`release:plan` → `release:version` → `changelog` → CI 发布链见[发布指南](release.md)；本页只列 1.0.0 的差异面与发布说明骨架。
@@ -74,7 +74,7 @@
 | Docker | `docker buildx imagetools create` 把 `latest` / `platform-<版本>` 重指旧 digest → 重跑 docker workflow | 需镜像写权限 |
 | 数据库 | 按[部署指南](deployment.md)的备份恢复路径 | 迁移前滚后回退依赖发布前备份 |
 
-### 5.1 演练记录（M54.5，2026-11-02）
+### 5.1 演练记录（2026-11-02）
 
 > 演练对象为 `0.6.0` / `0.7.0` 的**已有产物**；破坏性步骤（删 tag / 删 Release / `unpublish`）只演练命令与判据，**不在生产执行**。日志见 `artifacts/m54.5/`（gitignored）。
 
@@ -85,11 +85,11 @@
 | GitHub Release | `gh release view v0.7.0`（只读核对）；`gh release delete` **未执行** | 能判定当前 Release 归属与 Latest 状态；删除后可按修复提交重建 | `v0.7.0` 为 Latest、非 prerelease、tag 指向发布提交 → **判据可用**；删除与重建**未演练**（破坏性，保留残余） |
 | `@v1` | **已创建（2026-11-07，`097723a7` → `83c966fd`）**；回退命令未演练 | `git tag -f v1 <commit>` 后 `--force` 推送 | 回退属破坏性操作，随 1.0.1 演练 |
 | Docker | `docker run --rm registry.cn-hangzhou.aliyuncs.com/caomeiyouren/dependfix:platform-0.5.0` + `/api/health` | 版本戳与发布提交一致 | **health 通过**（2026-11-05 ACR 匿名拉取 + 冒烟：`0.5.0` / `a049a561`，15 张表）；**双架构未验证**——ACR tag 在 0.5.0 推送路径下按 tag 解析为单一 amd64 manifest（1.0.0 起回读双平台 index，arm64 主机未实测，见[§4.7](../design/governance/release-pipeline.md#_4-7-镜像通道矩阵与-acr-架构边界-2026-11-12-m58-5)）、GHCR 缺 `read:packages`，故 Docker 面仍留残余 |
-| 数据库 | 本轮无迁移，不触发；路径引用 [deployment.md](deployment.md) 备份恢复 | 迁移前滚后可回退 | 备份 / 恢复路径已在 M53.2 实测（备份 323,584 字节 → `db:restore` → 三方逐表 0 差异、`integrity_check: ok`）→ **通过（引用既有实测）** |
+| 数据库 | 本轮无迁移，不触发；路径引用 [deployment.md](deployment.md) 备份恢复 | 迁移前滚后可回退 | 备份 / 恢复路径已有实测（备份 323,584 字节 → `db:restore` → 三方逐表 0 差异、`integrity_check: ok`）→ **通过（引用既有实测）** |
 
 - **逐面状态**：npm / git tag / 数据库 = drill 实测通过；GitHub Release = 仅判据核对（删除 / 重建未执行）；Docker = 标签 / 构建已实测，health 已于 2026-11-05 经 ACR 通过；双架构已回读验证（三 registry × 4 tag = 12/12 `linux/amd64 + linux/arm64`）；**ACR 个人版按 tag 行为依推送路径而变**（0.5.0 单 amd64；1.0.0 起回读双平台 index，arm64 主机未实测）；1.0.0 镜像 `/api/health` 版本戳未复核；`@v1` = 已创建（`097723a7` → `83c966fd`），回退命令未演练。**不得**把本表读成「全部面已演练」。
 - **Docker 面 retry_condition**：0.7.0 面（`platform-0.5.0`）剩余 = 双架构 / 客户端 manifest 证明（需 `read:packages` 或 Docker Hub 可达）。**1.0.0 面已推进**：`imagetools inspect` 回读三 registry × 4 tag = **12/12 双架构**（run `42376735406`）；剩余 = **1.0.0 镜像 `/api/health` 版本戳复核**与 **ACR 在 arm64 主机的按 tag 拉取未实测**（口径见[§4.7](../design/governance/release-pipeline.md#_4-7-镜像通道矩阵与-acr-架构边界-2026-11-12-m58-5)）。
-- **残余**：Release 删除 / 重建与远端 tag 删除属破坏性，仅按命令与判据演练；npm 真实 `deprecate` 未对任何已发布版本执行（`0.6.0` 是否弃用属用户决策，见[发布记录的 0.7.0 段](release-records.md#_0-7-0-发布记录-m54-2-2026-11-02-已执行)）。
+- **残余**：Release 删除 / 重建与远端 tag 删除属破坏性，仅按命令与判据演练；npm 真实 `deprecate` 未对任何已发布版本执行（`0.6.0` 是否弃用属用户决策，见[发布记录的 0.7.0 段](release-records.md#_0-7-0-发布记录-2026-11-02-已执行)）。
 
 ## 6. 产物校验和
 

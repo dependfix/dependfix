@@ -133,7 +133,7 @@ pnpm check:real-env --require-all          # 十条全部 passed（1.0 发布前
 - **前置资源**：支持 skill 的 AI 编码工具 + 可写测试仓。
 - **最小可执行命令**：`npx skills add dependfix/dependfix -s dependfix-remediator -g` → 对话触发一次修复。
 - **证据字段**：安装输出、对话记录（含工具调用）、产出 PR URL。
-- **验收判据**：安装成功且对话能完成一次修复闭环；无 token 时给出配置指引而非静默失败。
+- **验收判据**：安装成功且对话能完成一次完整修复流程；无 token 时给出配置指引而非静默失败。
 
 ### G3.8 安装与升级
 
@@ -192,7 +192,7 @@ pnpm check:real-env --require-all          # 十条全部 passed（1.0 发布前
 
 ## 5. G3.8 本地预演证据（2026-11-01，`partial`）
 
-M53.4 的发布链预演已产出以下可复核证据（详见 `artifacts/real-env/G3.8.md`；命令与失败排查见 [release.md §发布链预演](release.md#发布链预演与安装实测-本地-不发版)）：
+发布链预演已产出以下可复核证据（详见 `artifacts/real-env/G3.8.md`；命令与失败排查见 [release.md §发布链预演](release.md#发布链预演与安装实测-本地-不发版)）：
 
 | 项 | 结果 | 证据 |
 |:--|:--|:--|

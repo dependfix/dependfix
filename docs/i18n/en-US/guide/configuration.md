@@ -27,7 +27,7 @@
 
 > The full configuration table (option / environment variable / type / default / description) and repository list-policy semantics moved to [Configuration reference](https://github.com/dependfix/dependfix/blob/master/docs/reference/configuration.md).
 
-### M4 list-policy precedence semantics (T403)
+### List-policy precedence semantics
 
 > See [Configuration reference](https://github.com/dependfix/dependfix/blob/master/docs/reference/configuration.md) for the full precedence table.
 

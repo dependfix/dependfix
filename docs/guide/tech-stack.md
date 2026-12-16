@@ -35,7 +35,7 @@
 | nuxt | 全栈框架 |
 | vue | UI 框架 |
 | vue-router | 路由 |
-| caomei-ui | UI 组件库（自建；精确锁定版本，升级史：2026-09-29 M31 完成 PrimeVue 4 迁移，2026-10-01 M34.2 升级至 0.5.0，2026-10-11 升级至 0.6.0（10-12 完成回归），2026-10-25 升级至 0.7.0，2026-10-31 升级至 1.0.0-rc.1（`next` 通道），2026-11-08 升级至 1.0.0，2026-11-16 dependabot 升级至 1.2.0，2026-11-22 手动升级至 1.4.0，2026-12-05 手动升级至 1.6.0（1.5.0 + 1.6.0 合并验证；1.0.0-rc.1 实证见 [§15.16](../design/governance/caomei-ui-migration-upgrades.md#_15-16-caomei-ui-1-0-0-rc-1-升级实证-2026-10-31)，1.4.0 实证见 [§15.18](../design/governance/caomei-ui-migration-upgrades.md#_15-18-caomei-ui-1-4-0-升级实证-2026-11-22)，1.6.0 实证见 [§15.19](../design/governance/caomei-ui-migration-upgrades.md#_15-19-caomei-ui-1-6-0-升级实证-2026-12-06)）） |
+| caomei-ui | UI 组件库（自建；精确锁定版本，升级史：2026-09-29 完成 PrimeVue 4 迁移，2026-10-01 升级至 0.5.0，2026-10-11 升级至 0.6.0（10-12 完成回归），2026-10-25 升级至 0.7.0，2026-10-31 升级至 1.0.0-rc.1（`next` 通道），2026-11-08 升级至 1.0.0，2026-11-16 dependabot 升级至 1.2.0，2026-11-22 手动升级至 1.4.0，2026-12-05 手动升级至 1.6.0（1.5.0 + 1.6.0 合并验证；1.0.0-rc.1 实证见 [§15.16](../design/governance/caomei-ui-migration-upgrades.md#_15-16-caomei-ui-1-0-0-rc-1-升级实证-2026-10-31)，1.4.0 实证见 [§15.18](../design/governance/caomei-ui-migration-upgrades.md#_15-18-caomei-ui-1-4-0-升级实证-2026-11-22)，1.6.0 实证见 [§15.19](../design/governance/caomei-ui-migration-upgrades.md#_15-19-caomei-ui-1-6-0-升级实证-2026-12-06)）） |
 | @lucide/vue | 图标组件（经 `CaomeiIcon` 传入） |
 | @nuxtjs/i18n | 国际化 |
 
@@ -51,7 +51,7 @@
 |------|------|
 | better-auth | 认证核心（SSO / 第三方登录经 `better-auth/plugins` 的 `genericOAuth` 提供，见 `apps/platform/server/utils/auth.ts`） |
 
-#### better-auth × Nuxt 集成要点（T701/T707 实践沉淀）
+#### better-auth × Nuxt 集成要点
 
 - **SSR 会话必须用 request-scoped client**：`authClient.getSession()` 在 SSR 不转发 cookie 且无 baseURL；per-request `fetchOptions.baseURL` 不走 `withPath` 补 `/api/auth`（请求落 `/get-session` 404）→ SSR 分支必须 `createAuthClient({ baseURL: useRequestURL().origin, fetchOptions: { headers: useRequestHeaders(['cookie']) } })`（官方 Approach B；案例 `apps/platform/app/composables/use-session.ts`）。
 - **原生端点优先**：用户管理/个人界面优先用 better-auth 原生端点（`authClient.*` / `authClient.admin.*`，路由 `/api/auth/*` 透传），**仅当 better-auth 无法完成任务时才自定义 API**——自建 `/api/me/*`、`/api/users/*` 代理是冗余（momei 项目实践 + 用户指令）。
@@ -85,7 +85,7 @@
 | nodemailer | 邮件发送 |
 | @sentry/nuxt | 可观测性（错误 / 性能 / 关键生命周期事件；DSN 为空即关闭，见 [平台可观测性设计](../design/governance/platform-observability.md)） |
 
-> 本表只列当前实际使用（`apps/platform/package.json` / `nuxt.config.ts` / 源码 import 可追溯）的依赖；曾列入但在 `apps/platform`（`package.json` / `nuxt.config.ts` / 源码）无引用的条目已移除——Sentry 已随 M65.1 接入（官方 SaaS，`SENTRY_DSN` 为空即关闭；规划来源见 [第三方可观测性评估](../research/2026-10-27-third-party-observability-evaluation.md)）；表中 winston 行对应的平台 logger 已完成接线（进程级日志通道，见 [平台日志通道设计](../design/governance/platform-logging.md)）；Axiom 远程日志聚合已接入（配置闸门 + 自建 fetch 发送器、默认关闭、未配置零出网，见 [Axiom 远程日志聚合设计](../design/governance/axiom-remote-logging-m79.md)）。PWA / VueUse / dayjs / class-validator / dompurify 等未采用（页面渲染依赖 Vue 模板默认转义，无 `v-html` 使用面）。
+> 本表只列当前实际使用（`apps/platform/package.json` / `nuxt.config.ts` / 源码 import 可追溯）的依赖；曾列入但在 `apps/platform`（`package.json` / `nuxt.config.ts` / 源码）无引用的条目已移除——Sentry 已接入（官方 SaaS，`SENTRY_DSN` 为空即关闭；规划来源见 [第三方可观测性评估](../research/2026-10-27-third-party-observability-evaluation.md)）；表中 winston 行对应的平台 logger 已完成接线（进程级日志通道，见 [平台日志通道设计](../design/governance/platform-logging.md)）；Axiom 远程日志聚合已接入（配置闸门 + 自建 fetch 发送器、默认关闭、未配置零出网，见 [Axiom 远程日志聚合设计](../design/governance/axiom-remote-logging-m79.md)）。PWA / VueUse / dayjs / class-validator / dompurify 等未采用（页面渲染依赖 Vue 模板默认转义，无 `v-html` 使用面）。
 
 ## 库（packages/*）
 

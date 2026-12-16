@@ -74,7 +74,7 @@ pull_request_rules:
 >
 > mergify 仍以 `check-success` 全绿作为**唯一**合并条件：dependfix 的 check 归因
 > （`self_caused` / `external_noise` / `pre_existing` ……）只用于解释失败来源与评论，
-> **不构成合并豁免**（见 [对外 PR 交付闭环设计 §9](../design/governance/pr-delivery-closure.md#_9-m48-6-外部作业归因与自动合并门禁)）。
+> **不构成合并豁免**（见 [对外 PR 交付设计](../design/governance/pr-delivery-closure.md#_9-m48-6-外部作业归因与自动合并门禁)）。
 
 ### 3. 验证
 
@@ -88,7 +88,7 @@ pull_request_rules:
 | **涉及 breaking change 的 fix** | 同上 + 影响下游用户 | dependfix 配置 `--severity-threshold critical` + 增加人工 review |
 | **CI 测试覆盖不足** | 低质量 PR 自动合并引入回归 | 先跑 coverage 达标（推荐 ≥ 80%）再启用；或仅对 critical alert 修复 PR 启用 |
 | **首次启用 mergify** | 不熟悉 mergify 行为可能导致误合并 | **先在 fork 仓库试运行**（非官方生产仓库）观察 1-2 周再迁移到生产 |
-| **dependfix 创建重复 PR**（已有未合并修复 PR） | 重复 PR 自动合并导致内容冲突 | dependfix M19.3 已加 `duplicate` label + comment；建议 mergify 规则排除 `label=duplicate`（如 `conditions: - label!=duplicate`） |
+| **dependfix 创建重复 PR**（已有未合并修复 PR） | 重复 PR 自动合并导致内容冲突 | dependfix 已加 `duplicate` label + comment；建议 mergify 规则排除 `label=duplicate`（如 `conditions: - label!=duplicate`） |
 | **commit author 被劫持 / spoofing** | 攻击者用 `dependfix[bot]` 身份创建恶意 PR 自动合并 | author 正则 + check-success 双重约束；进一步加固可加 `author=dependfix[bot]`（精确匹配） |
 
 ## 与 dependfix 的协同
@@ -96,7 +96,7 @@ pull_request_rules:
 | 触发 | 链路 | 落地位置 |
 |---|---|---|
 | dependfix 创建 PR | `fix-and-pr` 模式 → `createPullRequest` | [packages/engine/src/github/pr-creator.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/github/pr-creator.ts) |
-| dependfix 打 `duplicate` label | 重复 PR 场景（M19.3 闭环） | [packages/engine/src/github/pr-creator.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/github/pr-creator.ts) `addLabelToPullRequest` |
+| dependfix 打 `duplicate` label | 重复 PR 场景 | [packages/engine/src/github/pr-creator.ts](https://github.com/dependfix/dependfix/blob/master/packages/engine/src/github/pr-creator.ts) `addLabelToPullRequest` |
 | CI Test job 通过 | GitHub Actions workflow | [`.github/workflows/test.yml`](https://github.com/dependfix/dependfix/blob/master/.github/workflows/test.yml) |
 | mergify 自动合并 | bot author + check-success 命中 | 本文档 |
 | 合并门禁一致性机检 | `pnpm run check:mergify`（CI Test job 阻断） | [scripts/check-mergify-conditions.mjs](https://github.com/dependfix/dependfix/blob/master/scripts/check-mergify-conditions.mjs) |
@@ -120,7 +120,7 @@ pull_request_rules:
     merge:
       method: rebase
 
-# 示例 2：排除依赖重复 PR（与 dependfix M19.3 duplicate label 协同）
+# 示例 2：排除依赖重复 PR（与 dependfix 的 duplicate label 机制协同）
 - name: automatic merge for dependfix bot pull requests (exclude duplicates)
   conditions:
     - check-success=Test
@@ -146,4 +146,4 @@ pull_request_rules:
 
 - [GitHub Action 使用](./github-action.md)
 - [配置说明](configuration.md)
-- [backlog §B3 PR 自动合并闭环](../plan/backlog.md)（项目级 backlog 历史）
+- [项目级 backlog](../plan/backlog.md)（PR 自动合并相关历史记录）

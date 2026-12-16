@@ -29,7 +29,7 @@
 - **Git tag**：`release:publish` 检测 `npmPublishable === false` → action `tag-only`：跳过 `pnpm publish`、仍创建 `@dependfix/platform@<x.y.z>` annotated tag（保证 changelog 历史可比）
 - **Docker tag**：`release.yml` 完成后主动 `workflow_dispatch docker.yml`，传 `platform_version` 入参；docker.yml 仅在 inputs 非空时打 `platform-<x.y.z>` tag（与 `latest` + `YYYY-MM-DD` + `sha-<short>` 三元组并列；master push 触发时 inputs 为空，仅打原三元组）
 - **版本号治理**：`apps/platform` 加入 `packages.config.mjs` 的 `PACKAGES` 列表（`publishable: true / rootChangelog: false / publishOrder: 6 / npmPublishable: false`）；依赖 `dependabot` 的 `apps/platform/package.json` 排除（避免 dependabot 接管平台版本）
-- **历史背景**：platform 改动历史已聚合进根 CHANGELOG 的 `dependfix@x.y.z` 段（如 `dependfix@0.3.3` 段内 `**platform:**` scope 多条），T1310 后改为独立 `apps/platform/CHANGELOG.md`，根段不再以 platform 内容为主。
+- **历史背景**：platform 改动历史已聚合进根 CHANGELOG 的 `dependfix@x.y.z` 段（如 `dependfix@0.3.3` 段内 `**platform:**` scope 多条），后续版本起改为独立 `apps/platform/CHANGELOG.md`，根段不再以 platform 内容为主。
 
 ## 版本策略
 
@@ -282,18 +282,18 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 #### Docker 镜像复核（0.6.0 / 0.7.0）
 
 - **静态检查**：`docker buildx build --check -f apps/platform/Dockerfile .` → `Check complete, no warnings found`。
-- **`platform-x.y.z` tag 未落地（已定位）**：0.6.0 的 docker `workflow_dispatch` 运行 `40745976335`（2026-10-28T18:31Z）的 build job 触及 **120 分钟 job 上限**被 kill（build step 已跑 115.5 分钟），`platform-0.4.0` 从未推送。修复：build job `timeout-minutes` 提到 240 分钟（**已由 0.7.0 派发确认：build 22m03s，余量充足**）；发布构建单列并发组并禁用取消（多架构 QEMU 构建耗时长，被后续 push 取代会白烧算力）；`release.yml` 改为 `--ref v<锚版本>` 派发，镜像内容钉在发布提交上。根治方向（原生 arm runner / 按架构拆 job）已于 1.0.0 实施，见 [1.0.0 发布记录](release-records.md#_1-0-0-发布记录-m54-6-2026-11-07-已执行) 镜像段。
+- **`platform-x.y.z` tag 未落地（已定位）**：0.6.0 的 docker `workflow_dispatch` 运行 `40745976335`（2026-10-28T18:31Z）的 build job 触及 **120 分钟 job 上限**被 kill（build step 已跑 115.5 分钟），`platform-0.4.0` 从未推送。修复：build job `timeout-minutes` 提到 240 分钟（**已由 0.7.0 派发确认：build 22m03s，余量充足**）；发布构建单列并发组并禁用取消（多架构 QEMU 构建耗时长，被后续 push 取代会白烧算力）；`release.yml` 改为 `--ref v<锚版本>` 派发，镜像内容钉在发布提交上。根治方向（原生 arm runner / 按架构拆 job）已于 1.0.0 实施，见 [1.0.0 发布记录](release-records.md#_1-0-0-发布记录-2026-11-07-已执行) 镜像段。
 - **补发旧版本镜像的约束**：`release.yml` 以 `--ref v<锚版本>` 派发，GitHub 按**该 tag 上的 workflow 文件**执行。对修复前创建的旧 tag（如 `v0.6.0`，其 `docker.yml` 仍是 120 分钟上限 + `cancel-in-progress: true`）不能用该路径补发；也不要用 `--ref master`（构建的是 master HEAD 内容，与版本不对应）——须新建指向该发布提交的临时分支后 `--ref <branch>`，或直接发新 tag。
 - **本环境无法复核远端镜像**：GHCR 包为私有且本地 token 缺 `read:packages`；`registry-1.docker.io` 连接超时。重试条件：拿到 `read:packages` token 或 Docker Hub 可达后执行
   `docker buildx imagetools inspect ghcr.io/dependfix/dependfix:platform-<平台版本>`（应见 `linux/amd64` + `linux/arm64`），再以 `docker run --rm` 拉起镜像核对 `/api/health` 的 `version` / `commit`。
 - **0.7.0 镜像已由 `workflow_dispatch` 发布，`platform-0.5.0` 存在（2026-11-03 复核）**：运行 `41439905381`（`--ref v0.7.0`，`platform_version=0.5.0`，success）产出四标签 `latest` / `2026-11-02` / `platform-0.5.0` / `sha-a049a56`，Docker Hub 与 GHCR 同步；ACR 为 amd64-only tag（见下）；`BUILD_VERSION=0.5.0` 随构建注入；多架构导出 manifest list `sha256:71f6633…a244f1`（`linux/amd64` + `linux/arm64`）。**build job 实测 22m03s**（11:54:24→12:16:27，预算 240 分钟余量充足，0.6.0 的 115.5 分钟不再复现）。注意：push 路径本身只产 `latest` / 日期 / `sha-*`，**`platform-x.y.z` 必须由 dispatch 带 `platform_version` 产生**。
 - **阿里云 ACR 复核（2026-11-05，用户指定通道）**：公开仓库 `registry.cn-hangzhou.aliyuncs.com/caomeiyouren/dependfix:platform-0.5.0` 可匿名拉取，`docker run` 冒烟 **PASS**——`/api/health` 返回 `{"version":"0.5.0","commit":"a049a561…"}`、15 张业务表、迁移专用模式通过。**但该 tag 在 ACR 解析为单一 amd64 manifest**（`sha256:a6d5c93…`）：index `sha256:71f6633…` 虽按 digest 可取（内含 amd64 `6f3231a` + arm64 `df1d5a2`），标准客户端在 amd64 主机按 tag 只得到 amd64（0.5.0 样本；1.0.0 起 digest 合成后 registry 回读为双平台 index，arm64 主机实际拉取未实测）→ **ACR 不能作为 arm64 运行证据**；双架构需 GHCR（需 `read:packages`）或 Docker Hub，或按 OCI digest 拉取。**通道定位**：ACR 个人版 = **amd64 备份通道**（健康复核可用），双架构主通道为 GHCR / Docker Hub；口径见[发布管线设计 §4.7](../design/governance/release-pipeline.md#_4-7-镜像通道矩阵与-acr-架构边界-2026-11-12-m58-5)。
 - **GHCR / Docker Hub 复核仍 blocked**：GHCR `failed to fetch anonymous token ... 401 Unauthorized`（token 缺 `read:packages`），Docker Hub `dial tcp ...:443: i/o timeout`；标签与 digest 取自运行日志（metadata 步骤与 buildx 导出），**不是**客户端 `imagetools inspect` 实测。**前置条件**：具备 `read:packages` token 或 Docker Hub 可达。
-- **对 1.0.0 的含义**：1.0.0 的 `platform-1.0.0` 同样**必须走 `release.yml` 派发**（本地发布通道不会自动派发）。**注意**：0.7.0 这次 22 分钟**不能**作为 1.0.0 的预算证明——1.0.0 首次 QEMU 构建实测 4 小时超时被取消，已改为原生多架构（见 [1.0.0 发布记录](release-records.md#_1-0-0-发布记录-m54-6-2026-11-07-已执行)）。ACR 侧按 tag 行为依推送路径而变（0.5.0 单 amd64；1.0.0 起回读双平台 index，arm64 主机未实测），arm64 用户应使用 GHCR（需 `read:packages`）或 Docker Hub。
+- **对 1.0.0 的含义**：1.0.0 的 `platform-1.0.0` 同样**必须走 `release.yml` 派发**（本地发布通道不会自动派发）。**注意**：0.7.0 这次 22 分钟**不能**作为 1.0.0 的预算证明——1.0.0 首次 QEMU 构建实测 4 小时超时被取消，已改为原生多架构（见 [1.0.0 发布记录](release-records.md#_1-0-0-发布记录-2026-11-07-已执行)）。ACR 侧按 tag 行为依推送路径而变（0.5.0 单 amd64；1.0.0 起回读双平台 index，arm64 主机未实测），arm64 用户应使用 GHCR（需 `read:packages`）或 Docker Hub。
 
 ### 发布记录
 
-各版本的发布包、tag、发布后复核、镜像与校验和见 [发布记录](release-records.md)：[0.7.0](release-records.md#_0-7-0-发布记录-m54-2-2026-11-02-已执行) / [1.0.0](release-records.md#_1-0-0-发布记录-m54-6-2026-11-07-已执行) / [1.1.0](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) / [1.2.0](release-records.md#_1-2-0-发布记录-2026-11-21-已执行)。
+各版本的发布包、tag、发布后复核、镜像与校验和见 [发布记录](release-records.md)：[0.7.0](release-records.md#_0-7-0-发布记录-2026-11-02-已执行) / [1.0.0](release-records.md#_1-0-0-发布记录-2026-11-07-已执行) / [1.1.0](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) / [1.2.0](release-records.md#_1-2-0-发布记录-2026-11-21-已执行)。
 
 ## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
@@ -315,7 +315,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 | 3 | 发布凭据 | 5 个 npm 包的 Trusted Publisher 指向 `release.yml`；`id-token: write` 就位 | **已由实跑证明**：1.2.0 经 `release.yml` 的 OIDC dispatch 发布成功（run `44909024180`，2026-11-21），5 包 Trusted Publisher 与 `id-token: write` 生效 |
 | 4 | Workflow 权限 | `contents: write` / `actions: write` / `security-events: read` | 已就位（**2026-12-01 复核** `release.yml` permissions：`id-token: write` / `contents: write` / `actions: write` / `security-events: read`） |
 | 5 | 直推 master | 自动版本的 `chore(release): x.y.z [skip ci]` 提交需能直推 master（或改为 PR + 自动合并） | **已验证可行（2026-12-01）**：经典 protection API 对 ruleset 不可见（`/branches/master/protection` 返回 404），真实约束来自 active ruleset `19830813`「保护分支规则集」（`include: ~DEFAULT_BRANCH`，rules = `deletion` + `non_fast_forward`，`bypass_actors: []`，**无 PR / required status checks 要求**）→ 普通 fast-forward 直推可行；**force push 与删分支被禁止**（`auto-version` 只用普通 push，相容）。复核命令：`gh api repos/dependfix/dependfix/rulesets`。日后若加 required checks 需改 PR + 自动合并流程 |
-| 6 | 版本与日志一致 | `pnpm verify:changelog` 绿；`release:plan` 能推导计划（无变更时自动 no-op） | 已绿：1.2.0 发布 run 的 `Verify changelog is up to date --fresh` 通过；`release:plan --check` 只读探测（无变更时 `has_changes=false` 短路）已由 M67.3 落地 |
+| 6 | 版本与日志一致 | `pnpm verify:changelog` 绿；`release:plan` 能推导计划（无变更时自动 no-op） | 已绿：1.2.0 发布 run 的 `Verify changelog is up to date --fresh` 通过；`release:plan --check` 只读探测（无变更时 `has_changes=false` 短路）已落地 |
 | 7 | 回滚预案 | 镜像 tag / npm 版本 / git tag 均可回退；发布后 3 天观察窗口 | **2026-12-01 复核**（证据 `artifacts/m71.1/rollback-check.md`，gitignored）：`npm deprecate --dry-run` 无副作用、git / 镜像 tag 回退命令与「注释 `schedule` 恢复手动」步骤成文；发布后 3 天观察窗口沿用 |
 | 8 | Action 引用 | 用户示例使用具体版本；滚动 tag 可选 | 示例已改 `@v1.1.0`（README / 首页 / quick-start 中英）；**`v1` 于 2026-11-15 补移到 `80883880`（1.1.0）后冻结，不再随发布漂移**（**2026-12-01 复核**：`git rev-parse v1^{commit}` = `80883880`，1.2.0 发布未漂移；决策：标签漂移不是好事，版本更新交给 Dependabot，见[发布记录](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) 与「Action 引用策略」） |
 
@@ -324,7 +324,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 启用步骤（进度以标注为准）：
 
 1. ✅ **配置已解注释并推送 master（2026-12-01 起生效）**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册。
-2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证；1.3.1 已消费全部待发布变更，该窗口预计走无变更短路（AC1），AC2 有变更轮改由下一有变更窗口回填。
+2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证；1.3.1 已消费全部待发布变更，该窗口预计走无变更短路，有变更轮改由下一有变更窗口回填。
 3. ⏳ **无变更短路仍待后续窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
 4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
 5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。

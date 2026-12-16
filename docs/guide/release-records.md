@@ -6,13 +6,13 @@
 
 ## 各版本记录
 
-### 0.7.0 发布记录（M54.2，2026-11-02 已执行）
+### 0.7.0 发布记录（2026-11-02 已执行）
 
-> 目的：补发 `--version` 元数据修复并演练 M53 修正后的发布链；锚版本 `0.7.0` 由 `release:plan` 推导（不人工降级为 patch）。**执行方式 = 本地手动发布**（用户 2026-11-02 执行）：发布 4 个 npm 包 + 六个 tag + GitHub Release；镜像另经 `docker.yml` 派发（`--ref v0.7.0`，`platform_version=0.5.0`，运行 `41439905381` success）补齐 `platform-0.5.0`，GHCR / Docker Hub 客户端复核仍 blocked；ACR health 已通过（见 [发布指南 Docker 镜像复核](release.md#docker-镜像复核-0-6-0-0-7-0)）。1.0.0 的差异清单与发布说明骨架见 [1.0.0 发布清单与发布说明骨架](release-1.0.md)。
+> 目的：补发 `--version` 元数据修复并演练更新后的发布链；锚版本 `0.7.0` 由 `release:plan` 推导（不人工降级为 patch）。**执行方式 = 本地手动发布**（用户 2026-11-02 执行）：发布 4 个 npm 包 + 六个 tag + GitHub Release；镜像另经 `docker.yml` 派发（`--ref v0.7.0`，`platform_version=0.5.0`，运行 `41439905381` success）补齐 `platform-0.5.0`，GHCR / Docker Hub 客户端复核仍 blocked；ACR health 已通过（见 [发布指南 Docker 镜像复核](release.md#docker-镜像复核-0-6-0-0-7-0)）。1.0.0 的差异清单与发布说明骨架见 [1.0.0 发布清单与发布说明骨架](release-1.0.md)。
 
 **发布前门禁（2026-11-01 实测）**
 
-1. `pnpm run check:release-security` PASS：Code Scanning 开放 **0 条**（M53.4 命中的 high `js/incomplete-multi-character-sanitization` = alert 30 已 `fixed`）；Dependabot 开放 2 条 moderate / low（不阻断）。
+1. `pnpm run check:release-security` PASS：Code Scanning 开放 **0 条**（此前命中的 high `js/incomplete-multi-character-sanitization` = alert 30 已 `fixed`）；Dependabot 开放 2 条 moderate / low（不阻断）。
 2. `pnpm verify:changelog` / `pnpm run gates:docs`（20 项）/ `pnpm run lint:check`（0 error）/ `pnpm typecheck`（7 项目）/ 全量 `pnpm test`（5713 passed）全绿。
 3. `pnpm release:preflight --out-dir=artifacts/m54.2/preflight` PASS（2026-11-02 复跑留证）：临时工程安装后 `dependfix --version = 0.7.0`（= cli 包版本，元数据修复在打包产物上成立）；`preflight.json` 中 `version` 为 `0.7.0`。
 
@@ -54,9 +54,9 @@ dependfix@0.7.0          sha512-1yaQaIJ0jr1EeOLS5pXfCN+pHEoYFaWahlQwtIkW87dZOwcD
 - Docker：用 `docker buildx imagetools create` 把 `latest` / `platform-x.y.z` 重指旧 digest，再重跑 docker workflow。
 - 数据库：本轮无迁移，不需要备份恢复。
 
-回滚面（npm / git tag / GitHub Release / `@v1` / Docker / 数据库）的逐面演练记录见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-m54-5-2026-11-02)（M54.5）。
+回滚面（npm / git tag / GitHub Release / `@v1` / Docker / 数据库）的逐面演练记录见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-2026-11-02)。
 
-### 1.0.0 发布记录（M54.6，2026-11-07 已执行）
+### 1.0.0 发布记录（2026-11-07 已执行）
 
 > 目的：发布首个稳定版（semver 承诺生效）。**执行方式 = `release.yml` 的 OIDC dispatch**（用户 2026-11-05 决策），不使用本地手动通道；差异面与发布说明骨架见 [1.0.0 发布清单](release-1.0.md)。
 
@@ -107,7 +107,7 @@ dependfix@1.0.0          sha512-F3KrS2AQjio1kG49zlchTudnr+j8yEq09rcbCfUL804TSt6c
 
 ### 1.1.0 发布记录（2026-11-15 已执行）
 
-> 目的：发布 1.0.0 之后的第一个 minor（沙箱执行器可用性、平台页面减法、执行可靠性收口）。**执行方式 = `release.yml` 的 OIDC dispatch**（用户 2026-11-15 授权）。
+> 目的：发布 1.0.0 之后的第一个 minor（沙箱执行器可用性、平台页面减法、执行可靠性改进）。**执行方式 = `release.yml` 的 OIDC dispatch**（用户 2026-11-15 授权）。
 
 **版本与 tag（2026-11-15）**
 
@@ -131,14 +131,14 @@ dependfix@1.0.0          sha512-F3KrS2AQjio1kG49zlchTudnr+j8yEq09rcbCfUL804TSt6c
 - 镜像：dispatch run `43696172095` 全绿（QA / amd64 / arm64 / manifest / smoke），push run `43695701428` 同步产出 `latest` / 日期 / `sha-*`。
 - 安全：发布前门禁 PASS（critical 0 / high 0 / moderate 1 / low 1）。
 
-**`post-release-smoke` 首次真实运行（回填 M58.4 未证实项）**
+**`post-release-smoke` 首次真实运行（回填未证实项）**
 
 - run `43696172095` 的 `Post-release smoke (amd64)` / `(arm64)` 均 **success**（原生 runner，非 QEMU）。
 - `/api/health` = `{"version":"1.1.0","commit":"80883880c7016b093c4721cc5a8b2d51eef102a0","schema":"ok"}`（两架构一致）；业务表 15；迁移专用模式通过。
 - `Login to GitHub Container Registry` success → 私有 GHCR `packages: read` 可用；`Scan historical image tags` 在 **amd64 腿** success（工作流条件 `matrix.arch == 'amd64'`，arm64 腿不执行该步；全量历史 checkout）；summary 正文 API 不可读，输出形态已在本地 401 场景实证。
 - **仍未证实**：冒烟失败分支（Job Summary / `::warning::` 可见性）本轮无失败样本。
 
-**回滚**：逐面命令与判据见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-m54-5-2026-11-02)（npm `deprecate` / tag / Release / 镜像 tag 回退）；本轮**未执行**任何回滚演练。
+**回滚**：逐面命令与判据见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-2026-11-02)（npm `deprecate` / tag / Release / 镜像 tag 回退）；本轮**未执行**任何回滚演练。
 
 **`@v1` 标签状态（2026-11-15 冻结）**
 
@@ -155,7 +155,7 @@ dependfix@1.1.0          sha512-u1qUwgP3ozU0eqoSK0ZqqElKkCg6yGAEcs+09jzLzhvZuV/N
 
 ### 1.2.0 发布记录（2026-11-21 已执行）
 
-> 目的：发布 1.1.0 之后的 minor（执行面安全与交付闭环、平台对外只读观测面、运行日志复盘与执行成本收口、沙箱可用性、规划文档模型 v1）。**执行方式 = `release.yml` 的 OIDC dispatch**（用户 2026-11-21 授权）。
+> 目的：发布 1.1.0 之后的 minor（执行面安全与交付流程、平台对外只读观测面、运行日志复盘与执行成本改进、沙箱可用性、规划文档模型 v1）。**执行方式 = `release.yml` 的 OIDC dispatch**（用户 2026-11-21 授权）。
 
 **版本与 tag（2026-11-21）**
 
@@ -181,7 +181,7 @@ dependfix@1.1.0          sha512-u1qUwgP3ozU0eqoSK0ZqqElKkCg6yGAEcs+09jzLzhvZuV/N
 - push 触发的 docker run `44909002178` 全绿（QA / amd64 / arm64 / manifests；`post-release-smoke` 因无版本入参按预期 skipped），同步产出 `latest` / 日期 / `sha-*` 标签。
 - `post-release-smoke`（run `44909593356`）两架构均 success，`/api/health` = `{"version":"1.2.0","commit":"6a28ad0fa07ce3fd4ac439775f33bf4970db0796","schema":"ok"}`（原生 amd64 / arm64 runner）。
 
-**回滚**：本轮未执行回滚演练；逐面命令与判据见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-m54-5-2026-11-02)。
+**回滚**：本轮未执行回滚演练；逐面命令与判据见 [1.0.0 发布清单 §5.1](release-1.0.md#_5-1-演练记录-2026-11-02)。
 
 **产物校验和（官方 registry `dist.integrity`，2026-11-21）**
 
@@ -207,7 +207,7 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - **发布方式**：用户指令「时区可用则加上；改完手动发布一次」；定时发布显式时区修正 `9009ea10` 后手动 `workflow_dispatch`（非 schedule 自动版本轮）。
 - **版本**：`dependfix` 1.3.1（锚版本）；`@dependfix/core` / `@dependfix/engine` / `@dependfix/platform` 1.4.0（platform tag-only）；`@dependfix/skills` 1.2.0；`@dependfix/mcp` 1.3.0。
 - **证据**：发布提交 `1fd57d2f`；release run [`48999508308`](https://github.com/dependfix/dependfix/actions/runs/48999508308)（Release job 6m42s，run 整体 6m48s，success）；GitHub Release [`v1.3.1`](https://github.com/dependfix/dependfix/releases/tag/v1.3.1)；Docker dispatch run `49000202533` success（2026-12-12T17:07:27Z）；npm registry `latest` 已回读可解析（core / engine / skills / mcp / dependfix）。
-- **说明**：`check:release-security` PASS（critical 0 / high 0）；保留 stale 豁免 warning（picomatch `GHSA-fc5q-39xc-vjpf`，修复线 `>=4.0.8` 尚未发布）。本轮为手动通道，不替代 schedule 窗口取证；本轮按旧传导策略（根包仅 patch 跟随）发布，2026-12-13 起根包改为跟随本轮最高 bump（见[发布管线设计 §4.1](../design/governance/release-pipeline.md#_4-1-依赖传导-替代-changeset-updateinternaldependencies-patch)），1.3.1 不回滚。发布提交标题 `chore(release): 1.4.0` 为手动轮按最高包版本命名，锚版本仍为 `dependfix@1.3.1`。本轮已消费全部待发布变更，下一 schedule 窗口预计为无变更短路（AC1）。
+- **说明**：`check:release-security` PASS（critical 0 / high 0）；保留 stale 豁免 warning（picomatch `GHSA-fc5q-39xc-vjpf`，修复线 `>=4.0.8` 尚未发布）。本轮为手动通道，不替代 schedule 窗口取证；本轮按旧传导策略（根包仅 patch 跟随）发布，2026-12-13 起根包改为跟随本轮最高 bump（见[发布管线设计 §4.1](../design/governance/release-pipeline.md#_4-1-依赖传导-替代-changeset-updateinternaldependencies-patch)），1.3.1 不回滚。发布提交标题 `chore(release): 1.4.0` 为手动轮按最高包版本命名，锚版本仍为 `dependfix@1.3.1`。本轮已消费全部待发布变更，下一 schedule 窗口预计为无变更短路。
 
 ### 定时发布启用记录（2026-12-01 已启用）
 
@@ -235,7 +235,7 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 | 7 | 回滚预案 | 已复核（见下「回滚口径复核」） |
 | 8 | Action 引用 | `v1` 仍冻结在 `80883880`（1.1.0），1.2.0 发布未漂移 |
 
-**回滚口径复核（AC4，2026-12-01 实测）**
+**回滚口径复核（2026-12-01 实测）**
 
 - `npm deprecate --dry-run` **无副作用成立**：`npm 11.20.0` 下 `dry-run` 为真时不发 PUT（源码 `lib/commands/deprecate.js`），实测 `npm view dependfix@1.2.0 deprecated` 仍为空、`dist-tags.latest` 仍 `1.2.0`。
 - 逐面回退命令（恢复手动 / git tag / npm 弃用 / 镜像 tag 重派 / Release 状态）已登记；证据与命令表落 `artifacts/m71.1/rollback-check.md`（gitignored，与 m54.4 同口径）。
@@ -247,6 +247,6 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - **首窗口失败（2026-12-06 实测）**：run `47560880522`（headSha `f94aa3e3`）实际创建于 `2026-12-05T19:39:49Z`（较计划 12:00Z 延迟约 7h39m；GitHub schedule 为 best-effort），probe 判定 `has_changes=true`，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96`（`@intlify/core-base`，#137）失败，未产出发布提交 / tag；该告警已由 `bcffd768` 修复。
 - **时区显式化（2026-12-12 UTC / 2026-12-13 Asia/Shanghai）**：`9009ea10` 将 schedule 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`（GitHub Actions 原生 IANA 时区支持，2026-03 上线）；时刻不变，仅消除 UTC 换算歧义，**不改变** best-effort 延迟特性。
 - **1.3.0 为手动发布（2026-12-07，用户指令「周回归通过后发布」）**：Weekly Regression `47683363943` success；发布提交 `2cf2a161`，release run `47684420367` success；GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only；Docker `47685053870` success。该轮为 `workflow_dispatch`，**不替代** schedule 首窗口取证。
-- **待回填**：无变更短路轮（AC1）与有变更轮全链读数（AC2）分开取证——1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计为 AC1；AC2 改由下一有变更窗口回填。[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
+- **待回填**：无变更短路轮与有变更轮全链读数分开取证——1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计走无变更短路；有变更轮改由下一有变更窗口回填。[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
 - **残余边界**：`getUntaggedReleaseVersion` 仅检查 core 版本；若某轮仅 mcp / platform 变更且发布中断，更晚发布的 mcp / platform 未打 tag 不会被 probe 发现（根包按 publishOrder 先发布并打 tag，不受影响）——既有问题，后续评估扩展检查范围。
 - 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖窗口，读数在该项内回填。

@@ -73,6 +73,8 @@ const zhSidebar = {
             text: '排障',
             items: [
                 { text: '部署排障', link: '/troubleshooting/deployment' },
+                { text: '扫描队列排障', link: '/troubleshooting/scan-queue' },
+                { text: '验证链排障', link: '/troubleshooting/verification' },
             ],
         },
     ],

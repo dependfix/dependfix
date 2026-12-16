@@ -34,6 +34,8 @@
 ## 排障
 
 - [部署排障](../troubleshooting/deployment.md) —— 启动 / 迁移（schema 漂移）/ 权限 / 镜像变体 / 队列故障
+- [扫描队列排障](../troubleshooting/scan-queue.md) —— 无消费者 / 一直 pending / 孤儿任务 / 去重键 / 降级同步
+- [验证链排障](../troubleshooting/verification.md) —— 验证失败 / 基线红 / 安装超时与 OOM / CI 口径 / 外联审计
 
 ## 版本与发布
 

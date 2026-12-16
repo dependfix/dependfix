@@ -105,8 +105,8 @@
 | 无法注册首个用户 | 注册默认关闭（`REGISTRATION_DISABLED=true`）且库中无用户；临时设 `REGISTRATION_DISABLED=false` 创建首个管理员（`AUTH_BOOTSTRAP_ADMIN` 默认 `true`）后改回 `true` |
 | 凭据保存报密钥错误 | 未设置 `NUXT_ENCRYPTION_KEY`（32 字节随机值） |
 | 登录回调 404 / 重定向异常 / 认证接口 500（日志 `未配置 NUXT_PUBLIC_BETTER_AUTH_URL`） | `NUXT_PUBLIC_BETTER_AUTH_URL` 未设置或与反代对外地址不一致；生产必须显式配置且与对外地址一致 |
-| 队列未生效 | Redis 不可达 / 版本 < 5.0 时自动降级同步；查看日志 `version_too_old` 等提示 |
-| 扫描任务一直 `pending` / 批量批次约 30 分钟后失败 `orphan_run`，且日志无执行记录 | 异步队列无消费者：容器部署应看到入口日志 `队列 worker 进程 pid=...`，worker 进程日志出现 `IN_PROCESS_WORKER=true，当前进程消费扫描队列`；单进程形态（`QUEUE_WORKER=0`）应确认容器有 `NUXT_IN_PROCESS_WORKER=true`。若自行编排容器漏注入消费者开关，异步任务将无人消费；显式设 `QUEUE_ENABLED=true` 时不会自动降级，需配置消费者或改回 `auto`。worker 连续失败会转慢重试（日志 `转为慢重试`），可查 `stale-cleanup` 的 `consumers=yes|no|unknown` 判断消费者是否存活。注意：托管 Redis 禁用 `CLIENT LIST` 时 BullMQ 可能返回伪 worker → `consumers=yes` 可能假阳性，需结合 `bull:scan:wait` 堆积判断 |
-| 重新触发被提示「已有进行中的扫描任务，本次触发已合并」且长时间不执行 | 旧 job 的 dedupe 键被僵尸任务占用。新版 `stale-cleanup` 会在无消费者 / job 归属终态 run 时清理并释放该键；也可在批次页「强制完成」后重试（会同步释放 job）。仍无法恢复时查 Redis：`llen bull:scan:wait`、`zcard bull:scan:active`、`client list \| grep -c 'bull:'`（Worker 未显式命名时连接名是 `bull:<base64(queue)>`，不含 `:w:`） |
+| 队列未生效 | Redis 不可达 / 版本 < 5.0 时自动降级同步；查看 `/api/health` 的 `queue.degradedReason` 与日志 `降级同步` / `低于 BullMQ 要求的 5.0` |
+| 扫描任务一直 `pending` / 批量批次约 30 分钟后失败 `orphan_run`，且日志无执行记录 | 异步队列无消费者：容器部署应看到入口日志 `[entrypoint] 队列 worker 进程 pid=...`，worker 进程日志出现 `[queue] 消费者已就绪（IN_PROCESS_WORKER=true，当前进程消费扫描队列）`；单进程形态（`QUEUE_WORKER=0`）应确认容器有 `NUXT_IN_PROCESS_WORKER=true`。若自行编排容器漏注入消费者开关，异步任务将无人消费；显式设 `QUEUE_ENABLED=true` 时保持异步（无消费者会 warn，需配置消费者或改回 `auto`）；Redis 不可达 / 版本过低时无论 `auto` 或 `true` 都会降级同步。worker 连续失败会转慢重试（日志 `慢重试`），可查 `stale-cleanup` 的 `consumers=yes\|no\|unknown` 判断消费者是否存活。注意：托管 Redis 禁用 `CLIENT LIST` 时 BullMQ 可能返回伪 worker → `consumers=yes` 可能假阳性，需结合 `bull:scan:prioritized` 堆积判断 |
+| 重新触发被提示「已有进行中的扫描任务，本次触发已合并」且长时间不执行 | 旧 job 的 dedupe 键被僵尸任务占用。新版 `stale-cleanup` 会在无消费者 / job 归属终态 run 时清理并释放该键；也可在批次页「强制完成」后重试（会同步释放 job）。仍无法恢复时查 Redis：`zcard bull:scan:prioritized`、`llen bull:scan:active`、`client list \| grep -c 'bull:'`（Worker 未显式命名时连接名是 `bull:<base64(queue)>`，不含 `:w:`） |
 
 数据库自检（源码环境）：`pnpm --filter @dependfix/platform db:doctor`，可输出文件元信息、PRAGMA、各表行数与「数据正常 / 被清空 / schema 从未建立」结论。

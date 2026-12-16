@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- Docker 与 Docker Compose（或 Node.js `^22.23.5 || ^24.22.3 || ^26.13.1` + pnpm 源码运行）
+- Docker 与 Docker Compose（或 Node.js `^22.24.0 || ^24.24.0 || ^26.15.0` + pnpm 源码运行）
 - `AUTH_SECRET`（会话签名）与 `NUXT_ENCRYPTION_KEY`（凭据加密，32 字节随机值）
 - `NUXT_PUBLIC_BETTER_AUTH_URL`：与对外访问地址一致（反向代理后必须是 HTTPS 对外地址）
 - 一个可用的 GitHub 凭据：PAT（快速上手）或 GitHub App（多仓库、短时 token）

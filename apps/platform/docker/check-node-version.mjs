@@ -3,7 +3,7 @@
  * Node 运行时安全基线断言（Docker 构建期与镜像冒烟共用）。
  *
  * 背景：2026-12-07 Node.js 安全公告三线修复版本（22.24.0 / 24.24.0 / 26.15.0）为当前
- * 最低支持基线；2026-11-11 安全公告的 22.23.5 / 24.22.3 / 26.13.1 已被本次公告覆盖
+ * 最低支持基线；2026-11-11 安全公告基线已被本次公告覆盖
  * （7 个 HIGH 及后续修复，只在更新版本生效）。镜像长期钉住基础镜像 digest，上游未跟进时
  * 运行时会静默停留在受影响版本；构建期 fail-closed 比发布后再审计更可靠。
  *
@@ -34,7 +34,7 @@ export const NODE_SECURITY_BASELINE = {
 
 /**
  * 解析版本号为数字三元组。
- * @param {string} version 形如 `24.22.3` / `v24.22.3` / `24.22.3-rc.1`
+ * @param {string} version 形如 `24.24.0` / `v24.24.0` / `24.24.0-rc.1`
  * @returns {{major: number, minor: number, patch: number}}
  */
 export function parseVersion(version) {

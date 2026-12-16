@@ -232,7 +232,7 @@ export function compareNodeVersion(a, b) {
  * 挑选指定 major 线上最新的 security 发布。
  * @param {Array<{version: string, security?: boolean}>} index Node dist index
  * @param {number} major
- * @returns {string | null} 形如 `26.13.1`；该线无 security 发布时返回 null
+ * @returns {string | null} 形如 `26.15.0`；该线无 security 发布时返回 null
  */
 export function latestSecurityRelease(index, major) {
     let latest = null

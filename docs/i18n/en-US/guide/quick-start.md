@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- Node.js `^22.23.5 || ^24.22.3 || ^26.13.1` (older versions carry unfixed high-severity vulnerabilities; 20.x is EOL)
+- Node.js `^22.24.0 || ^24.24.0 || ^26.15.0` (older versions carry unfixed high-severity vulnerabilities; 20.x is EOL)
 - pnpm (latest stable recommended)
 - GitHub token: `report-only` / `fix` need `security-events: read`; `fix-and-pr` additionally needs `contents: write` + `pull-requests: write`
 - No token yet? Run with `--alerts-source pnpm-audit` to scan the local lockfile without credentials

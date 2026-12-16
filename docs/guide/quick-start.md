@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- Node.js `^22.23.5 || ^24.22.3 || ^26.13.1`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）
+- Node.js `^22.24.0 || ^24.24.0 || ^26.15.0`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）
 - pnpm（推荐最新稳定版）
 - GitHub Token：`report-only` / `fix` 需 `security-events: read`；`fix-and-pr` 另需 `contents: write` + `pull-requests: write`
 - 暂时没有 token 也可以试：加 `--alerts-source pnpm-audit` 直接扫描本地 lockfile

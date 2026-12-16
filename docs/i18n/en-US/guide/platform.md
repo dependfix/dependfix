@@ -4,7 +4,7 @@
 
 ## Prerequisites
 
-- Docker and Docker Compose (or Node.js `^22.23.5 || ^24.22.3 || ^26.13.1` + pnpm for running from source)
+- Docker and Docker Compose (or Node.js `^22.24.0 || ^24.24.0 || ^26.15.0` + pnpm for running from source)
 - `AUTH_SECRET` (session signing) and `NUXT_ENCRYPTION_KEY` (credential encryption, 32 random bytes)
 - `NUXT_PUBLIC_BETTER_AUTH_URL`: must match the public URL (HTTPS public URL behind a reverse proxy)
 - A usable GitHub credential: PAT (quick start) or GitHub App (multi-repo, short-lived tokens)

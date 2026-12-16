@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- Node.js `^22.23.5 || ^24.22.3 || ^26.13.1`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）与 pnpm
+- Node.js `^22.24.0 || ^24.24.0 || ^26.15.0`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）与 pnpm
 - GitHub Token（`--github-token`）：读取 Dependabot alerts 需 `Dependabot alerts: read`；推送分支与创建 PR 需 `contents: write` + `pull-requests: write`（细粒度 token 见 [Token 配置](./token-configuration.md)）
 - 目标仓库可写，且默认分支与受保护分支规则允许 dependfix 推送 `dependfix/auto-fix-*` 分支
 - **执行隔离**：修复会在本机执行目标仓库的 install / lint / build / typecheck / test 脚本，等同执行不可信代码。请在专用容器 / VM / CI runner 运行，或确认仓库与依赖来源可信；平台侧可使用 [沙箱执行](./sandbox.md)

@@ -4,7 +4,7 @@
 
 ## 前置条件
 
-- Node.js `^22.23.5 || ^24.22.3 || ^26.13.1`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）与 pnpm（推荐最新稳定版）
+- Node.js `^22.24.0 || ^24.24.0 || ^26.15.0`（低于该版本存在未修复的高危漏洞；20.x 已停止维护）与 pnpm（推荐最新稳定版）
 - GitHub Token：默认 `github-dependabot` 数据源需要 `security-events: read`（Dependabot alerts 实际需 `Dependabot alerts: read` 的 fine-grained PAT；Action 内置 `GITHUB_TOKEN` 读取该 API 恒 403）；启用 `--code-scanning` 或 `--code-quality` 时按数据源补齐对应只读权限
 - 没有 token 时可在目标仓库目录用 `--alerts-source pnpm-audit` 扫描本地 lockfile（仅本模式与 `fix` 模式可用）
 - Token 创建与最小权限见 [Token 配置](./token-configuration.md)

@@ -36,6 +36,6 @@ features:
 
 ## 版本
 
-<img alt="Version" src="https://img.shields.io/github/v/tag/dependfix/dependfix" /> <img alt="Node" src="https://img.shields.io/badge/node-%5E22.23.5%20%7C%7C%20%5E24.22.3%20%7C%7C%20%5E26.13.1-blue.svg" />
+<img alt="Version" src="https://img.shields.io/github/v/tag/dependfix/dependfix" /> <img alt="Node" src="https://img.shields.io/badge/node-%5E22.24.0%20%7C%7C%20%5E24.24.0%20%7C%7C%20%5E26.15.0-blue.svg" />
 
 发布说明见 [GitHub Releases](https://github.com/dependfix/dependfix/releases) 与[发布记录](./guide/release-records.md)；本页未列出的内容可在[参考](./reference/index.md)或侧栏「项目规范」「规划」「设计」中找到。

@@ -246,13 +246,15 @@ describe('checkGuideParity（仓库真实指南）', () => {
             expect({ id: result.id, errors: result.errors, missing: result.missing, headingGaps: result.headingGaps, headingMapGaps: result.headingMapGaps })
                 .toEqual({ id: result.id, errors: [], missing: [], headingGaps: [], headingMapGaps: [] })
         }
-        // 抽取器下限：配置指南的 env 变量与 CLI 参数表（新任务页优先、迁移前回退 quick-start）都必须成规模
+        // 抽取器下限：配置入口 / 参考的 env 变量与 CLI 参数表（新任务页优先、迁移前回退 quick-start）都必须成规模
         const zhConfig = readFileSync(join(repoRoot, 'docs/guide/configuration.md'), 'utf8')
+        const zhConfigRef = readFileSync(join(repoRoot, 'docs/reference/configuration.md'), 'utf8')
         const zhCliTablePath = existsSync(join(repoRoot, 'docs/guide/cli.md'))
             ? 'docs/guide/cli.md'
             : 'docs/guide/quick-start.md'
         const zhCliTable = readFileSync(join(repoRoot, zhCliTablePath), 'utf8')
-        expect(extractEnvVars(zhConfig).size).toBeGreaterThanOrEqual(40)
+        expect(extractEnvVars(zhConfig).size).toBeGreaterThanOrEqual(10)
+        expect(extractEnvVars(zhConfigRef).size).toBeGreaterThanOrEqual(40)
         expect(extractFlags(zhCliTable).size).toBeGreaterThanOrEqual(30)
         expect(headingTitles(zhConfig, 2)).toHaveLength(HEADING_PAIRS.configuration.length)
     })

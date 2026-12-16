@@ -193,6 +193,7 @@
 
 - **目标**：修 20 条 en-US 断链，把 `ignoreDeadLinks` 改为 RegExp / 函数谓词源码指针 allowlist。
 - **验收标准**：AC3；build 通过且无未豁免 dead link；allowlist 负例仍失败。**交付物**：1 commit / 7-8 files / 120-200 行。**依赖**：M82.1 D4；M82.2 / M82.3 落定；VitePress 1.6.4 类型。
+- **执行记录（2026-12-16）**：`aea058df`（10 files）：新增 `docs/.vitepress/dead-links.mjs`（7 类源码指针前缀 + 归一化谓词，拒绝站点路由 / 绝对路径 / 残留 `..` / 百分号编码与反斜杠；`apps/platform` 支持目录本身与子路径）与 30 项单测；`config.ts` `ignoreDeadLinks: [isAllowedSourcePointer]`；修复剩余 16 条 en-US 跨 locale 相对死链（原 20 条中配置表迁出 1 条、部署拆分合并 ops / queue / release 指针 3 条，均在途中消除；16 条改 GitHub 绝对 URL 并去掉链接文字中的章节点名）；`documentation.md §2` 登记 allowlist 规则与 `docs/i18n` 虚拟路径盲区声明。验证：临时 `ignoreDeadLinks: false` 探针 115 → 95 条且全部为源码指针、en-US 死链 0；allowlist 下 `dependfix-docs build` 通过；`check:docs`（323 md）、`gates:docs` 23 项、`lint:md` 通过；`vitest dead-links` 30 passed。A 阶段 standard R1 Pass（RG-W01 规范旧表述 / RG-W02 i18n 盲区精度 / RG-S02 百分号编码 / RG-S03 负例 → 同批收口）。
 
 #### M82.4.4 门禁与规范同步
 

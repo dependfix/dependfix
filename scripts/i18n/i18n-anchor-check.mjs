@@ -47,7 +47,7 @@ const flatten = (obj, prefix = '') =>
  * 中文字符串通常需要翻译。值相等 + 不是纯 ASCII 字符串 = 大概率是 anchor 错位污染。
  */
 const DEFAULT_IGNORE_PATTERNS = [
-    /^[\s\-_:./A-Za-z0-9*]+$/, // 仅 ASCII 字母数字 + 常见符号（含 * placeholder 如 "Owner *"，产品名/版本号/技术术语）
+    /^[\s\-_:./A-Za-z0-9*©·]+$/, // 仅 ASCII 字母数字 + 常见符号（含 © / · 版权符号与 * placeholder 如 "Owner *"，产品名 / 版本号 / 技术术语 / 版权声明）
     /^\d+(\.\d+)*$/, // 数字（含小数）
     /^(true|false|null|undefined)$/i, // 布尔 / null
     /^\s*$/, // 空白

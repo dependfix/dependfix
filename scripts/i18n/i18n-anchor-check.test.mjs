@@ -42,6 +42,7 @@ describe('shouldIgnore', () => {
         expect(shouldIgnore('PR Checks', 'en-US')).toBe(true)
         expect(shouldIgnore('Owner *', 'en-US')).toBe(true)
         expect(shouldIgnore('v1.2.3', 'en-US')).toBe(true)
+        expect(shouldIgnore('© 2026 CaoMeiYouRen · MIT License', 'en-US')).toBe(true)
     })
 
     it('忽略 i18n 占位符（{name} / {count, number}）', () => {

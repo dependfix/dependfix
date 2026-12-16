@@ -80,7 +80,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M82.1 设计稿与契约 | — | [x] 完成 | `42624f56` | Pass（standard R2） | 1 / 3 / +211 |
-| M82.2 配置 / 部署页面拆分 | — | [ ] 待办 | — | — | — |
+| M82.2 配置 / 部署页面拆分 | — | [x] 完成 | `f2307a8e` + `67949a33` | Pass（standard R2 / R1） | 2 / 15 / — |
 | M82.3 任务 how-to 与排障页 | — | [ ] 待办 | — | — | — |
 | M82.4 用户文档清理、英文同步与门禁收口 | — | [ ] 待办 | — | — | — |
 | M82.5 平台 Web 页脚 | — | [ ] 待办 | — | — | — |
@@ -129,6 +129,7 @@
 
 - **目标**：按 D2 拆分 deployment 与首篇排障页，运维实测改短指针。
 - **验收标准**：AC2 / AC3；zh / en 平价；`troubleshooting/deployment.md` 结构合规且 ≤200 行。**交付物**：1 commit / 5-7 files / 180-280 行。**依赖**：M82.1 D2 / D3 / D5；M82.2.1 落点。
+- **执行记录（2026-12-16）**：`67949a33`（8 files）：新增 `troubleshooting/deployment.md`（112 行，症状速查 + schema 漂移恢复清单按「症状 → 原因 → 修复 → 验证 → 确认配置」组织 + 故障排查表）；`guide/deployment.md`（357 行）保留部署主链路与旧锚点 stub（schema 漂移 / 故障排查短指针，2 条配置链接改指平台环境变量页）；en deployment（362 行）同步 18 个 H2 结构，移除已迁出的 schema 漂移 / 运维实测 / 故障排查全文并改短指针，配置链接改 GitHub 绝对 URL；`guide/platform.md` 与 `standards/platform.md` 入站链接改指新页；`standards/documentation.md §3` 增 `docs/troubleshooting/*.md` 阈值行（≤200 / 201-400 / >400）；参考索引与侧栏顶层「排障」分组登记部署排障。验证：`gates:docs` 23 项、`check:docs`（315 md）、`check-doc-size`、`lint:md` 通过；A 阶段 standard R1 Pass（RG-W01 en 备份段悬空指代、RG-S02 新页 2 处「收口」、RG-S03 参考索引未列首篇排障页 → 同批收口）。
 
 ### M82.3 任务 how-to 与排障页（P2 🚀📚）
 

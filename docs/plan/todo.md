@@ -239,13 +239,16 @@
 
 - **目标**：6 个 package.json `engines.node` 统一 `^22.24.0 || ^24.24.0 || ^26.15.0`，同步 `check-node-version` 22 / 24 基线与测试并独立破坏性提交。
 - **验收标准**：AC1 engines / AC2 / AC3；`pnpm install --frozen-lockfile` / `pnpm typecheck`；记录格式合 git §3.9。**交付物**：1 commit / 8 files / 30-50 行。**依赖**：Node 2026-12-07 发布；方案 A 授权；M81.2 镜像。
+- **执行记录（2026-12-16）**：`0d773866`（8 files）破坏性提交 `build(deps)!`：根 / cli / engine / mcp / skills / platform 六处 `engines.node` = `^22.24.0 || ^24.24.0 || ^26.15.0`；`check-node-version.mjs` 22 / 24 线基线 22.24.0 / 24.24.0、26 线保持 26.15.0，头注释与失败提示同步 2026-12-07 公告；单测覆盖 22.23.5 / 24.22.3 拒绝、22.24.0 / 24.24.0 / 26.15.0 通过与 `--min-line=26`；提交 footer 含 `Breaking-Review: owner 2026-12-16 approved`（在 `BREAKING CHANGE:` 之前）。验证：`pnpm install --frozen-lockfile` exit 0（本机 Node v26.13.1 对新 engines 仅打印 unsupported warning）、`check-node-version` 10 passed、`lint:check` / `typecheck` / platform build 通过；A 阶段 deep R1 Pass（RG-W01 lockfile 第三方 engines 排除说明 / RG-W02 smoke-test 静态等价口径 / RG-S01-03 文档注释与交付口径回填，均收口记录）。
 
 #### M82.6.2 文档 / AGENTS / 徽章 / guide
 
 - **目标**：同步 AGENTS 声明行（已授权）、README 与首页徽章 zh+en、guide 四篇 zh + en 两篇与 tech-stack 安全公告链接。
 - **验收标准**：AC1；`rg` 旧基线仅剩排除清单；`lint:md:check` / `gates:docs`。**交付物**：1 commit / 10 files / 40-70 行。**依赖**：M82.6.1；2026-12-07 公告 URL；AGENTS 授权。
+- **执行记录（2026-12-16）**：`533051e6`（16 files，单一语义机械替换）：AGENTS.md 仅改运行环境声明行；README 与中英首页 Node 徽章 URL 新基线；guide 同步 `quick-start` / `cli` / `platform` / `tech-stack` 与新增 `report-only` / `fix-and-pr`，en 同步 `quick-start` / `cli` / `platform` / `tech-stack`（新增英文页亦含旧基线）；tech-stack 公告链接改 2026-12-07；`check-node-version.mjs` / `check-runtime-surface.mjs` 仅注释示例更新。`rg` 旧基线残留仅 CHANGELOG、`docs/design/**`、`docs/plan/**`、测试夹具与 `pnpm-lock.yaml` 第三方 metadata（已补设计稿排除清单与指南清单）。验证：`gates:docs` 23 项、`check:docs`（323 md）、`lint:md`、`lint:check`、`typecheck`、platform build 通过。`a6067bb3`（2 files）：`i18n-anchor-check` 忽略规则允许 `©` / `·` 语言中立符号，避免中英同值版权声明被误报，补单测 13 passed。A 阶段分区并发：引擎 deep Pass / 文档 standard Pass（残留以静态等价说明，未在本地执行镜像 `smoke-test.sh`）。
 
 #### M82.6.3 skill 副本同步
 
 - **目标**：用 sync 脚本同步 `packages/skills/dependfix-remediator/SKILL.md` 与 `skills/dependfix-remediator/SKILL.md`。
 - **验收标准**：AC4；`node scripts/sync-skills.mjs` 无未同步差异；不引入额外 AGENTS / 技能改动。**交付物**：1 commit / 2 files / 10-20 行。**依赖**：M82.6.2 定稿；现有 sync 脚本。
+- **执行记录（2026-12-16）**：`6d0dbffa`（2 files）权威源前置声明更新为 `^22.24.0 || ^24.24.0 || ^26.15.0`（2026-12-07 安全公告基线）并经 `node scripts/sync-skills.mjs` 同步根副本；`sync-consistency` 单测 2 passed，再次运行 sync 无差异。A 阶段与 M82.6.1 同分区 deep Pass。

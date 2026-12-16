@@ -137,13 +137,13 @@ M80 已把人类文档与 Agent / 治理文档分成两个平面，落地页面�
 | 构建期门禁 | `apps/platform/docker/check-node-version.mjs` | `NODE_SECURITY_BASELINE['22'] = '22.24.0'`、`['24'] = '24.24.0'`、`['26'] = '26.15.0'`；单测覆盖 22.23.5 / 24.22.3 拒绝、22.24.0 / 24.24.0 / 26.15.0 通过；smoke-test 维持通过；注释 / 失败提示公告链接指向 2026-12-07 安全发布 |
 | AI 声明行 | `AGENTS.md` 运行环境行（仅改声明，已获用户 2026-12-16 授权） | Node 目标值 + 2026-12-07 安全公告基线说明 |
 | 项目入口 | `README.md` 徽章、`docs/index.md`、`docs/i18n/en-US/index.md` 徽章 / 说明 | 目标值 |
-| 指南 | `docs/guide/{quick-start,cli,platform,tech-stack}.md` 与 `docs/i18n/en-US/guide/{quick-start,tech-stack}.md` | 目标值；`tech-stack` 安全公告链接改 2026-12-07 公告 |
+| 指南 | 全部用户指南与新增任务页/英文页：`docs/guide/{quick-start,cli,platform,tech-stack,report-only,fix-and-pr}.md` 与 `docs/i18n/en-US/guide/{quick-start,cli,platform,tech-stack}.md` | 目标值；`tech-stack` 安全公告链接改 2026-12-07 公告 |
 | Skill 副本 | `packages/skills/dependfix-remediator/SKILL.md` 与 `skills/dependfix-remediator/SKILL.md` | 经 `node scripts/sync-skills.mjs` 同步，无未同步差异 |
 
 **排除清单（2026-12-16 全仓 `rg` 盘点；声明面文件集合内旧基线 100% 清零）**：
 
 - **须更新（声明面）**：6 个 `package.json`、`AGENTS.md`、`README.md`、`docs/index.md`、`docs/i18n/en-US/index.md`、`docs/guide/{quick-start,cli,platform,tech-stack}.md`、`docs/i18n/en-US/guide/{quick-start,tech-stack}.md`、2 份 skill 副本、`apps/platform/docker/check-node-version.mjs`。
-- **允许保留旧基线（排除清单）**：① 设计稿与计划历史文本（`docs/design/**`、`docs/i18n/en-US/design/**`，含新设计稿引用旧基线背景、`architecture.md` 历史架构说明）、② 规划 / 观察记录（`docs/plan/**`）、③ CHANGELOG（根 / 各包）、④ 负例 / 测试夹具（`apps/platform/docker/check-node-version.test.mjs` 拒绝用例、`scripts/create-release-plan.test.mjs`、`scripts/check-runtime-surface.test.mjs`）、⑤ `artifacts/**`（gitignored 评审 / 回归工件）。
+- **允许保留旧基线（排除清单）**：① 设计稿与计划历史文本（`docs/design/**`、`docs/i18n/en-US/design/**`，含新设计稿引用旧基线背景、`architecture.md` 历史架构说明）、② 规划 / 观察记录（`docs/plan/**`）、③ CHANGELOG（根 / 各包）、④ 负例 / 测试夹具（`apps/platform/docker/check-node-version.test.mjs` 拒绝用例、`scripts/create-release-plan.test.mjs`、`scripts/check-runtime-surface.test.mjs`）、⑤ `artifacts/**`（gitignored 评审 / 回归工件）、⑥ `pnpm-lock.yaml` 中第三方依赖自身的 `engines` 元数据（`@commitizen/config` / `commitizen`，不手改锁文件）。
 - **验证口径**：`rg -n '22\.23\.5|24\.22\.3' . --glob '!node_modules/**' --glob '!artifacts/**'` 的剩余命中路径必须全部落在排除清单，且声明面文件集合对旧基线零命中；不改运行镜像与 Dockerfile（26.15.0 已由 M81.2 落地）；不改 26 线基线（保持 26.15.0）；不调包版本号 / CHANGELOG。
 
 ### 5.2 破坏性提交记录

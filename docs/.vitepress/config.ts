@@ -66,6 +66,14 @@ const zhSidebar = {
             ],
         },
     ],
+    '/troubleshooting/': [
+        {
+            text: '排障',
+            items: [
+                { text: '部署排障', link: '/troubleshooting/deployment' },
+            ],
+        },
+    ],
     '/design/': [
         {
             text: '模块设计',

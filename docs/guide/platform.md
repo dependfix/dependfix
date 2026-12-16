@@ -87,8 +87,8 @@ docker compose up -d
 | 无法注册首个用户 | 注册被关闭且库中无用户 | 临时 `REGISTRATION_DISABLED=false` 创建管理员后改回 |
 | 凭据保存报密钥错误 | 未设置 `NUXT_ENCRYPTION_KEY` | 配置 32 字节随机值后重启 |
 | 凭据导入 500 / 仓库列表为空 | App 未安装或 Installation ID 错误 | 在 GitHub 安装 App 并授权仓库，核对 Installation ID |
-| 页面 `Server Error`，日志 `no such column`，`/api/health` 报 `schema=drift` | 存量库缺列（迁移未执行） | 按 [Docker 部署 · schema 漂移恢复](./deployment.md#schema-漂移恢复清单-no-such-column) 处理 |
-| 扫描一直 `pending` 或批次失败 `orphan_run` | 异步队列没有消费者（自编排容器漏注入） | 确认容器有队列 worker 进程；单进程形态开 `NUXT_IN_PROCESS_WORKER=true`；详见 [Docker 部署 · 故障排查](./deployment.md#故障排查) |
+| 页面 `Server Error`，日志 `no such column`，`/api/health` 报 `schema=drift` | 存量库缺列（迁移未执行） | 按 [部署排障 · schema 漂移恢复](../troubleshooting/deployment.md#schema-漂移恢复清单-no-such-column) 处理 |
+| 扫描一直 `pending` 或批次失败 `orphan_run` | 异步队列没有消费者（自编排容器漏注入） | 确认容器有队列 worker 进程；单进程形态开 `NUXT_IN_PROCESS_WORKER=true`；详见 [部署排障 · 故障排查](../troubleshooting/deployment.md#故障排查) |
 | 容器反复重启 / 权限错误 | `PUID` / `PGID` 与数据卷归属不匹配 | 设为宿主用户 uid:gid 或让入口自动 chown |
 
 ## 为什么

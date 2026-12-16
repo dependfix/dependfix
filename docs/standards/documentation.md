@@ -42,6 +42,7 @@
 | `docs/research/*.md`（调研） | <= 500 行 | 501-800 | > 800 行 |
 | `docs/guide/*.md`（使用指南） | <= 500 行 | 501-800 | > 800 行 |
 | `docs/guide/quick-start.md`（快速开始预算） | <= 100 行 | 101-120 | > 120 行 |
+| `docs/troubleshooting/*.md`（排障页） | <= 200 行 | 201-400 | > 400 行 |
 
 > `docs/guide/quick-start.md` 专行为快速开始预算：101-120 行由 `check:human-docs` 阻断（`check-doc-size` 在该带只报 warning），>120 行由 `check-doc-size` 的强制分片规则阻断，两门禁同向。
 

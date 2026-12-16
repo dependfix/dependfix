@@ -122,7 +122,7 @@ Compose reads `apps/platform/.env` and injects variables into the container. Cor
 
 > ⚠️ **Compose variable names differ from container variable names**: `AUTH_SECRET` is mapped by compose to `NUXT_AUTH_SECRET`; `REGISTRATION_DISABLED` → `NUXT_REGISTRATION_DISABLED`; `QUEUE_ENABLED` → `NUXT_QUEUE_ENABLED`. Nuxt `runtimeConfig` runtime overrides only honor the `NUXT_` prefix.
 >
-> Full variables (SMTP, OAuth, OIDC, Redis queue, ...) are in `apps/platform/.env.full.example` (full, sectioned) and [Configuration → Platform configuration](./configuration.md#platform-configuration-apps-platform).
+> Full variables (SMTP, OAuth, OIDC, Redis queue, ...) are in `apps/platform/.env.full.example` (full, sectioned) and [Platform environment](https://github.com/dependfix/dependfix/blob/master/docs/reference/platform-environment.md).
 
 ## Health probes (liveness / readiness)
 
@@ -232,7 +232,7 @@ Process-level `warn` / `error` lines can be forwarded to [Axiom](https://axiom.c
 - **Scope**: process-level warn / error and fatal lines only (`AXIOM_LOG_LEVEL=error` narrows it further; `LOG_LEVEL` still filters the local channel first). Per-run execution logs still live in `ScanRun.logsJson` and are not duplicated. Batches default to 50 events / 5 s; cost grows with alert volume and the dataset retention policy is configured in Axiom.
 - **Failures and exit**: a failed batch is dropped and counted, five consecutive failures open a 60 s circuit, and process exit / fatal errors flush for at most 1500 ms.
 - **Search entry**: when enabled, the run detail offers “Copy Axiom query” with an APL fragment shaped like `['<dataset>'] | where runId == "<runId>"`; process-level warn / error lines carrying `runId` can be traced with it (the query is empty when no such logs exist).
-- **Disable**: clear **both** `AXIOM_API_TOKEN` and `AXIOM_DATASET_NAME` and restart (clearing only one also disables the channel but logs a half-config warning on every start). Keep the token in server-side env only — never in `NUXT_PUBLIC_*`, logs, screenshots or issues; the full variable table is under [Configuration → Remote log aggregation](./configuration.md#remote-log-aggregation-axiom-optional).
+- **Disable**: clear **both** `AXIOM_API_TOKEN` and `AXIOM_DATASET_NAME` and restart (clearing only one also disables the channel but logs a half-config warning on every start). Keep the token in server-side env only — never in `NUXT_PUBLIC_*`, logs, screenshots or issues; the full variable table is under [Platform environment → Remote log aggregation](https://github.com/dependfix/dependfix/blob/master/docs/reference/platform-environment.md).
 
 > The repository `apps/platform/docker-compose.yml` already forwards these variables in its `environment` whitelist (empty `AXIOM_API_TOKEN` / `AXIOM_DATASET_NAME` disable the channel; other empty keys fall back to defaults); custom compose files must forward `AXIOM_*` themselves (no `NUXT_` prefix), and multi-container worker topologies must inject them too.
 
@@ -276,74 +276,7 @@ pnpm db:doctor                  # database self-check (file / PRAGMA / row count
 
 ## Schema drift recovery checklist (`no such column`)
 
-Applies when a page / API returns `Server Error`, the server log shows `SQLITE_ERROR: no such column: <table>.<column>` (or the equivalent missing-column error on PostgreSQL / MySQL), and the column belongs to a recently added release.
-
-Cause: the running code's entity declares the column, but the database is still on the old schema — **pending migrations were not applied** (`DATABASE_MIGRATIONS_RUN` disabled / overridden by the deployment config / database restored from an old backup). This drift is silent: a fresh database, CI and unit tests (`synchronize=true`) are all green; only an existing database fails, and only when a query first touches the table that is missing the column.
-
-Observable signals: startup log `[database] schema 漂移：缺 N 张表 / M 列（列：…）`; the `schema` field of `GET /api/health` is `drift` (`unknown` = check not finished / skipped).
-
-> **Gather evidence before acting**: migrations write to the database. Do not keep restarting blindly, and do not hand-run `ALTER TABLE` for just the failing column — the migration chain usually has several pending entries, so one column only moves the error to the next one.
-
-- [ ] **1. Confirm the artifact and switches**
-
-    ```bash
-    curl -sS https://<host>/api/health           # commit should match this release; schema=ok|drift|unknown
-    docker compose logs platform | grep -E '\[build\]|\[database\]'
-    docker compose exec platform env | grep -E 'DATABASE_(MIGRATIONS_RUN|SYNCHRONIZE|PATH|ENTITY_PREFIX)'
-    ```
-
-    Reading: `migrationsRun=false` + missing column → this checklist applies; `migrationsRun=true` with a missing column → first look for `[database] initialization failed` (migration execution failed) and follow that error; do not edit the database directly.
-
-- [ ] **2. Read-only check of pending migrations and columns** (the runtime image has no `sqlite3` CLI; use its bundled better-sqlite3)
-
-    ```bash
-    docker compose exec -T platform node -e '
-    const Database = require("/app/.output/server/node_modules/better-sqlite3");
-    const db = new Database(process.env.DATABASE_PATH || "/app/data/dependfix.sqlite", { readonly: true });
-    console.log("migrations:", db.prepare("select name from migrations order by id desc limit 8").all());
-    console.log("scan_run:", db.prepare("pragma table_info(dependfix_scan_run)").all().map(c => c.name).join(","));
-    console.log("repository:", db.prepare("pragma table_info(dependfix_repository)").all().map(c => c.name).join(","));
-    '
-    ```
-
-    Expect the latest entries to be **absent** from `migrations` (pending) and the missing columns to match the log. If the migration row **exists** but the column is still missing, note the migration name and use the exception branch in step 4.
-
-    > Opening a WAL database read-only while the container runs can return `SQLITE_BUSY` in some environments: run `docker compose stop platform` first, then replace `docker compose exec -T platform` in the query above with `docker compose run --rm -T --no-deps -e DEPENDFIX_QUEUE_WORKER=0 platform` (keep the other arguments; the entrypoint drops to `PUID` / `PGID`, so no root-owned files are created, and the worker is disabled so the one-shot container does not run the command twice).
-
-- [ ] **3. Stop writes → apply pending migrations once → start**
-
-    ```bash
-    docker compose stop platform
-    cd apps/platform && ./docker/init-db.sh      # one-shot container: DATABASE_MIGRATIONS_RUN=true + DEPENDFIX_MIGRATIONS_ONLY=true
-    docker compose up -d platform
-    ```
-
-- [ ] **4. Verify**
-
-    ```bash
-    curl -sS https://<host>/api/health           # schema should be ok
-    docker compose logs platform | grep -E 'schema 漂移|启动期初始化完成'
-    ```
-
-    Check the pages too: run list / scan history summary / repository detail / PR checks recover, and `[stale-cleanup] 孤儿清理失败` stops appearing. `schema` may briefly read `unknown` right after startup (the check completes asynchronously); retry a few seconds later, or just look for `[database] schema 漂移` in the startup log.
-
-    Orphan convergence timing: `stale-cleanup` runs its first round 30 seconds after startup and then every 5 minutes; `pending` becomes an orphan after 5 minutes, while `running` only fails after the execution limit + grace (default 30m + 5m) — `running` rows stuck during the incident converge in the next cycle that meets the threshold, not immediately on restart.
-
-    **Exception branch (rare)**: the migration row exists but the column is missing (database restored from an old backup / `db:migrate:revert` was executed). **With writes stopped**, delete that `migrations` row and re-run step 3 so the migration replays; do not hand-add a single column.
-
-    ```bash
-    # replace <migration name> with the name found in step 2 (e.g. AddRepositoryExecutionLimits3000000000000)
-    # the service is stopped, so use a one-shot container (docker compose exec needs a running one)
-    docker compose run --rm -T --no-deps -e DEPENDFIX_QUEUE_WORKER=0 platform node -e '
-    const Database = require("/app/.output/server/node_modules/better-sqlite3");
-    const db = new Database(process.env.DATABASE_PATH || "/app/data/dependfix.sqlite");
-    db.prepare("delete from migrations where name = ?").run("<migration name>");
-    '
-    ```
-
-    Rollback basis: the startup backup under `data/backups/` or your own copy of the data volume.
-
-- [ ] **5. Close out**: make sure `DATABASE_MIGRATIONS_RUN=true` is persisted in the deployment config (the image already defaults to true; focus on `.env` / orchestration / PaaS environment variables overriding it to `false`), otherwise the next new column will drift again.
+> Full troubleshooting steps (symptom → cause → fix → verify) moved to [Deployment troubleshooting](https://github.com/dependfix/dependfix/blob/master/docs/troubleshooting/deployment.md) (Chinese + fallback).
 
 ## Reverse proxy and HTTPS
 
@@ -372,7 +305,7 @@ docker compose up -d
 
 ## Backup and restore
 
-- **Automatic backup**: before each startup, SQLite is snapshotted into `/app/data/backups/` (last 5 retained by default; override with `BACKUP_RETENTION_COUNT`). The snapshot uses the **SQLite online backup API** (`db.backup`), so it includes committed data still sitting in `-wal` — **never** replace it with "copy the main database file" (under `journal_mode=wal` the main file can be a 4 KB header page; copying it yields an empty database — see drills R3 / R7 below). In the two-process container form the backup runs only in the HTTP process (the worker skips it).
+- **Automatic backup**: before each startup, SQLite is snapshotted into `/app/data/backups/` (last 5 retained by default; override with `BACKUP_RETENTION_COUNT`). The snapshot uses the **SQLite online backup API** (`db.backup`), so it includes committed data still sitting in `-wal` — **never** replace it with "copy the main database file" (under `journal_mode=wal` the main file can be a 4 KB header page; copying it yields an empty database — see [operations drill record](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/deployment-ops-drills.md) R3 / R7). In the two-process container form the backup runs only in the HTTP process (the worker skips it).
 - **Volume-level backup** (recommended for cross-machine migration / disaster recovery):
 
 ```bash
@@ -399,117 +332,11 @@ docker compose start platform
 
 ## Operations drill record (2026-10-31)
 
-> **Source note**: the Chinese fact source for this record has moved to [deployment-ops-drills.md](../../../design/governance/deployment-ops-drills.md); this English section is the translated copy kept in place and is updated together with the Chinese source.
-
-> **Purpose**: turn "the docs say it works" into "it was measured" — one recorded drill each for image startup, backup/restore, migration forward/back, and queue restart (1.0 gate G7). The subject is a locally built image (`BUILD_COMMIT` / `BUILD_VERSION` injected); raw logs are not committed (`artifacts/` is gitignored), so this page keeps commands plus key output only. Two blocking defects found during the drills were fixed in the same batch (R7).
-
-### R1 Image startup and health check
-
-```bash
-# Build (use a registry mirror when the official npm registry is unreachable; CI uses the official one, artifacts are equivalent)
-docker build -f apps/platform/Dockerfile -t dependfix-m532:local \
-  --build-arg BUILD_COMMIT=05719601 --build-arg BUILD_VERSION=0.4.0 .
-# Start (compose default two-process form: QUEUE_WORKER=1 + QUEUE_ENABLED=true)
-docker compose -p m532 --env-file env -f apps/platform/docker-compose.yml \
-  -f apps/platform/docker-compose.build.yml up -d
-curl -s http://127.0.0.1:3999/api/health
-```
-
-- Image: `sha256:1f49080f5cf2…` / 811 MB (includes git + python3/make/g++ toolchain; the earlier `.output`-only variant was ~239 MB without the toolchain)
-- **Build provenance**: the tested image was built from the working tree containing this batch's F1 / F2 fixes (`BUILD_COMMIT=05719601` was HEAD at build time; the fixes were committed afterwards as `9b3b946d` / `eb4bb49e`). Rebuilding from a clean checkout of those commits reproduces it. The official npm registry was unreachable from this host, so the build used a registry mirror (builder-layer ENV only, never in the runtime layer); CI uses the official registry
-- `/api/health` → `200 {"version":"0.4.0","commit":"05719601","startedAt":"2026-10-31T12:38:45.894Z"}`
-- First start migrates automatically; `db:doctor` on a snapshot reports **17 tables** (15 business tables + `migrations` + `sqlite_sequence`)
-- Two-process logs: `[entrypoint] queue worker pid=37` + `[queue] consumer ready (IN_PROCESS_WORKER=true, this process consumes the scan queue)`
-
-### R2 report-only scan (default two-process form)
-
-```bash
-# Origin header is required (better-auth rejects same-origin requests without it)
-curl -X POST .../api/auth/sign-up/email -H 'Origin: http://127.0.0.1:3999' -d '{"email":"…","password":"…","name":"…"}'
-curl -X POST .../api/credentials -d '{"name":"ops-drill-pat","type":"classic-pat","token":"<PAT>"}'
-curl -X POST .../api/repos -d '{"owner":"dependfix","name":"dependfix","defaultBranch":"master","credentialId":"<id>"}'
-curl -X POST .../api/repos/<repoId>/scan -d '{"mode":"report-only","severityThreshold":"high"}'
-```
-
-- Run `68647e2b00824e3b` → `pending → running → completed`, `exitCode=0`, ~1.7 s, `summary.alertsFound=1`
-- Engine log: `[dependfix] Fetched 1 alerts for dependfix/dependfix` / `Run dependfix-mvwe1b1p-81ll4f completed { exitCode: 0 }`
-
-### R3 Automatic backup → restore → row-count comparison
-
-```bash
-docker compose stop platform          # stop before the next startup creates the snapshot
-docker compose start platform         # startup log: backup created: /app/data/backups/dependfix.sqlite.<ts>.bak
-pnpm --filter @dependfix/platform db:restore --from=<bak> --to=/tmp/restored.sqlite --yes
-pnpm --filter @dependfix/platform db:doctor --path=<file> --json
-```
-
-- Snapshot: **323,584 bytes / 79 pages** (before the fix the same scenario produced a 4,096-byte empty database — see R7); `integrity_check: ok`
-- Restore: `[RESTORE] database restored` + `integrity_check: ok`; 17 tables
-- Row counts across live / backup / restored: **identical table by table, 0 differences**; key tables `user=1 credential=2 repository=1 scan_run=1`
-- Note: `db:doctor`'s `schema_version` differs between the source (56) and the backup / restored copy (1) — it is SQLite's schema cookie, not a data-plane criterion; `page_count` (79) / `journal_mode` (wal) / per-table rows / `integrity_check` are.
-
-### R4 Migration forward → revert → forward
-
-```bash
-export DATABASE_PATH=/tmp/mig.sqlite
-pnpm --filter @dependfix/platform db:migrate:show          # file missing → everything pending (no write)
-pnpm --filter @dependfix/platform db:migrate               # forward
-pnpm --filter @dependfix/platform db:migrate:revert -- --yes
-pnpm --filter @dependfix/platform db:migrate               # forward again
-```
-
-| Stage | `db:migrate:show` reading |
-|:--|:--|
-| Empty path (before) | `database file does not exist … treated as all migrations pending` (no file created) |
-| After forward | `total 19, pending 0` |
-| After revert | `reverted the most recent migration: AddRepositoryPrFeedback2900000000002` → `pending 1` |
-| After forward again | `executed 1` → `pending 0` |
-
-### R5 Pending convergence after a queue restart
-
-```bash
-# Control: no consumer (QUEUE_WORKER=0 + IN_PROCESS_WORKER=false, QUEUE_ENABLED=true forces async)
-# Trigger a scan → the run stays pending and the job sits in bull:scan:prioritized
-docker exec <redis> redis-cli zcard bull:scan:prioritized   # 1
-# Restart with a consumer (IN_PROCESS_WORKER=true or QUEUE_WORKER=1)
-docker compose up -d
-```
-
-- Without a consumer: run `68647ea408001f68` stayed `pending` for 30 s (6 polls), `bull:scan:prioritized=1`
-- After the restart: the job was picked up within 1 s → `startedAt 12:42:01.074Z` / `finishedAt 12:42:02.817Z` → `completed`, `exitCode=0`
-- **Running-state convergence (killed mid-run)**: `fix`-mode run `68648bbb3f828d3f` was `running` when the container was killed with `docker kill`; after the restart `stale-cleanup` marked it `failed` at `startedAt + 64 s` (`EXECUTION_TIMEOUT_MS=60000` + `STALE_CLEANUP_RUNNING_GRACE_MS=2000`, both lowered for the drill), `failureCode=orphan_run` / `failureStage=runtime` / `failureKind=transient`, and released the orphan job in the same pass (log `released orphan queue job: removed=1 skipped=0/1`)
-- Semantics match [queue-stale-recovery](../../../design/governance/queue-stale-recovery.md): when no consumer recovers within 2 × `STALE_CLEANUP_PENDING_GRACE_MS`, stale-cleanup marks the pending run `failed` (`orphan_run`) and releases the dedupe key
-
-### R6 Release automation dry run
-
-See the [release guide](../../../guide/release.md) "Auto-release enablement checklist": the actual `pnpm release:plan` + `pnpm release:version --dry-run` output and the "no publish / tag / push" boundary. **Since 2026-12-01 the `schedule` trigger is enabled** (first window 2026-12-05); the `push` trigger remains **disabled**.
-
-### R7 Two blocking defects fixed during the drills
-
-| ID | Symptom (measured before the fix) | Root cause | Fix |
-|:--|:--|:--|:--|
-| F1 | In the default two-process deployment every scan run stayed `pending`; the job sat in `bull:scan:prioritized` and Redis had no `bull:*` worker connection | The queue service is a lazy singleton; its only eager initializer (the `stale-cleanup` plugin) is skipped in the worker by process role → the worker never created a consumer | New `queue-consumer` plugin (initializes the consumer when `inProcessWorker=true`; failure exits so the entrypoint restarts it); design §9 updated |
-| F2 | The startup backup was 4,096 bytes and `db:doctor` reported `schema_version=0 / 0 tables` (restoring gave an empty database) | The backup copied the main database file, while the app enforces `journal_mode=wal` — data may live entirely in `-wal` | Backup now uses the SQLite online backup API (includes un-checkpointed WAL data), writes `.tmp` then fsync + rename, and runs only in the HTTP process |
-
-> **Reproduction scope**: F1 requires the two-process form (`QUEUE_WORKER=1`, the compose default); F2 requires "un-checkpointed data in WAL at backup time" — a graceful stop may already have cleared the WAL, so the unit test constructs that state by keeping a write connection open (`backup.test.ts`).
+> The R1-R7 drill record (image startup / backup restore / migration forward-back / queue convergence / release automation dry-run / two blocking defects) moved to the Chinese fact source [deployment-ops-drills.md](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/deployment-ops-drills.md) (content order preserved).
 
 ## Troubleshooting
 
-| Symptom | Cause / fix |
-|:---|:---|
-| Startup log `no such table: dependfix_*` | Migrations were not applied. New images migrate automatically; if it still appears, make sure it is not overridden by `DATABASE_MIGRATIONS_RUN=false`, run `./docker/init-db.sh`, and upgrade to the latest image |
-| Startup log `数据库为空且未开启迁移` | Empty database with migrations explicitly disabled. Set `DATABASE_MIGRATIONS_RUN=true`, or run `./docker/init-db.sh` (from source: `pnpm db:init`) |
-| Page / API `Server Error`, log `no such column: <table>.<column>`, `/api/health` shows `schema=drift` | Existing database is missing columns (pending migrations not applied). Follow the [schema drift recovery checklist](#schema-drift-recovery-checklist-no-such-column): stop writes → `./docker/init-db.sh` → verify; do not hand-add one column |
-| Container restarts / permission errors | `PUID` / `PGID` mismatch with volume ownership; set them to the host user uid:gid, or let the entrypoint chown (default root start path) |
-| Install / verify log `gyp ERR! find Python` (verify stage) or `native module build failed` (install stage) | The default slim image ships no native build toolchain and the module has no usable prebuilt. Switch to the full variant ([image variants](#image-variants-slim-by-default-full-toolchain-on-demand)) or to a version with prebuilt binaries |
-| Cannot register the first user | Registration is closed by default (`REGISTRATION_DISABLED=true`) and the database has no user; temporarily set `REGISTRATION_DISABLED=false` to create the first admin (`AUTH_BOOTSTRAP_ADMIN` defaults to `true`), then set it back to `true` |
-| Credential save fails with a key error | `NUXT_ENCRYPTION_KEY` is not set (32 random bytes) |
-| Login callback 404 / redirect issues / auth API 500 (log `未配置 NUXT_PUBLIC_BETTER_AUTH_URL`) | `NUXT_PUBLIC_BETTER_AUTH_URL` is unset or differs from the public proxy URL; production must set it explicitly and consistently |
-| Queue inactive | Redis unreachable / version < 5.0 → automatically falls back to synchronous; look for `version_too_old` in logs |
-| Scan stays `pending` / batch fails with `orphan_run` after ~30 min and logs show no execution | The async queue has no consumer: with the container entrypoint you should see the entrypoint log `队列 worker 进程 pid=...`, and the worker process log `IN_PROCESS_WORKER=true，当前进程消费扫描队列`; under the single-process form (`QUEUE_WORKER=0`) ensure the container has `NUXT_IN_PROCESS_WORKER=true`. If you hand-roll the container without the consumer switch, async jobs will never be consumed; an explicit `QUEUE_ENABLED=true` will not degrade — configure a consumer or switch back to `auto`. The worker switches to slow retry after repeated failures (log `转为慢重试`); check `stale-cleanup`'s `consumers=yes|no|unknown` to see whether a consumer is alive. Note: when the managed Redis forbids CLIENT LIST, BullMQ may report a pseudo worker, so `consumers=yes` can be a false positive — correlate with the `bull:scan:wait` backlog |
-| Re-triggering says "an in-progress scan exists, this trigger was merged" and never runs | A zombie job still holds the dedupe key. The new `stale-cleanup` releases it when there is no consumer / the job belongs to a terminal run; the batch page's "Force Fail" also releases the jobs. If it still does not recover, inspect Redis: `llen bull:scan:wait`, `zcard bull:scan:active`, `client list \| grep -c 'bull:'` (without an explicit Worker name the connection is `bull:<base64(queue)>`, without `:w:`) |
-
-Database self-check (source environment): `pnpm --filter @dependfix/platform db:doctor` prints file metadata, PRAGMAs, per-table row counts and a "data normal / cleared / schema never created" verdict.
+> The common-failure troubleshooting table (startup / permissions / image variants / queue) moved to [Deployment troubleshooting](https://github.com/dependfix/dependfix/blob/master/docs/troubleshooting/deployment.md) (Chinese + fallback).
 
 ## Sandbox executor (optional)
 

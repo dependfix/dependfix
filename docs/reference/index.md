@@ -19,9 +19,13 @@
 ## 平台与运维
 
 - [平台使用](../guide/platform.md) —— 凭据、仓库导入、扫描与只读观测
-- [Docker 部署](../guide/deployment.md) —— 镜像变体、环境变量、备份恢复与排障
+- [Docker 部署](../guide/deployment.md) —— 镜像变体、环境变量、备份恢复与升级
 - [平台环境变量](./platform-environment.md) —— 平台（`apps/platform`）全部部署环境变量
 - [沙箱执行](../guide/sandbox.md) —— rootless 容器、出站策略与错误码
+
+## 排障
+
+- [部署排障](../troubleshooting/deployment.md) —— 启动 / 迁移（schema 漂移）/ 权限 / 镜像变体 / 队列故障
 
 ## 版本与发布
 

@@ -142,6 +142,8 @@ curl -X POST -H "Authorization: Bearer $GITHUB_TOKEN" \
 
 ## 下一步
 
+- [只读扫描](./report-only.md) —— 只读巡检与报告
+- [修复并提 PR](./fix-and-pr.md) —— 自动修复、验证与建 PR
 - [配置说明](./configuration.md) —— 配置来源、最小示例与全部配置项入口
 - [配置参考](../reference/configuration.md) —— 完整配置项与环境变量表
 - [CLI 使用](./cli.md) / [GitHub Action](./github-action.md) —— 参数与 Action 输入

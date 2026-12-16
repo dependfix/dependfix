@@ -128,6 +128,8 @@ jobs:
 ## 下一步
 
 - 本地命令与全部参数：[CLI 使用](./cli.md)
+- 只读扫描用法：[只读扫描](./report-only.md) / 修复并提 PR：[修复并提 PR](./fix-and-pr.md)
+- Token 权限与创建：[Token 配置](./token-configuration.md)
 - 配置项与 token 权限映射：[配置说明](./configuration.md)
 - 自托管平台：[平台使用](./platform.md)
 - PR 自动合并：[PR 自动合并配置](./auto-merge.md)

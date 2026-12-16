@@ -2,6 +2,14 @@
 
 > 查参数、配置、接口与契约时从这里进入。按任务一步步做，请看「使用」下的页面。
 
+## 任务指南
+
+- [只读扫描（report-only）](../guide/report-only.md) —— 不修改仓库的告警巡检与报告
+- [修复并提 PR（fix-and-pr）](../guide/fix-and-pr.md) —— 升级依赖、验证、推送分支并创建 PR
+- [Token 配置](../guide/token-configuration.md) —— PAT 选择、最小权限、创建与验证
+- [GitHub Action 使用](../guide/github-action.md) —— 在 Actions 中定时或手动触发
+- [Docker 部署](../guide/deployment.md) —— 自托管平台部署
+
 ## 命令与参数
 
 - [CLI 使用](../guide/cli.md) —— 四种运行模式、完整参数表、跨大版本升级边界

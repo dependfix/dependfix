@@ -31,6 +31,8 @@ const zhSidebar = {
             text: '指南',
             items: [
                 { text: '快速开始', link: '/guide/quick-start' },
+                { text: '只读扫描', link: '/guide/report-only' },
+                { text: '修复并提 PR', link: '/guide/fix-and-pr' },
                 { text: 'CLI 使用', link: '/guide/cli' },
                 { text: 'GitHub Action', link: '/guide/github-action' },
                 { text: 'Token 配置', link: '/guide/token-configuration' },

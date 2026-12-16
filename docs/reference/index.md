@@ -6,7 +6,9 @@
 
 - [CLI 使用](../guide/cli.md) —— 四种运行模式、完整参数表、跨大版本升级边界
 - [GitHub Action 使用](../guide/github-action.md) —— 输入参数、输出、权限与 token
-- [配置说明](../guide/configuration.md) —— 全部配置项、环境变量与 token 权限映射
+- [Token 配置](../guide/token-configuration.md) —— PAT 选择、最小权限、创建与验证
+- [配置说明](../guide/configuration.md) —— 配置来源、最小示例与常用配置
+- [配置参考](./configuration.md) —— 全部配置项与环境变量表
 
 ## 接口与契约
 
@@ -18,6 +20,7 @@
 
 - [平台使用](../guide/platform.md) —— 凭据、仓库导入、扫描与只读观测
 - [Docker 部署](../guide/deployment.md) —— 镜像变体、环境变量、备份恢复与排障
+- [平台环境变量](./platform-environment.md) —— 平台（`apps/platform`）全部部署环境变量
 - [沙箱执行](../guide/sandbox.md) —— rootless 容器、出站策略与错误码
 
 ## 版本与发布

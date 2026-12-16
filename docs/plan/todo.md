@@ -181,6 +181,7 @@
 
 - **目标**：补齐 cli / github-action / platform / sandbox 四篇 en-US 任务页并登记 fallback / 导航 / mirror。
 - **验收标准**：AC1；4 篇 en 与 zh 页面合同一致；`check-guide-parity` / `docs:check:fallback` / `check:docs`。**交付物**：1 commit / 4-6 files / 250-380 行。**依赖**：M82.1 D3；M82.2 / M82.3 落点。
+- **执行记录（2026-12-16）**：`62bb8b58`（6 files）：新增 en-US `guide/{cli,github-action,platform,sandbox}.md`（与 zh 源逐节对应的全文英译），en 侧栏加入 4 篇；`documentation.md §6` 新增 P1 英文范围与 fallback 条款（hard requirement，矩阵挂接由 M82.4.4 落地）；跨 locale 目标统一 GitHub 绝对 URL、同 locale 用相对链接。验证：`gates:docs` 23 项、`check:docs`（323 md）、`check-guide-parity` 4 对、`lint:md` 通过；A 阶段 standard R1 Reject（RG-B01 en cli 配置链接指错 locale + 2 warning）→ 全收口 → R2 quick Pass。残余：`cli` / `action` parity pair 的 en 侧仍固定 en quick-start（新 en cli/github-action 页未被该机检覆盖，已人工逐行比对结构 / 键位）；M82.6.2 声明面须同步新增 en cli / platform 的 Node 基线。
 
 #### M82.4.2 去编号与黑话
 

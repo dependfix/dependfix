@@ -112,7 +112,7 @@
 | M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [x] 完成 | `a7900f81` + `31969273` + `34e26e8b` + `670b6ace` | Pass（M83.3.1 deep R2 + M83.3.2 standard R2） | 25 / +989−253 |
 | M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [x] 完成 | `a2597703` + `bdd968b1` + `d7591377` + `6d9d019f` | Pass（M83.4.1 standard R2 + M83.4.2 standard R2） | 21 / +368−17 |
 | M83.5 自扫描基线红排查与修复 | — | [x] 完成（待平台 run 回执） | `05de4194` + `7747d3a0` | Pass（standard R2） | 7 / +93−7 |
-| M83.6 engines 与 CI 运行时一致性门禁 | — | [ ] 待办 | - | - | 1 / 2-4 / 30-80 |
+| M83.6 engines 与 CI 运行时一致性门禁 | — | [x] 完成（CI lts/* 待推送后裁决） | `85b4b98a` | Pass（standard R2） | 1 / 3 / +134 |
 
 > **规划记录（2026-12-17）**：用户方向 A+B+C，分期 M83=B+C、下期 A；backlog 见 §3.4 ⑤；审计结果执行期回填。
 
@@ -343,3 +343,5 @@
 - **交付物**：1 commit / 2-4 files / 30-80 行。
 - **风险与缓解**：`lts/*` 随日期漂移导致断言偶然红 → 断言用 semver 范围并对失败输出可读说明；
   误把运行镜像检查重复写入 → 只断言声明面，镜像仍由 `check-node-version --min-line=26` 负责。
+- **执行记录（2026-12-17）**：`85b4b98a`（3 files / +134）：新增 `scripts/check-node-engines.test.mjs`（读取根 + cli / engine / mcp / skills / platform 共 6 个 package.json 的 engines.node，断言声明一致且 `semver.satisfies(process.versions.node, rootEngines)`；`evaluateEngineDeclarations` / `evaluateNodeSatisfaction` / `evaluateNodeEngines` 拆分，负例覆盖篡改范围 / 当前 Node 不满足 / 根缺失且不硬编码当前版本）；根 `package.json` 增 `devDependencies.semver ^7.8.6`，`pnpm-lock.yaml` 仅同步 root importer 三行（未刷新其它传递依赖）。验证：Node v26.15.0 下定向测试 4 passed；宿主 Node v26.13.1 下按预期失败并输出当前版本与期望范围；`pnpm install --frozen-lockfile` exit 0；`pnpm run typecheck` 7 项目 Done；改动文件 eslint / `lint:check` 0 error / 9 存量 warning；`check:contract-freeze` 11 项 OK；`check-orphan-ids` 0 命中。审计 standard R1 Pass（W01 头注释错误文档引用 / S01 根缺失重复错误 → 全收口）→ R2 quick Pass。
+  - 残余：CI 真实 `node-version: lts/*` 是否满足 engines 基线待推送后由 Test job 裁决（若不满足按 D6 钉可达版本而非放宽断言）；宿主 nvm 当前 Node 26.13.1 低于基线，本地复验使用下载的 Node 26.15.0 二进制。

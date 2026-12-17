@@ -469,8 +469,8 @@ export class SandboxExecutor implements ScanExecutor {
             }
         }
         if (ctx.config.mode !== SANDBOX_REPORT_ONLY) {
-            // 预算透传：上层计算绝对截止时间，容器内 CLI 见底时停止启动新工作并回传部分结果
-            cliArgs.push('--deadline-at', String(Date.now() + this.timeoutMs))
+            // 预算透传：上层计算绝对截止时间；fix-and-pr + retryFailed 显式强制重试（覆盖同告警尝试上限）
+            cliArgs.push('--deadline-at', String(Date.now() + this.timeoutMs), ...(ctx.config.mode === 'fix-and-pr' && ctx.config.retryFailed === true ? ['--retry-failed'] : []))
         }
         if (ctx.config.codeScanningEnabled) {
             cliArgs.push('--code-scanning')

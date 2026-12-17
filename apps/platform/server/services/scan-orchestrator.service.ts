@@ -62,6 +62,8 @@ export interface ScanRequest {
      * 合并优先级：API > Repository.aiTrigger > 'both'
      */
     aiTrigger?: 'failure' | 'major' | 'both'
+    /** 显式强制重试（覆盖同告警尝试上限，默认 false；仅 fix-and-pr / 建 PR 的平台运行生效） */
+    retryFailed?: boolean
 }
 
 export interface ScanRunOptions {
@@ -444,6 +446,8 @@ const runScanInternal = async (
             maxRetries: 3,
             maxBackoffMs: 30_000,
             maxRepos: 100,
+            // 显式强制重试：由扫描请求透传到引擎（覆盖同告警尝试上限；默认 false）
+            retryFailed: request.retryFailed === true,
             // AI 研判配置：runtime 注入，已合并优先级 + 解密 apiKey
             // 见 [resolveAiConfig] 函数注释（AI 合并优先级 + 错误规则）
             ai: resolvedAi,

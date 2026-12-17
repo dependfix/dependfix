@@ -27,6 +27,8 @@ export const scanRequestSchema = z.object({
     aiEnabled: z.boolean().optional(),
     /** AI 研判触发范围（运行时 override 仓库默认） */
     aiTrigger: z.enum(['failure', 'major', 'both']).optional(),
+    /** 显式强制重试（覆盖同告警尝试上限；默认 false，仅 fix-and-pr 生效） */
+    retryFailed: z.boolean().optional(),
 })
 
 export type ScanRequestInput = z.infer<typeof scanRequestSchema>

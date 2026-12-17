@@ -68,6 +68,7 @@ export default defineEventHandler(async (event) => {
         request: {
             mode: parsed.data.mode,
             severityThreshold: parsed.data.severityThreshold,
+            ...(parsed.data.retryFailed !== undefined ? { retryFailed: parsed.data.retryFailed } : {}),
         },
         organizationId,
         triggeredByUserId: user.id,

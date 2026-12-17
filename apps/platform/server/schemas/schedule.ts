@@ -167,6 +167,8 @@ export const batchScanSchema = z.object({
     repositoryIds: z.array(z.string().trim().min(1).max(36)).min(1, '至少选择一个仓库').max(100, '单次批量最多 100 个仓库'),
     mode: z.enum(['report-only', 'fix', 'fix-and-pr']).default('report-only'),
     severityThreshold: z.enum(['critical', 'high', 'medium', 'all']).default('high'),
+    /** 显式强制重试（覆盖同告警尝试上限；默认 false，仅 fix-and-pr 生效） */
+    retryFailed: z.boolean().optional(),
 })
 
 export type ScheduleInput = z.infer<typeof scheduleSchema>

@@ -81,6 +81,18 @@ describe('POST /api/repos/batch-scan', () => {
         }))
     })
 
+    it('forwards retryFailed to batch scan request when explicitly provided', async () => {
+        await call({
+            repositoryIds: [repositoryId],
+            mode: 'fix-and-pr',
+            severityThreshold: 'high',
+            retryFailed: true,
+        })
+        expect(executeBatchRun).toHaveBeenCalledWith(expect.objectContaining({
+            request: { mode: 'fix-and-pr', severityThreshold: 'high', retryFailed: true },
+        }))
+    })
+
     it('repo_admin 仅在所有请求仓库均关联时允许；任一未关联 / 不存在 / 跨组织 → 403', async () => {
         const ds = await ensureDatabaseInitialized()
         await ds.getRepository(RepositoryAccess).save(ds.getRepository(RepositoryAccess).create({

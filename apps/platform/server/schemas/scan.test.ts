@@ -18,4 +18,10 @@ describe('scan request schema', () => {
         expect(scanRequestSchema.safeParse({ executorKind: 'github-action' }).success).toBe(true)
         expect(scanRequestSchema.safeParse({}).success).toBe(true)
     })
+
+    it('accepts optional retryFailed flag (explicit forced retry)', () => {
+        const parsed = scanRequestSchema.safeParse({ mode: 'fix-and-pr', retryFailed: true })
+        expect(parsed.success).toBe(true)
+        expect(parsed.data?.retryFailed).toBe(true)
+    })
 })

@@ -107,7 +107,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M83.1 设计稿与契约 | — | [ ] 待办 | - | - | 1 / 3 / 150-250 |
+| M83.1 设计稿与契约 | — | [x] 完成 | `0b4063fe` | Pass（standard R2） | 1 / 3 / +262 |
 | M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [ ] 待办 | - | - | 2 / 18-20 / 500-850 |
 | M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [ ] 待办 | - | - | 2 / 14-18 / 400-750 |
 | M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [ ] 待办 | - | - | 2 / 8-12 / 220-420 |
@@ -135,6 +135,7 @@
 - **交付物**：1 commit / 3 files / 150-250 行。
 - **风险与缓解**：四线契约范围膨胀 → 只冻结契约与决策，实现细节留各原子；与 M48 指纹语义冲突 → 设计稿显式列兼容 / 回滚矩阵；
   slim 决策与 self-scan 修复张力 → D5 先列诊断路径与边界，不预判实现。
+- **执行记录（2026-12-17）**：`0b4063fe` 新增 `docs/design/governance/platform-permission-delivery-m83.md`（260 行），并登记治理索引 / en 设计镜像清单；冻结四线契约与 D1-D6：仓库级权限（`repo_admin` / `RepositoryAccess` 类级复合唯一索引、两处级联清理点、受控端点矩阵、敏感读端点保留 admin / org_admin 门槛、`canWrite` 视图字段）、固定分支单线（`dependfix/auto-fix` 与 `isDependfixBranch` 精确谓词、PR 正文指纹标记、三态去重与关闭重建边界、legacy 兼容）、平台尝试计数（`platformPrDelivery` / `retryFailed` 注入、PR 正文尝试标记、fail-open）、self-scan 诊断路径与修复边界、engines / CI 一致性门禁；明确不变量、回滚与验证矩阵。验证：`gates:docs` 23 项通过、`lint:md:check` 通过、`lint:check` 0 error / 9 存量 warning、`typecheck` 7 项目 Done。A 阶段 standard R1 Reject（B1 敏感读端点扩大面 / B2 端点方法与路径矛盾 + 4W/3S）→ 全收口（回填敏感读清单、精确路径、两处级联点、精确分支谓词、adminRoles 分离、404 / 403 顺序、canWrite 字段）→ R2 quick Pass（0 blocker / 0 warning；1 suggest 措辞已同批对齐）。
 
 ### M83.2 仓库级管理员与访问关联（P1 🛡️）
 

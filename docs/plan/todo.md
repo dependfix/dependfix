@@ -108,7 +108,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M83.1 设计稿与契约 | — | [x] 完成 | `0b4063fe` | Pass（standard R2） | 1 / 3 / +262 |
-| M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [ ] 待办 | - | - | 2 / 18-20 / 500-850 |
+| M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [x] 完成 | `afdd1923` + `3b2e6dfa` + `40a5e2c8` + `41450044` + `d6b56954` + `c5d9c5e3` + `edfe9013` | Pass（M83.2.1 standard×2 / M83.2.2 standard R2 + 分区 R2） | 7 / 46 / +1546−108 |
 | M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [ ] 待办 | - | - | 2 / 14-18 / 400-750 |
 | M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [ ] 待办 | - | - | 2 / 8-12 / 220-420 |
 | M83.5 自扫描基线红排查与修复 | — | [ ] 待办 | - | - | 2 / 4-10 / 120-350 |
@@ -181,6 +181,14 @@
 - **验收标准**：AC2 / AC3；受控端点逐项 assigned 2xx / unassigned 403；repo_admin 角色分配与撤销 e2e；平台门禁全绿。
 - **交付物**：1 commit / 9-10 files / 240-400 行。
 - **依赖**：M83.2.1；`users.vue` / `repos` 表单；i18n 与 e2e。
+- **执行记录（2026-12-17）**：按端点 / 界面 / 文档拆分 5 批提交（共 46 files / +1546−108；每批 ≤10 files）：
+  - `40a5e2c8`（10 files / +437−23）：新增 `GET/PUT /api/repos/[id]/access`（仅列 `repo_admin` 用户 / 校验角色 / 事务差集）；仓库列表 / 详情 `canWrite` 与视图脱敏；PUT/DELETE 接线 `requireRepoAccess`（事务内清理授权行）；`user.update.after` 角色离开 `repo_admin` 清理；`user.delete.after` 级联与 `repo-access` 辅助。审计 standard R1 Pass（W：删除事务、测试断言、角色降级清零 → 修复）→ R2 quick Pass。
+  - `41450044`（7 files / +137−24）：`scan` / `ai-config` 接线 `requireRepoAccess`；`batch-scan` 对 repo_admin 要求全部请求仓库关联且角色缺失 fail-closed；`requireRole` 返回可选 session；未关联 / 批量负例测试。审计 standard R1 Pass（W：session fail-closed、同组织未关联负例、JSDoc → 修复）→ R2 quick Pass。
+  - `d6b56954`（6 files / +89−18）：PR Check ack / retry 与运行重试接入 `repo_admin` + `requireRepoAccess`，检查顺序角色 → 404 → 组织 → 关联；独立 seed 不落库与 404 先于校验断言。审计 standard R1 Pass（W：JSDoc、测试独立性 → 修复）→ R2 quick Pass。
+  - `c5d9c5e3`（10 files / +331−25）：`platform.ts` Role 四角色 / `RepoView.canWrite`；用户管理角色选项；仓库编辑弹窗仓库管理员多选（请求序号 / 加载成功才保存 / 变更加判断 / 保存中禁用）；仓库列表写操作与导入 / 添加 / 批量入口收敛；i18n 中英同步；`platform-auth-users.md` 四角色口径 + 设计稿第三处清理点；新增 `repo-admin.e2e.test.ts`（UI 多选分配、写边界 403、按钮禁用、编辑隐藏分配区、旧会话撤销 403）。审计 standard R1 Reject（2B：孤立编号 / 授权加载失败清空；6W + 3S）→ 全收口 → R2 quick Pass。
+  - `edfe9013`（4 files / +13−6）：导航拆分 `canAccessAdmin` / `canManageAdminSettings`（repo_admin 不显示无权设置入口）；`ROLE_RANK` 排序断言与 unit fixture 必填 `canWrite`。纳入界面分区 R2 复审。
+  - 验证：platform typecheck Done；platform build 通过（46.1s）；定向单测 11 文件 135 passed（复审修复后复跑 4+3 文件 36/23 passed）；e2e `repo-admin.e2e.test.ts` 1 passed（5.1s）；`gates:docs` 23 项；`i18n:audit:missing` none；`lint:md:check` / `lint:css:check` 通过；`lint:check` 0 error / 9 存量 warning。
+  - 已知边界：真实 `remove-user` / `set-role` HTTP 级联仅单测 + 静态核对；授权加载失败 / 竞态分支无自动化用例（suggest）；`/pr-checks` 页对 repo_admin 仍显示写按钮由服务端 403 兜底。
 
 ### M83.3 固定分支单线交付（P2 🚀）
 

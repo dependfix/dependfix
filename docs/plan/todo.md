@@ -8,14 +8,302 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | 无活跃阶段（M82 已于 2026-12-16 归档） |
+| 当前阶段任务 | M83 平台权限与交付链路可信收口（2026-12-17 用户决策 B+C；6 原子，见下） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M82 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M83 进行中） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
 | 历史归档索引 | [archive/index.md](archive/index.md) |
 
 ---
 
-## 当前阶段
+## 当前阶段：M83 平台权限与交付链路可信收口（2026-12-17 用户决策 B+C）
 
-**无活跃阶段**。M82 文档可读性与支持面收口已于 2026-12-16 归档（6 原子：设计稿与契约、配置 / 部署页面拆分、任务 how-to 与排障页、用户文档清理 / 英文同步与门禁收口、平台 Web 页脚、Node 声明支持基线同步；详见 [todo 归档分片](archive/todo-archive-phases-m82.md)）。其余候选见 [backlog.md](backlog.md)。
+> **口径说明**：用户 2026-12-17 在下一阶段方向选择中选定 **A 文档国际化续作 + B 运行环境与交付可信 + C 平台权限与交付模式**，
+> 并按「全部纳入、分期执行」确认 **M83 = B + C（平台权限与交付链路可信），A 留待 M83 归档后作为下期候选**。
+> 本阶段收口四条线：仓库级管理员 `repo_admin` 与 `RepositoryAccess`、固定分支单线交付、平台侧同告警尝试计数、
+> 平台自扫描基线红与 engines/CI 运行时一致性门禁。12-19 发布窗口两项旧延期项仍留 backlog，
+> 待窗口落地后评估，不占本阶段容量。
+>
+> **阶段优先级**：P1-P3（主区间 P1-P2：M83.2 权限边界与 M83.5 自扫描基线红为 P1；M83.6 为 P3；其余 P2）。
+>
+> **目标**：把平台写权限从全局 `admin` / `org_admin` 收敛到可分配的仓库级管理员；把引擎与平台的自动修复分支收敛为固定单线
+> 并让平台交付链路接入同告警尝试计数；定位并修复平台 self-scan `better-sqlite3@13.2.0` 原生构建失败，
+> 同时为 engines 与 CI 运行时加一致性门禁。
+>
+> **来源**：用户 2026-12-17 方向选择（A+B+C）与分期确认（M83=B+C）；backlog 远期项 D1 `repo_admin` / B2 固定分支单线 /
+> 平台侧同告警尝试计数 / engines 与 CI 运行时一致性门禁；backlog 已知边界「自扫描 dogfood 基线红」2026-12-16 观察记录
+> （self-scan run `689eee0e1100175a`）；[platform-auth-users.md](../design/governance/platform-auth-users.md) §3.3 / §11 决策点 1；
+> [platform-image-variants.md](../design/governance/platform-image-variants.md) §5。
+>
+> **规划输入（2026-12-17）**：open issue 1（#331，OWNER；P0 / P1 已由 M80 / M82 落地，P2 留待下期 A）；open PR 0；
+> 当前 head `58a73244` 的 Test / CodeQL / CodeQL Code Quality / Deploy VitePress Pages / Run TODO to Issue 均 success；
+> M82 已于 2026-12-16 归档（`origin/master = 58a73244`，ahead 0）；候选池 3 项（本阶段不移出候选池，新增下期文档 P2 候选 1 项后为 4 项）。
+>
+> **§3.4 交叉核验（2026-12-17 实测）**：
+> ① 归档扫描：`rg -n "已闭环|不计入本批|不计入 M\d+|ahead=0.*已推" docs/plan/todo-archive.md docs/plan/archive/todo-archive-phases-*.md | wc -l` → 270 行均为历史阶段表 / 状态行；
+> 关键词仅命中 M68.1 slim/full 工具链设计（`todo-archive-phases-m68.md:71`）、M7.1「repo_admin 不实现登记 backlog」（`todo-archive-phases-m6-m7-t711.md:102`）、
+> M70 尝试计数边界、M19 B2 候选登记，无同题闭环实施。
+> ② git log 核验：`git log --all --grep='repo_admin|RepositoryAccess|固定分支|尝试计数|engines 与 CI|better-sqlite3'`
+> → 仅历史设计 / 规划登记（`b0a0d33b` / `299acc0a` / `b4406fb9` / `41f49902` / `fbedf1a0`）；`git rev-list HEAD ^origin/master --count` = 0；
+> 相关路径最近提交为 M81/M48 交付链（`869c4872` 凭据注入、`32730040` 预存改动、`82d39195` lease 覆盖、`916aad2b` push 失败细分），
+> 无本阶段同题实现。
+> ③ 代码 anchor：`apps/platform/server/utils/guard.ts:7-8` 三角色且注释「repo_admin 登记 backlog」；`platform-auth-users.md:64` 与 `:227`
+> 明确 M7.1 不实现 repo_admin；写端点 `requireRole(event, ['admin', 'org_admin'])` 分布于 repos / schedules / credentials 等；
+> `pr-creator.ts:84` `DEPENDFIX_BRANCH_PREFIX = 'dependfix/auto-fix-'`、`:143` 提取指纹、`:166` 去重决策；
+> `container-executor.ts:447-457` 平台将引擎降级为 `mode: 'fix' + createPullRequest: false` 且 `deliveryOwner: 'platform'`；
+> `repeated-failure.ts:95-100` 仅 `mode === 'fix-and-pr'` 启用尝试判定；`index.ts:496` 仅 fix-and-pr 设置 `attemptRepo`；
+> `platform-delivery.ts` `generatePRBody` 未传尝试标记；6 package.json engines 为 `^22.24.0 || ^24.24.0 || ^26.15.0`，
+> workflows 仍为 `node-version: lts/*`；`Dockerfile:31` 默认 `PLATFORM_VARIANT=slim`、`:123` 注明 better-sqlite3 需源码编译。
+> ④ 决策前提矛盾核验：无「参考 NNN 实施」类矛盾前提；用户 2026-12-17 方向选择为 M83 上收授权，D1 与 B2 长期 deferred 状态一致，
+> M82.6 抬升 engines 后触发器（engines 下限调整）已命中，self-scan 观察仍为未证实根因。
+> ⑤ backlog 同步：移除 M83 上收的 4 条远期项（D1 / B2 / 平台侧同告警尝试计数 / engines 与 CI 一致性门禁）与自扫描已知边界段；
+> 候选池保持 3 项，新增「人类文档分层 P2 入口页、页面模板与 llms.txt」候选 1 条（用户已指定下期承接），候选池 3 → 4（双轴 4/4）。
+> ⑥ 规划前（变更前）基线（用于容量估算；2026-12-17 规划角色实测，命令可复算）：todo.md 21 行 / 679 字符；
+> roadmap.md 124 行 / 24,678 字符；backlog.md 393 行 / 31,418 字符 / 候选 3 项；终态基线见 [archive/index.md](archive/index.md) §4。
+> `gates:docs` 23 项；`check:doc-governance` 阻断 0 / warning 0 / 归档索引 71 行；开放 issue 1 / PR 0。
+> **容量基线（逐原子交付物求和，规划轮估算；行数口径 = 新增行 insertions；测量方 = 规划角色；执行期以 `git diff --shortstat` 校准）**：
+> 阶段合计 **10 commits / 49-67 files / 1,420-2,700 行**；逐原子 commits 1+2+2+2+2+1、files 3+18-20+14-18+8-12+4-10+2-4、
+> 行数 150-250 + 500-850 + 400-750 + 220-420 + 120-350 + 30-80。
+> **类型**：🛠️3（M83.1 / M83.4 / M83.5）+ 🛡️1（M83.2）+ 🚀1（M83.3）+ 🧪1（M83.6）；M83.2 兼 🎨（仓库权限 UI），M83.3 兼 🛠️，M83.5 兼 🧪。
+> **🎨 独立用户体验项缺口显式登记**：本阶段以权限边界与交付链正确性为主，仅 M83.2 含 UI 入口（用户 2026-12-17 已选定 B+C 方向）。
+> M83.2 / M83.3 / M83.4 按 §2.2 拆 `#### M83.x.y` 子任务（各 ≤10 文件 / ≤800 行，独立提交验收）。
+> **用户可达性判定（规划规范 §2.6）**：M83.1 治理设计稿（非用户 UI）；M83.2 为 **UI**（仓库编辑入口的仓库管理员分配 + 用户管理角色下拉，
+> 角色可见性、403 提示与 e2e 主路径）；M83.3 为 API-only ②（由既有 GitHub PR / 运行结果 / 交付记录承载，不新增平台 UI）；
+> M83.4 为 API-only ②（由平台 PR 正文尝试标记、运行报告与日志承载）；M83.5 为 API-only ①（平台 self-scan 运行日志 / 回执与容器探针）；
+> M83.6 为 API-only ①（CI 门禁与单测）。
+>
+> **执行顺序**：M83.1 → M83.2 → M83.3 → M83.4 → M83.5 → M83.6（M83.3 先于 M83.4，因固定分支影响尝试标记的关闭 PR 索引与 PR 复用）。
+>
+> **D 阶段决策点**（默认值；D 阶段确认或调整并留痕）：
+> - D1（M83.2）：`repo_admin` 为全局角色 + `RepositoryAccess(userId, repositoryId)` 关联表（class-level 复合唯一索引）；
+>   admin / org_admin 不受限，repo_admin 仅可写关联仓库，viewer 只读；读面保持组织内可读；
+>   用户管理增加角色选项、仓库编辑表单提供仓库管理员多选（仅列 repo_admin 用户）；删除用户 / 仓库时级联清理关联行；不新增多租户组织模型。
+> - D2（M83.3）：固定分支统一为 `dependfix/auto-fix`（每仓一条）；单线 PR 语义为同一仓库仅一个 open PR、内容变化原地更新 PR
+>   而非堆积分支与 supersede 关闭（PR 正文头写入指纹标记供去重判定）；D 阶段先以定向测试 / 真实 GitHub API 契约确认关闭后重建 PR 的边界，
+>   再定更新路径；引擎与平台同口径。
+> - D3（M83.4）：尝试计数载体沿用 PR 正文 HTML 尝试标记（不新建持久表）；平台 `deliveryOwner='platform'` 且将创建 PR 的运行启用
+>   `attemptRepo` 与引擎尝试判定；平台写 PR 正文时补尝试标记；强制重试沿用引擎 `retryFailed` 配置并由平台明确可注入入口（不提高尝试上限）。
+> - D4（M83.3 / M83.4）：旧 `dependfix/auto-fix-<fp8>` 分支保持识别为 legacy（按指纹 supersede / 清理）；
+>   `DEPENDFIX_BRANCH_PREFIX` / 分支清理 / 关闭 PR 索引 / PR 过滤均兼容固定分支与 legacy 前缀；不回溯删除目标仓库已有分支。
+> - D5（M83.5）：先做最小诊断（平台 self-scan 日志 + 26.15.0-alpine 容器探针）区分 slim 缺编译链 / Node 26.15.0 下 better-sqlite3
+>   prebuild / 版本不兼容 / 配置路径；若为 slim 缺工具链，不改默认 slim 与镜像体积，通过 self-scan 执行变体 / 仓库配置或文档路径解决
+>   并补可读诊断；若为依赖不兼容再升依赖；不改基础镜像 tag / digest 除非有明确安全基线依据。
+> - D6（M83.6）：新增单测断言 `semver.satisfies(process.versions.node, rootEngines)` 与 6 package.json engines 一致性；
+>   CI `node-version: lts/*` 保持（若实测不满足 engines 则钉当前满足基线的 LTS 版本并留证）；不新增 22 / 24 多线 matrix。
+>
+> **前置 / 风险**：
+> - M83.2：写端点面广，漏改会产生越权或误拒 → 设计稿先冻结受控端点矩阵，统一 `requireRepoAccess` helper + 单测 / e2e 四角色矩阵；
+>   better-auth admin 插件对自定义角色的 `setRole` 校验需实测；迁移对 SQLite 存量库需幂等与二次运行测试。
+> - M83.3：固定分支改变指纹提取与 PR 去重契约，与 M48「同指纹跳过 / 异指纹 supersede」、M67 分支清理、尝试计数耦合 →
+>   设计稿 D2 先冻结 PR 正文指纹标记与关闭 / 重建语义；legacy 前缀兼容单测覆盖；引擎与平台双侧回归。
+> - M83.4：平台目前强制 `mode: 'fix'`，启用尝试判定需避免误伤 report-only / fix 模式；沿用 fail-open 读取语义，失败只少跳过不多跳过；
+>   补平台 PR 正文标记断言与关闭 PR 计数 e2e / 单测。
+> - M83.5：根因尚未证实（slim 缺工具链与 Node 26.15.0 prebuild / 版本问题均可能）→ 先最小诊断再改；平台每日 self-scan 外部回执可能有延迟，
+>   未取得 run 回执前不得声称已绿，保留观察记录。
+> - M83.6：`lts/*` 漂移风险 → 单测在 Test job 执行（当前 Node 与根 engines 同源断言）；若 CI 实测不满足，钉版本而非放宽断言。
+> - 发布窗口两项延期项（定时发布首窗口取证 / 发布构建复用取证与 skip 条件）仍留 backlog，待 12-19 窗口后再评估；本阶段不预占容量。
+
+### 进度总览
+
+| 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
+|:--|:--|:--|:--|:--|:--|
+| M83.1 设计稿与契约 | — | [ ] 待办 | - | - | 1 / 3 / 150-250 |
+| M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [ ] 待办 | - | - | 2 / 18-20 / 500-850 |
+| M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [ ] 待办 | - | - | 2 / 14-18 / 400-750 |
+| M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [ ] 待办 | - | - | 2 / 8-12 / 220-420 |
+| M83.5 自扫描基线红排查与修复 | — | [ ] 待办 | - | - | 2 / 4-10 / 120-350 |
+| M83.6 engines 与 CI 运行时一致性门禁 | — | [ ] 待办 | - | - | 1 / 2-4 / 30-80 |
+
+> **规划记录（2026-12-17）**：用户方向 A+B+C，分期 M83=B+C、下期 A；backlog 见 §3.4 ⑤；审计结果执行期回填。
+
+### M83.1 设计稿与契约（P2 🛠️📚）
+
+- **目标**：冻结 `repo_admin` + `RepositoryAccess` 权限模型、固定分支单线、平台侧同告警尝试计数、self-scan 修复边界与 engines/CI 门禁四线契约，供 M83.2 - M83.6 实现。
+- **优先级**：P2（设计先行，阻塞 M83.2 - M83.6）。
+- **范围**：新增 `docs/design/governance/platform-permission-delivery-m83.md`（≤400 行）；`docs/design/governance/index.md`；
+  `docs/i18n/en-US/design/mirror-manifest.md`（3 文件；其他设计稿指针由 M83.2 / M83.5 同步）。
+- **验收标准**：
+  - AC1：设计稿含四线契约（D1 权限矩阵与受控端点清单 / D2 固定分支命名、PR 正文指纹标记、单线复用与关闭重建、legacy 兼容 /
+    D3 尝试标记读写时机、`attemptRepo`、强制重试入口、fail-open / D5 self-scan 诊断路径、失败区分与修复边界 / D6 一致性门禁口径）、
+    D1-D6 决策、不变量、回滚与验证矩阵。
+  - AC2：`pnpm run gates:docs` 通过；设计稿 ≤400 行；治理索引与 en 设计镜像清单有登记；不含运行时源码 / 实现代码。
+  - AC3：明确不变量（viewer 只读；repo_admin 仅关联仓库可写；固定分支仅作用于 `dependfix/auto-fix` 自有分支，默认分支保持非快进；
+    平台尝试计数 fail-open；不改运行镜像 tag / digest 除非 D5 证明显式需要）。
+- **不做什么**：不实现权限 / 交付 / 计数 / self-scan 修复；不改测试 / 门禁脚本；不展开下期 A（#331 P2 与英文翻译）；不改发布窗口延期项。
+- **依赖**：用户 2026-12-17 方向与分期确认；已上收 backlog 远期 D1 / B2 / 平台侧同告警尝试计数 / engines 与 CI 门禁；M83.5 观察证据（2026-12-16 记录）；
+  `platform-auth-users.md`；`pr-delivery-closure.md`；`platform-image-variants.md`；M82.6 engines 基线。
+- **交付物**：1 commit / 3 files / 150-250 行。
+- **风险与缓解**：四线契约范围膨胀 → 只冻结契约与决策，实现细节留各原子；与 M48 指纹语义冲突 → 设计稿显式列兼容 / 回滚矩阵；
+  slim 决策与 self-scan 修复张力 → D5 先列诊断路径与边界，不预判实现。
+
+### M83.2 仓库级管理员与访问关联（P1 🛡️）
+
+- **目标**：实现 `repo_admin` 角色与 `RepositoryAccess` 关联，支持 admin / org_admin 分配仓库管理员并让 repo_admin 仅对关联仓库执行写操作，
+  补齐 UI 与四角色测试。
+- **优先级**：P1（权限边界与多用户治理）。
+- **范围**：新增 `apps/platform/server/entities/repository-access.ts`；`user.ts` / `database/index.ts`（实体注册与迁移接线，命名按 D1 输出）；
+  `server/utils/guard.ts`（`Role` 扩展 + `requireRepoAccess` helper）；受控写端点（按 D1 矩阵，覆盖 `repos/[id]` / `repos/[id]/scan` /
+  `repos/batch` / `repos/batch-scan` / `schedules*` 等）；新建仓库访问管理 API 或用户 / 仓库既有入口（D1 冻结）；
+  `app/pages/users.vue` 角色选项 + `app/pages/repos` 权限配置 UI + `i18n/locales/{zh-CN,en-US}.json`；`platform-auth-users.md` /
+  必要文档同步；单测 / e2e。
+- **验收标准**：
+  - AC1：实体与迁移：`RepositoryAccess` 含 `userId` / `repositoryId` / `createdAt`，类级复合唯一索引 `(userId, repositoryId)`
+    （TypeORM 1.x 类级声明）；实体注册、迁移幂等（二次运行 / 既有库升级测试）、`check-contract-freeze` 的 db-tables 通过。
+  - AC2：权限解析：`Role` 含 `repo_admin`；admin / org_admin 全量写通过，repo_admin 仅对 `RepositoryAccess` 命中的仓库写通过
+    （未分配仓库 403，覆盖 D1 端点矩阵每个端点），viewer 写 403；用户管理可设置 `repo_admin`，仓库编辑入口可分配 / 撤销仓库管理员
+    （只列 repo_admin 用户），repo_admin 前端对未分配仓库隐藏 / 禁用写操作。
+  - AC3：测试与文档：单测覆盖 `requireRepoAccess`（assigned / unassigned / admin / org_admin / viewer）、删除用户与仓库级联清理；
+    e2e 覆盖分配 → repo_admin 访问 → 撤销 403 与 UI 可见性；`platform typecheck` / `build` / `lint:check` / `lint:css:check` /
+    `i18n:audit:missing` 通过；`platform-auth-users.md` 更新为四角色口径。
+- **不做什么**：不新增多租户 / 多组织模型；不改凭据 / 用户 / API 密钥 / 组织设置的既有 admin / org_admin 门槛；不引入跨组织访问；
+  不把读面按仓库过滤（保持组织内可读）。
+- **依赖**：M83.1 D1；`guard.ts:8`；`platform-auth-users.md` §3.3 / §11；`users.vue`；migrations 与契约冻结 db-tables。
+- **交付物**：2 commits（M83.2.1 数据模型与权限解析 9-10 files / 260-450 行；M83.2.2 端点 / UI / e2e / 文档 9-10 files / 240-400 行）；
+  合计 18-20 files / 500-850 行。
+- **风险与缓解**：写端点面广漏改 → D1 冻结端点矩阵 + 统一 helper + 四角色用例逐端点覆盖；better-auth admin 插件自定义角色
+  `setRole` 兼容 → D 阶段先实测；SQLite 存量迁移 → 幂等与二次运行测试；UI 误伤 admin 自我保护 → 复用既有禁止自改角色 / 保护用例。
+
+#### M83.2.1 数据模型与权限解析
+
+- **目标**：新增 `RepositoryAccess` 实体与迁移、`Role` 扩展及 `requireRepoAccess` helper，并补实体 / guard 单测与契约冻结登记。
+- **验收标准**：AC1 实体 / 迁移 / 唯一索引 / 级联清理；AC2 helper 四角色与 assigned / unassigned 分支；`check-contract-freeze` 通过。
+- **交付物**：1 commit / 9-10 files / 260-450 行。
+- **依赖**：M83.1 D1；现有 migrations / guard / user 实体。
+
+#### M83.2.2 端点 / UI / e2e / 文档
+
+- **目标**：按 D1 端点矩阵接入写权限守卫，补仓库管理员分配 UI、用户角色选项、i18n、e2e 与文档同步。
+- **验收标准**：AC2 / AC3；受控端点逐项 assigned 2xx / unassigned 403；repo_admin 角色分配与撤销 e2e；平台门禁全绿。
+- **交付物**：1 commit / 9-10 files / 240-400 行。
+- **依赖**：M83.2.1；`users.vue` / `repos` 表单；i18n 与 e2e。
+
+### M83.3 固定分支单线交付（P2 🚀）
+
+- **目标**：把自动修复分支从按指纹派生收敛为固定单线 `dependfix/auto-fix`（D2 口径），同一仓库单线复用 PR 并兼容旧指纹分支，
+  保持指纹去重、force-with-lease 与尝试计数正确。
+- **优先级**：P2（交付链路与 PR 噪声治理）。
+- **范围**：`pr-creator.ts`（分支常量 / 指纹提取 / PR 过滤去重）、`attempt-history.ts`（关闭 PR 前缀过滤）、`engine/src/app/index.ts`
+  （fix-and-pr 分支 / PR 正文标记 / 更新）、`platform-delivery.ts`（plan / branchName / PR 更新）、
+  `container-executor.ts`（错误 runUrl 兜底 / 分支清理）、`pr-feedback/branch-cleanup.ts`（前缀兼容）；单测 / e2e；
+  `pr-delivery-closure.md` 等设计 / 指南同步。
+- **验收标准**：
+  - AC1：引擎与平台新建修复分支均为固定 `dependfix/auto-fix`（同仓一条）；PR 正文头扫描 / 写入内容指纹标记，同指纹命中 open PR 复用、
+    内容变化按 D2 原地更新（或 D2 确认的关闭 / 重建路径）且不再累积 supersede 旧分支；旧 `dependfix/auto-fix-<fp8>` 分支识别为 legacy 并按 D4 收敛。
+  - AC2：固定分支 push 仅对此自有分支使用 `--force-with-lease`（默认分支 / 非自有分支保持非快进）；关闭 / 失败 PR 的索引、分支清理与
+    `dependfix/auto-fix` 前缀匹配覆盖固定分支与 legacy，无意外删除默认分支或其他分支风险。
+  - AC3：单测 / 集成测试覆盖同指纹复用、异指纹更新、legacy 分支兼容、force-with-lease、PR 正文指纹标记解析失败 fail-open；
+    `pnpm --filter @dependfix/engine test`、定向 platform 测试、`pnpm typecheck` / `lint:check` / `build` 通过；文档口径同步。
+- **不做什么**：不改变 `dependfix/auto-fix` 之外的默认分支 push 语义；不改 PR 标题 / CI 等待 / 归因 / 自动合并契约；不新增持久表；
+  不回溯清理目标仓库历史分支。
+- **依赖**：M83.1 D2 / D4；`pr-creator.ts:84,143,166`；`index.ts:496` 交付链；`platform-delivery.ts`；`container-executor.ts:447-457`；
+  M48 / M67 设计口径；尝试计数（M83.4 紧随其后）。
+- **交付物**：2 commits（M83.3.1 引擎固定分支 / 指纹标记 / 去重 / 测试 8-10 files / 260-450 行；M83.3.2 平台接入 / 兼容 / 测试 / 文档
+  6-8 files / 140-300 行）；合计 14-18 files / 400-750 行。
+- **风险与缓解**：固定分支 PR 关闭 / 重建语义依赖 GitHub → D2 先冻结并用契约测试 / 真实 API 核对；legacy 前缀误伤 → 独立 helper + legacy 用例；
+  引擎 / 平台双侧漂移 → 共用常量与纯函数 + 双侧测试；尝试计数关闭 PR 前缀过滤需兼容固定分支与 legacy → M83.4 同批回归。
+
+#### M83.3.1 引擎固定分支与指纹标记
+
+- **目标**：引擎侧实现固定分支 `dependfix/auto-fix`、PR 正文指纹标记读写与同指纹复用 / 异指纹更新，兼容 legacy 指纹分支。
+- **验收标准**：AC1 / AC2 / AC3 引擎侧：固定分支名 / PR 正文标记解析、复用 / 更新、legacy `dependfix/auto-fix-<fp8>` 兼容、force-with-lease 仅限自有前缀；engine 定向单测与 `typecheck` / `lint:check` / `build` 通过。
+- **交付物**：1 commit / 8-10 files / 260-450 行。
+- **依赖**：M83.1 D2 / D4；`pr-creator.ts:84,143,166`；`attempt-history.ts:14,86`；`index.ts:496`。
+
+#### M83.3.2 平台接入与 legacy 兼容
+
+- **目标**：平台交付计划与容器执行器接入固定分支、PR 正文指纹标记与 legacy 处理，并同步设计 / 指南口径。
+- **验收标准**：AC1 / AC2 / AC3 平台侧：`planFixAndPrDelivery` / `deliverFixAndPr` 分支与 PR 更新、错误 runUrl 兜底、分支清理前缀兼容与 legacy 用例；定向 platform 测试与 `typecheck` / `lint:check` / `build` 通过。
+- **交付物**：1 commit / 6-8 files / 140-300 行。
+- **依赖**：M83.3.1；`platform-delivery.ts`；`container-executor.ts:447-457`；`branch-cleanup.ts`。
+
+### M83.4 平台侧同告警尝试计数（P2 🛠️）
+
+- **目标**：让平台交付链路读写同告警尝试标记，平台创建的未合并已关闭修复 PR 消耗尝试额度并在达到上限后按 CLI / Action 口径跳过。
+- **优先级**：P2（交付结果口径一致性）。
+- **范围**：`packages/engine/src/app/repeated-failure.ts`（平台交付启用条件）、`packages/engine/src/app/index.ts`（平台 `deliveryOwner` 路径设置
+  `attemptRepo`）、`packages/engine/src/github/fix-fingerprint.ts` / `attempt-history.ts`（按 D3 导出 / 适配，如需）、
+  `apps/platform/server/services/executor/container-executor.ts`（平台模式透传 / 强重试入口）、
+  `apps/platform/server/services/executor/platform-delivery.ts`（PR 正文尝试标记，`generatePRBody` 传参）、
+  `platform-delivery.test.ts` / `container-executor.test.ts` / 新 e2e / `docs/design/governance/pr-delivery-closure.md`（平台侧口径更新）。
+- **验收标准**：
+  - AC1：平台将创建 PR 的运行（`deliveryOwner='platform'` 且模式允许 PR）启用引擎尝试判定并设置 `attemptRepo` 为首个仓库；
+    report-only / 不建 PR 的运行不启用，不产生误跳过。
+  - AC2：平台交付创建 / 更新 PR 时 PR 正文头写入每条参与告警的尝试标记（`key` / `n` / `fp` / `failed` 口径与引擎一致）；
+    读取最近已关闭未合并 PR 的同键计数（fail-open），第 3 次同键尝试跳过并落 `alertsSkippedByReason['repeated-failure']`；
+    强制重试入口按 D3 明确且不改变尝试上限。
+  - AC3：测试覆盖平台模式标记写入、关闭 PR 计数、达到上限跳过、fail-open、report-only / fix 模式不启用与强重试；
+    定向 engine / platform 测试、`typecheck` / `lint:check` / `build` 通过；平台文档口径同步。
+- **不做什么**：不新建持久计数表；不改尝试上限（2 次已关闭 / 第 3 次跳过）；不改 Code Scanning / Code Quality 不参与计数口径；
+  不新增平台 UI（报告 / PR 承载）。
+- **依赖**：M83.1 D3 / D4；M83.3 固定分支与指纹标记；`repeated-failure.ts:95-100`；`index.ts:496`；`platform-delivery.ts` `generatePRBody` 调用；
+  `fix-fingerprint.ts` / `attempt-history.ts`；`pr-delivery-closure.md §6`。
+- **交付物**：2 commits（M83.4.1 引擎平台模式启用与测试 4-6 files / 100-200 行；M83.4.2 平台 PR 正文标记 / 重试入口 / 测试与文档
+  4-6 files / 120-220 行）；合计 8-12 files / 220-420 行。
+- **风险与缓解**：平台强制 `mode: 'fix'` 下误启用导致 report-only / 无 PR 路径被跳过 → 以 `deliveryOwner` + 是否创建 PR 为显式条件并加负例；
+  PR 正文标记被人工改写 → 沿用 fail-open（只少计不多跳过）；多仓 `attemptRepo` 语义一致 → 复用引擎既有首个仓库口径并测试。
+
+#### M83.4.1 引擎平台模式尝试判定
+
+- **目标**：引擎在平台交付路径（`deliveryOwner='platform'` 且将创建 PR）启用 `attemptRepo` 与同告警尝试判定，report-only / fix 模式不启用。
+- **验收标准**：AC1 / AC3 引擎侧：平台模式判定启用、首个仓库 `attemptRepo` 与 report-only / 不建 PR 负例；engine 定向单测与 `typecheck` / `lint:check` / `build` 通过。
+- **交付物**：1 commit / 4-6 files / 100-200 行。
+- **依赖**：M83.1 D3；M83.3.1；`repeated-failure.ts:95-100`；`index.ts:496`。
+
+#### M83.4.2 平台尝试标记写入与重试入口
+
+- **目标**：平台交付在 PR 正文写入同告警尝试标记、读取关闭 PR 计数并接入强制重试入口，同步文档口径。
+- **验收标准**：AC2 / AC3 平台侧：PR 正文标记与关闭 PR 计数（fail-open）、达到上限跳过、强重试入口与负例；定向 platform 测试与 `typecheck` / `lint:check` / `build` 通过。
+- **交付物**：1 commit / 4-6 files / 120-220 行。
+- **依赖**：M83.4.1；M83.3.2；`platform-delivery.ts`；`pr-delivery-closure.md §6`。
+
+### M83.5 自扫描基线红排查与修复（P1 🛠️）
+
+- **目标**：定位平台 self-scan 在 `pnpm install --frozen-lockfile` 中 `better-sqlite3@13.2.0` 原生构建失败（`gyp ERR! node -v v26.15.0`）
+  的根因，按 D5 边界修复并取得可复算诊断 / 回归证据，恢复 dogfood 基线红观察告警的可解释性。
+- **优先级**：P1（自扫描基线红 / 平台执行环境可用性）。
+- **范围**：首步最小诊断（self-scan run `689eee0e1100175a` 及前 5 次日志、26.15.0-alpine / slim / full 容器探针、本地 pnpm install 对照）；
+  按诊断结论修改面限定为 `apps/platform/Dockerfile` / `apps/platform/docker/*` / 依赖声明与 lockfile（仅 D5 证明显式需要）/
+  平台 self-scan 仓库执行配置或文档（`platform-image-variants.md` / `deployment.md` 对应节）；新增诊断 / 回归测试或脚本（如适用）；
+  backlog / 运行文档口径同步（如 D5 确认为环境差异需保留观察，则登记有证据的残余）。
+- **观察证据（迁自 backlog，2026-12-17）**：① 2026-12-05 Security Auto Fix run `47481256033` 失败于 `pnpm test` baseline（exit 1）
+  并跳过 PR（同 sha push CI 全绿，前序 schedule run `47328973216` 成功）。② 2026-12-14 self-scan run `689c5ae02a001437`
+  （buildCommit `9f6bdca5`）`alertsFound=0` / `verificationsFailed=1`，失败命令 `pnpm install --frozen-lockfile`
+  （pre-existing failure / stopped at install，4 gates not run），2026-12-09 至 13 连续 5 次同形态，本地 exit 0。③ 2026-12-16 最新 self-scan run
+  `689eee0e1100175a`（buildCommit `9437ebd8`）同形态，明细落在 `better-sqlite3@13.2.0` 原生安装（`gyp ERR! node -v v26.15.0` /
+  `node-gyp -v v12.4.0` / `not ok`），本地 exit 0（Node v26.13.1 / pnpm 11.17.0），2026-12-11 至 15 连续 5 次同形态。
+- **验收标准**：
+  - AC1：交付可复算根因结论（命令 / 镜像 tag / 日志关键行 / 对照结果），明确属于 slim 缺编译链、Node 26.15.0 下 better-sqlite3
+    prebuild / 源码兼容、依赖版本还是 self-scan 配置路径之一；不得以「平台环境差异」笼统带过。
+  - AC2：修复在最小复现中生效（容器内 / 仓库安装步骤从失败变为成功，或按 D5 选定保持 slim 的配置修复使 self-scan 走可用路径），
+    并补对应单测 / 脚本或可复算证据；不回归 slim 工具链断言、镜像安全基线与引擎安装诊断。
+  - AC3：`lint:check` / `typecheck` / 定向测试 / `gates:docs`（涉及文档时）通过；平台 self-scan 下一次回执若尚未到达，
+    登记「待平台 run 回执」残余并保留观察，不提前声称已绿；`platform-image-variants.md` 等文档口径同步。
+- **不做什么**：不在未取证前改默认镜像变体 / 工具链 / 基础镜像 tag / digest；不把 `better-sqlite3` 降级到 Node 26 不兼容版本
+  （12.2.0 及更早已证实源码编译失败）；不通过 `--ignore-scripts` 或跳过验证链绕过基线红；不修改无关依赖。
+- **依赖**：M83.1 D5；上列观察证据（2026-12-05 / 12-14 / 12-16 三次记录）；
+  `Dockerfile:31,123`；`platform-image-variants.md` §5 A/B；`better-sqlite3@13.2.0`（`package.json:52`）；`pnpm-lock.yaml`。
+- **交付物**：2 commits（诊断取证与最小复现 / 文档记录 2-4 files / 50-150 行；修复与测试 / 回归证据 2-6 files / 70-200 行）；
+  合计 4-10 files / 120-350 行。
+- **风险与缓解**：根因未证实 → 先最小诊断再改，禁止无证改镜像；slim 体积 / 安全基线回退 → 不改默认 slim，必要时用 self-scan / full 路径；
+  平台 run 回执延迟 → 先本地容器 + 单测取证，未回执前保留残余，不声称已绿。
+
+### M83.6 engines 与 CI 运行时一致性门禁（P3 🧪）
+
+- **目标**：新增单测断言 `semver.satisfies(process.versions.node, rootEngines)` 并校验 6 个 package.json engines 一致，
+  防止 `node-version: lts/*` 与 engines 基线漂移。
+- **优先级**：P3（门禁补强；M82.6 engines 下限调整已触发候选）。
+- **范围**：根 scripts / 测试（新增或扩展现有 node 版本相关测试，如 `apps/platform/docker/check-node-version.test.mjs` 或 `scripts/`
+  下 node engines 检查测试，最终文件由 D6 冻结）；`package.json` / `packages/*/package.json` / `apps/platform/package.json` engines 读取断言；
+  必要时 `.github/workflows/test.yml` 注释或 `node-version` 对齐（D6 决定）；`docs/design/governance/platform-image-variants.md` 或相关规范指针（如需要）。
+- **验收标准**：
+  - AC1：测试读取根 `package.json` engines 并用 `semver.satisfies(process.versions.node, rootEngines)` 断言当前 Node 满足；
+    同时断言 6 个含 engines 的 package.json 值一致；负例（篡改版本 / 不满足）按条件失败，不以硬编码当前版本号代替。
+  - AC2：`pnpm test` 相关文件与 `Test` workflow 的 Node 版本配置下该断言通过；若 `lts/*` 不满足 engines，则 D6 钉可达基线版本并留证，不放宽断言。
+  - AC3：`lint:check` / `typecheck` 通过；不新增多架构 / 多版本 Node matrix（除非 D6 显式变更并登记容量）；文档口径同步（如涉及）。
+- **不做什么**：不改变 `engines.node` 基线值（M82.6 已定稿）；不新增 22 / 24 / 26 多线 CI matrix；不改运行镜像 Dockerfile；
+  不重复实现 `check-node-version.mjs` 的发布线判定（只做 engines 声明一致性断言）。
+- **依赖**：M83.1 D6；根 `package.json:9-10` 与 6 package.json engines；`.github/workflows/*.yml` `node-version: lts/*`；
+  M82.6 `check-node-version.mjs` / 单测。
+- **交付物**：1 commit / 2-4 files / 30-80 行。
+- **风险与缓解**：`lts/*` 随日期漂移导致断言偶然红 → 断言用 semver 范围并对失败输出可读说明；
+  误把运行镜像检查重复写入 → 只断言声明面，镜像仍由 `check-node-version --min-line=26` 负责。

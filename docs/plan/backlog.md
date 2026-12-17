@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-16 M82 归档后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。本区三条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-17 M83 规划后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -70,11 +70,18 @@
   - **风险与缓解**：可变引用削弱可复现性 → 仅作便利入口；force push 失败留中间态 → 步骤置于 tag 推送之后并 fail-fast。
 
 - **人类文档分层 P1 新增页英文全量翻译（P3 📚，2026-12-16 M82 规划登记；重要 2 / 紧急 1 / 建议：暂缓——英文站增量，P1 新页先中文 fallback）** —— 范围：M82 P1 新增 zh 页面（report-only / fix-and-pr / token 配置 / 三篇排障页 / configuration·deployment 拆分新增子页）的 en-US 全文翻译、guide-parity / mirror 登记与 fallback 清理。
-  - **复算依据**：M82 D3 默认英文范围为 M80 四篇任务页 + configuration / deployment en 主文件；`docs/i18n/en-US/guide/` 仅 4 篇（configuration / deployment / quick-start / tech-stack，2026-12-16 实测）；P1 新增 zh 页走 VitePress fallback（`docs:check:fallback`）。
+  - **复算依据**：M82 已补齐 M80 四篇任务页英文与 configuration / deployment en 主文件（`docs/i18n/en-US/guide/` 8 篇：cli / configuration / deployment / github-action / platform / quick-start / sandbox / tech-stack，2026-12-17 实测）；P1 新增 zh 页（report-only / fix-and-pr / token-configuration / reference/* / troubleshooting/* 等）仍走 VitePress fallback（`docs:check:fallback`）。
   - **验收标准（草案）**：① P1 新增页均有 en-US 对应页且不再依赖 fallback；② 指南平价 / 链接 / 锚点 / fallback 检查通过；③ guide / reference / troubleshooting 的 en 与 zh 结构可映射并同步 mirror / 索引；④ `pnpm run gates:docs` 通过。
   - **交付物（草案）**：en-US guide / troubleshooting 页 + 索引 / mirror 登记；预计 2-3 commits。
   - **触发条件**：英文站需求增强或下一轮文档规划立项时。
   - **不做**：不重译 P2 入口页 / 模板 / 全量 frontmatter；不改运行时。
+
+- **人类文档分层 P2 入口页、页面模板与 llms.txt（P3 📚，2026-12-17 用户选定下期承接；重要 2 / 紧急 2 / 建议：暂缓——用户已明确留待后续阶段上收）** —— 范围：按 [human-readable-docs.md §5.3](../design/governance/human-readable-docs.md#_5-3-p2-可跳过) 补 `/project` 与 `development` 入口页、至少 5 个页面模板并 1 页试用、`llms.txt` 生成评估（可选）、全量 frontmatter 与中文分词搜索评估；与「人类文档分层 P1 新增页英文全量翻译」候选共同构成文档国际化续作，当前阶段不实现。
+  - **复算依据**：`docs/.vitepress/config.ts:20-28` zh/en nav 仅 3 项且无项目 / 开发入口；`docs/design/governance/human-readable-docs.md:105` 列 P2 项；`docs/i18n/en-US/guide/` 覆盖 8 篇（翻译候选复算依据同条）。
+  - **验收标准（草案）**：① `/project` 与 `development` 入口页存在且可从导航到达；② 至少 5 个页面模板存在且至少 1 页实际使用；③ `llms.txt` 若生成≥20 个关键页，否则记录不生成理由；④ `pnpm run gates:docs` / `docs:build` 通过；全量 frontmatter 与中文分词评估结论登记。
+  - **交付物（草案）**：docs / vitepress 配置 + 索引 / 模板 / 文档；预计 2-3 commits。
+  - **触发条件**：M83 归档后规划上收（用户 2026-12-17 已选定 A 方向下期承接）。
+  - **不做**：不改运行时；不重译正文（翻译另见相邻候选）。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -107,18 +114,12 @@
 
 #### 多组织 / 多租户
 
-- **D1** repo_admin + RepositoryAccess（实现仓库级 admin 角色区别于全局 admin；当前 owner 角色对仓库控制粒度不足；关联：C22 GitHub App 验证身份）
-- **D3** 多租户组织体系（支持多个组织/org 共存；当前 single-org 模型限制 org 切换；前置：D1 仓库级权限；触发：org 场景用户痛点）
+- **D3** 多租户组织体系（支持多个组织/org 共存；当前 single-org 模型限制 org 切换；前置：仓库级权限模型扩展（已上收仓库级管理员条目承接）；触发：org 场景用户痛点）
 - **SAML 2.0 SSO**（D2 username 等待 SAML SSO 上后再决定 username 模型；当前 better-auth OIDC 优先）
 
 #### 用户管理
 
-- **D8** remove-user 关联资源检查（无 user→resource 关联时暂不需要；前置：先有 D1 资源关联表）
-
-#### PR 管理
-
-- **B2** 固定分支单线设计（独立平台部署后修复频率上升，需要固定修复分支如 `dependfix/auto-fix` 避免频繁向 master 提交 PR；触发：v1.0.0 后 M12 平台 UX 修复链路上线；关联：T210 指纹方案整合复用/重建策略 + force push 语义）
-- **平台侧同告警尝试计数**（平台交付链固定 `fix` 模式 + `platform-delivery` 建 PR，不产出也不读取 PR 正文尝试标记 → 平台建的 dependfix PR 关闭后不消耗尝试额度；CLI / Action 侧已闭环，平台侧需先允许平台执行 fix-and-pr 或改用独立计数载体。当前计数偏小属 fail-open，不会误跳过）
+- **D8** remove-user 关联资源检查（无 user→resource 关联时暂不需要；前置：先有仓库级用户-资源关联表（本阶段上收条目落地后评估））
 
 #### Code Scanning 规则体系
 
@@ -140,7 +141,6 @@
 #### 工作流
 
 - **T905** git worktree 并行开发预案（触发条件：多 agent 并行开发成为常态；当前单 agent 工作流无需启用）
-- **engines 与 CI 运行时一致性门禁（P3 🛠️，2026-11-19 登记）** —— 单测断言 `semver.satisfies(process.versions.node, rootEngines)`，防止 `lts/*` 漂移；22/24 线仍无 CI 覆盖，可选 matrix。触发：下一次 LTS 切换或 engines 下限调整。
 
 #### M62 归档残余（2026-11-19 登记）
 
@@ -304,15 +304,6 @@
 - **持续观察项**：① 再次出现时须捕获完整失败明细 + worker 编号后定位（M76.3 已对迁移测试做 10 轮 + 24 次并发定性，未复现；首要假设仍为 vitest worker 并发 / 资源竞争，其次时序敏感用例）；② 长期不复现则维持观察，恢复条件见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)。
 - **观察记录（2026-12-02）**：全量 `pnpm test` 出现 `apps/platform/server/database/migrations/1600000000000-CreateInitialSchema.test.ts > CreateInitialSchema baseline migration > drops all base tables on down` 5s 超时（1/487 files 失败，6925 passed）；单跑该文件 5 passed / 1.57s，判为并发负载下的时序敏感，非依赖解析引起（同批仅改 glob 覆盖与测试夹具）。CI Test job 未复现，维持观察。**注意：M76.3 只对 `migrations-registry.test.ts` 复跑定性，本样本（`CreateInitialSchema`）未随本轮复跑，仍按观察项保留。** **M78.5 已定性（2026-12-10）**：隔离 10 轮全部通过（每轮 5 passed），未复现；恢复条件与复跑命令见 [testing.md §6.18](../standards/testing.md#_6-18-e2e-列表行定位与-flake-定性口径-2026-12-08)，证据 `artifacts/m78.5/evidence.md`。
 - **触发条件**：再次出现同形失败（本地或 CI）。
-
-### 自扫描 dogfood 基线红（2026-12-05 登记，持续观察）
-
-- **背景**：`Security Auto Fix` 定时任务在 `07eabd4f` 的 run `47481256033` 失败，日志显示 `[baseline] "pnpm test" already failing before this run (exit code 1)` 与 `Verification failed for dependfix/dependfix — skipping PR creation`；同一 sha 的 push CI Test job 全绿，该失败前连续多次 schedule 成功（最近一次 2026-12-04T11:51Z，run `47328973216`）。
-- **影响面**：dogfood 自修复被跳过（未产出误 PR），失败点在沙箱环境的基线判定而非修复本身；不阻断 push CI 与发布。
-- **持续观察项**：① 再次失败时保留完整失败用例名（当前 action 日志把 vitest 输出截断在 JSON message 内）；② 对比沙箱 Node / pnpm / 环境变量与 CI 差异；③ 若连续复现，评估在 self-scan 中排除环境相关用例或提升基线判定的可观测性。
-- **观察记录（2026-12-14 平台巡检）**：平台每日 self-scan run `689c5ae02a001437`（2026-12-13T22:15Z，buildCommit `9f6bdca5`）summary 为 `alertsFound=0` / `verificationsFailed=1`，日志两条 warning：`Verification failed for dependfix/dependfix: pnpm install --frozen-lockfile — pre-existing failure (no alerts or pending fixes for this repository in this run), not attributed to this change` + `Verification chain for dependfix/dependfix stopped at install: 4 gate command(s) not run (pnpm lint, pnpm build, pnpm typecheck, pnpm test) — delivery is handled by the baseline-red channel`；失败命令已从 2026-12-05 的 `pnpm test` 变为 `pnpm install --frozen-lockfile`，且 2026-12-09 至 2026-12-13 连续 5 次平台 run 均为 `alertsFound=0` / `verificationsFailed=1` 同一形态。本地同配方实测 `pnpm install --frozen-lockfile` exit 0（`Already up to date`，pnpm 11.17.0），与平台容器结论矛盾 → 按平台环境差异记录，暂不改修复逻辑。
-- **观察记录（2026-12-16 平台巡检）**：最新 self-scan run `689eee0e1100175a`（2026-12-15T22:16Z，buildCommit `9437ebd8`）仍为 `alertsFound=0` / `verificationsFailed=1`，两条 warning 与上轮同形；`pnpm install --frozen-lockfile` 失败明细落在 `better-sqlite3@13.2.0` 原生安装（`gyp ERR! node -v v26.15.0` / `node-gyp -v v12.4.0` / `not ok`，`[ELIFECYCLE] Command failed with exit code 1`）。本地同配方 `pnpm install --frozen-lockfile` exit 0（Node v26.13.1 / pnpm 11.17.0 `Already up to date`），2026-12-11 至 2026-12-15 连续 5 次 platform run 同一形态 → 平台容器 Node 版本（v26.15.0）下 `better-sqlite3` 原生构建失败，按平台环境差异记录，暂不改修复逻辑。
-- **触发条件**：下一次 schedule 复现同一 `pnpm test` / `pnpm install` 基线红，或出现 dogfood 交付被阻断的用户可见影响。
 
 ### 依赖审计豁免复核（picomatch，持续观察）
 

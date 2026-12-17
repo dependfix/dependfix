@@ -111,7 +111,7 @@
 | M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [x] 完成 | `afdd1923` + `3b2e6dfa` + `40a5e2c8` + `41450044` + `d6b56954` + `c5d9c5e3` + `edfe9013` | Pass（M83.2.1 standard×2 / M83.2.2 standard R2 + 分区 R2） | 7 / 46 / +1546−108 |
 | M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [x] 完成 | `a7900f81` + `31969273` + `34e26e8b` + `670b6ace` | Pass（M83.3.1 deep R2 + M83.3.2 standard R2） | 25 / +989−253 |
 | M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [x] 完成 | `a2597703` + `bdd968b1` + `d7591377` + `6d9d019f` | Pass（M83.4.1 standard R2 + M83.4.2 standard R2） | 21 / +368−17 |
-| M83.5 自扫描基线红排查与修复 | — | [ ] 待办 | - | - | 2 / 4-10 / 120-350 |
+| M83.5 自扫描基线红排查与修复 | — | [x] 完成（待平台 run 回执） | `05de4194` + `7747d3a0` | Pass（standard R2） | 7 / +93−7 |
 | M83.6 engines 与 CI 运行时一致性门禁 | — | [ ] 待办 | - | - | 1 / 2-4 / 30-80 |
 
 > **规划记录（2026-12-17）**：用户方向 A+B+C，分期 M83=B+C、下期 A；backlog 见 §3.4 ⑤；审计结果执行期回填。
@@ -316,6 +316,12 @@
   合计 4-10 files / 120-350 行。
 - **风险与缓解**：根因未证实 → 先最小诊断再改，禁止无证改镜像；slim 体积 / 安全基线回退 → 不改默认 slim，必要时用 self-scan / full 路径；
   平台 run 回执延迟 → 先本地容器 + 单测取证，未回执前保留残余，不声称已绿。
+- **执行记录（2026-12-17）**：根因归类 A（slim 缺编译链）叠加 `allowBuilds.better-sqlite3: true` 构建授权误配；按配置修复 + 文档/注释拆两批提交（共 7 files / +93−7）：
+  - 诊断证据：无编译链 Node 26.15.0 容器（`caomeiyouren/alpine-nodejs@sha256:4da10…`）+ pnpm 11.18.0 最小复现：`allowBuilds.better-sqlite3: true` → `gyp ERR! find Python …` / `node-gyp -v v12.4.0` / `not ok`（与 self-scan run `689eee0e1100175a` 日志同形）；改为 `false` 后同容器安装 exit 0、`prebuilds/linuxmusl-x64.node` 就位、`select 1 as x` 返回 `{ x: 1 }`。`better-sqlite3@13.2.0` 为 `gypfile: false` + 全平台 prebuild；排除 Node 26.15.0 不兼容（失败停在 find Python；既有 §5 A/B 表为 Node 26.13.1 full 实测）。
+  - `05de4194`（2 files / +33−1）：`pnpm-workspace.yaml` 将 `allowBuilds.better-sqlite3` 改为 `false`；新增 `scripts/check-better-sqlite3-allow-builds.test.mjs`（yaml 解析断言 allowBuilds false + 已安装包 13.x gypfile false）。
+  - `7747d3a0`（5 files / +60−6）：`platform-image-variants.md` 新增 §5.1 排查记录（最小复现命令 / 根因 / 修复 / 验证 / 边界）；部署指南中英同步 allowBuilds 提示并锚到 §5.1；`Dockerfile` 与 `docker.yml` 注释改 prebuild 口径。
+  - 验证：定向测试 2 passed；`pnpm install --frozen-lockfile` exit 0；`gates:docs` 23 项通过；改动文件 eslint 通过；`lint:check` 0 error / 9 存量 warning；`check-orphan-ids` 0 命中。审计 standard R1 Pass（W01 en-US 同步 / W02 Node 版本证据措辞 / W03 digest 等价说明 / W04 注释过期，S01-S02 → 全收口）→ R2 quick Pass（W05 en-US 链接文字措辞 → 修复）。
+  - 残余：平台下一次 self-scan 回执未到达（待平台 run 回执后确认转绿）；未改 slim / 镜像 tag digest / better-sqlite3 版本。
 
 ### M83.6 engines 与 CI 运行时一致性门禁（P3 🧪）
 

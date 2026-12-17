@@ -31,7 +31,8 @@ overrides:
   ip-address: ^10.7.4
   serialize-javascript: ^7.1.3
   js-yaml@4: ^4.3.2
-  vitepress>vite: ^6.4.4
+  # 安全补丁：GHSA-p4f5-76q4-ffq7 / CVE-2026-140097（critical，vite 6.x 线 <6.4.6）
+  vitepress>vite: ^6.4.6
   launch-editor: ^2.14.2
   js-yaml@3: ^3.15.1
   "@octokit/auth-app": 8.3.0

@@ -157,7 +157,7 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 - 标记写在正文**头部**（正文超 64KB 时从尾部截断，尾部标记会被丢）；一个 PR 可携带多条标记（一次修复覆盖多条告警），同键去重取最大 `n`。
 - 创建 PR 时写入 `n` = 同 key 的最近关闭 PR 数 + 1（同日被 supersede 关闭的同键 PR 不计入该次快照，故 `n` 可能小于下一次实际计数；跳过判定按 PR 数而非 `n`，不影响正确性）；`fp` / `failed` 仅在 M48.5 观察到结果后 PATCH 回写。
 - 只有**真正执行过**的键才写标记：计划阶段记录但随后因 pristine 安装基线失败 / 验证门禁回滚 / 无交付物而未执行的键不写（否则会白耗一次尝试额度）。
-- 读取：按仓库缓存一次最近 50 条 `state:'closed'` PR 索引（运行级缓存，不按告警重复拉取），按 `dependfix/auto-fix-` 前缀 + `key` 匹配；**只计未合并**的关闭 PR（合并即修复落地，不消耗尝试额度）。
+- 读取：按仓库缓存一次最近 50 条 `state:'closed'` PR 索引（运行级缓存，不按告警重复拉取），按 `isDependfixBranch`（固定 `dependfix/auto-fix` 或 legacy `dependfix/auto-fix-<fp8>`）+ `key` 匹配；**只计未合并**的关闭 PR（合并即修复落地，不消耗尝试额度）。
 - 标记解析失败 / 查询失败按未命中处理（fail-open）：只可能多尝试一次，不会误跳过。
 
 ### 6.3 命中行为
@@ -176,8 +176,13 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 - 指纹依赖 PR 正文未被人工改写；被改写后退化为未命中。
 - 跳过只覆盖依赖升级链路，且与「无工作」同语义：**全部**告警命中时不采样修复前基线、也不跑 lockfile repair（保持工作区 pristine，否则 `noChanges` 归因豁免前提被打破）；终验在「repair 真改文件或有成功升级动作」时保留，0 写入时按 [dependency-fixer-records.md §12.9](../modules/dependency-fixer-records.md#_12-9-验证链与既有失败基线-默认链-既有失败归因-零告警按需采样) 跳过（`no-write`）；**部分**命中时 repair 与终验照既有语义执行。
 - 多仓运行只有 PR 落点仓库（第一个仓库）参与计数，其余仓库不判定（避免在 A 仓计 B 仓的尝试）。
-- 平台交付链（容器执行器固定 `fix` 模式 + `platform-delivery` 建 PR）不产出也不读取尝试标记：平台建的 dependfix PR 关闭后**不消耗**尝试额度；跨 runner 混用（平台关 PR、CLI 计数）只会少计（fail-open），不会误跳过。平台侧计数支持为独立候选（backlog），不在本阶段。
-- **同名修复分支残留（2026-11-16 修复）**：PR 被关闭但 `dependfix/auto-fix-<fingerprint>` 分支未删除时，下一轮从默认分支重建同名分支，新 commit 与远端 tip 是兄弟节点，普通 push 非快进失败且同指纹每轮重来。平台 `pushFixBranchWithCredential` 与引擎 `pushBranch` 现对 `dependfix/auto-fix-` 前缀先 `ls-remote` 取实测 tip，再用 `--force-with-lease=refs/heads/<branch>:<sha>` 覆盖；默认分支 / 非自有分支保持非快进语义。该 lease 只作用于目标仓库的自有修复分支，不改变本项目对 origin 的推送禁令（[GitHub 协作规范 §4](../../standards/github-collaboration.md#_4-推送授权)）。PR 关闭时的远端分支自动清理仍为独立候选（backlog）。
+- 平台交付链（容器执行器固定 `fix` 模式 + `platform-delivery` 建/更新 PR）不产出也不读取尝试标记：平台建的 dependfix PR 关闭后**不消耗**尝试额度；跨 runner 混用（平台关 PR、CLI 计数）只会少计（fail-open），不会误跳过。平台侧计数支持为独立候选（backlog），不在本阶段。
+- **固定分支单线（2026-12-17 M83.3）**：引擎与平台统一使用 `dependfix/auto-fix`（每仓一条）；PR 正文头写
+  `<!-- dependfix:fingerprint fp=<8hex> -->`；同指纹 open PR 复用、异指纹原地更新（push 固定分支 + `updatePullRequest`），
+  skip 路径同样关闭并存的异指纹旧 PR（保持单线，不删除共享固定分支）；旧 `dependfix/auto-fix-<fp8>` 识别为 legacy
+  （同指纹 skip / 异指纹 supersede / 分支清理）；自有分支精确谓词 `isDependfixBranch`（固定或 legacy 8 位 hex），
+  近似前缀与默认分支保持非快进语义。平台交付链建/更新 PR 后同样关闭 supersede PR；尝试标记的读写仍按 §6.4 边界。
+- **同名修复分支残留（2026-11-16 修复）**：PR 被关闭但 `dependfix/auto-fix`（或 legacy `dependfix/auto-fix-<fingerprint>`）分支未删除时，下一轮从默认分支重建同名分支，新 commit 与远端 tip 是兄弟节点，普通 push 非快进失败且同指纹每轮重来。平台 `pushFixBranchWithCredential` 与引擎 `pushBranch` 现对 `isDependfixBranch` 命中的自有分支先 `ls-remote` 取实测 tip，再用 `--force-with-lease=refs/heads/<branch>:<sha>` 覆盖；默认分支 / 非自有分支保持非快进语义。该 lease 只作用于目标仓库的自有修复分支，不改变本项目对 origin 的推送禁令（[GitHub 协作规范 §4](../../standards/github-collaboration.md#_4-推送授权)）。`closeFailedPr` 路径的关闭后远端分支回收见 [pr-feedback-loop.md §5](./pr-feedback-loop.md#_5-决策规则)。
 - 不在本阶段做「按失败签名跨仓库聚合」；平台侧不建表、不加设置页开关。
 
 ## 7. M48.4 提交面白名单与 YAML 定点编辑

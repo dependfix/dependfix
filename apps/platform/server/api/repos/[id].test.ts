@@ -5,17 +5,20 @@ import reposIdHandler from './[id]'
 import reposIndexHandler from './index'
 import { ensureDatabaseInitialized } from '#server/database'
 import { AuditEvent } from '#server/entities/audit-event'
+import { RepositoryAccess } from '#server/entities/repository-access'
 
 // 阶段归档 §M16.5 三角色鉴权：mock 改为可重写（默认 admin），三角色相关 case 用 mockRequireRole.mockImplementationOnce 切换
-const { mockRequireAuth, mockRequireRole, mockRequireOrgResource } = vi.hoisted(() => ({
+const { mockRequireAuth, mockRequireRole, mockRequireOrgResource, mockRequireRepoAccess } = vi.hoisted(() => ({
     mockRequireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' }, session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } } })),
     mockRequireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     mockRequireOrgResource: vi.fn(async () => undefined),
+    mockRequireRepoAccess: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 vi.mock('#server/utils/guard', () => ({
     requireAuth: mockRequireAuth,
     requireRole: mockRequireRole,
     requireOrgResource: mockRequireOrgResource,
+    requireRepoAccess: mockRequireRepoAccess,
 }))
 
 const callIndex = (method: string, url: string, body?: unknown) => reposIndexHandler(makeEvent(method, url, body))
@@ -285,10 +288,17 @@ describe('GET /api/repos/[id]', () => {
         })
     })
 
-    it('deletes repository via DELETE', async () => {
+    it('deletes repository via DELETE and clears repository access rows', async () => {
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(RepositoryAccess).save(ds.getRepository(RepositoryAccess).create({
+            userId: 'ra-cleanup',
+            repositoryId: id,
+        }))
         const result = await callId('DELETE', `/api/repos/${id}`, undefined, { id }) as { deleted: boolean }
         expect(result).toEqual({ id, deleted: true })
         await expectError(callId('GET', `/api/repos/${id}`, undefined, { id }), 404)
+        expect(await ds.getRepository(RepositoryAccess).count({ where: { repositoryId: id } })).toBe(0)
+        expect(mockRequireRepoAccess).toHaveBeenCalledWith(expect.anything(), id)
     })
 
     it('rejects unsupported method with 405', async () => {
@@ -452,6 +462,23 @@ describe('/api/repos/[id] 三角色鉴权（阶段归档 §M16.5）', () => {
         await callId('PUT', `/api/repos/${created.id}`, { baselineRedCarrier: 'issue' }, { id: created.id })
         const afterRepeat = await ds.getRepository(AuditEvent).find({ where: { type: 'baseline_red_carrier_update' } })
         expect(afterRepeat.filter((item) => item.repositoryId === created.id)).toHaveLength(1)
+    })
+
+    it('repo_admin 未关联仓库写入 403（requireRepoAccess 拒绝）；资源不存在仍 404 先于权限', async () => {
+        mockRequireOrgResource.mockReset()
+        mockRequireOrgResource.mockImplementation(async () => undefined)
+        mockRequireRole.mockResolvedValue({ user: { id: 'ra-1', email: 'ra@test.dev' } })
+        const created = await callIndex('POST', '/api/repos', { ...basePayload, name: 'denied-target' }) as { id: string }
+        mockRequireRepoAccess.mockRejectedValueOnce(Object.assign(new Error('repo access denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        await expect(callId('PUT', `/api/repos/${created.id}`, { note: 'denied' }, { id: created.id }))
+            .rejects.toMatchObject({ statusCode: 403 })
+
+        mockRequireRepoAccess.mockClear()
+        await expectError(callId('PUT', '/api/repos/missing-id', { note: 'x' }, { id: 'missing-id' }), 404)
+        expect(mockRequireRepoAccess).not.toHaveBeenCalled()
     })
 
 })

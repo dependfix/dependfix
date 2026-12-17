@@ -2,11 +2,13 @@ import { formatDurationMs } from '@dependfix/core'
 import type { H3Event } from 'h3'
 import { normalizeDockerImage } from '#server/utils/docker-image'
 import { parseVerifyCommands, Repository } from '#server/entities/repository'
+import { RepositoryAccess } from '#server/entities/repository-access'
 import { ensureDatabaseInitialized } from '#server/database'
 import { repositoryUpdateSchema } from '#server/schemas/repository'
-import { requireAuth, requireOrgResource, requireRole } from '#server/utils/guard'
+import { requireAuth, requireOrgResource, requireRepoAccess, requireRole } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { normalizePRCheckFocus } from '#server/utils/pr-check-focus'
+import { hasRepositoryAccess } from '#server/utils/repo-access'
 import {
     recordBaselineRedCarrierAudit,
     recordExecutionLimitsAudit,
@@ -29,14 +31,29 @@ const getRepository = async (event: H3Event, id: string) => {
     if (!found) {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
-    // viewer 只读账号隐藏 verifyCommands / 备注（与列表端点同口径）
+    // viewer / 未分配仓库隐藏 verifyCommands / 备注；admin / org_admin / 已分配 repo_admin 返回完整视图
     const role = session?.user?.role
-    return role !== 'admin' && role !== 'org_admin' ? toRepositoryViewerView(found) : toRepositoryDetailView(found)
+    if (role === 'admin' || role === 'org_admin') {
+        return { ...toRepositoryDetailView(found), canWrite: true }
+    }
+    if (role === 'repo_admin' && await hasRepositoryAccess(ds, session?.user?.id, found.id)) {
+        return { ...toRepositoryDetailView(found), canWrite: true }
+    }
+    return { ...toRepositoryViewerView(found), canWrite: false }
 }
 
-/** PUT /api/repos/[id]：更新仓库（部分字段，写操作限 admin/org_admin + 组织归属校验） */
+/** PUT /api/repos/[id]：更新仓库（部分字段，写操作限 admin/org_admin 或已分配 repo_admin + 组织归属校验） */
 const updateRepository = async (event: H3Event, id: string) => {
-    await requireRole(event, ['admin', 'org_admin'])
+    await requireRole(event, ['admin', 'org_admin', 'repo_admin'])
+    const ds = await ensureDatabaseInitialized()
+    const repo = ds.getRepository(Repository)
+    const found = await repo.findOne({ where: { id } })
+    if (!found) {
+        throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
+    }
+    await requireOrgResource(event, found.organizationId)
+    await requireRepoAccess(event, id)
+
     const body = await readBody<Record<string, unknown>>(event)
     const parsed = repositoryUpdateSchema.safeParse(body)
 
@@ -64,15 +81,6 @@ const updateRepository = async (event: H3Event, id: string) => {
             },
         })
     }
-
-    const ds = await ensureDatabaseInitialized()
-    const repo = ds.getRepository(Repository)
-
-    const found = await repo.findOne({ where: { id } })
-    if (!found) {
-        throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
-    }
-    await requireOrgResource(event, found.organizationId)
 
     // 唯一性冲突预检（owner/name 变更时）
     if (parsed.data.owner !== undefined || parsed.data.name !== undefined) {
@@ -227,9 +235,9 @@ const updateRepository = async (event: H3Event, id: string) => {
     return { id: saved.id, updated: true }
 }
 
-/** DELETE /api/repos/[id]：删除仓库（写操作限 admin/org_admin + 组织归属校验） */
+/** DELETE /api/repos/[id]：删除仓库（写操作限 admin/org_admin 或已分配 repo_admin + 组织归属校验 + 清理授权行） */
 const deleteRepository = async (event: H3Event, id: string) => {
-    await requireRole(event, ['admin', 'org_admin'])
+    await requireRole(event, ['admin', 'org_admin', 'repo_admin'])
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Repository)
 
@@ -238,7 +246,11 @@ const deleteRepository = async (event: H3Event, id: string) => {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
     await requireOrgResource(event, found.organizationId)
-    await repo.remove(found)
+    await requireRepoAccess(event, id)
+    await ds.transaction(async (manager) => {
+        await manager.getRepository(Repository).delete({ id })
+        await manager.getRepository(RepositoryAccess).delete({ repositoryId: id })
+    })
     return { id, deleted: true }
 }
 

@@ -74,6 +74,14 @@ export const createUserDeleteAfterHook = (ds: Awaited<ReturnType<typeof ensureDa
         await deleteRepositoryAccessByUser(ds, user.id)
     }
 
+/** 用户角色变更后清理不再属于 repo_admin 的仓库授权（防降级后残留 / 重新提升静默复活） */
+export const createUserUpdateAfterHook = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>) =>
+    async (user: { id: string, role?: string | null }): Promise<void> => {
+        if ((user.role ?? null) !== 'repo_admin') {
+            await deleteRepositoryAccessByUser(ds, user.id)
+        }
+    }
+
 /**
  * 认证端点限流配置。
  * 生产：better-auth 内置特殊规则已覆盖 sign-in/sign-up（10s/3 次）与密码重置类（60s/3 次），
@@ -390,6 +398,10 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
                 delete: {
                     // 用户删除级联清理仓库授权（better-auth 1.7.30 remove-user 经 deleteWithHooks 触发）
                     after: createUserDeleteAfterHook(ds),
+                },
+                update: {
+                    // 角色降级 / 改为非 repo_admin 时清理仓库授权，避免陈旧授权复活
+                    after: createUserUpdateAfterHook(ds),
                 },
             },
         },

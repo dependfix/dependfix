@@ -24,6 +24,21 @@ export const hasRepositoryAccess = async (
     return row !== null
 }
 
+/** 列出用户被授权的全部仓库 id（仓库级视图 / 写权限判断用）。 */
+export const listRepositoryAccessIds = async (
+    ds: DataSource,
+    userId: string | null | undefined,
+): Promise<string[]> => {
+    if (!userId) {
+        return []
+    }
+    const rows = await ds.getRepository(RepositoryAccess).find({
+        where: { userId },
+        select: { repositoryId: true },
+    })
+    return rows.map((row) => row.repositoryId)
+}
+
 /** 删除某用户的全部仓库授权（用户删除级联清理点）。 */
 export const deleteRepositoryAccessByUser = async (
     ds: DataSource,

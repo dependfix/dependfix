@@ -6,6 +6,7 @@ import {
     deleteRepositoryAccessByRepository,
     deleteRepositoryAccessByUser,
     hasRepositoryAccess,
+    listRepositoryAccessIds,
 } from './repo-access'
 import { SnakeCaseNamingStrategy } from '#server/database/naming-strategy'
 import { RepositoryAccess } from '#server/entities/repository-access'
@@ -54,6 +55,18 @@ describe('repository access helpers', () => {
             await expect(hasRepositoryAccess(ds, null, 'r1')).resolves.toBe(false)
             await expect(hasRepositoryAccess(ds, 'u1', undefined)).resolves.toBe(false)
             await expect(hasRepositoryAccess(ds, '', '')).resolves.toBe(false)
+        })
+    })
+
+    describe('listRepositoryAccessIds', () => {
+        it('只返回指定用户的仓库 id 列表（不混入其它用户；空用户返回空数组）', async () => {
+            ds = await createMemoryDataSource()
+            await seed([['u1', 'r2'], ['u2', 'r3'], ['u1', 'r1']])
+
+            const ids = await listRepositoryAccessIds(ds, 'u1')
+            expect([...ids].sort()).toEqual(['r1', 'r2'])
+            await expect(listRepositoryAccessIds(ds, '')).resolves.toEqual([])
+            await expect(listRepositoryAccessIds(ds, null)).resolves.toEqual([])
         })
     })
 

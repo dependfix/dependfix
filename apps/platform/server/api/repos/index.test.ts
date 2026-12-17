@@ -5,6 +5,7 @@ import reposHandler from './index'
 import { ensureDatabaseInitialized } from '#server/database'
 import { AuditEvent } from '#server/entities/audit-event'
 import { Repository } from '#server/entities/repository'
+import { RepositoryAccess } from '#server/entities/repository-access'
 
 // 鉴权由 guard.test.ts 单独覆盖：API handler 测试 mock guard 层，聚焦业务逻辑；
 // 但 阶段归档 §M16.5 T701-e2e 补强要求 API handler 测试也覆盖三角色鉴权——
@@ -466,6 +467,49 @@ describe('/api/repos 三角色鉴权（阶段归档 §M16.5）', () => {
         const masked = list.find((row) => row.owner === 'viewer-masking')
         expect(masked?.verifyCommands).toEqual([])
         expect(masked?.note).toBeNull()
+    })
+
+    it('repo_admin 仅关联仓库 canWrite=true 且返回完整视图，未关联仓库 viewer 视图', async () => {
+        const assigned = await call('POST', '/api/repos', {
+            owner: 'repo-admin-assigned',
+            name: 'repo',
+            platform: 'github',
+            packageManager: 'pnpm',
+            defaultBranch: 'main',
+            executorKind: 'container',
+            verifyCommands: ['pnpm build'],
+            note: '内部备注',
+        }) as { id: string }
+        await call('POST', '/api/repos', {
+            owner: 'repo-admin-unassigned',
+            name: 'repo',
+            platform: 'github',
+            packageManager: 'pnpm',
+            defaultBranch: 'main',
+            executorKind: 'container',
+            verifyCommands: ['pnpm build'],
+            note: '内部备注',
+        })
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(RepositoryAccess).save(ds.getRepository(RepositoryAccess).create({
+            userId: 'ra-1',
+            repositoryId: assigned.id,
+        }))
+        mockRequireAuth.mockResolvedValueOnce({
+            user: { id: 'ra-1', email: 'ra@test.dev' },
+            session: { user: { id: 'ra-1', email: 'ra@test.dev', role: 'repo_admin' } },
+        })
+        const list = await call('GET', '/api/repos') as {
+            id: string
+            owner: string
+            canWrite: boolean
+            verifyCommands: string[]
+            note: string | null
+        }[]
+        const assignedRow = list.find((row) => row.owner === 'repo-admin-assigned')
+        const unassignedRow = list.find((row) => row.owner === 'repo-admin-unassigned')
+        expect(assignedRow).toMatchObject({ canWrite: true, verifyCommands: ['pnpm build'], note: '内部备注' })
+        expect(unassignedRow).toMatchObject({ canWrite: false, verifyCommands: [], note: null })
     })
 
     it('未登录调 GET /api/repos → 401 (requireAuth 拒绝)', async () => {

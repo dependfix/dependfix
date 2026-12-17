@@ -4,7 +4,12 @@ import { DataSource } from 'typeorm'
 import betterSqlite3 from 'better-sqlite3'
 import { APIError } from 'better-auth/api'
 import { assertRegistrationAllowed, buildCreateUserBefore, type RegistrationAccessContext } from './registration-access'
-import { AUTH_ADMIN_PLUGIN_ROLES, authAdminRoles, createUserDeleteAfterHook } from './auth'
+import {
+    AUTH_ADMIN_PLUGIN_ROLES,
+    authAdminRoles,
+    createUserDeleteAfterHook,
+    createUserUpdateAfterHook,
+} from './auth'
 import { SnakeCaseNamingStrategy } from '#server/database/naming-strategy'
 import { User } from '#server/entities/user'
 import { RepositoryAccess } from '#server/entities/repository-access'
@@ -231,6 +236,32 @@ describe('四角色鉴权配置与用户删除级联', () => {
 
             const left = await repo.find()
             expect(left.map((row) => row.userId)).toEqual(['u-keep'])
+        } finally {
+            await ds.destroy()
+        }
+    })
+
+    it('user.update.after 钩子：离开 repo_admin 清理授权，保持 repo_admin 保留授权', async () => {
+        const ds = new DataSource({
+            type: 'better-sqlite3',
+            database: ':memory:',
+            driver: betterSqlite3,
+            entities: [RepositoryAccess],
+            namingStrategy: new SnakeCaseNamingStrategy(),
+            synchronize: true,
+        })
+        await ds.initialize()
+        try {
+            const repo = ds.getRepository(RepositoryAccess)
+            await repo.save(repo.create({ userId: 'u-downgrade', repositoryId: 'r1' }))
+            await repo.save(repo.create({ userId: 'u-still', repositoryId: 'r1' }))
+
+            await createUserUpdateAfterHook(ds)({ id: 'u-still', role: 'repo_admin' })
+            expect(await repo.count({ where: { userId: 'u-still' } })).toBe(1)
+
+            await createUserUpdateAfterHook(ds)({ id: 'u-downgrade', role: 'viewer' })
+            await createUserUpdateAfterHook(ds)({ id: 'u-downgrade', role: null })
+            expect(await repo.count({ where: { userId: 'u-downgrade' } })).toBe(0)
         } finally {
             await ds.destroy()
         }

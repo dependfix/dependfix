@@ -12,6 +12,7 @@ import { resolveExecutionCeilingMs } from '#server/utils/execution-limits'
 import { resolveAllowMajorUpgradeDefault } from '#server/utils/allow-major-upgrade'
 import { normalizeDockerImage } from '#server/utils/docker-image'
 import { toRepositoryListView, toRepositoryViewerView } from '#server/services/view/repos'
+import { listRepositoryAccessIds } from '#server/utils/repo-access'
 
 /**
  * GET /api/repos：仓库列表（含关联凭据名称）。
@@ -30,9 +31,17 @@ const listRepositories = async (event: H3Event) => {
     })
     // viewer 只读账号不返回 verifyCommands / 备注（安全最小暴露）；admin / org_admin 保持既有视图
     const role = session?.user?.role
-    // 未知角色按 viewer 处理（fail-closed：只有明确 admin / org_admin 才返回完整视图）
-    const isViewer = role !== 'admin' && role !== 'org_admin'
-    return repos.map((item) => (isViewer ? toRepositoryViewerView(item) : toRepositoryListView(item)))
+    if (role === 'admin' || role === 'org_admin') {
+        return repos.map((item) => ({ ...toRepositoryListView(item), canWrite: true }))
+    }
+    if (role === 'repo_admin') {
+        const accessible = new Set(await listRepositoryAccessIds(ds, session?.user?.id))
+        return repos.map((item) => (accessible.has(item.id)
+            ? { ...toRepositoryListView(item), canWrite: true }
+            : { ...toRepositoryViewerView(item), canWrite: false }))
+    }
+    // 未知角色 / viewer 按只读视图处理（fail-closed）
+    return repos.map((item) => ({ ...toRepositoryViewerView(item), canWrite: false }))
 }
 
 /** POST /api/repos：创建仓库（Zod 校验 + owner/name 唯一性 + 组织归属填充） */

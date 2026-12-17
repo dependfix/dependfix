@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M83 | 平台权限与交付链路可信收口 | [M83](archive/todo-archive-phases-m83.md) | 2026-12-18 |
 | M82 | 文档可读性与支持面收口 | [M82](archive/todo-archive-phases-m82.md) | 2026-12-16 |
 | M81 | MCP 可信与运行观测收口 | [M81](archive/todo-archive-phases-m81.md) | 2026-12-16 |
 | M80 | 人类可读文档分层 | [M80](archive/todo-archive-phases-m80.md) | 2026-12-15 |

@@ -1,8 +1,8 @@
 # 平台权限与交付链路可信收口设计（M83 设计稿）
 
-> 状态：🔶 设计中（2026-12-17 立项；本设计稿为 M83.1 契约冻结，待后续原子落地）
+> 状态：✅ 已归档（2026-12-18；M83 六原子全部闭环，阶段正文见 [todo 归档分片](../../plan/archive/todo-archive-phases-m83.md) / [roadmap 归档分片](../../plan/archive/roadmap-phases-m83.md)）
 > 来源：用户 2026-12-17 方向选择 B+C（M83 = 平台权限与交付链路可信；文档国际化续作 A 留待下期）；
-> 规划见 [todo.md](../../plan/todo.md)；关联 [platform-auth-users.md](./platform-auth-users.md) /
+> 规划见 [todo 归档分片](../../plan/archive/todo-archive-phases-m83.md)；关联 [platform-auth-users.md](./platform-auth-users.md) /
 > [pr-delivery-closure.md](./pr-delivery-closure.md) / [platform-image-variants.md](./platform-image-variants.md) /
 > [Git 规范](../../standards/git.md) / [测试规范](../../standards/testing.md)
 > 范围：仓库级管理员 `repo_admin` 与 `RepositoryAccess`、固定分支单线交付、平台侧同告警尝试计数、

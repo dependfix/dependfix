@@ -91,30 +91,30 @@
 | M80: 人类可读文档分层（提案 P0；阶段 P1） | 设计稿与页面合同 / 首页·README·导航 / quick-start 收敛 + en / CLI·Action / 平台·沙箱 + deployment / 门禁适配 / 页面合同机检 | P1 | 已归档（2026-12-15；7 原子 + 1 追加待办，见 [roadmap 分片](archive/roadmap-phases-m80.md) + [todo 分片](archive/todo-archive-phases-m80.md)） |
 | M81: MCP 可信与运行观测收口 | MCP run_scan 工作目录隔离 / MCP history 状态字段 / 验证失败日志摘要 / 跳过计数按告警级收敛 / 运行镜像 Node 26.15.0 | P1-P2 | 已归档（2026-12-16；6 原子，见 [roadmap 分片](archive/roadmap-phases-m81.md) + [todo 分片](archive/todo-archive-phases-m81.md)） |
 | M82: 文档可读性与支持面收口 | 人类文档分层 P1（配置·部署拆分 / how-to·排障页 / 去编号·黑话 / 英文任务页 / 死链白名单与门禁）/ 平台 Web 页脚 / Node 声明支持基线同步 | P2 | 已归档（2026-12-16；6 原子，见 [roadmap 分片](archive/roadmap-phases-m82.md) + [todo 分片](archive/todo-archive-phases-m82.md)） |
-| M83: 平台权限与交付链路可信收口 | 仓库级管理员 `repo_admin` + `RepositoryAccess` / 固定分支单线交付 / 平台侧同告警尝试计数 / self-scan 基线红排查 / engines 与 CI 运行时一致性门禁（用户 2026-12-17 决策 B+C，分期） | P1-P3 | 进行中（2026-12-17 立项；6 原子，见 [todo.md](todo.md)） |
+| M83: 平台权限与交付链路可信收口 | 仓库级管理员 `repo_admin` + `RepositoryAccess` / 固定分支单线交付 / 平台侧同告警尝试计数 / self-scan 基线红排查 / engines 与 CI 运行时一致性门禁（用户 2026-12-17 决策 B+C，分期） | P1-P3 | 已归档（2026-12-18；6 原子，见 [roadmap 分片](archive/roadmap-phases-m83.md) + [todo 分片](archive/todo-archive-phases-m83.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
 > 主文档保留概述表与最近阶段）。
 
-> **M39-M82 阶段详情已迁出**：M39-M48 见 [archive/roadmap-phases-m39-m48.md](archive/roadmap-phases-m39-m48.md)（2026-10-26 迁出）；M49-M82 各阶段分片见：
+> **M39-M83 阶段详情已迁出**：M39-M48 见 [archive/roadmap-phases-m39-m48.md](archive/roadmap-phases-m39-m48.md)（2026-10-26 迁出）；M49-M83 各阶段分片见：
 > [M49](archive/roadmap-phases-m49.md) / [M50](archive/roadmap-phases-m50.md) / [M51](archive/roadmap-phases-m51.md) / [M52](archive/roadmap-phases-m52.md) / [M53](archive/roadmap-phases-m53.md) / [M54](archive/roadmap-phases-m54.md)；
 > [M55](archive/roadmap-phases-m55.md) / [M56](archive/roadmap-phases-m56.md) / [M57](archive/roadmap-phases-m57.md) / [M58](archive/roadmap-phases-m58.md) / [M59](archive/roadmap-phases-m59.md) / [M60](archive/roadmap-phases-m60.md)；
 > [M61](archive/roadmap-phases-m61.md) / [M62](archive/roadmap-phases-m62.md) / [M63](archive/roadmap-phases-m63.md) / [M64](archive/roadmap-phases-m64.md) / [M65](archive/roadmap-phases-m65.md) / [M66](archive/roadmap-phases-m66.md) / [M67](archive/roadmap-phases-m67.md) / [M68](archive/roadmap-phases-m68.md) / [M69](archive/roadmap-phases-m69.md) / [M70](archive/roadmap-phases-m70.md)；
 > [M71](archive/roadmap-phases-m71.md) / [M72](archive/roadmap-phases-m72.md) / [M73](archive/roadmap-phases-m73.md) / [M74](archive/roadmap-phases-m74.md) / [M75](archive/roadmap-phases-m75.md)；
-> [M76](archive/roadmap-phases-m76.md) / [M77](archive/roadmap-phases-m77.md) / [M78](archive/roadmap-phases-m78.md) / [M79](archive/roadmap-phases-m79.md) / [M80](archive/roadmap-phases-m80.md) / [M81](archive/roadmap-phases-m81.md) / [M82](archive/roadmap-phases-m82.md)。
-> 主文档保留里程碑概述表；M83 进行中（M82 已于 2026-12-16 归档）。
+> [M76](archive/roadmap-phases-m76.md) / [M77](archive/roadmap-phases-m77.md) / [M78](archive/roadmap-phases-m78.md) / [M79](archive/roadmap-phases-m79.md) / [M80](archive/roadmap-phases-m80.md) / [M81](archive/roadmap-phases-m81.md) / [M82](archive/roadmap-phases-m82.md) / [M83](archive/roadmap-phases-m83.md)。
+> 主文档保留里程碑概述表；当前无活跃阶段（M83 已于 2026-12-18 归档）。
 
 ## 当前阶段
 
-**M83 平台权限与交付链路可信收口**（2026-12-17 用户决策 B+C；6 原子，见 [todo.md](todo.md)）。上一阶段 M82 文档可读性与支持面收口已于 2026-12-16 归档，任务与验收见 [todo 归档分片](archive/todo-archive-phases-m82.md)，设计决策见 [M82 设计稿](../design/governance/docs-readability-and-support-m82.md)，roadmap 详情见 [roadmap 分片](archive/roadmap-phases-m82.md)。用户 2026-12-17 同时选定 A（文档国际化续作）留待 M83 归档后规划。
+**无活跃阶段**。上一阶段 M83 平台权限与交付链路可信收口已于 2026-12-18 归档（6 原子：设计稿与契约、仓库级管理员与访问关联、固定分支单线交付、平台侧同告警尝试计数、自扫描基线红排查与修复、engines 与 CI 运行时一致性门禁），任务与验收见 [todo 归档分片](archive/todo-archive-phases-m83.md)，设计决策见 [M83 设计稿](../design/governance/platform-permission-delivery-m83.md)，roadmap 详情见 [roadmap 分片](archive/roadmap-phases-m83.md)。其余候选见 [backlog.md](backlog.md)。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：M83 平台权限与交付链路可信收口（2026-12-17 用户决策 B+C；见 [todo.md](todo.md)）
-- 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M82 已归档；分片治理见 [archive/index.md](archive/index.md)）
+- 当前阶段：无活跃阶段（M83 已于 2026-12-18 归档；见 [todo 归档分片](archive/todo-archive-phases-m83.md)）
+- 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M83 已归档；分片治理见 [archive/index.md](archive/index.md)）
 - 后续阶段（未规划）：其余 backlog 候选见 [backlog.md](backlog.md)。
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)
 

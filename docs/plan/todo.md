@@ -109,7 +109,7 @@
 |:--|:--|:--|:--|:--|:--|
 | M83.1 设计稿与契约 | — | [x] 完成 | `0b4063fe` | Pass（standard R2） | 1 / 3 / +262 |
 | M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [x] 完成 | `afdd1923` + `3b2e6dfa` + `40a5e2c8` + `41450044` + `d6b56954` + `c5d9c5e3` + `edfe9013` | Pass（M83.2.1 standard×2 / M83.2.2 standard R2 + 分区 R2） | 7 / 46 / +1546−108 |
-| M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [ ] 待办 | - | - | 2 / 14-18 / 400-750 |
+| M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [x] 完成 | `a7900f81` + `31969273` + `34e26e8b` + `670b6ace` | Pass（M83.3.1 deep R2 + M83.3.2 standard R2） | 25 / +989−253 |
 | M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [ ] 待办 | - | - | 2 / 8-12 / 220-420 |
 | M83.5 自扫描基线红排查与修复 | — | [ ] 待办 | - | - | 2 / 4-10 / 120-350 |
 | M83.6 engines 与 CI 运行时一致性门禁 | — | [ ] 待办 | - | - | 1 / 2-4 / 30-80 |
@@ -221,6 +221,11 @@
 - **验收标准**：AC1 / AC2 / AC3 引擎侧：固定分支名 / PR 正文标记解析、复用 / 更新、legacy `dependfix/auto-fix-<fp8>` 兼容、force-with-lease 仅限自有前缀；engine 定向单测与 `typecheck` / `lint:check` / `build` 通过。
 - **交付物**：1 commit / 8-10 files / 260-450 行。
 - **依赖**：M83.1 D2 / D4；`pr-creator.ts:84,143,166`；`attempt-history.ts:14,86`；`index.ts:496`。
+- **执行记录（2026-12-17）**：按核心实现与补测拆两批提交（共 14 files / +593−173）：
+  - `a7900f81`（10 files / +496−166）：新增 `fix-branch-plan.ts`（`DEPENDFIX_FIXED_BRANCH` / `isDependfixBranch` / 指纹标记解析 / 三态 plan / `updatePullRequest`）；`pr-creator.ts` 固定分支 + 指纹标记写入、`listDependfixBranches` 精确谓词、lease 仅自有分支；`attempt-history.ts` 固定分支与 legacy 纳入；`app/index.ts` 固定分支与 update 路径、`closeSupersededPRs` 传 `keepBranchRef` 保护共享固定分支；`repo-alerts.ts` 迁出仓库解析控制行数；受影响测试同步并补 skip/update/负例。审计 deep R1 Reject（B1 列表前缀过宽 / B2 缺 engine build 证据，W1 缺边界测试 / W2 共享分支误删 / W3 注释 / S1 legacy 显式 null 回退）→ 修复后 R2 quick Pass。
+  - `31969273`（4 files / +97−7）：`fix-fingerprint.test.ts` 标记往返 / 非法输入 / 写入校验；`attempt-history.test.ts` 固定分支入选与近似前缀排除；`pr-creator-push-lease.test.ts` 固定分支 lease 与 `dependfix/auto-fix-custom` 拒绝；`branch-cleanup.test.ts` 共享固定分支保留。
+  - 验证：`pnpm --filter @dependfix/engine build` exit 0（dist 含 `DEPENDFIX_FIXED_BRANCH` / `isDependfixBranch` / `updatePullRequest`）；engine typecheck exit 0；engine 全量 148 files / 2275 passed / 1 skipped；14 文件 `eslint --max-warnings 0` exit 0；`check-orphan-ids` 0 命中；平台 typecheck Done / build 通过（1m05s）。
+  - 已知边界：真实 GitHub API 关闭后重建 / 422 / `pulls.update` 行为仅 mock 单测验证（设计已登记残余）。
 
 #### M83.3.2 平台接入与 legacy 兼容
 
@@ -228,6 +233,11 @@
 - **验收标准**：AC1 / AC2 / AC3 平台侧：`planFixAndPrDelivery` / `deliverFixAndPr` 分支与 PR 更新、错误 runUrl 兜底、分支清理前缀兼容与 legacy 用例；定向 platform 测试与 `typecheck` / `lint:check` / `build` 通过。
 - **交付物**：1 commit / 6-8 files / 140-300 行。
 - **依赖**：M83.3.1；`platform-delivery.ts`；`container-executor.ts:447-457`；`branch-cleanup.ts`。
+- **执行记录（2026-12-17）**：按代码测试与设计文档拆两批提交（共 11 files / +396−80）：
+  - `34e26e8b`（8 files / +384−73）：`platform-delivery.ts` plan 固定分支 + 三态（skip / update 原地 `updatePullRequest` / create）、`closeSuperseded()` 统一 best-effort 关闭（skip 也关闭并存异指纹旧 PR、保留共享分支）、push lease 改 `isDependfixBranch`、更新失败文案去重、`updated` 标记；`container-executor.ts` runUrl 兜底固定分支、update 不计 draft carrier；`pr-feedback/branch-cleanup.ts` 与 `sandbox-delivery-cleanup.ts` 改精确谓词；对应测试补 update / skip supersede / 固定 lease 正负例 / 近似前缀 / 更新草稿断言。
+  - `670b6ace`（3 files / +12−7）：`pr-delivery-closure.md`、`pr-feedback-loop.md`、`ai-delivery-protocols.md` 同步固定分支单线、skip 关闭旧 PR、精确清理谓词与尝试计数边界。
+  - 验证：平台定向 4 files（platform-delivery / container-executor / pr-feedback service / sandbox-delivery-cleanup）124 passed；platform typecheck Done；platform build 通过；改动文件 eslint `--max-warnings 0` exit 0；`gates:docs` 23 项通过。
+  - 已知边界：真实 GitHub API update / 关闭 PR / 删分支契约仅 mock 单测覆盖（设计登记残余）；平台侧尝试标记读写留待 M83.4。
 
 ### M83.4 平台侧同告警尝试计数（P2 🛠️）
 

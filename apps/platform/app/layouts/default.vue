@@ -25,9 +25,11 @@ const logout = async () => {
     await navigateTo('/login')
 }
 
-// nav 守卫（DRY：env-events / pr-checks / schedules 三处同款「非 viewer 可见」复用）：
-// 与 admin-only 守卫（仅 L100 单处使用）区分，canAccessAdmin 表达「可访问管理面板」。
-const canAccessAdmin = computed(() => session.value?.user?.role !== 'viewer')
+// nav 守卫：canAccessAdmin 表达「可访问管理面板」（admin / org_admin / repo_admin，pr-checks 读面）；
+// canManageAdminSettings 仅 admin / org_admin（schedules / notifications / env-events / audit-events 等敏感读端点门槛）；
+// 与 admin-only 守卫（仅 L100 单处使用）区分。
+const canAccessAdmin = computed(() => ['admin', 'org_admin', 'repo_admin'].includes(session.value?.user?.role ?? ''))
+const canManageAdminSettings = computed(() => ['admin', 'org_admin'].includes(session.value?.user?.role ?? ''))
 // API 密钥管理仅 admin / org_admin（服务端 requireRole 为准）
 const canManageApiKeys = computed(() => ['admin', 'org_admin'].includes(session.value?.user?.role ?? ''))
 
@@ -49,8 +51,10 @@ const navItems = computed<NavItem[]>(() => {
         { to: '/alerts', label: t('common.nav.alerts') },
     ]
     if (canAccessAdmin.value) {
+        items.push({ to: '/pr-checks', label: t('common.nav.prChecks') })
+    }
+    if (canManageAdminSettings.value) {
         items.push(
-            { to: '/pr-checks', label: t('common.nav.prChecks') },
             { to: '/env-events', label: t('common.nav.envEvents') },
             { to: '/schedules', label: t('common.nav.schedules') },
             { to: '/notifications', label: t('common.nav.notifications') },

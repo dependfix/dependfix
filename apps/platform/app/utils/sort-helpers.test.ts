@@ -50,9 +50,10 @@ describe('FIX_STATUS_RANK', () => {
 })
 
 describe('ROLE_RANK', () => {
-    it('ranks admin > org_admin > viewer (管理员优先)', () => {
+    it('ranks admin > org_admin > repo_admin > viewer (管理员优先)', () => {
         expect(ROLE_RANK.admin).toBeGreaterThan(ROLE_RANK.org_admin ?? 0)
-        expect(ROLE_RANK.org_admin).toBeGreaterThan(ROLE_RANK.viewer ?? 0)
+        expect(ROLE_RANK.org_admin).toBeGreaterThan(ROLE_RANK.repo_admin ?? 0)
+        expect(ROLE_RANK.repo_admin).toBeGreaterThan(ROLE_RANK.viewer ?? 0)
     })
 })
 

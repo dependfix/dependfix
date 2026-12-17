@@ -37,9 +37,9 @@
 - **验收标准**：
   - AC1：lockfile 中 `vite@6.4.5` 清除，`docs>vitepress>vite` 解析为 6.4.6；`pnpm install --frozen-lockfile` 通过。
   - AC2：`pnpm run docs:build` 或 `gates:docs` 通过（VitePress 正常构建）；`pnpm run lint:check` / `typecheck` 通过。
-  - AC3：推送后 Dependabot alert #140 关闭（待远端回执；未闭环前登记残余）。
+  - AC3：推送后 Dependabot alert #140 关闭（2026-12-18 推送 `a9094ce9` 后复核 `state=fixed`）。
 - **不做什么**：不改其他依赖 / 基础镜像 / 发布链；不执行大范围 `pnpm audit fix` 升级。
 - **依赖**：Dependabot alert #140（GHSA-p4f5-76q4-ffq7）；用户 2026-12-18 安全插队授权；`pnpm-workspace.yaml:34-35`。
 - **交付物**：1 commit / 2 files / 5-20 行。
 - **风险与缓解**：Vite 6.4.6 属 6.x 安全补丁线且依赖与原 6.4.5 一致；若文档构建异常回滚 override 并保留告警跟踪；VitePress peer 兼容 6.x。
-- **执行记录（2026-12-18）**：`d532ab2d`（2 files / +10−9）：`pnpm-workspace.yaml` overrides `vitepress>vite` ^6.4.4 → ^6.4.6 + GHSA/CVE 注释；`pnpm-lock.yaml` 最小同步 vite 6.4.5 → 6.4.6（integrity 与相关快照引用，未刷新其它传递依赖）。验证：冻结锁文件安装 exit 0（npmjs registry）；`pnpm why vite` 显示 docs>vitepress 解析 6.4.6、root 8.4.2 不变；`docs:build` exit 0；`gates:docs` 23 项；`typecheck` 7 项目 Done；`lint:check` 0 error / 9 存量 warning；`pnpm audit` 已无 vite advisory（仅剩另案 semver moderate，另案评估）。审计 standard R1 Pass（W01 roadmap 压回 25k 内 / W02 行号修正 / S01-S02 已收口；证据 `artifacts/review-gate/2026-12-18-m84-1-vite-critical.md`）。残余：Dependabot #140 远端关闭待推送后复核（AC3）。
+- **执行记录（2026-12-18）**：`d532ab2d`（2 files / +10−9）：`pnpm-workspace.yaml` overrides `vitepress>vite` ^6.4.4 → ^6.4.6 + GHSA/CVE 注释；`pnpm-lock.yaml` 最小同步 vite 6.4.5 → 6.4.6（integrity 与相关快照引用，未刷新其它传递依赖）。验证：冻结锁文件安装 exit 0（npmjs registry）；`pnpm why vite` 显示 docs>vitepress 解析 6.4.6、root 8.4.2 不变；`docs:build` exit 0；`gates:docs` 23 项；`typecheck` 7 项目 Done；`lint:check` 0 error / 9 存量 warning；`pnpm audit` 已无 vite advisory（仅剩另案 semver moderate，另案评估）。审计 standard R1 Pass（W01 roadmap 压回 25k 内 / W02 行号修正 / S01-S02 已收口；证据 `artifacts/review-gate/2026-12-18-m84-1-vite-critical.md`）。推送 `a9094ce9` 后复核 Dependabot alert #140 `state=fixed`（2026-12-18）；残余仅另案 semver moderate（另案评估）。

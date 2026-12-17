@@ -35,7 +35,7 @@ M68 见 [roadmap-phases-m68.md](roadmap-phases-m68.md)（2026-11-28 迁出），
 M76 见 [roadmap-phases-m76.md](roadmap-phases-m76.md)（2026-12-08 迁出），M77 见 [roadmap-phases-m77.md](roadmap-phases-m77.md)（2026-12-10 迁出），M78 见 [roadmap-phases-m78.md](roadmap-phases-m78.md)（2026-12-10 迁出），M79 见 [roadmap-phases-m79.md](roadmap-phases-m79.md)（2026-12-12 迁出），M80 见 [roadmap-phases-m80.md](roadmap-phases-m80.md)（2026-12-15 迁出），
 M81 见 [roadmap-phases-m81.md](roadmap-phases-m81.md)（2026-12-16 迁出），M82 见 [roadmap-phases-m82.md](roadmap-phases-m82.md)（2026-12-16 迁出），M83 见 [roadmap-phases-m83.md](roadmap-phases-m83.md)（2026-12-18 迁出）。
 行数与字符预算见 [文档规范 §3](../../standards/documentation.md#_3-文档行数阈值) / [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)。
-- `todo.md`：**M84 进行中（1 原子安全热修；`wc -l` 实测 45 行 / 2,661 字符）**；M0-M83 已归档。1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
+- `todo.md`：**M84 进行中（1 原子安全热修；`wc -l` 实测 45 行 / 2,748 字符）**；M0-M83 已归档。1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
 - `todo-archive.md`：**只保留阶段索引**（72 个阶段索引行，文件 83 行 / 6,697 字符，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
 - `backlog.md`：长期主线 / 周期性回归验证层 / 短期候选 / 待人工验收 / 已知边界保持活跃；候选条目数 **4**（`### 候选评估中` 段内 `^- \*\*` 机械复算，双轴标签 4/4）；待上收候选 **0**；M75.5 定时发布首窗口取证已登记延期项；M83 残余（self-scan 回执 / 真实 GitHub API 契约）已登记待人工验收；`wc -l` 396 行、字符读数 31,142 字符（UTF-16，低于 45,000 健康上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
 - `archive-log.md`：追加型批次日志（254 行）；本文件与 `todo-archive.md` 不再承载批次流水账。

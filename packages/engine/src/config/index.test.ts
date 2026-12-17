@@ -932,3 +932,16 @@ describe('readEnvConfig: overrideProtect', () => {
             .toThrow(/OVERRIDE_PROTECT/)
     })
 })
+
+describe('platformPrDelivery 内部字段', () => {
+    it('无 env 通道：DEPENDFIX_PLATFORM_PR_DELIVERY 不进入解析结果', () => {
+        const config = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 't',
+                DEPENDFIX_REPOSITORIES: 'owner/repo',
+                DEPENDFIX_PLATFORM_PR_DELIVERY: 'true',
+            },
+        })
+        expect(config).not.toHaveProperty('platformPrDelivery')
+    })
+})

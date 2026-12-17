@@ -167,7 +167,8 @@ export interface RuntimeConfig {
     /**
      * 忽略同告警尝试上限，强制再试一次（`--retry-failed` / `DEPENDFIX_RETRY_FAILED`，默认 `false`）。
      *
-     * 仅 fix-and-pr 生效：同一告警 / 目标版本 / 修复策略连续两次关闭后，第 3 次起默认跳过
+     * 生效范围：CLI / Action 的 fix-and-pr，以及平台 `fix-and-pr`（容器执行器降级为 `fix` 时经
+     * `platformPrDelivery` 启用尝试判定）；同一告警 / 目标版本 / 修复策略连续两次关闭后，第 3 次起默认跳过
      * （`alertsSkippedByReason['repeated-failure']`）；开启后仍执行并在报告标注「人工强制」。
      * 尝试计数载体为 PR 正文 HTML 注释，计数口径见
      * [pr-delivery-closure.md §6](../../../../docs/design/governance/pr-delivery-closure.md)。
@@ -184,6 +185,12 @@ export interface RuntimeConfig {
      * `draft` 档允许引擎在 `fix` 模式继续提交（否则仍回滚，CLI 语义不变）。
      */
     deliveryOwner?: 'engine' | 'platform'
+    /**
+     * 内部字段（无 env / CLI 通道）：平台原请求为 `fix-and-pr`（将创建 PR）时由容器执行器置 `true`，
+     * 使 `mode: 'fix'` 的平台运行仍启用同告警尝试判定（`attemptRepo` 取首个仓库）。
+     * report-only / 仅 fix 不建 PR 的运行保持 `false` 或缺省。
+     */
+    platformPrDelivery?: boolean
     /** PR 创建后等待 check 终态（`--wait-pr-checks` / `DEPENDFIX_WAIT_PR_CHECKS`，默认 false；仅 fix-and-pr，口径见 [§8](../../../../docs/design/governance/pr-delivery-closure.md)） */
     waitPrChecks?: boolean
     /** check 失败且归因 self_caused 时关闭 PR 并删分支（`--close-failed-pr`，默认 false；需同时等待，其余归因只评论） */

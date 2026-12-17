@@ -40,9 +40,20 @@ interface Harness {
     countCalls: ReturnType<typeof vi.fn>
 }
 
-function makeHarness(options: { closedCount?: number, retryFailed?: boolean, mode?: string } = {}): Harness {
+function makeHarness(options: {
+    closedCount?: number
+    retryFailed?: boolean
+    mode?: string
+    deliveryOwner?: 'engine' | 'platform'
+    platformPrDelivery?: boolean
+} = {}): Harness {
     const ctx: RepeatedFailureContext = {
-        config: { mode: options.mode ?? 'fix-and-pr', retryFailed: options.retryFailed ?? false },
+        config: {
+            mode: options.mode ?? 'fix-and-pr',
+            retryFailed: options.retryFailed ?? false,
+            ...(options.deliveryOwner ? { deliveryOwner: options.deliveryOwner } : {}),
+            ...(options.platformPrDelivery !== undefined ? { platformPrDelivery: options.platformPrDelivery } : {}),
+        },
         logger: { warn: vi.fn(), info: vi.fn(), debug: vi.fn(), error: vi.fn() } as unknown as Logger,
         summary: { alertsSkipped: 0, alertsSkippedByReason: {} },
         allActions: [],
@@ -114,6 +125,36 @@ describe('isRepeatedFailureTrackingEnabled', () => {
         expect(isRepeatedFailureTrackingEnabled({ ...base(), client: null })).toBe(false)
         expect(isRepeatedFailureTrackingEnabled({ ...base(), repo: 'owner/other' })).toBe(false)
         expect(isRepeatedFailureTrackingEnabled({ ...base(), attemptRepo: undefined })).toBe(false)
+    })
+
+    it('平台 fix + deliveryOwner=platform + platformPrDelivery → 启用', () => {
+        const ctx = makeCtx('fix')
+        ctx.config = { ...ctx.config, deliveryOwner: 'platform', platformPrDelivery: true }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx })).toBe(true)
+    })
+
+    it('平台 report-only / 仅 fix 不建 PR 不启用（平台负例）', () => {
+        const platformFix = makeCtx('fix')
+        platformFix.config = { ...platformFix.config, deliveryOwner: 'platform' }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx: platformFix })).toBe(false)
+
+        const platformFixFalse = makeCtx('fix')
+        platformFixFalse.config = { ...platformFixFalse.config, deliveryOwner: 'platform', platformPrDelivery: false }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx: platformFixFalse })).toBe(false)
+
+        const platformReport = makeCtx('report-only')
+        platformReport.config = { ...platformReport.config, deliveryOwner: 'platform', platformPrDelivery: true }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx: platformReport })).toBe(false)
+    })
+
+    it('fix + platformPrDelivery 但 deliveryOwner 缺省 / engine → 不启用（守卫负例）', () => {
+        const missingOwner = makeCtx('fix')
+        missingOwner.config = { ...missingOwner.config, platformPrDelivery: true }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx: missingOwner })).toBe(false)
+
+        const engineOwner = makeCtx('fix')
+        engineOwner.config = { ...engineOwner.config, deliveryOwner: 'engine', platformPrDelivery: true }
+        expect(isRepeatedFailureTrackingEnabled({ ...base(), ctx: engineOwner })).toBe(false)
     })
 })
 
@@ -214,6 +255,29 @@ describe('applyRepeatedFailureSkips', () => {
         expect(h.countCalls).not.toHaveBeenCalled()
         expect(result.rootAlerts).toHaveLength(3)
         expect(h.ctx.attemptTracking).toEqual([])
+    })
+
+    it('平台模式（fix + platformPrDelivery）第 3 次跳过并支持强制重试', async () => {
+        const skipped = makeHarness({
+            closedCount: REPEATED_FAILURE_ATTEMPT_LIMIT,
+            mode: 'fix',
+            deliveryOwner: 'platform',
+            platformPrDelivery: true,
+        })
+        await run(skipped)
+        expect(skipped.ctx.summary.alertsSkippedByReason).toEqual({ 'repeated-failure': 1 })
+        expect(skipped.ctx.attemptTracking?.[0]).toMatchObject({ attempt: 3, status: 'skipped' })
+
+        const forced = makeHarness({
+            closedCount: REPEATED_FAILURE_ATTEMPT_LIMIT,
+            mode: 'fix',
+            retryFailed: true,
+            deliveryOwner: 'platform',
+            platformPrDelivery: true,
+        })
+        await run(forced)
+        expect(forced.ctx.summary.alertsSkipped).toBe(0)
+        expect(forced.ctx.attemptTracking?.[0]).toMatchObject({ attempt: 3, status: 'forced' })
     })
 
     it('未启用判定时原样返回且不读历史', async () => {

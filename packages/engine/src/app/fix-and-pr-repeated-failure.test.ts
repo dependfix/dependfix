@@ -268,6 +268,102 @@ describe('DependfixApp fix-and-pr repeated failure attempts', () => {
         expect(result.summary.prsOpened).toBe(0)
     }, 30_000)
 
+    function runPlatformFix(
+        platformPrDelivery?: boolean,
+        repositories = 'foo/bar',
+    ): Promise<Awaited<ReturnType<DependfixApp['run']>>> {
+        const config = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'token',
+                DEPENDFIX_MODE: 'fix',
+                DEPENDFIX_REPOSITORIES: repositories,
+            },
+            cliOverrides: { commands: ['pnpm lint'] },
+        })
+        const app = new DependfixApp({
+            config: {
+                ...config,
+                commit: true,
+                createPullRequest: false,
+                deliveryOwner: 'platform',
+                ...(platformPrDelivery === true ? { platformPrDelivery: true } : {}),
+            },
+            workDir,
+            reportOutputDir: join(workDir, 'reports'),
+            commands: ['pnpm lint'],
+        })
+        return app.run()
+    }
+
+    it('平台 fix + platformPrDelivery：启用尝试判定并记录 attempt 1', async () => {
+        nockRepository([])
+
+        const { exitCode, result } = await runPlatformFix(true)
+
+        expect(exitCode).toBe(0)
+        expect(mockUpgradeDependency).toHaveBeenCalledTimes(1)
+        expect(mockCreatePullRequest).not.toHaveBeenCalled()
+        expect(result.attemptTracking).toEqual([{
+            repository: 'foo/bar',
+            packageName: 'esbuild',
+            key: ATTEMPT_KEY,
+            attempt: 1,
+            status: 'attempt',
+        }])
+        expect(result.summary.alertsSkippedByReason).toEqual({})
+    }, 30_000)
+
+    it('平台 fix + platformPrDelivery：第 3 次尝试跳过且不执行升级', async () => {
+        nockRepository([closedAttemptPR(11, 1), closedAttemptPR(12, 2)])
+
+        const { exitCode, result } = await runPlatformFix(true)
+
+        expect(exitCode).toBe(0)
+        expect(mockUpgradeDependency).not.toHaveBeenCalled()
+        expect(mockRunVerification).not.toHaveBeenCalled()
+        expect(result.summary.alertsSkipped).toBe(1)
+        expect(result.summary.alertsSkippedByReason).toEqual({ 'repeated-failure': 1 })
+        expect(result.attemptTracking?.[0]).toMatchObject({ attempt: 3, status: 'skipped' })
+    }, 30_000)
+
+    it('平台 fix 未启用 platformPrDelivery（不建 PR）：不触发尝试上限跳过', async () => {
+        nockRepository([closedAttemptPR(11, 1), closedAttemptPR(12, 2)])
+
+        const { exitCode, result } = await runPlatformFix(false)
+
+        expect(exitCode).toBe(0)
+        expect(mockUpgradeDependency).toHaveBeenCalledTimes(1)
+        expect(result.summary.alertsSkipped).toBe(0)
+        expect(result.attemptTracking).toBeUndefined()
+    }, 30_000)
+
+    it('平台双仓：仅首仓参与尝试计数（第二仓历史关闭不触发跳过）', async () => {
+        nockRepository([closedAttemptPR(11, 1), closedAttemptPR(12, 2)])
+        nock('https://api.github.com')
+            .get('/repos/foo/baz/dependabot/alerts')
+            .query({ state: 'open', per_page: '100' })
+            .reply(200, [esbuildAlert()])
+        nock('https://api.github.com')
+            .get('/repos/foo/baz')
+            .reply(200, { default_branch: 'master' })
+
+        const { exitCode, result } = await runPlatformFix(true, 'foo/bar,foo/baz')
+
+        expect(exitCode).toBe(0)
+        // 首仓 foo/bar 第 3 次被跳过；第二仓 foo/baz 仍执行升级且不查询其关闭 PR
+        expect(mockUpgradeDependency).toHaveBeenCalledTimes(1)
+        const upgraded = result.actions.filter((action) => action.type === 'dependency-upgrade' && !action.noOp)
+        expect(upgraded.map((action) => action.repository)).toEqual(['foo/baz'])
+        expect(result.summary.alertsSkippedByReason).toEqual({ 'repeated-failure': 1 })
+        expect(result.attemptTracking).toEqual([{
+            repository: 'foo/bar',
+            packageName: 'esbuild',
+            key: ATTEMPT_KEY,
+            attempt: 3,
+            status: 'skipped',
+        }])
+    }, 30_000)
+
     it('--retry-failed：忽略命中并标注人工强制（标记 n=3）', async () => {
         nockRepository([closedAttemptPR(11, 1), closedAttemptPR(12, 2)])
 

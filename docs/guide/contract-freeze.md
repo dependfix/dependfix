@@ -171,6 +171,7 @@ retryFailed
 overrideLifecycle
 onBaselineRed
 deliveryOwner
+platformPrDelivery
 waitPrChecks
 closeFailedPr
 prCheckTimeoutMs
@@ -389,7 +390,7 @@ verification: id, created_at, updated_at, identifier, value, expires_at
 - **受影响对象**：目标仓库本身存在失败验证（基线红）、仍希望交付修复的使用者。
 - **变更**：新增配置 `DEPENDFIX_ON_BASELINE_RED`（`RuntimeConfig.onBaselineRed`）/ Action input `on-baseline-red`，取值 `skip`（默认）/ `issue` / `draft`。默认 `skip` 与引入前逐字一致（记录审计 + 回滚，不交付）；`issue` 额外开 issue 追踪，`draft` 不回滚、以草稿 PR 交付。dry-run 一律按 `skip`；非法值 fail-fast。
 - **迁移动作**：无强制动作。若过去因基线红「修复被静默丢弃」而困扰，显式设为 `issue` 或 `draft`。
-- **平台内部字段**：`deliveryOwner`（`engine` / `platform`，无 env / CLI 通道）供平台容器链声明「交付由平台接管」；仅该值下 `draft` 档才允许引擎在 `fix` 模式继续提交，CLI 语义不变。
+- **平台内部字段**：`deliveryOwner`（`engine` / `platform`，无 env / CLI 通道）供平台容器链声明「交付由平台接管」；仅该值下 `draft` 档才允许引擎在 `fix` 模式继续提交，CLI 语义不变。`platformPrDelivery`（布尔，无 env / CLI 通道）由容器执行器在原请求为 `fix-and-pr` 时置 `true`，使降级为 `fix` 的平台运行启用同告警尝试判定；report-only / 仅 fix 保持关闭。
 - **验证**：`DEPENDFIX_ON_BASELINE_RED=draft pnpm run dev -- fix-and-pr`，报告 `deliverySkips[].carrier.mode` 为 `draft` 且 PR 为草稿状态。
 
 ### 8.5 `PRCheck.signalsJson` 存的是收敛后信号

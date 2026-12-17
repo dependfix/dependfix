@@ -172,7 +172,7 @@ export class DependfixApp {
     private readonly checkpointFailures = new Set<string>()
     /** 验证链口径记录（run 级；`verifyProject` 写入，报告与 PR 正文消费） */
     private readonly ciAlignment: CiAlignmentRecord[] = []
-    /** 最近关闭 PR 的尝试索引（run 级缓存；仅 fix-and-pr 模式参与判定） */
+    /** 最近关闭 PR 的尝试索引（run 级缓存；CLI fix-and-pr 与平台建 PR 的 fix 模式参与判定） */
     private readonly attemptIndex: ClosedAttemptIndex
     /** 同告警尝试记录（run 级；报告与 PR 正文标记数据源） */
     private readonly attemptTracking: RepeatedAttemptRecord[] = []
@@ -415,6 +415,10 @@ export class DependfixApp {
     private async executeFixMode(): Promise<void> {
         const client = createConfiguredGitHubClientOrNull(this.config)
         const repositories = await this.resolveRepositories(client)
+        // 平台交付路径（原请求 fix-and-pr，降级为 fix + platformPrDelivery）：尝试标记落在首个仓库 PR
+        if (this.config.deliveryOwner === 'platform' && this.config.platformPrDelivery === true) {
+            this.attemptRepo = repositories[0]
+        }
         await this.runRepoPipeline(repositories, (repo) => this.processRepoForFix(client, repo))
 
         // 修复完成后，按需在本地当前分支直接提交（不推送、不创建 PR）

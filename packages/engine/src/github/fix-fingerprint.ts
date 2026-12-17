@@ -1,8 +1,8 @@
 // fix-fingerprint.ts — 同告警尝试指纹与 PR 正文标记的纯函数（无 I/O）。
 //
 // 目的：同一告警、同一目标版本、同一修复策略在连续两次关闭后不再原样重开。
-// 载体为 PR 正文 HTML 注释（CLI / Action 通用，无需持久表与迁移；平台交付链不写标记，
-// 其关闭 PR 不消耗尝试额度——见设计稿 §6.4）：
+// 载体为 PR 正文 HTML 注释（CLI / Action 与平台交付链通用，无需持久表与迁移）：
+// 平台交付在 `platformPrDelivery` 路径启用引擎尝试判定并将标记写入 PR 正文，口径一致。
 //
 //   <!-- dependfix:attempt key=<key> n=<n> fp=<optional> failed=<0|1|?> -->
 //

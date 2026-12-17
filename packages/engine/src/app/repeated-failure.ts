@@ -1,4 +1,4 @@
-// repeated-failure.ts — 同告警尝试上限的跳过判定（fix-and-pr 专用，升级链之前生效）。
+// repeated-failure.ts — 同告警尝试上限的跳过判定（CLI / Action 的 fix-and-pr 与平台建 PR 的 fix 模式，升级链之前生效）。
 //
 // 判定时点：告警分区完成（成员 / 根 manifest 已区分）后、任何写盘与安装之前——
 // 命中即跳过，不白跑一次完整安装与验证链。
@@ -33,6 +33,8 @@ export const REPEATED_FAILURE_ATTEMPT_LIMIT = 2
 export interface RepeatedFailureConfig {
     mode: string
     retryFailed?: boolean
+    deliveryOwner?: 'engine' | 'platform'
+    platformPrDelivery?: boolean
 }
 
 /** 跳过判定写入的上下文面（AppContext 的结构兼容子集）。 */
@@ -90,9 +92,18 @@ export function resolvePlanStrategy(
     return 'direct-upgrade'
 }
 
-/** 本次运行是否启用同告警尝试判定（fix-and-pr + 索引 + 客户端 + PR 落点仓库）。 */
+/**
+ * 本次运行是否启用同告警尝试判定：
+ * - CLI / Action / 引擎交付：`fix-and-pr`
+ * - 平台交付：原请求为 `fix-and-pr` 时容器执行器将引擎降级为 `fix` 并置 `platformPrDelivery`，
+ *   由 `deliveryOwner === 'platform' && platformPrDelivery === true` 识别（report-only / 仅 fix 不启用）
+ * 且索引 / 客户端 / PR 落点仓库齐备。
+ */
 export function isRepeatedFailureTrackingEnabled(options: RepeatedFailureOptions): boolean {
-    return options.ctx.config.mode === 'fix-and-pr'
+    const { config } = options.ctx
+    const modeEnabled = config.mode === 'fix-and-pr'
+        || (config.mode === 'fix' && config.deliveryOwner === 'platform' && config.platformPrDelivery === true)
+    return modeEnabled
         && !!options.index
         && !!options.client
         && !!options.attemptRepo

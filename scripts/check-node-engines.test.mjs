@@ -1,11 +1,11 @@
 /**
  * engines.node 声明一致性门禁。
  *
- * 目的：CI `node-version: lts/*` 随日期漂移时，当前 Node 若不满足仓库 engines 基线（或各 package.json 声明不一致），
+ * 目的：CI Node 版本漂移（或各 package.json 声明不一致）时，当前 Node 若不满足仓库 engines 基线，
  * 在此直接失败并输出「当前版本 + 期望范围」，避免在安装 / 构建阶段才暴露。
  *
  * 口径：根 + cli / engine / mcp / skills / platform 六个 package.json 的 engines.node 完全一致，
- * 且当前 Node 满足根范围（CI lts/* 漂移门禁）。
+ * 且当前 Node 满足根范围（CI Node 版本漂移门禁）。
  * - 读取根 package.json engines.node，用 semver.satisfies(process.versions.node, rootEngines) 断言；
  * - 读取 6 个含 engines 的 package.json（根 + cli / engine / mcp / skills / platform），断言值完全一致；
  * - 不断言硬编码 Node 版本号；请求的具体版本由调用方传入（测试中负例用不满足范围验证失败口径）。

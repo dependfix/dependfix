@@ -31,7 +31,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
       - name: Run audit cadence check
         id: cadence
         run: |

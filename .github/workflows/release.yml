@@ -41,7 +41,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
       - name: Probe release plan (read-only)
         id: probe
         run: node scripts/create-release-plan.mjs --check
@@ -70,7 +70,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
           registry-url: "https://registry.npmjs.org"
       - run: pnpm i --frozen-lockfile

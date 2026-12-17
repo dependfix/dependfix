@@ -55,10 +55,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # platform 的 lint/typecheck 依赖 .nuxt 类型生成（.nuxt 为 Nuxt 生成产物且已 gitignore，
@@ -723,7 +723,7 @@ jobs:
       - name: Setup Node.js environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
       - name: Login to GitHub Container Registry

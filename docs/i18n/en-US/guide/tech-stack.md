@@ -41,7 +41,7 @@ dependfix is built on the Node.js runtime + TypeScript stack, with the following
 | `apps/platform` | Vue 3 + TypeScript | Node.js ^22.24.0 \|\| ^24.24.0 \|\| ^26.15.0 | Nuxt 4 + Vite |
 | `action.yml` (composite, not a package) | YAML | per consumer `actions/setup-node` | N/A |
 
-> Node advisory baseline: the [2026-12-07 security releases](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) (patched 22.24.0 / 24.24.0 / 26.15.0); 20.x is EOL. The declared support surface is 22.x / 24.x / 26.x (from 22.24.0 / 24.24.0 / 26.15.0), and CI follows `lts/*`.
+> Node advisory baseline: the [2026-12-07 security releases](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases) (patched 22.24.0 / 24.24.0 / 26.15.0); 20.x is EOL. The declared support surface is 22.x / 24.x / 26.x (from 22.24.0 / 24.24.0 / 26.15.0), and CI pins Node `26.15.0` to match the engines baseline.
 
 > **Breaking change (since 0.2.0)**: `dependfix` / `@dependfix/core` are now **pure ESM** (CJS dual-format outputs removed). CLI commands and GitHub Action consumption are unaffected; programmatic consumers should use `import`; `require()` needs Node 22.12+ (native `require(ESM)`). Node 20.x CJS programmatic consumers need dynamic `import()`.
 

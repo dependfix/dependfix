@@ -39,10 +39,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # Nuxt 平台 eslint 依赖 .nuxt/tsconfig.json（Nuxt 生成的类型），需先 prepare 生成
@@ -74,10 +74,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # ⚠️ upload-artifact 对多目录合并上传会自动去除最小共同父目录前缀

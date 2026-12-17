@@ -16,10 +16,10 @@ jobs:
           fetch-depth: 0
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # 破坏性提交机检（docs/standards/git.md §3.9）：只校验本次 push / PR 范围，不追溯历史；
@@ -198,10 +198,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # 平台 server 依赖 workspace 包 dist 类型；e2e 服务端用构建产物，需完整构建链
@@ -241,10 +241,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # 视觉套件跑构建产物（.output），需完整构建链（与 e2e job 一致）
@@ -281,10 +281,10 @@ jobs:
       - uses: actions/checkout@v7
       - name: Setup pnpm
         uses: pnpm/action-setup@v6
-      - name: Setup Node.js@lts environment
+      - name: Setup Node.js@26.15.0 environment
         uses: actions/setup-node@v7
         with:
-          node-version: "lts/*"
+          node-version: "26.15.0"
           cache: "pnpm"
       - run: pnpm i --frozen-lockfile
       # platform 测试文件 import 类型依赖 Nuxt 生成的 .nuxt/tsconfig.json（vitest 转换时读取），

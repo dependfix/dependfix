@@ -28,7 +28,7 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
 | D3 | 平台 `deliveryOwner='platform'` 且创建 PR 的运行启用引擎尝试判定与 `attemptRepo`；平台写 PR 正文尝试标记；强制重试由平台请求显式传入 `retryFailed` | 不新建持久计数表；不提高尝试上限（2 次已关闭 / 第 3 次跳过）；report-only / 不建 PR 运行不启用 |
 | D4 | 旧 `dependfix/auto-fix-<fp8>` 分支与 PR 识别为 legacy（按指纹 supersede / 清理）；前缀匹配面全部兼容固定分支与 legacy | 不回溯删除目标仓库既有分支；默认分支保持非快进语义 |
 | D5 | self-scan 先最小诊断（self-scan 日志 + 容器探针 + 本地对照）再按证据修复；slim 默认与镜像体积不变 | 不改基础镜像 tag / digest、不跳过验证链、不降级 `better-sqlite3` 到 Node 26 不兼容版本 |
-| D6 | 新增单测断言当前 Node 满足根 `engines.node`，并校验 6 个 `package.json` engines 一致；CI `node-version: lts/*` 保持 | 不新增 22 / 24 / 26 多线 matrix；若 `lts/*` 不满足则钉可达版本并留证 |
+| D6 | 新增单测断言当前 Node 满足根 `engines.node`，并校验 6 个 `package.json` engines 一致；CI `node-version: lts/*` 默认保持，实测不满足则钉可达基线 | 不新增 22 / 24 / 26 多线 matrix；2026-12-17 实测 `lts/*` = 26.13.1 不满足，已钉 26.15.0 |
 
 ## 3. 工作线一：仓库级管理员与访问关联（D1）
 
@@ -216,8 +216,10 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
   - 读取根 + `packages/{cli,engine,mcp,skills}/package.json` + `apps/platform/package.json` 共 6 处
     `engines.node`，断言完全一致（不硬编码当前 Node 版本作为期望值，负例用不满足当前版本的引擎范围断言失败）；
   - 断言失败输出当前 Node 版本与期望范围，便于 CI 定位（不检验 `check-node-version.mjs` 发布线判定，不新增 matrix）。
-- CI 运行时：`node-version: lts/*` 保持不变；若实测 `lts/*` 不满足 engines，钉可达基线版本并留证，
-  不放宽断言；`lint:check` / `typecheck` 通过。
+- CI 运行时：`node-version: lts/*` 默认保持不变；2026-12-17 推送 `379688ad` 后 Test 与 Docker QA 实测 `lts/*` = Node 26.13.1
+  （低于 engines 26.15.0）、新门禁按预期失败，按 D6 将 workflows `node-version` 钉到可达基线 `26.15.0`
+  （不新增 22 / 24 / 26 多线 matrix、不放宽断言）；后续安全补丁由 Runtime Surface Weekly / 基线评审跟进；
+  `lint:check` / `typecheck` 通过。
 
 ## 8. 不变量与回滚
 

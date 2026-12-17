@@ -6,7 +6,9 @@ import {
     computeAttemptKey,
     computeFailureSignature,
     formatAttemptMarker,
+    formatFixFingerprintMarker,
     parseAttemptMarkers,
+    parseFixFingerprintMarker,
     type AttemptKeyInput,
 } from './fix-fingerprint'
 
@@ -56,6 +58,31 @@ describe('computeFailureSignature', () => {
     it('不同失败文本产生不同签名', () => {
         expect(computeFailureSignature('pnpm test', 'FAIL a')).not.toBe(computeFailureSignature('pnpm test', 'FAIL b'))
         expect(computeFailureSignature('pnpm test', 'FAIL a')).toMatch(/^[0-9a-f]{8}$/)
+    })
+})
+
+describe('formatFixFingerprintMarker / parseFixFingerprintMarker', () => {
+    it('往返解析首个合法指纹标记；与尝试标记共存时互不干扰', () => {
+        const attempt = formatAttemptMarker({ key: computeAttemptKey(BASE_INPUT), n: 1 })
+        const body = `# PR\n\n${formatFixFingerprintMarker('aaa11111')}\n${attempt}\n`
+        expect(parseFixFingerprintMarker(body)).toBe('aaa11111')
+        expect(parseAttemptMarkers(body)).toEqual([{ key: computeAttemptKey(BASE_INPUT), n: 1 }])
+    })
+
+    it('缺失 / 非法指纹返回 null（fail-open），线性扫描跳过非法候选', () => {
+        expect(parseFixFingerprintMarker(undefined)).toBeNull()
+        expect(parseFixFingerprintMarker('')).toBeNull()
+        expect(parseFixFingerprintMarker('<!-- dependfix:fingerprint fp=zzz -->')).toBeNull()
+        const body = [
+            '<!-- other -->',
+            '<!-- dependfix:fingerprint fp=bad -->',
+            '<!-- dependfix:fingerprint fp=deadbeef -->',
+        ].join('\n')
+        expect(parseFixFingerprintMarker(body)).toBe('deadbeef')
+    })
+
+    it('格式非法指纹写入抛错', () => {
+        expect(() => formatFixFingerprintMarker('xyz')).toThrow(/Invalid fix fingerprint/)
     })
 })
 

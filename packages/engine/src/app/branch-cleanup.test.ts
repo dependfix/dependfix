@@ -173,6 +173,26 @@ describe('closeSupersededPRs', () => {
         expect(baseCtx.allErrors).toHaveLength(1)
         expect(baseCtx.allErrors[0]?.category).toBe('PR_CLOSE_FAILED')
     })
+
+    it('keeps shared fixed branch while closing a duplicate superseded PR', async () => {
+        prCreatorMock.closePullRequest.mockResolvedValue(undefined)
+        prCreatorMock.deleteRemoteBranch.mockResolvedValue(undefined)
+
+        await closeSupersededPRs(
+            { ...baseCtx, keepBranchRef: 'dependfix/auto-fix' } as never,
+            client,
+            'foo',
+            'bar',
+            [
+                { number: 43, htmlUrl: 'https://github.com/foo/bar/pull/43', headRef: 'dependfix/auto-fix' },
+                { number: 44, htmlUrl: 'https://github.com/foo/bar/pull/44', headRef: 'dependfix/auto-fix-old' },
+            ],
+        )
+
+        expect(prCreatorMock.closePullRequest).toHaveBeenCalledTimes(2)
+        expect(prCreatorMock.deleteRemoteBranch).toHaveBeenCalledTimes(1)
+        expect(prCreatorMock.deleteRemoteBranch).toHaveBeenCalledWith(client, 'foo', 'bar', 'dependfix/auto-fix-old')
+    })
 })
 
 // ---------------------------------------------------------------------------

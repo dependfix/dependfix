@@ -67,6 +67,17 @@ describe('ClosedAttemptIndex', () => {
         })
     })
 
+    it('固定分支关闭 PR 进入索引，近似前缀分支被排除', async () => {
+        const list = makeListMock()
+        const octokit = makeOctokit([
+            makePR({ number: 5, head: { ref: 'dependfix/auto-fix' }, body: formatAttemptMarker({ key: KEY, n: 1 }) }),
+            makePR({ number: 6, head: { ref: 'dependfix/auto-fix-custom' }, body: formatAttemptMarker({ key: KEY, n: 1 }) }),
+        ], list)
+
+        const prs = await new ClosedAttemptIndex().closedPRs(octokit, 'owner', 'repo')
+        expect(prs.map((pr) => pr.number)).toEqual([5])
+    })
+
     it('按仓库缓存：多条告警共用一次 pulls.list', async () => {
         const list = makeListMock()
         const index = new ClosedAttemptIndex()

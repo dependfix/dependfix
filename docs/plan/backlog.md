@@ -372,6 +372,13 @@
 - **M73.1 镜像 selector 边界**：仅接受包名（含 `@scope/name`）或 `./` 相对路径；shell 元字符 / 裸相对路径 / 通配 / 非仓库根 `working-directory` 的片段整体不执行并披露。恢复条件：出现非仓库根 `working-directory` 或复合 selector 的真实需求时重新评估。
 - **预存快照的取数成本与未知态**：运行前对每个脏路径串行取 `git hash-object`（大型未跟踪树有启动开销）；「不可读」与「缺失」共用同一哨兵，若快照与提交前都不可读会被判未触碰（后续 `git add` 通常兜底失败）。恢复条件：出现启动延迟反馈，或快照读取失败成为实际风险时改为批量取哈希并区分 `UNREADABLE`。
 
+### 目标仓库预存验证失败巡检观察（2026-12-17 登记，持续观察）
+
+- **现象**：13:00 巡检中 5 个仓库近期 run 均为 `alertsFound=0` + `verificationsFailed=1`，日志统一为 `Verification failed for <repo>: pnpm test|pnpm install --frozen-lockfile — pre-existing failure (no alerts or pending fixes for this repository in this run), not attributed to this change`（无写入，基线红通道）；express-template / koishi-plugin-adapter-wechaty 另报 `Dependabot alerts are disabled`。
+- **证据**：caomei-ui `68a037a502401770`（12-16，pnpm test，`src/composables/use-locale.test.ts` console.warn 断言失败）/ `689eee0e0b8016d7`（12-15）/ `689da476f940195b`（12-14）连续 3 日；express-template `6898d080e5801668`（12-11，pnpm test + Dependabot 未开启）；koishi-plugin-adapter-wechaty `6898d080e3001310`（12-11，install + Dependabot 未开启）；rss-image-download `6898d080d440158c`（12-11，install）；eslint-config-cmyr `6898d080b6001be8`（12-11，pnpm test）。
+- **归因**：目标仓库自身预存验证失败（无告警 / 无写入，非 dependfix 缺陷）；不代改目标仓库。
+- **触发条件 / 后续**：任一仓库不再复现即自然收敛；若同仓在 `alertsFound>0` 且发生写入后出现验证失败，再按 dependfix 缺陷重新研判。目标仓库开启 Dependabot alerts 后复核采集范围。
+
 ## 文档位置速查
 
 | 内容类型 | 位置 |

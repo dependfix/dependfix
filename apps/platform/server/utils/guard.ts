@@ -41,7 +41,10 @@ export const requireAuth = async (event: H3Event): Promise<{
  * API 角色守卫：要求会话角色命中允许列表。
  * 用法：`await requireRole(event, ['admin', 'org_admin'])`（角色不匹配抛 403）。
  */
-export const requireRole = async (event: H3Event, roles: Role[]): Promise<{ user: { id: string, email: string } }> => {
+export const requireRole = async (
+    event: H3Event,
+    roles: Role[],
+): Promise<{ user: { id: string, email: string }, session?: Awaited<ReturnType<typeof requireAuth>>['session'] }> => {
     const { user, session } = await requireAuth(event)
 
     const userRole = session?.user?.role
@@ -52,7 +55,7 @@ export const requireRole = async (event: H3Event, roles: Role[]): Promise<{ user
         })
     }
 
-    return { user }
+    return { user, session }
 }
 
 /**

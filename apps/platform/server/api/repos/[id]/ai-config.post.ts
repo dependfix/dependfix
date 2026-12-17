@@ -1,6 +1,6 @@
 import { repositoryAiConfigSchema } from '#server/schemas/ai-config'
 import { createLocalizedError } from '#server/utils/localized-error'
-import { requireRole, requireOrgResource } from '#server/utils/guard'
+import { requireRole, requireOrgResource, requireRepoAccess } from '#server/utils/guard'
 import { Repository } from '#server/entities/repository'
 import { Organization } from '#server/entities/organization'
 import { AuditEvent } from '#server/entities/audit-event'
@@ -9,28 +9,18 @@ import { ensureDatabaseInitialized } from '#server/database'
 /**
  * POST /api/repos/[id]/ai-config —— 阶段归档 §M26.1 应用层 / [platform-ai-integration.md §6.4](../design/governance/platform-ai-integration.md)。
  *
- * 权限：admin / org_admin。
+ * 权限：admin / org_admin / repo_admin（repo_admin 仅关联仓库）。
  * 行为：单仓库级 aiEnabled / aiTrigger 覆盖（Organization.aiApiKey 不变，由 Organization.ai-config.patch 端点管理）；
  * aiEnabled=true 时校验 Organization 已配置 Key（避免"启用但跑不出来"的沉默失败）。
  *
  * 审计：写操作登记 AuditEvent（resourceType='repository' / action='update_ai_config'）。
  */
 export default defineEventHandler(async (event) => {
-    await requireRole(event, ['admin', 'org_admin'])
+    await requireRole(event, ['admin', 'org_admin', 'repo_admin'])
 
     const id = getRouterParam(event, 'id') as string
     if (!id) {
         throw createLocalizedError(event, { statusCode: 400, code: 'REPO_ID_MISSING' })
-    }
-
-    const body = await readBody<Record<string, unknown>>(event).catch(() => ({}))
-    const parsed = repositoryAiConfigSchema.safeParse(body)
-    if (!parsed.success) {
-        throw createLocalizedError(event, {
-            statusCode: 400,
-            code: 'AI_CONFIG_VALIDATION_FAILED',
-            data: { issues: parsed.error.issues },
-        })
     }
 
     const ds = await ensureDatabaseInitialized()
@@ -42,6 +32,17 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
     await requireOrgResource(event, repo.organizationId)
+    await requireRepoAccess(event, id)
+
+    const body = await readBody<Record<string, unknown>>(event).catch(() => ({}))
+    const parsed = repositoryAiConfigSchema.safeParse(body)
+    if (!parsed.success) {
+        throw createLocalizedError(event, {
+            statusCode: 400,
+            code: 'AI_CONFIG_VALIDATION_FAILED',
+            data: { issues: parsed.error.issues },
+        })
+    }
 
     const before = {
         aiEnabled: repo.aiEnabled,

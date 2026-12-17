@@ -3,10 +3,19 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vites
 import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../../tests/api-helper'
 import batchScanHandler from './batch-scan.post'
 import reposIndexHandler from './index'
+import { ensureDatabaseInitialized } from '#server/database'
+import { RepositoryAccess } from '#server/entities/repository-access'
+
+const { mockRequireRole } = vi.hoisted(() => ({
+    mockRequireRole: vi.fn(async () => ({
+        user: { id: 'u1', email: 'admin@test.dev' },
+        session: { user: { id: 'u1', email: 'admin@test.dev', role: 'admin' } },
+    })),
+}))
 
 vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
-    requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    requireRole: mockRequireRole,
 }))
 
 // 真实批量执行会跑引擎，mock 执行器（vi.hoisted：vi.mock factory 被提升，不能引用顶层变量）
@@ -70,5 +79,55 @@ describe('POST /api/repos/batch-scan', () => {
             repositoryIds: [repositoryId],
             request: { mode: 'fix', severityThreshold: 'high' },
         }))
+    })
+
+    it('repo_admin 仅在所有请求仓库均关联时允许；任一未关联 / 不存在 / 跨组织 → 403', async () => {
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(RepositoryAccess).save(ds.getRepository(RepositoryAccess).create({
+            userId: 'ra-1',
+            repositoryId,
+        }))
+        const unassignedExisting = await reposIndexHandler(makeEvent('POST', '/api/repos', {
+            owner: 'batch-unassigned',
+            name: 'repo',
+            platform: 'github',
+            packageManager: 'pnpm',
+            defaultBranch: 'main',
+            executorKind: 'container',
+        })) as { id: string }
+        const repoAdminSession = {
+            user: { id: 'ra-1', email: 'ra@test.dev' },
+            session: { user: { id: 'ra-1', email: 'ra@test.dev', role: 'repo_admin' } },
+        }
+
+        mockRequireRole.mockResolvedValueOnce(repoAdminSession)
+        await expect(call({
+            repositoryIds: [repositoryId],
+            mode: 'fix',
+            severityThreshold: 'high',
+        })).resolves.toEqual({ batchRunId: 'batch-1', repositoryCount: 1 })
+
+        // 同组织已存在但未关联的仓库：证伪 hasRepositoryAccess / 关联集合校验
+        mockRequireRole.mockResolvedValueOnce(repoAdminSession)
+        const unassignedErr = await expectError(call({
+            repositoryIds: [repositoryId, unassignedExisting.id],
+            mode: 'fix',
+            severityThreshold: 'high',
+        }), 403)
+        expect(unassignedErr.data.code).toBe('REPO_ACCESS_DENIED')
+
+        mockRequireRole.mockResolvedValueOnce(repoAdminSession)
+        await expectError(call({
+            repositoryIds: [repositoryId, 'nonexistent-repo'],
+            mode: 'fix',
+            severityThreshold: 'high',
+        }), 403)
+
+        mockRequireRole.mockResolvedValueOnce(repoAdminSession)
+        await expectError(call({
+            repositoryIds: ['foreign-repo'],
+            mode: 'fix',
+            severityThreshold: 'high',
+        }), 403)
     })
 })

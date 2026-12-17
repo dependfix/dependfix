@@ -7,10 +7,12 @@ import { Organization } from '#server/entities/organization'
 import { Repository } from '#server/entities/repository'
 import { AuditEvent } from '#server/entities/audit-event'
 import { encryptToken, getEncryptionKey } from '#server/services/credential.service'
+import { requireRepoAccess } from '#server/utils/guard'
 
 vi.mock('#server/utils/guard', () => ({
     requireRole: vi.fn(async () => ({ user: { id: 'admin-1', email: 'admin@test.dev' } })),
     requireOrgResource: vi.fn(async () => undefined),
+    requireRepoAccess: vi.fn(async () => ({ user: { id: 'admin-1', email: 'admin@test.dev' } })),
 }))
 
 const call = (body: Record<string, unknown>, params: Record<string, string> = { id: 'repo-1' }) =>
@@ -95,5 +97,15 @@ describe('POST /api/repos/[id]/ai-config', () => {
         const error = await expectError(call({ aiEnabled: true }, { id: 'non-existent' }), 404)
         expect(error.statusCode).toBe(404)
         expect(error.data.code).toBe('REPO_NOT_FOUND')
+    })
+
+    it('repo_admin 未关联仓库写入被拒（403）', async () => {
+        await seed(true)
+        vi.mocked(requireRepoAccess).mockRejectedValueOnce(Object.assign(new Error('denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        const err = await expectError(call({ aiEnabled: false }), 403)
+        expect(err.data.code).toBe('REPO_ACCESS_DENIED')
     })
 })

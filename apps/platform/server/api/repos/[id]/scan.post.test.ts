@@ -7,10 +7,15 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { ScanRun } from '#server/entities/scan-run'
 
+const { mockRequireRepoAccess } = vi.hoisted(() => ({
+    mockRequireRepoAccess: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+}))
+
 vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireOrgResource: vi.fn(async () => undefined),
+    requireRepoAccess: mockRequireRepoAccess,
 }))
 
 // 扫描执行链路 mock：不跑真实引擎 / 队列（vi.hoisted：vi.mock factory 被提升，不能引用顶层变量）
@@ -406,5 +411,19 @@ describe('POST /api/repos/[id]/scan', () => {
             mode: 'fix',
             severityThreshold: 'high',
         }, { id: '' }), 400)
+    })
+
+    it('repo_admin 未关联仓库写入被拒（403）', async () => {
+        mockRequireRepoAccess.mockRejectedValueOnce(Object.assign(new Error('denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        const err = await expectError(call({
+            mode: 'fix',
+            severityThreshold: 'high',
+        }, { id: repositoryId }), 403)
+        expect(err.data.code).toBe('REPO_ACCESS_DENIED')
+        expect(mockRequireRepoAccess).toHaveBeenCalledWith(expect.anything(), repositoryId)
+        expect(runScanForRepository).not.toHaveBeenCalled()
     })
 })

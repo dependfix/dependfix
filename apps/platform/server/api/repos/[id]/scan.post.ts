@@ -8,11 +8,11 @@ import {
     serializeScanRun,
     triggerScanForRepository,
 } from '#server/services/scan-trigger.service'
-import { requireOrgResource, requireRole } from '#server/utils/guard'
+import { requireOrgResource, requireRepoAccess, requireRole } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 
 /**
- * POST /api/repos/[id]/scan：触发单仓库扫描（写操作限 admin/org_admin）。
+ * POST /api/repos/[id]/scan：触发单仓库扫描（写操作限 admin / org_admin / repo_admin，repo_admin 仅关联仓库）。
  *
  * 执行模式（渐进式降级）与「同仓库去重合并」语义见 `#server/services/scan-trigger.service`
  * （单一事实源；运行失败「受约束重试入口」`POST /api/runs/[id]/retry` 复用同一路径）。
@@ -24,14 +24,14 @@ import { createLocalizedError } from '#server/utils/localized-error'
  * - 校验归属（repositoryId 必须等于 [id]）+ 校验不与进行中任务冲突（running → 409）
  */
 export default defineEventHandler(async (event) => {
-    const { user } = await requireRole(event, ['admin', 'org_admin'])
+    const { user } = await requireRole(event, ['admin', 'org_admin', 'repo_admin'])
 
     const id = getRouterParam(event, 'id') as string
     if (!id) {
         throw createLocalizedError(event, { statusCode: 400, code: 'REPO_ID_MISSING' })
     }
 
-    // 扫描目标仓库必须存在且归属当前组织
+    // 扫描目标仓库必须存在且归属当前组织（随后校验仓库管理员关联）
     const ds = await ensureDatabaseInitialized()
     const repo = ds.getRepository(Repository)
     const found = await repo.findOne({ where: { id } })
@@ -39,6 +39,7 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
     await requireOrgResource(event, found.organizationId)
+    await requireRepoAccess(event, id)
 
     const body = await readBody<Record<string, unknown>>(event).catch(() => ({}))
     const parsed = scanRequestSchema.safeParse(body)

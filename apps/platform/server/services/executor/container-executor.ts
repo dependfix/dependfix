@@ -2,13 +2,13 @@ import { mkdir, rename, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
-import { parseDurationMs, type RunResult } from '@dependfix/core'
+import { parseDurationMs } from '@dependfix/core'
 import {
     DependfixApp,
     type DependfixRunResult,
     type RuntimeConfig,
-    computeFixFingerprint,
     createFixBranch,
+    DEPENDFIX_FIXED_BRANCH,
     GIT_PUSH_HOOKS_ISOLATION_ARGS,
     GIT_PUSH_SIGNING_ISOLATION_ARGS,
     getAbortReason,
@@ -536,7 +536,7 @@ export class ContainerExecutor implements ScanExecutor {
                         result.delivery = { ...(delivery.skipped ? {} : (result.delivery ?? {})), deliveredBy: 'platform', status: 'pr-created', branch: plan.branchName, prUrl: delivery.runUrl, ...(delivery.prNumber ? { prNumber: delivery.prNumber } : {}) }
                         const counter = delivery.skipped ? 'prsSkippedByFingerprint' as const : 'prsOpened' as const
                         result.summary[counter] = (result.summary[counter] ?? 0) + 1
-                        if (!delivery.skipped && delivery.prNumber && draftActivated) {
+                        if (!delivery.skipped && delivery.prNumber && draftActivated && !delivery.updated) {
                             const record = (result.deliverySkips ?? []).find((item) => item.carrier.mode === 'draft')
                             if (record) {
                                 record.carrier.draftPr = { number: delivery.prNumber, htmlUrl: delivery.runUrl }
@@ -561,14 +561,12 @@ export class ContainerExecutor implements ScanExecutor {
                                 exitCode: 2,
                                 error: {
                                     code: 'pr_creation_failed',
-                                    message: `创建 PR 失败（分支已推送 ${deliveryError.message}，workDir 已保留 24h 供诊断）`,
+                                    message: `${sanitizeErrorMessage(deliveryError.message)}（workDir 已保留 24h 供诊断）`,
                                 },
                                 startedAt,
                                 finishedAt: new Date().toISOString(),
-                                // runUrl 兜底：plan 信息保留在 deliveryError 内不现实（已 throw），
-                                // 此处使用 ctx.runId 兜底（虽然不是真分支名，但 user 可点进 run 详情查 workDir 状态）；
-                                // 实际场景下 platform-delivery PR 失败时仍可重新从 _pending 目录恢复
-                                runUrl: `https://github.com/${owner}/${name}/tree/dependfix/auto-fix-${runIdFingerprint(result)}`,
+                                // runUrl 兜底：使用固定分支 URL（plan 信息已随 throw 丢失；用户可点进分支 / 运行详情查 workDir 状态）
+                                runUrl: `https://github.com/${owner}/${name}/tree/${DEPENDFIX_FIXED_BRANCH}`,
                                 // 失败也要带执行日志：否则运行详情 / 导出只剩「（无执行日志）」，无法离线归因
                                 logsJson: memLogger.toJson(), logsDropped: memLogger.dropped,
                             }
@@ -844,13 +842,4 @@ async function checkHasNewCommit(workDir: string, preRunHead: string | null): Pr
         return true
     }
     return postRunHead !== preRunHead
-}
-
-/**
- * 从 RunResult.actions 计算指纹（8 位 hex），用于 pr_creation_failed 时的 runUrl 兜底分支名。
- * 复用 engine.computeFixFingerprint 的语义（与 platform-delivery.planFixAndPrDelivery 内部用同一函数），
- * 保证兜底 URL 与 plan.branchName 一致。
- */
-function runIdFingerprint(result: RunResult): string {
-    return computeFixFingerprint(result.actions)
 }

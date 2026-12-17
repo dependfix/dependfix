@@ -9,13 +9,15 @@ import {
     createGitHubClient,
     createPullRequest,
     deliverSkipIssue,
-    DEPENDFIX_BRANCH_PREFIX,
+    DEPENDFIX_FIXED_BRANCH,
     fetchDefaultBranch,
     findDependfixOpenPR,
     generatePRBody,
     GIT_PUSH_HOOKS_ISOLATION_ARGS,
     GIT_PUSH_SIGNING_ISOLATION_ARGS,
+    isDependfixBranch,
     sanitizeCommandEnv,
+    updatePullRequest,
     type DependfixOpenPR,
 } from '@dependfix/engine'
 import { fromPat } from '@dependfix/engine/auth'
@@ -35,6 +37,7 @@ const execFileAsync = promisify(execFile)
  *
  * 返回的 plan 用于驱动后续 IO：
  * - action='skip'：平台不动作；runUrl 指向同指纹已存在的 PR；status 走 `completed`（幂等交付）
+ * - action='update'：固定分支 PR 已存在但内容变化 → push 固定分支后原地更新标题与正文
  * - action='create'：平台按 plan.branchName / plan.supersedePRs 推进 push + create + close
  *
  * 错误码语义（与状态机契约对齐）：
@@ -62,9 +65,10 @@ export async function planFixAndPrDelivery(
     const plan = computeFixAndPrPlan(existingPRs, fingerprint)
     return {
         fingerprint,
-        branchName: `dependfix/auto-fix-${fingerprint}`,
+        branchName: DEPENDFIX_FIXED_BRANCH,
         action: plan.action,
         sameContentPR: plan.sameContentPR,
+        updatePR: plan.updatePR,
         supersedePRs: plan.supersedePRs,
     }
 }
@@ -138,12 +142,14 @@ export function shouldPlatformDeliver(result: Pick<RunResult, 'delivery'>): bool
 export interface FixAndPrDeliveryPlan {
     /** 内容指纹（8 位 hex） */
     fingerprint: string
-    /** 修复分支名（`dependfix/auto-fix-{fp}`） */
+    /** 修复分支名（固定单线 `dependfix/auto-fix`） */
     branchName: string
-    /** skip = 同指纹 PR 已存在；create = 需要新建 */
-    action: 'skip' | 'create'
+    /** skip = 同指纹 PR 已存在；update = 固定分支 PR 原地更新；create = 需要新建 */
+    action: 'skip' | 'update' | 'create'
     /** action='skip' 时命中的同内容 PR */
     sameContentPR?: DependfixOpenPR
+    /** action='update' 时需要原地更新的固定分支 PR */
+    updatePR?: DependfixOpenPR
     /** 内容不同、需要关闭的旧 PR 列表 */
     supersedePRs: DependfixOpenPR[]
 }
@@ -158,6 +164,8 @@ export interface PlatformDeliveryResult {
     runUrl: string
     prNumber?: number
     skipped: boolean
+    /** 固定分支 PR 原地更新（非新建）；仅 update 路径为 true */
+    updated?: boolean
 }
 
 /**
@@ -261,10 +269,10 @@ async function resolveRemoteBranchTip(
  * hooks 隔离：同 push 侧策略（`GIT_PUSH_HOOKS_ISOLATION_ARGS`）——`push --no-verify` 跳过被修复
  * 仓库的 `pre-push`（口径见 docs/standards/git.md §3.8）。
  *
- * **同名分支残留**：修复分支名由内容指纹派生（`dependfix/auto-fix-<fingerprint>`）。上一轮 PR
+ * **同名分支残留**：修复分支固定为 `dependfix/auto-fix`（legacy 为 `dependfix/auto-fix-<fingerprint>`）。上一轮 PR
  * 被关闭但分支未删除时，新 commit 与远端 tip 是兄弟节点，普通 push 会 non-fast-forward
- * 失败并永久卡住同指纹交付。因分支由 dependfix 独占且 fingerprint 相同即内容等价，这里在
- * **仅限 `dependfix/auto-fix-` 前缀**时用 `--force-with-lease`（期望值取 ls-remote 实测 tip）覆盖；
+ * 失败并永久卡住交付。因分支由 dependfix 独占且内容等价，这里在
+ * **仅限 `isDependfixBranch` 命中的自有分支**时用 `--force-with-lease`（期望值取 ls-remote 实测 tip）覆盖；
  * 默认分支 / 非自有分支维持非快进语义。此处置不改变本项目对 origin 的推送禁令
  * （[GitHub 协作规范 §4](../../../../../docs/standards/github-collaboration.md#_4-推送授权)）。
  *
@@ -280,7 +288,7 @@ export async function pushFixBranchWithCredential(
     const basic = Buffer.from(`x-access-token:${token}`).toString('base64')
     const authHeader = `http.extraheader=Authorization: basic ${basic}`
     let leaseArg: string | undefined
-    if (branchName.startsWith(DEPENDFIX_BRANCH_PREFIX)) {
+    if (isDependfixBranch(branchName)) {
         const remoteTip = await resolveRemoteBranchTip(branchName, workDir, authHeader)
         if (remoteTip) {
             leaseArg = `--force-with-lease=refs/heads/${branchName}:${remoteTip}`
@@ -328,48 +336,13 @@ export async function deliverFixAndPr(
     const logger = ctx.logger
     const log = (level: 'info' | 'warn' | 'error', msg: string) => logger?.[level]?.(msg)
 
-    // 1. Skip 路径：同内容 PR 已存在 → 幂等返回
-    if (plan.action === 'skip' && plan.sameContentPR) {
-        log('info', `[platform-delivery] 同内容 PR #${plan.sameContentPR.number} 已存在，跳过创建（fingerprints match: ${plan.fingerprint}）`)
-        return {
-            runUrl: plan.sameContentPR.htmlUrl,
-            prNumber: plan.sameContentPR.number,
-            skipped: true,
+    const closeSuperseded = async () => {
+        if (plan.supersedePRs.length === 0) {
+            return
         }
-    }
-
-    // 2. Push 修复分支
-    await pushFixBranchWithCredential(branchName, workDir, token, logger)
-
-    // 3. Create PR
-    let pr: { htmlUrl: string, number: number }
-    try {
-        const baseBranch = await fetchDefaultBranch(octokitFromCtx, owner, repo)
-        const title = buildPrTitle(result.summary, result.actions)
-        // supersedePRs 数字用于 PR body 注明（与引擎 generatePRBody 行为对齐）
-        const supersededNumbers = plan.supersedePRs.map((p) => p.number)
-        const body = generatePRBody(result, supersededNumbers)
-        pr = await createPullRequest({
-            octokit: octokitFromCtx,
-            owner,
-            repo,
-            headBranch: branchName,
-            baseBranch,
-            title,
-            body,
-            ...(draft ? { draft: true } : {}),
-        })
-        log('info', `[platform-delivery] PR created: ${pr.htmlUrl}${draft ? ' (draft)' : ''}`)
-    } catch (err) {
-        const raw = err instanceof Error ? err.message : String(err)
-        throw new PlatformDeliveryError('pr_creation_failed', `创建 PR 失败（分支已推 ${branchName}）：${raw}`, true)
-    }
-
-    // 4. Close supersede PRs (best-effort：失败仅 warn，不影响主交付 runUrl)
-    if (plan.supersedePRs.length > 0) {
         try {
             await closeSupersededPRs(
-                { logger: ctx.logger ?? noopLogger(), allErrors: [] },
+                { logger: ctx.logger ?? noopLogger(), allErrors: [], keepBranchRef: branchName },
                 octokitFromCtx,
                 owner,
                 repo,
@@ -381,7 +354,67 @@ export async function deliverFixAndPr(
         }
     }
 
-    return { runUrl: pr.htmlUrl, prNumber: pr.number, skipped: false }
+    // 1. Skip 路径：同内容 PR 已存在 → 幂等返回（仍需关闭并存的异指纹旧 PR，保持单线）
+    if (plan.action === 'skip' && plan.sameContentPR) {
+        log('info', `[platform-delivery] 同内容 PR #${plan.sameContentPR.number} 已存在，跳过创建（fingerprints match: ${plan.fingerprint}）`)
+        await closeSuperseded()
+        return {
+            runUrl: plan.sameContentPR.htmlUrl,
+            prNumber: plan.sameContentPR.number,
+            skipped: true,
+        }
+    }
+
+    // 2. Push 修复分支
+    await pushFixBranchWithCredential(branchName, workDir, token, logger)
+
+    // 3. Create or update PR（固定分支单线：同内容 skip，异内容原地 update）
+    let pr: { htmlUrl: string, number: number }
+    const updatingPR = plan.action === 'update' ? plan.updatePR : undefined
+    try {
+        const title = buildPrTitle(result.summary, result.actions)
+        // supersedePRs 数字用于 PR body 注明（与引擎 generatePRBody 行为对齐）
+        const supersededNumbers = plan.supersedePRs.map((p) => p.number)
+        const body = generatePRBody(result, supersededNumbers, undefined, plan.fingerprint)
+        if (updatingPR) {
+            pr = await updatePullRequest({
+                octokit: octokitFromCtx,
+                owner,
+                repo,
+                pullNumber: updatingPR.number,
+                title,
+                body,
+            })
+            log('info', `[platform-delivery] PR updated in place: #${pr.number} ${pr.htmlUrl}`)
+        } else {
+            const baseBranch = await fetchDefaultBranch(octokitFromCtx, owner, repo)
+            pr = await createPullRequest({
+                octokit: octokitFromCtx,
+                owner,
+                repo,
+                headBranch: branchName,
+                baseBranch,
+                title,
+                body,
+                ...(draft ? { draft: true } : {}),
+            })
+            log('info', `[platform-delivery] PR created: ${pr.htmlUrl}${draft ? ' (draft)' : ''}`)
+        }
+    } catch (err) {
+        const raw = err instanceof Error ? err.message : String(err)
+        const actionLabel = updatingPR ? '更新' : '创建'
+        throw new PlatformDeliveryError('pr_creation_failed', `${actionLabel} PR 失败：${raw}`, true)
+    }
+
+    // 4. Close supersede PRs (best-effort：失败仅 warn，不影响主交付 runUrl)
+    await closeSuperseded()
+
+    return {
+        runUrl: pr.htmlUrl,
+        prNumber: pr.number,
+        skipped: false,
+        ...(updatingPR ? { updated: true } : {}),
+    }
 }
 
 export interface DeliverContext {

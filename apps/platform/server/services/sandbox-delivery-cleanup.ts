@@ -1,5 +1,5 @@
 import type { RunResult } from '@dependfix/core'
-import { deleteRemoteBranch } from '@dependfix/engine'
+import { deleteRemoteBranch, isDependfixBranch } from '@dependfix/engine'
 import { createPlatformOctokit } from './executor/platform-delivery'
 import type { Repository } from '#server/entities/repository'
 import type { ScanRun } from '#server/entities/scan-run'
@@ -11,8 +11,8 @@ import { logger } from '#server/utils/logger'
 /**
  * 沙箱交付失败 / 取消后的远端分支副作用处置。
  *
- * - 只处理结果显式声明的 `dependfix/` 分支：默认分支（fix 直推）与其它命名一律跳过，
- *   避免误删他人分支
+ * - 只处理结果显式声明的自有 dependfix 分支（固定 `dependfix/auto-fix` 或 legacy `dependfix/auto-fix-<fp8>`）：
+ *   默认分支（fix 直推）与其它命名一律跳过，避免误删他人分支
  * - 删除成功 / 失败 / 跳过（无凭据、越界）都落 `delivery_branch_cleanup` 审计事件，
  *   副作用可观测；删除失败不阻断运行结论
  */
@@ -27,7 +27,7 @@ export async function cleanupFailedSandboxDelivery(
         return
     }
     const branch = delivery.branch
-    if (!branch.startsWith('dependfix/') || branch === repository.defaultBranch) {
+    if (!isDependfixBranch(branch) || branch === repository.defaultBranch) {
         await recordDeliveryCleanupEvent(repository, run, branch, 'skipped', 'branch_out_of_scope')
         return
     }

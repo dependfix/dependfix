@@ -78,11 +78,19 @@ describe('cleanupFailedSandboxDelivery', () => {
     it('deletes the declared dependfix branch and records success', async () => {
         mocks.deleteRemoteBranch.mockResolvedValue(undefined)
         await cleanupFailedSandboxDelivery(repository, run, {
-            delivery: { deliveredBy: 'engine', status: 'pushed', branch: 'dependfix/auto-fix-abcd1234' },
+            delivery: { deliveredBy: 'engine', status: 'pushed', branch: 'dependfix/auto-fix' },
         } as never, 'token')
         expect(mocks.createPlatformOctokit).toHaveBeenCalledWith('token')
-        expect(mocks.deleteRemoteBranch).toHaveBeenCalledWith({ mocked: true }, 'owner-a', 'repo-b', 'dependfix/auto-fix-abcd1234')
-        expect(payloadOf(0)).toEqual({ branch: 'dependfix/auto-fix-abcd1234', outcome: 'deleted' })
+        expect(mocks.deleteRemoteBranch).toHaveBeenCalledWith({ mocked: true }, 'owner-a', 'repo-b', 'dependfix/auto-fix')
+        expect(payloadOf(0)).toEqual({ branch: 'dependfix/auto-fix', outcome: 'deleted' })
+    })
+
+    it('skips lookalike dependfix/ branches outside the exact predicate', async () => {
+        await cleanupFailedSandboxDelivery(repository, run, {
+            delivery: { deliveredBy: 'engine', status: 'pushed', branch: 'dependfix/auto-fix-custom' },
+        } as never, 'token')
+        expect(mocks.deleteRemoteBranch).not.toHaveBeenCalled()
+        expect(payloadOf(0)).toEqual({ branch: 'dependfix/auto-fix-custom', outcome: 'skipped', reason: 'branch_out_of_scope' })
     })
 
     it('records a failed cleanup instead of throwing', async () => {

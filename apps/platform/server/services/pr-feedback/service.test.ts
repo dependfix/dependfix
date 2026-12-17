@@ -172,6 +172,51 @@ describe('runPrFeedbackForRepository', () => {
         )
     })
 
+    it('关闭后回收 head 分支：固定分支可清理，近似前缀非自有分支跳过', async () => {
+        mockRecordDeliveryCleanupEvent.mockReset()
+        const fixedHarness = makeHarness({
+            prFeedback: '{"closeFailed":true}',
+            run: defaultRun,
+            prCheck: failedCheck,
+            head: { ref: 'dependfix/auto-fix', sha: SHA, repoFullName: 'acme/app' },
+        })
+        await runPrFeedbackForRepository({
+            ds: fixedHarness.ds,
+            octokit: fixedHarness.octokit,
+            repositoryId: 'repo-1',
+            now,
+        })
+        expect(fixedHarness.deleteRef).toHaveBeenCalledWith({
+            owner: 'acme',
+            repo: 'app',
+            ref: 'heads/dependfix/auto-fix',
+        })
+        expect(mockRecordDeliveryCleanupEvent).toHaveBeenCalledWith(
+            expect.objectContaining({ owner: 'acme' }),
+            expect.objectContaining({ id: 'run-1' }),
+            'dependfix/auto-fix',
+            'deleted',
+        )
+
+        mockRecordDeliveryCleanupEvent.mockReset()
+        const lookalikeHarness = makeHarness({
+            prFeedback: '{"closeFailed":true}',
+            run: defaultRun,
+            prCheck: failedCheck,
+            head: { ref: 'dependfix/auto-fix-custom', sha: SHA, repoFullName: 'acme/app' },
+        })
+        await runPrFeedbackForRepository({
+            ds: lookalikeHarness.ds,
+            octokit: lookalikeHarness.octokit,
+            repositoryId: 'repo-1',
+            now,
+        })
+        expect(lookalikeHarness.deleteRef).not.toHaveBeenCalled()
+        expect(mockRecordDeliveryCleanupEvent).toHaveBeenCalledWith(
+            expect.anything(), expect.anything(), 'dependfix/auto-fix-custom', 'skipped', 'branch_out_of_scope',
+        )
+    })
+
     it('head sha 与 PRCheck 不一致（有新提交）→ 跳过删除并记录原因', async () => {
         mockRecordDeliveryCleanupEvent.mockReset()
         const h = makeHarness({

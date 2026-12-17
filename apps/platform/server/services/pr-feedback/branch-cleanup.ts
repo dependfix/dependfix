@@ -6,14 +6,15 @@
 //
 // 安全边界（误删防护是本模块的核心约束）：
 // - 只处理 **本仓库** 的 head（fork PR 的 head 属于他人仓库 → 跳过）
-// - 只处理 `dependfix/auto-fix-*` 前缀，默认分支与任意其它命名 → 跳过
+// - 只处理 `isDependfixBranch` 自有分支（固定 `dependfix/auto-fix` 或 legacy `dependfix/auto-fix-<fp8>`）；
+//   默认分支与任意其它命名 → 跳过
 // - head sha 必须等于触发反馈的 `PRCheck.headSha`：sha 变了说明有新提交，分支不再对应本次关闭的
 //   交付内容，留给后续观察 / 人工处理（避免删掉别人正在跟进的分支）
 // 所有结局（deleted / failed / skipped + 原因）都落 `delivery_branch_cleanup` 审计，副作用可观测；
 // 删除失败不阻断反馈主流程（与 `sandbox-delivery-cleanup.ts` 同口径）。
 
 import type { Octokit } from '@octokit/rest'
-import { DEPENDFIX_BRANCH_PREFIX, deleteRemoteBranch } from '@dependfix/engine'
+import { isDependfixBranch, deleteRemoteBranch } from '@dependfix/engine'
 import type { Repository } from '#server/entities/repository'
 import type { ScanRun } from '#server/entities/scan-run'
 import { recordDeliveryCleanupEvent } from '#server/services/sandbox-delivery-cleanup'
@@ -64,7 +65,7 @@ export async function cleanupClosedPullRequestBranch(params: {
     if (head.ref === repository.defaultBranch) {
         return skip('default_branch')
     }
-    if (!head.ref.startsWith(DEPENDFIX_BRANCH_PREFIX)) {
+    if (!isDependfixBranch(head.ref)) {
         return skip('branch_out_of_scope')
     }
     if (head.sha.toLowerCase() !== expectedHeadSha.toLowerCase()) {

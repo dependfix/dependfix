@@ -33,6 +33,7 @@ const engineMock = vi.hoisted(() => ({
     computeFixFingerprint: vi.fn(),
     createGitHubClient: vi.fn(),
     createPullRequest: vi.fn(),
+    updatePullRequest: vi.fn(),
     fetchDefaultBranch: vi.fn(),
     findDependfixOpenPR: vi.fn(),
     generatePRBody: vi.fn(),
@@ -49,6 +50,7 @@ vi.mock('@dependfix/engine', async (importOriginal) => {
         computeFixFingerprint: engineMock.computeFixFingerprint,
         createGitHubClient: engineMock.createGitHubClient,
         createPullRequest: engineMock.createPullRequest,
+        updatePullRequest: engineMock.updatePullRequest,
         fetchDefaultBranch: engineMock.fetchDefaultBranch,
         findDependfixOpenPR: engineMock.findDependfixOpenPR,
         generatePRBody: engineMock.generatePRBody,
@@ -78,6 +80,7 @@ beforeEach(() => {
     engineMock.computeFixFingerprint.mockReset()
     engineMock.createGitHubClient.mockReset()
     engineMock.createPullRequest.mockReset()
+    engineMock.updatePullRequest.mockReset()
     engineMock.fetchDefaultBranch.mockReset()
     engineMock.findDependfixOpenPR.mockReset()
     engineMock.generatePRBody.mockReset()
@@ -143,9 +146,27 @@ describe('planFixAndPrDelivery', () => {
         const plan = await planFixAndPrDelivery(makeOctokit(), 'o', 'r', minimalResult)
 
         expect(plan.fingerprint).toBe('abc12345')
-        expect(plan.branchName).toBe('dependfix/auto-fix-abc12345')
+        expect(plan.branchName).toBe('dependfix/auto-fix')
         expect(plan.action).toBe('skip')
         expect(plan.sameContentPR).toBe(sameContentPR)
+    })
+
+    it('forwards update action with fixed branch name when plan decides update', async () => {
+        engineMock.computeFixFingerprint.mockReturnValue('new12345')
+        const openPR: DependfixOpenPR = {
+            number: 60,
+            htmlUrl: 'https://github.com/o/r/pull/60',
+            headRef: 'dependfix/auto-fix',
+            fingerprint: 'old12345',
+        }
+        engineMock.findDependfixOpenPR.mockResolvedValue([openPR])
+        engineMock.computeFixAndPrPlan.mockReturnValue({ action: 'update', updatePR: openPR, supersedePRs: [] })
+
+        const plan = await planFixAndPrDelivery(makeOctokit(), 'o', 'r', minimalResult)
+
+        expect(plan.branchName).toBe('dependfix/auto-fix')
+        expect(plan.action).toBe('update')
+        expect(plan.updatePR).toBe(openPR)
     })
 
     it('creates when different-fingerprint PRs exist (返回 supersede 列表)', async () => {
@@ -231,6 +252,30 @@ describe('pushFixBranchWithCredential', () => {
         const leaseIdx = pushArgs.indexOf(lease)
         expect(leaseIdx).toBeGreaterThan(pushArgs.indexOf('--no-verify'))
         expect(leaseIdx).toBeLessThan(pushArgs.indexOf('origin'))
+    })
+
+    it('uses --force-with-lease for an existing fixed branch (dependfix/auto-fix)', async () => {
+        const remoteSha = 'ab12cd34ef567890ab12cd34ef567890ab12cd34'
+        childProcessMock.execFile
+            .mockResolvedValueOnce({ stdout: `${remoteSha}\trefs/heads/dependfix/auto-fix\n`, stderr: '' })
+            .mockResolvedValueOnce({ stdout: '', stderr: 'To https://github.com/o/r.git\n' })
+
+        await pushFixBranchWithCredential('dependfix/auto-fix', '/tmp/test', 't')
+
+        expect(childProcessMock.execFile).toHaveBeenCalledTimes(2)
+        const pushArgs = childProcessMock.execFile.mock.calls[1]![1] as string[]
+        expect(pushArgs).toContain(`--force-with-lease=refs/heads/dependfix/auto-fix:${remoteSha}`)
+    })
+
+    it('does not query or force a lookalike dependfix/ branch', async () => {
+        childProcessMock.execFile.mockResolvedValue({ stdout: '', stderr: 'To https://github.com/o/r.git\n' })
+
+        await pushFixBranchWithCredential('dependfix/auto-fix-custom', '/tmp/test', 't')
+
+        expect(childProcessMock.execFile).toHaveBeenCalledTimes(1)
+        const pushArgs = childProcessMock.execFile.mock.calls[0]![1] as string[]
+        expect(pushArgs).not.toContain('ls-remote')
+        expect(pushArgs.some((a) => a.startsWith('--force-with-lease='))).toBe(false)
     })
 
     it('falls back to a normal push when ls-remote fails (no silent force)', async () => {
@@ -326,6 +371,71 @@ describe('deliverFixAndPr', () => {
         expect(engineMock.closeSupersededPRs).not.toHaveBeenCalled()
     })
 
+    it('skip path closes coexisting supersede PRs while keeping the fixed branch', async () => {
+        const sameContentPR: DependfixOpenPR = {
+            number: 100,
+            htmlUrl: 'https://github.com/o/r/pull/100',
+            headRef: 'dependfix/auto-fix-abc12345',
+        }
+        const oldPR: DependfixOpenPR = {
+            number: 50,
+            htmlUrl: 'https://github.com/o/r/pull/50',
+            headRef: 'dependfix/auto-fix-old67890',
+        }
+        engineMock.closeSupersededPRs.mockResolvedValue(undefined)
+
+        const result = await deliverFixAndPr({
+            owner: 'o',
+            repo: 'r',
+            branchName: 'dependfix/auto-fix',
+            token: 't',
+            workDir: '/tmp',
+            result: minimalResult,
+            plan: { fingerprint: 'abc12345', branchName: 'dependfix/auto-fix', action: 'skip', sameContentPR, supersedePRs: [oldPR] },
+            octokit: makeOctokit(),
+        })
+
+        expect(result).toEqual({ runUrl: sameContentPR.htmlUrl, prNumber: 100, skipped: true })
+        expect(engineMock.closeSupersededPRs).toHaveBeenCalledWith(
+            expect.objectContaining({ keepBranchRef: 'dependfix/auto-fix' }),
+            expect.anything(),
+            'o',
+            'r',
+            [oldPR],
+        )
+    })
+
+    it('skip path tolerates supersede close failure with warn', async () => {
+        const sameContentPR: DependfixOpenPR = {
+            number: 100,
+            htmlUrl: 'https://github.com/o/r/pull/100',
+            headRef: 'dependfix/auto-fix',
+            fingerprint: 'abc12345',
+        }
+        const oldPR: DependfixOpenPR = {
+            number: 50,
+            htmlUrl: 'https://github.com/o/r/pull/50',
+            headRef: 'dependfix/auto-fix-old67890',
+        }
+        engineMock.closeSupersededPRs.mockRejectedValue(new Error('close failed'))
+        const warnSpy = vi.fn()
+
+        const result = await deliverFixAndPr({
+            owner: 'o',
+            repo: 'r',
+            branchName: 'dependfix/auto-fix',
+            token: 't',
+            workDir: '/tmp',
+            result: minimalResult,
+            plan: { fingerprint: 'abc12345', branchName: 'dependfix/auto-fix', action: 'skip', sameContentPR, supersedePRs: [oldPR] },
+            octokit: makeOctokit(),
+            logger: { debug() { /* noop */ }, info() { /* noop */ }, warn: warnSpy, error() { /* noop */ } },
+        })
+
+        expect(result.skipped).toBe(true)
+        expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('关 supersede PR 失败'))
+    })
+
     it('pushes + creates PR when plan.action=create + no supersede', async () => {
         // ls-remote（无同名分支）→ push
         childProcessMock.execFile
@@ -353,6 +463,78 @@ describe('deliverFixAndPr', () => {
             owner: 'o', repo: 'r', headBranch: 'dependfix/auto-fix-abc12345', baseBranch: 'main',
         }))
         expect(engineMock.closeSupersededPRs).not.toHaveBeenCalled()
+        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], undefined, 'abc12345')
+    })
+
+    it('updates existing fixed-branch PR in place when plan.action=update', async () => {
+        childProcessMock.execFile
+            .mockResolvedValueOnce({ stdout: 'remote-sha\trefs/heads/dependfix/auto-fix\n', stderr: '' })
+            .mockResolvedValueOnce({ stdout: '', stderr: 'To https://github.com/o/r.git\n' })
+        engineMock.buildPrTitle.mockReturnValue('t')
+        engineMock.generatePRBody.mockReturnValue('b')
+        engineMock.updatePullRequest.mockResolvedValue({ number: 60, htmlUrl: 'https://github.com/o/r/pull/60' })
+        const openPR: DependfixOpenPR = {
+            number: 60,
+            htmlUrl: 'https://github.com/o/r/pull/60',
+            headRef: 'dependfix/auto-fix',
+            fingerprint: 'old12345',
+        }
+
+        const result = await deliverFixAndPr({
+            owner: 'o',
+            repo: 'r',
+            branchName: 'dependfix/auto-fix',
+            token: 't',
+            workDir: '/tmp',
+            result: minimalResult,
+            plan: { fingerprint: 'abc12345', branchName: 'dependfix/auto-fix', action: 'update', updatePR: openPR, supersedePRs: [] },
+            octokit: makeOctokit(),
+        })
+
+        expect(result).toEqual({ runUrl: 'https://github.com/o/r/pull/60', prNumber: 60, skipped: false, updated: true })
+        expect(engineMock.createPullRequest).not.toHaveBeenCalled()
+        expect(engineMock.fetchDefaultBranch).not.toHaveBeenCalled()
+        expect(engineMock.updatePullRequest).toHaveBeenCalledWith({
+            octokit: expect.anything(),
+            owner: 'o',
+            repo: 'r',
+            pullNumber: 60,
+            title: 't',
+            body: 'b',
+        })
+        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], undefined, 'abc12345')
+    })
+
+    it('throws pr_creation_failed with branchPushed when updatePullRequest fails', async () => {
+        childProcessMock.execFile.mockResolvedValue({ stdout: '', stderr: 'To https://github.com/o/r.git\n' })
+        engineMock.buildPrTitle.mockReturnValue('t')
+        engineMock.generatePRBody.mockReturnValue('b')
+        engineMock.updatePullRequest.mockRejectedValue(new Error('update denied'))
+        const openPR: DependfixOpenPR = {
+            number: 60,
+            htmlUrl: 'https://github.com/o/r/pull/60',
+            headRef: 'dependfix/auto-fix',
+            fingerprint: 'old12345',
+        }
+
+        let caught: unknown
+        try {
+            await deliverFixAndPr({
+                owner: 'o',
+                repo: 'r',
+                branchName: 'dependfix/auto-fix',
+                token: 't',
+                workDir: '/tmp',
+                result: minimalResult,
+                plan: { fingerprint: 'abc12345', branchName: 'dependfix/auto-fix', action: 'update', updatePR: openPR, supersedePRs: [] },
+                octokit: makeOctokit(),
+            })
+        } catch (err) {
+            caught = err
+        }
+        expect(caught).toBeInstanceOf(PlatformDeliveryError)
+        expect(caught).toMatchObject({ code: 'pr_creation_failed', branchPushed: true })
+        expect((caught as Error).message).toBe('更新 PR 失败：update denied')
     })
 
     it('creates a draft PR when draft carrier is requested', async () => {
@@ -418,17 +600,17 @@ describe('deliverFixAndPr', () => {
         const result = await deliverFixAndPr({
             owner: 'o',
             repo: 'r',
-            branchName: 'b',
+            branchName: 'dependfix/auto-fix',
             token: 't',
             workDir: '/tmp',
             result: minimalResult,
-            plan: { fingerprint: 'a', branchName: 'b', action: 'create', supersedePRs: [oldPR] },
+            plan: { fingerprint: 'a', branchName: 'dependfix/auto-fix', action: 'create', supersedePRs: [oldPR] },
             octokit: makeOctokit(),
         })
 
         expect(result.runUrl).toBe('https://github.com/o/r/pull/200')
         expect(engineMock.closeSupersededPRs).toHaveBeenCalledWith(
-            expect.objectContaining({ allErrors: expect.any(Array) }),
+            expect.objectContaining({ allErrors: expect.any(Array), keepBranchRef: 'dependfix/auto-fix' }),
             expect.anything(),
             'o',
             'r',

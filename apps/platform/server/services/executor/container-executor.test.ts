@@ -471,6 +471,57 @@ describe('ContainerExecutor.execute - fix-and-pr mode', () => {
         expect(runResult.summary.deliverySkipDraftPrs).toBe(1)
     })
 
+    it('does not record draft carrier when a fixed-branch PR is updated in place', async () => {
+        const runResult = makeRunResult({
+            deliverySkips: [{
+                repositories: ['owner-a/repo-b'],
+                failingCommands: ['pnpm install --frozen-lockfile'],
+                carrier: { mode: 'draft' },
+            }],
+            summary: {
+                alertsFound: 1,
+                alertsFixed: 1,
+                alertsFailed: 0,
+                deliverySkipDraftPrs: 0,
+            } as RunResult['summary'],
+        })
+        const fakeOctokit = { rest: {} }
+        const fakePlan = { branchName: 'dependfix/auto-fix', title: 'fix', body: 'body', labels: [] }
+        const fakeDelivery = {
+            runUrl: 'https://github.com/owner-a/repo-b/pull/42',
+            prNumber: 42,
+            skipped: false,
+            updated: true,
+        }
+
+        dependfixAppMock.mockImplementation(function (this: { run: ReturnType<typeof vi.fn> }) {
+            this.run = vi.fn().mockResolvedValue(fakeDependfixRunResult(runResult, 0))
+        } as never)
+        platformDeliveryMock.createPlatformOctokit.mockReturnValue(fakeOctokit)
+        platformDeliveryMock.planFixAndPrDelivery.mockResolvedValue(fakePlan)
+        platformDeliveryMock.deliverFixAndPr.mockResolvedValue(fakeDelivery)
+
+        childProcessMock.execFile
+            .mockResolvedValueOnce({ stdout: '', stderr: 'Cloning into \'.\'...' })
+            .mockResolvedValueOnce({ stdout: 'aaa\n', stderr: '' })
+            .mockResolvedValueOnce({ stdout: 'bbb\n', stderr: '' })
+
+        const executor = new ContainerExecutor({ workRoot: tempRoot, timeoutMs: 10_000 })
+        const ctx = makeCtx({
+            repository: {
+                owner: 'owner-a',
+                name: 'repo-b',
+                defaultBranch: 'main',
+                baselineRedCarrier: 'draft',
+            } as never,
+        })
+        const result = await executor.execute(ctx)
+
+        expect(result.runUrl).toBe(fakeDelivery.runUrl)
+        expect(runResult.deliverySkips?.[0]?.carrier.draftPr).toBeUndefined()
+        expect(runResult.summary.deliverySkipDraftPrs).toBe(0)
+    })
+
     it('does not count a reused draft PR as newly created', async () => {
         const runResult = makeRunResult({
             deliverySkips: [{
@@ -623,8 +674,10 @@ describe('ContainerExecutor.execute - fix-and-pr mode', () => {
 
         expect(result.exitCode).toBe(2)
         expect(result.error?.code).toBe('pr_creation_failed')
-        // runUrl 兜底（branch URL 来自 computeFixFingerprint）
-        expect(result.runUrl).toContain('dependfix/auto-fix-')
+        expect(result.error?.message).not.toContain('创建 PR 失败')
+        expect(result.error?.message).toContain('GitHub API rate limit exceeded')
+        // runUrl 兜底为固定分支 URL（精确，不匹配 legacy / 近似前缀）
+        expect(result.runUrl).toBe('https://github.com/owner-a/repo-b/tree/dependfix/auto-fix')
     })
 
     it('returns push_failed when push throws PlatformDeliveryError with push_failed code', async () => {

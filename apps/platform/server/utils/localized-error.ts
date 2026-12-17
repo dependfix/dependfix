@@ -15,6 +15,7 @@ import zhCN from '../../i18n/locales/zh-CN.json'
 export type ServerErrorCode =
     | 'UNAUTHORIZED'
     | 'FORBIDDEN'
+    | 'REPO_ACCESS_DENIED'
     | 'RESOURCE_NOT_IN_ORG'
     | 'REPO_NOT_FOUND'
     | 'REPO_DUPLICATE'

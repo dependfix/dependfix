@@ -4,8 +4,10 @@ import { DataSource } from 'typeorm'
 import betterSqlite3 from 'better-sqlite3'
 import { APIError } from 'better-auth/api'
 import { assertRegistrationAllowed, buildCreateUserBefore, type RegistrationAccessContext } from './registration-access'
+import { AUTH_ADMIN_PLUGIN_ROLES, authAdminRoles, createUserDeleteAfterHook } from './auth'
 import { SnakeCaseNamingStrategy } from '#server/database/naming-strategy'
 import { User } from '#server/entities/user'
+import { RepositoryAccess } from '#server/entities/repository-access'
 
 /** 默认 public 开放模式上下文（黑名单空、注册开放） */
 const publicOpenCtx: RegistrationAccessContext = {
@@ -198,5 +200,39 @@ describe('buildCreateUserBefore（user.create.before hook 集成）', () => {
         expect(result.data).toBe(user)
         // 非首用户不设 role（better-auth 默认 viewer 由 defaultRole 兜底）
         expect(user.role).toBeUndefined()
+    })
+})
+
+describe('四角色鉴权配置与用户删除级联', () => {
+    it('admin 插件用户管理权限仅授予 admin，repo_admin 无用户 / 会话权限', () => {
+        expect(AUTH_ADMIN_PLUGIN_ROLES).toEqual(['admin'])
+        expect(authAdminRoles.repo_admin.statements).toEqual({ user: [], session: [] })
+        expect(authAdminRoles.org_admin.statements).toEqual({ user: [], session: [] })
+        expect(authAdminRoles.viewer.statements).toEqual({ user: [], session: [] })
+        expect(authAdminRoles.admin.statements.user).toContain('set-role')
+    })
+
+    it('user.delete.after 钩子按 userId 清理仓库授权行', async () => {
+        const ds = new DataSource({
+            type: 'better-sqlite3',
+            database: ':memory:',
+            driver: betterSqlite3,
+            entities: [RepositoryAccess],
+            namingStrategy: new SnakeCaseNamingStrategy(),
+            synchronize: true,
+        })
+        await ds.initialize()
+        try {
+            const repo = ds.getRepository(RepositoryAccess)
+            await repo.save(repo.create({ userId: 'u-delete', repositoryId: 'r1' }))
+            await repo.save(repo.create({ userId: 'u-keep', repositoryId: 'r1' }))
+
+            await createUserDeleteAfterHook(ds)({ id: 'u-delete' })
+
+            const left = await repo.find()
+            expect(left.map((row) => row.userId)).toEqual(['u-keep'])
+        } finally {
+            await ds.destroy()
+        }
     })
 })

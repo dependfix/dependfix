@@ -1272,6 +1272,10 @@
             "zh-CN": "没有权限执行该操作",
             "en": "You do not have permission to perform this action"
         },
+        "REPO_ACCESS_DENIED": {
+            "zh-CN": "当前账号未被授权管理该仓库",
+            "en": "This account is not assigned to manage this repository"
+        },
         "RESOURCE_NOT_IN_ORG": {
             "zh-CN": "资源不属于当前组织",
             "en": "Resource does not belong to current organization"

@@ -2,13 +2,14 @@ import type { H3Event } from 'h3'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 /**
- * 权限矩阵守卫测试：三角色（admin / org_admin / viewer）× requireAuth / requireRole / requireOrgResource。
- * 通过 mock getAuth 会话角色模拟三角色登录态，断言放行与 401/403 语义。
+ * 权限矩阵守卫测试：四角色（admin / org_admin / repo_admin / viewer）× requireAuth / requireRole / requireOrgResource / requireRepoAccess。
+ * 通过 mock getAuth 会话角色模拟四角色登录态，断言放行与 401/403 语义。
  */
 
-const { mockGetSession, mockResolveOrganizationId } = vi.hoisted(() => ({
+const { mockGetSession, mockResolveOrganizationId, mockHasRepositoryAccess } = vi.hoisted(() => ({
     mockGetSession: vi.fn(),
     mockResolveOrganizationId: vi.fn(),
+    mockHasRepositoryAccess: vi.fn(),
 }))
 
 vi.mock('#server/utils/auth', () => ({
@@ -27,7 +28,11 @@ vi.mock('#server/utils/organization', () => ({
     resolveOrganizationId: mockResolveOrganizationId,
 }))
 
-import { requireAdmin, requireAuth, requireOrgResource, requireRole } from './guard'
+vi.mock('./repo-access', () => ({
+    hasRepositoryAccess: mockHasRepositoryAccess,
+}))
+
+import { requireAdmin, requireAuth, requireOrgResource, requireRepoAccess, requireRole } from './guard'
 
 const DEFAULT_ORG = 'org-default'
 
@@ -61,6 +66,8 @@ describe('guard permissions', () => {
         mockGetSession.mockReset()
         mockResolveOrganizationId.mockReset()
         mockResolveOrganizationId.mockResolvedValue(DEFAULT_ORG)
+        mockHasRepositoryAccess.mockReset()
+        mockHasRepositoryAccess.mockResolvedValue(false)
     })
 
     describe('requireAuth', () => {
@@ -111,6 +118,56 @@ describe('guard permissions', () => {
             await expectError(async () => requireAdmin(makeEvent()), 403)
             mockGetSession.mockResolvedValue(mockSession('viewer'))
             await expectError(async () => requireAdmin(makeEvent()), 403)
+        })
+    })
+
+    describe('requireRepoAccess', () => {
+        const expectCode = async (fn: () => Promise<unknown>, statusCode: number, code: string) => {
+            try {
+                await fn()
+                throw new Error('expected to throw')
+            } catch (err) {
+                const e = err as { statusCode?: number, message?: string, data?: { code?: string } }
+                if (e.message === 'expected to throw') {
+                    throw err
+                }
+                expect(e.statusCode).toBe(statusCode)
+                expect(e.data?.code).toBe(code)
+            }
+        }
+
+        it('admin / org_admin 不受限放行（不查询关联表）', async () => {
+            mockGetSession.mockResolvedValue(mockSession('admin'))
+            await expect(requireRepoAccess(makeEvent(), 'r1')).resolves.toMatchObject({ user: { id: 'u-1' } })
+            mockGetSession.mockResolvedValue(mockSession('org_admin'))
+            await expect(requireRepoAccess(makeEvent(), 'r1')).resolves.toMatchObject({ user: { id: 'u-1' } })
+            expect(mockHasRepositoryAccess).not.toHaveBeenCalled()
+        })
+
+        it('repo_admin 已关联仓库放行', async () => {
+            mockGetSession.mockResolvedValue(mockSession('repo_admin'))
+            mockHasRepositoryAccess.mockResolvedValue(true)
+            await expect(requireRepoAccess(makeEvent(), 'r1')).resolves.toMatchObject({ user: { id: 'u-1' } })
+            expect(mockHasRepositoryAccess).toHaveBeenCalledWith(expect.anything(), 'u-1', 'r1')
+        })
+
+        it('repo_admin 未关联仓库拒绝（403 REPO_ACCESS_DENIED）', async () => {
+            mockGetSession.mockResolvedValue(mockSession('repo_admin'))
+            mockHasRepositoryAccess.mockResolvedValue(false)
+            await expectCode(async () => requireRepoAccess(makeEvent(), 'r2'), 403, 'REPO_ACCESS_DENIED')
+        })
+
+        it('viewer / 角色缺失拒绝（403 FORBIDDEN，不查询关联表）', async () => {
+            mockGetSession.mockResolvedValue(mockSession('viewer'))
+            await expectCode(async () => requireRepoAccess(makeEvent(), 'r1'), 403, 'FORBIDDEN')
+            mockGetSession.mockResolvedValue(mockSession(null))
+            await expectCode(async () => requireRepoAccess(makeEvent(), 'r1'), 403, 'FORBIDDEN')
+            expect(mockHasRepositoryAccess).not.toHaveBeenCalled()
+        })
+
+        it('未登录拒绝（401 UNAUTHORIZED）', async () => {
+            mockGetSession.mockResolvedValue(null)
+            await expectCode(async () => requireRepoAccess(makeEvent(), 'r1'), 401, 'UNAUTHORIZED')
         })
     })
 

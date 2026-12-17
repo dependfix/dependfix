@@ -136,6 +136,7 @@ describe('createLocalizedError', () => {
     const codeSet = Object.keys({
         UNAUTHORIZED: true,
         FORBIDDEN: true,
+        REPO_ACCESS_DENIED: true,
         RESOURCE_NOT_IN_ORG: true,
         REPO_NOT_FOUND: true,
         REPO_DUPLICATE: true,

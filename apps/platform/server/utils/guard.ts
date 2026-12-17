@@ -3,9 +3,10 @@ import { getAuth, type AuthInstance } from '#server/utils/auth'
 import { createLocalizedError } from '#server/utils/localized-error'
 import { ensureDatabaseInitialized } from '#server/database'
 import { resolveOrganizationId } from '#server/utils/organization'
+import { hasRepositoryAccess } from '#server/utils/repo-access'
 
-/** 角色模型（三角色；repo_admin 登记 backlog） */
-export type Role = 'admin' | 'org_admin' | 'viewer'
+/** 角色模型（四角色：admin / org_admin / repo_admin / viewer；repo_admin 仅可写关联仓库） */
+export type Role = 'admin' | 'org_admin' | 'repo_admin' | 'viewer'
 
 /**
  * API 认证守卫：要求已登录会话。
@@ -60,6 +61,39 @@ export const requireRole = async (event: H3Event, roles: Role[]): Promise<{ user
  * 实现：requireRole 的别名，向后兼容（存量 API 仅改门槛时可逐点替换为 requireRole）。
  */
 export const requireAdmin = async (event: H3Event): Promise<{ user: { id: string, email: string } }> => requireRole(event, ['admin'])
+
+/**
+ * API 仓库级写权限守卫：admin / org_admin 不受限；`repo_admin` 仅允许写
+ * `RepositoryAccess` 关联的仓库（未关联 403 `REPO_ACCESS_DENIED`）；viewer / 未知角色 403。
+ * 端点须按「基础角色进入 → 查资源 404 → requireOrgResource → 本守卫」顺序调用（见设计稿 §3.2），
+ * 保证 repo_admin 未关联仓库返回 403 而资源不存在返回 404。
+ */
+export const requireRepoAccess = async (
+    event: H3Event,
+    repositoryId: string,
+): Promise<{ user: { id: string, email: string } }> => {
+    const { user, session } = await requireAuth(event)
+    const userRole = session?.user?.role
+
+    if (userRole === 'admin' || userRole === 'org_admin') {
+        return { user }
+    }
+    if (userRole !== 'repo_admin') {
+        throw createLocalizedError(event, {
+            statusCode: 403,
+            code: 'FORBIDDEN',
+        })
+    }
+
+    const ds = await ensureDatabaseInitialized()
+    if (!(await hasRepositoryAccess(ds, user.id, repositoryId))) {
+        throw createLocalizedError(event, {
+            statusCode: 403,
+            code: 'REPO_ACCESS_DENIED',
+        })
+    }
+    return { user }
+}
 
 /**
  * API 组织资源守卫：校验资源归属当前组织。

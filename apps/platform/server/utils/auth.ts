@@ -4,6 +4,7 @@ import { snowflake } from './snowflake'
 import { typeormAdapter } from '#server/database/typeorm-adapter'
 import { ensureDatabaseInitialized } from '#server/database'
 import { ensureDefaultOrganization, migrateLegacyRoles } from '#server/utils/organization'
+import { deleteRepositoryAccessByUser } from '#server/utils/repo-access'
 import { parseDomainList, type AuthMode } from '#server/utils/email-domain'
 import { buildCreateUserBefore } from '#server/utils/registration-access'
 import { sendTemplateMail, MailerError } from '#server/services/mailer'
@@ -14,9 +15,9 @@ import { sendTemplateMail, MailerError } from '#server/services/mailer'
  * - SMTP 未配置时邮箱验证自动跳过（对齐"未配置自动禁用"模式）
  * - 会话数据库持久化 30 天，每 1 天续期
  * - 雪花 ID 与实体 @BeforeInsert 同源
- * - 角色模型：admin / org_admin / viewer（默认注册 viewer；首个注册用户自动 admin）
- * - admin 插件：adminRoles 仅 'admin'（org_admin/viewer 无用户管理权限）；
- *   roles 显式声明三角色，保证 setRole 类型面与运行时权限语义一致
+ * - 角色模型：admin / org_admin / repo_admin / viewer（默认注册 viewer；首个注册用户自动 admin）
+ * - admin 插件：adminRoles 仅 'admin'（org_admin / repo_admin / viewer 无用户管理权限）；
+ *   roles 显式声明四角色，保证 setRole 类型面与运行时权限语义一致
  * - 注册开关：`REGISTRATION_DISABLED=true` 时禁用注册（better-auth disableSignUp，
  *   登录不受影响；首个管理员需在开放期注册，之后可关闭）
  */
@@ -44,8 +45,11 @@ const adminStatements = {
 
 const adminAccessControl = createAccessControl(adminStatements)
 
-/** 三角色权限：仅 admin 拥有用户管理权限；org_admin/viewer 无（has-permission 403 兜底） */
-const adminRoles = {
+/** admin 插件可执行用户管理的角色白名单（org_admin / repo_admin / viewer 无用户管理权限） */
+export const AUTH_ADMIN_PLUGIN_ROLES = ['admin'] as const
+
+/** 四角色权限：仅 admin 拥有用户管理权限；org_admin / repo_admin / viewer 无（has-permission 403 兜底） */
+export const authAdminRoles = {
     admin: adminAccessControl.newRole({
         user: [...adminStatements.user],
         session: [...adminStatements.session],
@@ -54,11 +58,21 @@ const adminRoles = {
         user: [],
         session: [],
     }),
+    repo_admin: adminAccessControl.newRole({
+        user: [],
+        session: [],
+    }),
     viewer: adminAccessControl.newRole({
         user: [],
         session: [],
     }),
 }
+
+/** 用户删除后的仓库授权级联清理钩子（better-auth 删除用户时经 deleteWithHooks 触发） */
+export const createUserDeleteAfterHook = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>) =>
+    async (user: { id: string }): Promise<void> => {
+        await deleteRepositoryAccessByUser(ds, user.id)
+    }
 
 /**
  * 认证端点限流配置。
@@ -190,8 +204,8 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
             // 新注册用户默认 viewer（角色模型；存量 'user' 由 migrateLegacyRoles 迁移）
                 defaultRole: 'viewer',
                 // 用户管理仅 admin（三角色模型对齐；org_admin 管理仓库/凭据但无用户管理权限）
-                adminRoles: ['admin'],
-                roles: adminRoles,
+                adminRoles: [...AUTH_ADMIN_PLUGIN_ROLES],
+                roles: authAdminRoles,
             }),
             // OIDC SSO（enterprise 模式）：oidcEnabled 时才启用（clientId 等在条件内保证非空）；
             // 未配置自动禁用不阻塞启动。
@@ -372,6 +386,10 @@ const buildAuth = (ds: Awaited<ReturnType<typeof ensureDatabaseInitialized>>, op
                             blockedEmailDomains: options.blockedEmailDomains,
                         },
                     }),
+                },
+                delete: {
+                    // 用户删除级联清理仓库授权（better-auth 1.7.30 remove-user 经 deleteWithHooks 触发）
+                    after: createUserDeleteAfterHook(ds),
                 },
             },
         },

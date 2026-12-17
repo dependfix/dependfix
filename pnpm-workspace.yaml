@@ -6,7 +6,10 @@ minimumReleaseAge: 60
 confirmModulesPurge: false
 allowBuilds:
   "@parcel/watcher": true
-  better-sqlite3: true
+  # better-sqlite3 13.x 自带全平台 prebuild（gypfile:false），不批准其隐式 node-gyp rebuild：
+  # pnpm 11.18（平台镜像内置）会在 allowBuilds=true 时强制源码编译，slim 镜像无 python3 导致
+  # self-scan 的 pnpm install --frozen-lockfile 基线红；关闭后直接使用包内 musl prebuild。
+  better-sqlite3: false
   esbuild: true
   msgpackr-extract: true
   unrs-resolver: true

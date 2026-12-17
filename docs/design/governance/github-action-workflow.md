@@ -130,7 +130,7 @@ steps:
 └───────┬────────┘
         ▼
 ┌────────────────┐
-│ Setup Node.js  │  actions/setup-node@v7 (lts/*)
+│ Setup Node.js  │  actions/setup-node@v7 (26.15.0，engines 基线，2026-12-17 钉定)
 └───────┬────────┘
         ▼
 ┌────────────────┐

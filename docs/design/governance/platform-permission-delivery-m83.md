@@ -218,7 +218,8 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
   - 断言失败输出当前 Node 版本与期望范围，便于 CI 定位（不检验 `check-node-version.mjs` 发布线判定，不新增 matrix）。
 - CI 运行时：`node-version: lts/*` 默认保持不变；2026-12-17 推送 `379688ad` 后 Test 与 Docker QA 实测 `lts/*` = Node 26.13.1
   （低于 engines 26.15.0）、新门禁按预期失败，按 D6 将 workflows `node-version` 钉到可达基线 `26.15.0`
-  （不新增 22 / 24 / 26 多线 matrix、不放宽断言）；后续安全补丁由 Runtime Surface Weekly / 基线评审跟进；
+  （不新增 22 / 24 / 26 多线 matrix、不放宽断言）；复合 Action `action.yml` 的 setup-node 同步钉 `26.15.0`
+  （避免自用 / 消费方在低于基线 Node 上执行 `pnpm test`）；后续安全补丁由 Runtime Surface Weekly / 基线评审跟进；
   `lint:check` / `typecheck` 通过。
 
 ## 8. 不变量与回滚
@@ -240,7 +241,7 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
 2. 固定分支：revert 常量与 plan 三态改动，分支回退到 `dependfix/auto-fix-<fp8>`；已创建的固定分支 PR 保留（人工关闭 / 合并）。
 3. 尝试计数：revert `platformPrDelivery` / `retryFailed` 透传与正文标记生成；已写 PR 标记保留但不影响旧逻辑。
 4. self-scan：revert 配置 / 依赖改动并复测；不通过改镜像 tag 掩盖。
-5. engines 门禁：revert 测试提交，CI `lts/*` 不变；engines 声明值仍以根 `package.json` 为权威。
+5. engines 门禁：revert 测试提交与 workflows / `action.yml` 的 Node 钉定（回退 `lts/*`）；engines 声明值仍以根 `package.json` 为权威。
 
 ## 9. 验证矩阵
 

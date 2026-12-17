@@ -170,6 +170,10 @@
 - **验收标准**：AC1 实体 / 迁移 / 唯一索引 / 级联清理；AC2 helper 四角色与 assigned / unassigned 分支；`check-contract-freeze` 通过。
 - **交付物**：1 commit / 9-10 files / 260-450 行。
 - **依赖**：M83.1 D1；现有 migrations / guard / user 实体。
+- **执行记录（2026-12-17）**：按来源文件拆分两批提交（共 15 files / +536 行，每批 ≤10 files）：
+  - `afdd1923`（5 files / +226）新增 `RepositoryAccess` 实体（类级复合唯一索引 `(user_id, repository_id)` + `repository_id` 索引）、`3800000000000-CreateRepositoryAccess` 迁移与幂等 / 索引列 / 复合唯一单测，注册实体与迁移并同步 `contract-freeze.md` db-tables。验证：迁移 + 注册 2 files / 10 passed、`check-contract-freeze` 11 项 OK、platform typecheck Done、lint 0 error；A 阶段 standard R1 Pass（warning 索引列断言已补 `PRAGMA index_info` 与同用户异仓库用例）。
+  - `3b2e6dfa`（10 files / +310−13）Role 扩展 `repo_admin`；`requireRepoAccess`（admin / org_admin 放行、repo_admin 查关联、未关联 403 `REPO_ACCESS_DENIED`、viewer / 未知 403 `FORBIDDEN`）；`repo-access` 辅助（空值 fail-closed / 删除幂等）；`auth.ts` 本地四角色权限映射（`repo_admin` 空权限、插件 `adminRoles: ['admin']` 不变）与 `user.delete.after` 级联清理钩子；本地化错误码与双语词典。验证：定向 guard / repo-access / localized-error / auth-access 4 files / 68 passed、platform typecheck Done、`i18n:audit:missing` none、lint 0 error / 9 存量 warning；A 阶段 standard R1 Pass（warning 用户删除钩子 / 四角色配置测试已补；suggest 空值 guard 与 JSDoc 已收口）。
+  - 已知边界：`repo_admin` 前端类型 / 用户下拉 / 端点接线在 M83.2.2；用户删除钩子仅经单测验证清理调用，未做真实 `remove-user` 端到端。
 
 #### M83.2.2 端点 / UI / e2e / 文档
 

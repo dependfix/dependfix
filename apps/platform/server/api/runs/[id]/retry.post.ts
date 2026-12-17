@@ -7,11 +7,11 @@ import {
     serializeScanRun,
     triggerScanForRepository,
 } from '#server/services/scan-trigger.service'
-import { requireOrgResource, requireRole } from '#server/utils/guard'
+import { requireOrgResource, requireRepoAccess, requireRole } from '#server/utils/guard'
 import { createLocalizedError } from '#server/utils/localized-error'
 
 /**
- * POST /api/runs/[id]/retry：运行失败「受约束重试入口」（写操作限 admin/org_admin）。
+ * POST /api/runs/[id]/retry：运行失败「受约束重试入口」（写操作限 admin / org_admin / repo_admin，repo_admin 仅所属仓库关联）。
  *
  * 受约束面（口径见 docs/design/governance/run-failure-taxonomy.md §5.5）：
  * - **仅 `transient` 失败可重试**：来源运行须已终态（`pending` / `running` 拒绝），
@@ -28,7 +28,7 @@ import { createLocalizedError } from '#server/utils/localized-error'
  * 以 409 `RUN_RETRY_NOT_ALLOWED` 拒绝并落 warn 日志留痕（不静默降级、不 500）。
  */
 export default defineEventHandler(async (event) => {
-    const { user } = await requireRole(event, ['admin', 'org_admin'])
+    const { user } = await requireRole(event, ['admin', 'org_admin', 'repo_admin'])
 
     const id = getRouterParam(event, 'id') as string
     if (!id) {
@@ -46,6 +46,7 @@ export default defineEventHandler(async (event) => {
         throw createLocalizedError(event, { statusCode: 404, code: 'REPO_NOT_FOUND' })
     }
     await requireOrgResource(event, repository.organizationId)
+    await requireRepoAccess(event, repository.id)
 
     // 守卫 1：来源运行必须已结束——非终态不可作为重试来源
     if (run.status === 'pending' || run.status === 'running') {

@@ -5,6 +5,7 @@ import reposIndexHandler from '../../repos/index'
 import retryHandler from './retry.post'
 import { ScanRun } from '#server/entities/scan-run'
 import { ensureDatabaseInitialized } from '#server/database'
+import { requireRepoAccess } from '#server/utils/guard'
 
 /**
  * POST /api/runs/[id]/retry 守卫与派生矩阵（口径见 docs/design/governance/run-failure-taxonomy.md §5.5）。
@@ -20,6 +21,7 @@ vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireOrgResource: vi.fn(async () => undefined),
+    requireRepoAccess: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 
 vi.mock('#server/services/scan-trigger.service', async (importOriginal) => {
@@ -179,5 +181,16 @@ describe('POST /api/runs/[id]/retry', () => {
 
         const err = await expectError(call(run.id), 409)
         expect(err.data?.code).toBe('SCAN_ALREADY_COMPLETED')
+    })
+
+    it('repo_admin 未关联仓库：403 REPO_ACCESS_DENIED（不调用触发链）', async () => {
+        const run = await makeRun()
+        vi.mocked(requireRepoAccess).mockRejectedValueOnce(Object.assign(new Error('denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        const err = await expectError(call(run.id), 403)
+        expect(err.data?.code).toBe('REPO_ACCESS_DENIED')
+        expect(triggerMock.triggerScanForRepository).not.toHaveBeenCalled()
     })
 })

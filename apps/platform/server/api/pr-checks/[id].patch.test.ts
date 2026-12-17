@@ -1,16 +1,19 @@
 import 'reflect-metadata'
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
-import { makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../../tests/api-helper'
+import { expectError, makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../../tests/api-helper'
 import reposIndexHandler from '../repos/index'
 import patchHandler from './[id].patch'
 import { PRCheck } from '#server/entities/pr-check'
 import { ensureDatabaseInitialized } from '#server/database'
 import { parseOptional } from '#server/utils/zod-helpers'
+import { requireRepoAccess } from '#server/utils/guard'
 
 vi.mock('#server/utils/guard', () => ({
     requireAuth: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
+    requireOrgResource: vi.fn(async () => undefined),
+    requireRepoAccess: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 
 const call = (id: string, body: Record<string, unknown>) => patchHandler(
@@ -131,5 +134,38 @@ describe('PATCH /api/pr-checks/[id]', () => {
             expect(row?.acknowledgedAt).toBeInstanceOf(Date)
             expect(row?.acknowledgedByUserId).toBe('u1')
         })
+    })
+
+    it('repo_admin 未关联仓库 → 403（requireRepoAccess 拒绝，不落库）', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const source = await ds.getRepository(PRCheck).findOne({ where: { id: firingId } })
+        if (!source) {
+            throw new Error('需要既有 PRCheck 行提供 repositoryId')
+        }
+        const row = await ds.getRepository(PRCheck).save(ds.getRepository(PRCheck).create({
+            repositoryId: source.repositoryId,
+            prNumber: 77,
+            headSha: 'c'.repeat(40),
+            authorLogin: 'dependfix[bot]',
+            conclusion: 'failure',
+            alertFiring: true,
+            acknowledgedAt: null,
+            acknowledgedByUserId: null,
+            lastPolledAt: new Date('2026-09-03T00:00:00Z'),
+        }))
+        vi.mocked(requireRepoAccess).mockRejectedValueOnce(Object.assign(new Error('denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        const err = await expectError(call(row.id, { alertFiring: false }), 403)
+        expect(err.data.code).toBe('REPO_ACCESS_DENIED')
+        expect(requireRepoAccess).toHaveBeenCalledWith(expect.anything(), source.repositoryId)
+        const after = await ds.getRepository(PRCheck).findOne({ where: { id: row.id } })
+        expect(after?.alertFiring).toBe(true)
+    })
+
+    it('资源不存在先返回 404（先于 body 校验 / 权限细节）', async () => {
+        const err = await expectError(call('missing-id', { alertFiring: true }), 404)
+        expect(err.data.code).toBe('PR_CHECK_NOT_FOUND')
     })
 })

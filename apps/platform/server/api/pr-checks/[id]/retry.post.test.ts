@@ -9,11 +9,12 @@ import { Organization } from '#server/entities/organization'
 import { Repository } from '#server/entities/repository'
 import { ScanRun } from '#server/entities/scan-run'
 import { triggerScanForRepository } from '#server/services/scan-trigger.service'
-import { requireOrgResource } from '#server/utils/guard'
+import { requireOrgResource, requireRepoAccess } from '#server/utils/guard'
 
 vi.mock('#server/utils/guard', () => ({
     requireRole: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
     requireOrgResource: vi.fn(async () => undefined),
+    requireRepoAccess: vi.fn(async () => ({ user: { id: 'u1', email: 'admin@test.dev' } })),
 }))
 
 vi.mock('#server/services/scan-trigger.service', () => ({
@@ -117,5 +118,16 @@ describe('POST /api/pr-checks/[id]/retry', () => {
     it('不存在：404 PR_CHECK_NOT_FOUND', async () => {
         const err = await expectError(call('missing-id'), 404)
         expect(err.data.code).toBe('PR_CHECK_NOT_FOUND')
+    })
+
+    it('repo_admin 未关联仓库：403 REPO_ACCESS_DENIED', async () => {
+        const id = await seed()
+        vi.mocked(requireRepoAccess).mockRejectedValueOnce(Object.assign(new Error('denied'), {
+            statusCode: 403,
+            data: { code: 'REPO_ACCESS_DENIED' },
+        }))
+        const err = await expectError(call(id), 403)
+        expect(err.data.code).toBe('REPO_ACCESS_DENIED')
+        expect(triggerMock).not.toHaveBeenCalled()
     })
 })

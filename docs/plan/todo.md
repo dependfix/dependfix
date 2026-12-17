@@ -110,7 +110,7 @@
 | M83.1 设计稿与契约 | — | [x] 完成 | `0b4063fe` | Pass（standard R2） | 1 / 3 / +262 |
 | M83.2 仓库级管理员与访问关联 | M83.2.1 / M83.2.2 | [x] 完成 | `afdd1923` + `3b2e6dfa` + `40a5e2c8` + `41450044` + `d6b56954` + `c5d9c5e3` + `edfe9013` | Pass（M83.2.1 standard×2 / M83.2.2 standard R2 + 分区 R2） | 7 / 46 / +1546−108 |
 | M83.3 固定分支单线交付 | M83.3.1 / M83.3.2 | [x] 完成 | `a7900f81` + `31969273` + `34e26e8b` + `670b6ace` | Pass（M83.3.1 deep R2 + M83.3.2 standard R2） | 25 / +989−253 |
-| M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [ ] 待办 | - | - | 2 / 8-12 / 220-420 |
+| M83.4 平台侧同告警尝试计数 | M83.4.1 / M83.4.2 | [x] 完成 | `a2597703` + `bdd968b1` + `d7591377` + `6d9d019f` | Pass（M83.4.1 standard R2 + M83.4.2 standard R2） | 21 / +368−17 |
 | M83.5 自扫描基线红排查与修复 | — | [ ] 待办 | - | - | 2 / 4-10 / 120-350 |
 | M83.6 engines 与 CI 运行时一致性门禁 | — | [ ] 待办 | - | - | 1 / 2-4 / 30-80 |
 
@@ -271,6 +271,7 @@
 - **验收标准**：AC1 / AC3 引擎侧：平台模式判定启用、首个仓库 `attemptRepo` 与 report-only / 不建 PR 负例；engine 定向单测与 `typecheck` / `lint:check` / `build` 通过。
 - **交付物**：1 commit / 4-6 files / 100-200 行。
 - **依赖**：M83.1 D3；M83.3.1；`repeated-failure.ts:95-100`；`index.ts:496`。
+- **执行记录（2026-12-17）**：`a2597703`（8 files / +206−10）：`RuntimeConfig` 新增内部字段 `platformPrDelivery`（无 CLI / env 通道）并同步 `contract-freeze.md`；`isRepeatedFailureTrackingEnabled` 在 `mode='fix' + deliveryOwner='platform' + platformPrDelivery` 时启用；`executeFixMode` 置 `attemptRepo=repositories[0]`；补平台启用 / report-only / 仅 fix / 缺 deliveryOwner 负例、平台第 3 次跳过与强制重试、平台双仓仅首仓计数、env 无通道断言；注释同步平台口径。验证：定向 3 files / 106 passed；engine typecheck exit 0；改动文件 eslint 通过；`check:contract-freeze` 11 项 OK。审计 standard R1 Pass（2 warning 守卫负例 / 双仓用例 + 2 suggest 注释 / env 断言 → 全收口）→ R2 quick Pass。
 
 #### M83.4.2 平台尝试标记写入与重试入口
 
@@ -278,6 +279,12 @@
 - **验收标准**：AC2 / AC3 平台侧：PR 正文标记与关闭 PR 计数（fail-open）、达到上限跳过、强重试入口与负例；定向 platform 测试与 `typecheck` / `lint:check` / `build` 通过。
 - **交付物**：1 commit / 4-6 files / 120-220 行。
 - **依赖**：M83.4.1；M83.3.2；`platform-delivery.ts`；`pr-delivery-closure.md §6`。
+- **执行记录（2026-12-17）**：按交付标记、扫描透传、文档拆三批提交（共 13 files / +162−7）：
+  - `bdd968b1`（4 files / +68−3）：容器执行器传 `platformPrDelivery: needsPr` 与 `retryFailed`；`platform-delivery.ts` 用 `collectAttemptMarkers(result.attemptTracking, result.actions)` 写入 PR 正文第三参（固定分支指纹仍第四参）；测试覆盖标记写入（跳过排除）与配置透传。
+  - `d7591377`（8 files / +91−2）：`ScanRequest` / `scanRequestSchema` / `batchScanSchema` 增 `retryFailed`，手动单仓与批量扫描透传到编排 `ctx.config`；容器与沙箱执行器注入（沙箱仅 `fix-and-pr` 追加 `--retry-failed`，新增独立测试文件避免新增 max-lines 存量 warning 增量）；schema / 批量 / 沙箱负例测试。
+  - `6d9d019f`（1 file / +3−2）：`pr-delivery-closure.md` 同步平台尝试标记、强制重试与 `skip` 不刷新标记的 fail-open 边界。
+  - 验证：平台定向 8 files / 238 passed（复审修复后 2 files / 10 passed）；platform typecheck Done；platform build Complete（1m11s）；改动文件 eslint 通过；`lint:check` 0 error / 9 存量 warning；`gates:docs` 23 项；`check-orphan-ids` 0 命中。审计 standard R1 Pass（3 suggest：批量透传断言 / 沙箱收紧负例 / skip 边界文档 → 全收口）→ R2 quick Pass。
+  - 已知边界：真实 GitHub API 尝试标记往返仍为 mock 单测覆盖（发布前手工核验残余）；平台 `skip` 复用既有 open PR 不刷新标记（fail-open 已登记）。
 
 ### M83.5 自扫描基线红排查与修复（P1 🛠️）
 

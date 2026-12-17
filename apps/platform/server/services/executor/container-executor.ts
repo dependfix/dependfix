@@ -455,6 +455,10 @@ export class ContainerExecutor implements ScanExecutor {
                 // 基线红载体：draft 档让引擎继续提交（平台随后创建草稿 PR）；issue/skip 仍跳过提交
                 onBaselineRed: baselineRedCarrier,
                 deliveryOwner: 'platform',
+                // 原请求为 fix-and-pr（将创建 PR）时启用引擎同告警尝试判定；report-only / 仅 fix 保持关闭
+                platformPrDelivery: needsPr,
+                // 显式强制重试：由扫描请求透传（默认 false）
+                retryFailed: ctx.config.retryFailed === true,
                 // 运行截止时间（上层计算、引擎只消费）：预算不足时引擎停止启动新工作
                 deadlineAt: Date.now() + this.timeoutMs,
             }

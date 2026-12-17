@@ -4,6 +4,7 @@ import type { Octokit } from '@octokit/rest'
 import {
     buildPrTitle,
     closeSupersededPRs,
+    collectAttemptMarkers,
     computeFixAndPrPlan,
     computeFixFingerprint,
     createGitHubClient,
@@ -375,7 +376,9 @@ export async function deliverFixAndPr(
         const title = buildPrTitle(result.summary, result.actions)
         // supersedePRs 数字用于 PR body 注明（与引擎 generatePRBody 行为对齐）
         const supersededNumbers = plan.supersedePRs.map((p) => p.number)
-        const body = generatePRBody(result, supersededNumbers, undefined, plan.fingerprint)
+        // 同告警尝试标记：仅实际执行的告警写入（跳过 / 未执行不写，口径与引擎一致）
+        const attemptMarkers = collectAttemptMarkers(result.attemptTracking ?? [], result.actions)
+        const body = generatePRBody(result, supersededNumbers, attemptMarkers, plan.fingerprint)
         if (updatingPR) {
             pr = await updatePullRequest({
                 octokit: octokitFromCtx,

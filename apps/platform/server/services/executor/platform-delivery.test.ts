@@ -463,7 +463,7 @@ describe('deliverFixAndPr', () => {
             owner: 'o', repo: 'r', headBranch: 'dependfix/auto-fix-abc12345', baseBranch: 'main',
         }))
         expect(engineMock.closeSupersededPRs).not.toHaveBeenCalled()
-        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], undefined, 'abc12345')
+        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], [], 'abc12345')
     })
 
     it('updates existing fixed-branch PR in place when plan.action=update', async () => {
@@ -502,7 +502,49 @@ describe('deliverFixAndPr', () => {
             title: 't',
             body: 'b',
         })
-        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], undefined, 'abc12345')
+        expect(engineMock.generatePRBody).toHaveBeenCalledWith(minimalResult, [], [], 'abc12345')
+    })
+
+    it('writes attempt markers into PR body (only executed alerts)', async () => {
+        childProcessMock.execFile
+            .mockResolvedValueOnce({ stdout: '', stderr: '' })
+            .mockResolvedValueOnce({ stdout: '', stderr: 'To https://github.com/o/r.git\n' })
+        engineMock.fetchDefaultBranch.mockResolvedValue('main')
+        engineMock.buildPrTitle.mockReturnValue('t')
+        engineMock.generatePRBody.mockReturnValue('body')
+        engineMock.createPullRequest.mockResolvedValue({ number: 201, htmlUrl: 'https://github.com/o/r/pull/201' })
+        const trackedResult = {
+            ...minimalResult,
+            actions: [{
+                type: 'dependency-upgrade',
+                repository: 'o/r',
+                target: 'lodash',
+                success: true,
+                durationMs: 10,
+            }],
+            attemptTracking: [
+                { repository: 'o/r', packageName: 'lodash', key: '0123456789abcdef', attempt: 2, status: 'attempt' },
+                { repository: 'o/r', packageName: 'skipped-pkg', key: 'fedcba9876543210', attempt: 1, status: 'skipped' },
+            ],
+        } as unknown as RunResult
+
+        await deliverFixAndPr({
+            owner: 'o',
+            repo: 'r',
+            branchName: 'dependfix/auto-fix',
+            token: 't',
+            workDir: '/tmp',
+            result: trackedResult,
+            plan: { fingerprint: 'abc12345', branchName: 'dependfix/auto-fix', action: 'create', supersedePRs: [] },
+            octokit: makeOctokit(),
+        })
+
+        expect(engineMock.generatePRBody).toHaveBeenCalledWith(
+            trackedResult,
+            [],
+            [{ key: '0123456789abcdef', n: 2 }],
+            'abc12345',
+        )
     })
 
     it('throws pr_creation_failed with branchPushed when updatePullRequest fails', async () => {

@@ -102,6 +102,8 @@ const engineConfig = () => (dependfixAppMock.mock.calls[0]![0] as {
         createPullRequest: boolean
         onBaselineRed?: string
         deliveryOwner?: string
+        platformPrDelivery?: boolean
+        retryFailed?: boolean
         deadlineAt?: number
     }
 }).config
@@ -130,6 +132,8 @@ describe('ContainerExecutor 引擎 config 覆写口径', () => {
         // 默认 skip + 平台接管交付（draft 档才允许继续提交）
         expect(engineConfig().onBaselineRed).toBe('skip')
         expect(engineConfig().deliveryOwner).toBe('platform')
+        expect(engineConfig().platformPrDelivery).toBe(false)
+        expect(engineConfig().retryFailed).toBe(false)
     })
 
     it('passes repository baselineRedCarrier as engine onBaselineRed', async () => {
@@ -152,6 +156,18 @@ describe('ContainerExecutor 引擎 config 覆写口径', () => {
         expect(engineConfig().mode).toBe('fix')
         expect(engineConfig().commit).toBe(true)
         expect(engineConfig().createPullRequest).toBe(false)
+        expect(engineConfig().platformPrDelivery).toBe(true)
+    })
+
+    it('fix-and-pr：显式 retryFailed 透传到引擎配置', async () => {
+        const executor = new ContainerExecutor({ workRoot: tempRoot, timeoutMs: 10_000 })
+        const ctx = makeCtx('fix-and-pr')
+        ctx.config.retryFailed = true
+
+        await executor.execute(ctx)
+
+        expect(engineConfig().retryFailed).toBe(true)
+        expect(engineConfig().platformPrDelivery).toBe(true)
     })
 })
 

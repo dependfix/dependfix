@@ -99,6 +99,8 @@ DEPENDFIX_IMAGE=caomeiyouren/dependfix:latest docker compose up -d
 
 Inspection (the `org.opencontainers.image.dependfix.toolchain` label and the in-container `dependfix-check-toolchain.mjs --variant=<slim|full>` assertion), failure diagnostics and **rollback** (`docker compose pull` back to the official slim image; the compose service contract is unchanged) are in the [platform image toolchain variant design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-image-variants.md).
 
+> If a target repository approves a native package that already ships prebuilds (such as `better-sqlite3@13.2.0`) via `allowBuilds` in `pnpm-workspace.yaml`, pnpm 11.18 still triggers an implicit `node-gyp rebuild` and fails on slim images lacking `python3`; setting that `allowBuilds` entry to `false` uses the bundled prebuild without the full variant (evidence in the [platform image toolchain variant design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-image-variants.md), section 5.1).
+
 ## Environment variables
 
 Compose reads `apps/platform/.env` and injects variables into the container. Core settings:

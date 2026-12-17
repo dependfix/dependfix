@@ -74,9 +74,8 @@ jobs:
       - run: pnpm run typecheck
       - run: pnpm run test
 
-  # 原生多架构构建：amd64 / arm64 分别在对应架构的 runner 上构建，避免 QEMU 模拟下从源码
-  # 编译 better-sqlite3 与打包 Nuxt client（1.0.0 实测 QEMU 下「Bundling client」单步 3h51m 未完成，
-  # 两路构建均触 240 分钟上限被取消）。各架构按 digest 推送，由 merge job 合成多架构 manifest。
+  # 原生多架构构建：amd64 / arm64 分别在对应架构的 runner 上构建（1.0.0 实测 QEMU 模拟下
+  # 「Bundling client」单步 3h51m 未完成，两路构建均触 240 分钟上限被取消）。各架构按 digest 推送，由 merge job 合成多架构 manifest。
   build:
     name: Build (${{ matrix.arch }})
     needs: qa

@@ -101,6 +101,10 @@ DEPENDFIX_IMAGE=caomeiyouren/dependfix:latest docker compose up -d
 
 判读（`docker inspect` 的 `org.opencontainers.image.dependfix.toolchain` label、容器内 `dependfix-check-toolchain.mjs --variant=<slim|full>` 断言）、失败诊断与**回滚**（`docker compose pull` 拉回官方 slim 镜像，compose 服务契约不变）见[平台镜像工具链变体设计](../design/governance/platform-image-variants.md)。
 
+> 目标仓库若在 `pnpm-workspace.yaml` 用 `allowBuilds` 批准了**自带 prebuild** 的原生包（如 `better-sqlite3@13.2.0`），
+> pnpm 11.18 仍会触发隐式 `node-gyp rebuild` 并因 slim 缺 `python3` 失败；将其 `allowBuilds` 设为 `false` 即可走包内 prebuild，
+> 无需 full 变体（排查证据见 [平台镜像工具链变体设计 §5.1](../design/governance/platform-image-variants.md#_5-1-自扫描基线红排查-2026-12-17-slim-镜像-node-26-15-0)）。
+
 ## 环境变量
 
 Compose 从 `apps/platform/.env` 读取变量并注入容器。核心项：

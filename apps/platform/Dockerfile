@@ -120,8 +120,8 @@ RUN if [ -n "$APK_MIRROR" ]; then \
 # 而不必把整段平台 stage 复制两份（两份会漂移）。别名不产生新层。
 FROM executor-base AS executor-base-full
 
-# 阶段一：依赖安装（better-sqlite3 在 alpine 需源码编译；工具链仅 deps 阶段临时安装。
-# 运行镜像是否携带编译链由变体决定：slim 默认不带，full 变体经 executor-base 才带）
+# 阶段一：依赖安装（工具链仅 deps 阶段临时安装；better-sqlite3 使用包内 musl prebuild，
+# allowBuilds 未批准其构建脚本；运行镜像是否携带编译链由变体决定：slim 默认不带，full 变体经 executor-base 才带）
 FROM nodejs AS deps
 WORKDIR /app
 # 官方镜像默认走 dl-cdn.alpinelinux.org；受限网络（如国内）可用 `--build-arg APK_MIRROR=https://mirrors.aliyun.com` 覆盖。
@@ -177,7 +177,7 @@ RUN pnpm --filter @dependfix/platform build
 # 阶段三：缩小（只保留运行时必需的 Nuxt 产物 + 沙箱自包含 CLI）
 FROM nodejs AS docker-minifier
 WORKDIR /app
-# .output 自带完整 node_modules（Nitro trace + 已编译 better-sqlite3），无需额外复制任何依赖树
+# .output 自带完整 node_modules（Nitro trace；better-sqlite3 为包内 musl prebuild），无需额外复制任何依赖树
 COPY --from=builder /app/apps/platform/.output ./.output
 # 沙箱自包含入口（bundle + skills 静态目录）：runtime 镜像不再随附 workspace node_modules，
 # SandboxExecutor 通过 `node /app/sandbox/bin.mjs` 在独立容器内跑 report-only。

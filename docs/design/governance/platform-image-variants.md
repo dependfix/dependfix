@@ -109,6 +109,55 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 > 12.2.0 及更早的 better-sqlite3 在 Node 26 下**源码编译本身**就失败（V8 移除 `Object::GetPrototype` 等），
 > 与镜像变体无关——排查时先区分「缺工具链」与「上游源码不兼容当前 Node」。
 
+### 5.1 自扫描基线红排查（2026-12-17，slim 镜像 / Node 26.15.0）
+
+**现象**：平台 self-scan 连续在修复前基线采样 `pnpm install --frozen-lockfile` 失败（pre-existing failure，4 gates 未跑），
+日志停在 `better-sqlite3@13.2.0` 安装：`gyp ERR! node -v v26.15.0` / `node-gyp -v v12.4.0` / `not ok`；
+本地 `pnpm install --frozen-lockfile` exit 0（宿主带 python3 / make / g++）。
+
+**最小复现**（无编译链的 Node 26.15.0 容器 + 平台镜像内置 pnpm 11.18.0）：
+
+> 等价说明：复现使用本地已缓存镜像 `caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7`
+> （Node v26.15.0 / Alpine / 无 `python3` `make` `g++`）；平台基底 `node:26.15.0-alpine@sha256:86e5f875…` 未在本地重复拉取执行，
+> 但双方关键面一致（同 Node 版本 / musl / 无编译链），且命令内显式安装同版本 pnpm 11.18.0。
+
+```bash
+docker run --rm --entrypoint sh caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7 -c '
+  npm i -g pnpm@11.18.0 >/dev/null 2>&1
+  mkdir -p /tmp/t && cd /tmp/t
+  printf "%s\n" "{\"name\":\"t\",\"private\":true,\"dependencies\":{\"better-sqlite3\":\"13.2.0\"}}" > package.json
+  printf "%s\n" "packages: []" "allowBuilds:" "  better-sqlite3: true" > pnpm-workspace.yaml
+  pnpm install --no-frozen-lockfile'
+```
+
+关键输出：`gyp ERR! find Python … Could not find any Python installation to use` → 与本仓 self-scan 日志一致。
+
+**根因归类**：A（slim 缺编译链）**叠加** `allowBuilds.better-sqlite3: true` 的构建脚本授权误配——`better-sqlite3@13.2.0`
+已声明 `gypfile: false` 并随包携带全平台 prebuild（含 `prebuilds/linuxmusl-x64.node`，`node lib/binding.js` 在 Node 26.15.0/musl 容器内返回 `1`），
+但 pnpm 11.18（平台镜像）在批准构建后仍执行隐式 `node-gyp rebuild`，无 `python3` 即失败。**不是本次失败的 Node 26.15.0 不兼容**：
+失败停在 `find Python`、未进入编译器阶段，且关闭构建授权后同一 Node 26.15.0 容器可直接加载 musl prebuild；
+既有 §5 A/B 表为 Node 26.13.1 镜像的 full 源码编译实测（13.2.0 通过，12.2.0 失败），本轮未在 Node 26.15.0 full 上重跑源码编译。
+
+**修复**：`pnpm-workspace.yaml` 将 `allowBuilds.better-sqlite3` 由 `true` 改为 `false`（保留其他包批准不变；不通过 `--ignore-scripts`
+或跳过验证链）。不改默认 slim、不改基础镜像 tag / digest、不改 `better-sqlite3` 版本。
+
+**最小复现验证**（同镜像 digest / 同 Node / 同 pnpm，`allowBuilds.better-sqlite3: false`）：
+
+```bash
+docker run --rm --entrypoint sh caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7 -c '
+  npm i -g pnpm@11.18.0 >/dev/null 2>&1
+  mkdir -p /tmp/t && cd /tmp/t
+  printf "%s\n" "{\"name\":\"t\",\"private\":true,\"dependencies\":{\"better-sqlite3\":\"13.2.0\"}}" > package.json
+  printf "%s\n" "packages: []" "allowBuilds:" "  better-sqlite3: false" > pnpm-workspace.yaml
+  pnpm install --no-frozen-lockfile && node -e "const D=require(\"better-sqlite3\"); const db=new D(\":memory:\"); console.log(db.prepare(\"select 1 as x\").get())"'
+```
+
+结果：安装 exit 0、`prebuilds/linuxmusl-x64.node` 就位、`select 1 as x` 返回 `{ x: 1 }`；本仓 `pnpm install --frozen-lockfile`
+（pnpm 11.17.0）exit 0 且不改 lockfile。回归护栏：`scripts/check-better-sqlite3-allow-builds.test.mjs`。
+平台下一次 self-scan 回执未到达前登记残余「待平台 run 回执」，不提前声称已绿。
+
+**边界**：该修复只消除自带 prebuild 包的多余源码编译；目标仓库原生模块**确无 prebuild** 时仍按 §2/§3 走 full 变体。
+
 ## 6. 回退与边界
 
 - **回退路径**：① 部署侧 `docker compose pull` 拉回官方镜像；② 自建镜像改回 `PLATFORM_VARIANT=full`；

@@ -148,7 +148,7 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 
 ### 6.2 载体与计数
 
-**决策 D3**：PR 正文 HTML 注释为权威载体（CLI / Action 通用，无需迁移；平台交付链不写标记，见 §6.4）：
+**决策 D3**：PR 正文 HTML 注释为权威载体（CLI / Action 与平台交付链通用，无需迁移；平台路径见 §6.2 / §6.4）：
 
 ```html
 <!-- dependfix:attempt key=<key> n=<n> fp=<optional> failed=<0|1|?> -->
@@ -159,6 +159,7 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 - 只有**真正执行过**的键才写标记：计划阶段记录但随后因 pristine 安装基线失败 / 验证门禁回滚 / 无交付物而未执行的键不写（否则会白耗一次尝试额度）。
 - 读取：按仓库缓存一次最近 50 条 `state:'closed'` PR 索引（运行级缓存，不按告警重复拉取），按 `isDependfixBranch`（固定 `dependfix/auto-fix` 或 legacy `dependfix/auto-fix-<fp8>`）+ `key` 匹配；**只计未合并**的关闭 PR（合并即修复落地，不消耗尝试额度）。
 - 标记解析失败 / 查询失败按未命中处理（fail-open）：只可能多尝试一次，不会误跳过。
+- **平台交付路径**：容器执行器把引擎降级为 `fix`，仅当原请求为 `fix-and-pr` 时置 `platformPrDelivery: true`，引擎据此启用同一尝试判定并设 `attemptRepo` 为首个仓库；平台 `deliverFixAndPr` 用 `collectAttemptMarkers(result.attemptTracking, result.actions)` 生成标记写入 PR 正文头部。扫描请求可显式传 `retryFailed: true` 覆盖命中（默认 false，运行时透传引擎 `RuntimeConfig.retryFailed`）；report-only / 仅 fix 不启用。
 
 ### 6.3 命中行为
 
@@ -176,7 +177,7 @@ attemptKey = sha256([source, packageName, targetVersion, planStrategy].join('\u0
 - 指纹依赖 PR 正文未被人工改写；被改写后退化为未命中。
 - 跳过只覆盖依赖升级链路，且与「无工作」同语义：**全部**告警命中时不采样修复前基线、也不跑 lockfile repair（保持工作区 pristine，否则 `noChanges` 归因豁免前提被打破）；终验在「repair 真改文件或有成功升级动作」时保留，0 写入时按 [dependency-fixer-records.md §12.9](../modules/dependency-fixer-records.md#_12-9-验证链与既有失败基线-默认链-既有失败归因-零告警按需采样) 跳过（`no-write`）；**部分**命中时 repair 与终验照既有语义执行。
 - 多仓运行只有 PR 落点仓库（第一个仓库）参与计数，其余仓库不判定（避免在 A 仓计 B 仓的尝试）。
-- 平台交付链（容器执行器固定 `fix` 模式 + `platform-delivery` 建/更新 PR）不产出也不读取尝试标记：平台建的 dependfix PR 关闭后**不消耗**尝试额度；跨 runner 混用（平台关 PR、CLI 计数）只会少计（fail-open），不会误跳过。平台侧计数支持为独立候选（backlog），不在本阶段。
+- 平台交付链：仅原请求为 `fix-and-pr`（`platformPrDelivery: true`）的运行读写尝试标记；report-only / 仅 fix 不启用（不产生误跳过）。平台与 CLI 共用同一 key 计算、关闭 PR 索引与标记解析（按 `isDependfixBranch` 过滤），跨 runner 混用口径一致；多仓仍只有首个仓库参与计数。强制重试为扫描请求显式 `retryFailed: true`（`POST /api/repos/[id]/scan` 或手动批量扫描）；`POST /api/runs/[id]/retry` 保持既有 transient 语义，不提高上限。`skip` 复用既有 open PR 时不刷新其尝试标记（fail-open，与引擎一致；PR 关闭后计数可能少计一次，不会误跳过）。
 - **固定分支单线（2026-12-17 M83.3）**：引擎与平台统一使用 `dependfix/auto-fix`（每仓一条）；PR 正文头写
   `<!-- dependfix:fingerprint fp=<8hex> -->`；同指纹 open PR 复用、异指纹原地更新（push 固定分支 + `updatePullRequest`），
   skip 路径同样关闭并存的异指纹旧 PR（保持单线，不删除共享固定分支）；旧 `dependfix/auto-fix-<fp8>` 识别为 legacy

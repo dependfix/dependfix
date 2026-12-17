@@ -11,7 +11,7 @@
 import type { Octokit } from '@octokit/rest'
 import { toErrorMessage, type Logger } from '@dependfix/core'
 import { parseAttemptMarkers, type AttemptMarker } from './fix-fingerprint'
-import { DEPENDFIX_BRANCH_PREFIX } from './pr-creator'
+import { isDependfixBranch } from './pr-creator'
 
 /** 默认查询条数（设计稿 §6.2：最近 50 条关闭 PR）。 */
 export const CLOSED_ATTEMPT_QUERY_LIMIT = 50
@@ -83,7 +83,7 @@ export class ClosedAttemptIndex {
                 per_page: this.limit,
             })
             return data
-                .filter((pr) => pr.head.ref.startsWith(DEPENDFIX_BRANCH_PREFIX) && pr.merged_at === null)
+                .filter((pr) => isDependfixBranch(pr.head.ref) && pr.merged_at === null)
                 .map((pr) => ({
                     number: pr.number,
                     htmlUrl: pr.html_url,

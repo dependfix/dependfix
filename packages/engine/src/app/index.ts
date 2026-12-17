@@ -27,6 +27,8 @@ import {
     pushBranch,
     readHeadCommit,
     createPullRequest,
+    updatePullRequest,
+    DEPENDFIX_FIXED_BRANCH,
     generatePRBody,
     computeFixFingerprint,
     computeFixAndPrPlan,
@@ -36,10 +38,6 @@ import {
     CommitScopeError,
     collectDeclaredPaths,
     type PreExistingChange,
-    discoverRepositories,
-    mergeRepositories,
-    filterExplicitRepositories,
-    type RepoPolicy,
 } from '../github'
 import { runWithConcurrency } from '../multirepo/scheduler'
 import { writeArchive } from '../report/archiver'
@@ -53,7 +51,7 @@ import { setRunInstallTimeoutMs } from '../fixers/install-timeouts'
 import type { VerificationCheckpoint } from './verification-checkpoint'
 import { createConfiguredGitHubClient, createConfiguredGitHubClientOrNull } from './github-client'
 import { formatEngineBuildLine, resolveRunBuildInfo, type RunBuildInfo } from './build-info'
-import { fetchDefaultBranch } from './repo-alerts'
+import { fetchDefaultBranch, resolveRepositoriesForRun } from './repo-alerts'
 import { abortAwareRepoTask, abortBlocksDelivery, abortRun, logSkippedRepos } from './abort'
 import { processRepoForReport } from './repo-report'
 import { processRepoFix, type AiUsageRef } from './repo-fix'
@@ -71,7 +69,6 @@ import {
     hasGitChanges,
     reportCleanupCandidates,
     autoCleanupMergedBranches,
-    resolveAlertRepositories,
     runBranchCleanupForRepo,
     type AppContext,
 } from './helpers'
@@ -593,8 +590,14 @@ export class DependfixApp {
                     durationMs: 0,
                 })
 
-                // 关闭并存的异指纹旧 PR（保持"永远单线"，异常态也收敛）
-                await closeSupersededPRs(this.ctx, client, owner, repo, plan.supersedePRs)
+                // 关闭并存的异指纹旧 PR（保持"永远单线"，异常态也收敛）；保护共享固定分支
+                await closeSupersededPRs(
+                    { ...this.ctx, keepBranchRef: DEPENDFIX_FIXED_BRANCH },
+                    client,
+                    owner,
+                    repo,
+                    plan.supersedePRs,
+                )
                 return
             }
 
@@ -604,10 +607,10 @@ export class DependfixApp {
                 )
             }
 
-            // 5. Create fix branch (content-addressed) + commit + push
-            const branchName = `dependfix/auto-fix-${fingerprint}`
+            // 5. Create/checkout fixed fix branch + commit + push
+            const branchName = DEPENDFIX_FIXED_BRANCH
             await createFixBranch(branchName, this.workDir)
-            this.logger.info(`Creating fix branch: ${branchName}`)
+            this.logger.info(`Checking out fix branch: ${branchName}`)
 
             this.logger.info('Staging and committing changes')
             const author = this.githubAppAuth?.getCommitAuthor()
@@ -660,23 +663,38 @@ export class DependfixApp {
                 runResult,
                 plan.supersedePRs.map((pr) => pr.number),
                 collectAttemptMarkers(this.attemptTracking, this.allActions),
+                fingerprint,
             )
             const prTitle = buildPrTitle(this.summary, this.allActions)
 
-            const pr = await createPullRequest({
-                octokit: client,
-                owner,
-                repo,
-                headBranch: branchName,
-                baseBranch: defaultBranch,
-                title: prTitle,
-                body: prBody,
-                // 基线红：草稿 PR（CI 会以既有失败为红，先不进人工 review 队列）
-                draft: this.baselineRedDraft !== undefined,
-            })
+            const updatingPR = plan.action === 'update' ? plan.updatePR : undefined
+            const pr = updatingPR
+                ? await updatePullRequest({
+                    octokit: client,
+                    owner,
+                    repo,
+                    pullNumber: updatingPR.number,
+                    title: prTitle,
+                    body: prBody,
+                })
+                : await createPullRequest({
+                    octokit: client,
+                    owner,
+                    repo,
+                    headBranch: branchName,
+                    baseBranch: defaultBranch,
+                    title: prTitle,
+                    body: prBody,
+                    // 基线红：草稿 PR（CI 会以既有失败为红，先不进人工 review 队列）
+                    draft: this.baselineRedDraft !== undefined,
+                })
 
-            this.logger.info(`PR created: ${pr.htmlUrl}`)
-            this.summary.prsOpened += 1
+            if (updatingPR) {
+                this.logger.info(`PR updated in place: #${pr.number} ${pr.htmlUrl}`)
+            } else {
+                this.logger.info(`PR created: ${pr.htmlUrl}`)
+                this.summary.prsOpened += 1
+            }
             this.deliveryRecord = deliveryPrCreated(branchName, commitSha, pr)
             if (this.baselineRedDraft) {
                 this.baselineRedDraft.carrier.draftPr = { number: pr.number, htmlUrl: pr.htmlUrl }
@@ -711,8 +729,14 @@ export class DependfixApp {
                 logger: this.logger,
             })
 
-            // 7. Close superseded PRs only after new PR created successfully
-            await closeSupersededPRs(this.ctx, client, owner, repo, plan.supersedePRs)
+            // 7. Close superseded PRs only after new/updated PR succeeded（不删除共享固定分支）
+            await closeSupersededPRs(
+                { ...this.ctx, keepBranchRef: DEPENDFIX_FIXED_BRANCH },
+                client,
+                owner,
+                repo,
+                plan.supersedePRs,
+            )
 
             if (this.config.waitPrChecks && this.baselineRedDraft) {
                 this.logger.info(
@@ -817,59 +841,8 @@ export class DependfixApp {
 
     /**
      * 解析本次运行要处理的仓库清单（owner 自动发现 + 显式列表合并）。
-     *
-     * - 配置了 `--owner` 且 client 可用：自动发现 → 与显式 `repositories` 合并去重
-     *   （显式优先：显式列表保持原顺序在前，发现结果按仓库名排序仅补充未出现项）
-     * - 发现失败（token 权限、网络等全局性问题）：记录 DISCOVERY_FAILED 错误，
-     *   回退处理显式列表（显式优先语义，不静默丢弃显式仓库）
-     * - 未配置 `--owner`：沿用现有 resolveAlertRepositories 语义
      */
     private async resolveRepositories(client: Octokit | null): Promise<string[]> {
-        const { owner } = this.config
-        // 名单策略：include 仅作用于发现结果；exclude 对显式 + 发现均生效；
-        // topicsExclude 仅作用于发现结果（显式列表无 topics 元数据）
-        const policy: RepoPolicy = {
-            include: this.config.repoInclude,
-            exclude: this.config.repoExclude,
-            topicsExclude: this.config.repoTopicsExclude,
-            overrideProtect: this.config.overrideProtect,
-        }
-
-        if (!client || !owner || owner.length === 0) {
-            // 无 owner 发现：显式列表仍受 exclude 约束（语义）
-            return filterExplicitRepositories(policy, resolveAlertRepositories(this.ctx))
-        }
-
-        try {
-            const discovered = await discoverRepositories({
-                client,
-                owners: owner,
-                topics: this.config.repoTopics,
-                // 策略在发现探测前应用（被排除仓库不触达 contents API）
-                policy,
-                maxRepos: this.config.maxRepos,
-            })
-            // 显式列表：仅 exclude 约束（include 不适用于显式，显式优先）
-            const explicitFiltered = filterExplicitRepositories(policy, this.config.repositories)
-            const merged = mergeRepositories(
-                explicitFiltered,
-                discovered.map((r) => r.fullName),
-            )
-            this.logger.info(
-                `[discovery] owner(s) ${owner.join(', ')}: discovered ${discovered.length} repo(s), ${merged.length} total after policy/merge`,
-            )
-            return merged
-        } catch (error: unknown) {
-            const message = toErrorMessage(error)
-            this.logger.error(`[discovery] owner discovery failed: ${message}`)
-            this.allErrors.push({
-                repository: '*',
-                stage: 'report',
-                category: 'DISCOVERY_FAILED',
-                message,
-            })
-            // 发现失败不阻塞显式列表（显式优先语义；显式列表仍受 exclude 约束）
-            return filterExplicitRepositories(policy, this.config.repositories)
-        }
+        return resolveRepositoriesForRun(client, this.ctx)
     }
 }

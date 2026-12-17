@@ -17,7 +17,14 @@ import {
 import { GIT_PUSH_HOOKS_ISOLATION_ARGS, GIT_PUSH_SIGNING_ISOLATION_ARGS } from './git-isolation'
 import { commitStaged, stageScopedChanges, type StageAndCommitOptions, type StageAndCommitResult } from './commit-scope'
 import { buildDraftDeliveryNotice } from './delivery-issue'
-import { formatAttemptMarker, type AttemptMarker } from './fix-fingerprint'
+import { formatAttemptMarker, formatFixFingerprintMarker, parseFixFingerprintMarker, type AttemptMarker } from './fix-fingerprint'
+import {
+    DEPENDFIX_FIXED_BRANCH,
+    extractFingerprintFromBranch,
+    isDependfixBranch,
+    type DependfixOpenPR,
+    type PullRequestResult,
+} from './fix-branch-plan'
 import { branchExists, ensureGitConfig, PAT_DEFAULT_COMMIT_AUTHOR } from './git-config'
 import { buildGitCredentialEnv, runGit, runGitOrThrow, type GitCredential } from './git-run'
 import { escapeTableCell } from './markdown-table'
@@ -50,14 +57,17 @@ export interface CreatePullRequestParams {
     draft?: boolean
 }
 
-export interface PullRequestResult {
-    /** PR 编号 */
-    number: number
-    /** PR HTML URL */
-    htmlUrl: string
-    /** PR head 提交 SHA（check 回环用它精确查询；响应缺省时 undefined） */
-    headSha?: string
-}
+export {
+    computeFixAndPrPlan,
+    DEPENDFIX_BRANCH_PREFIX,
+    DEPENDFIX_FIXED_BRANCH,
+    extractFingerprintFromBranch,
+    isDependfixBranch,
+    updatePullRequest,
+    type DependfixOpenPR,
+    type FixAndPrPlan,
+    type PullRequestResult,
+} from './fix-branch-plan'
 
 export interface FixBranchResult {
     /** 分支名 */
@@ -66,22 +76,9 @@ export interface FixBranchResult {
     created: boolean
 }
 
-/** dependfix 自动修复 PR 的公开信息（用于查重/取代判定） */
-export interface DependfixOpenPR {
-    /** PR 编号 */
-    number: number
-    /** PR HTML URL */
-    htmlUrl: string
-    /** PR head 分支名 */
-    headRef: string
-}
-
 // ---------------------------------------------------------------------------
 // Constants
 // ---------------------------------------------------------------------------
-
-/** 自动修复分支统一前缀（分支名 = 前缀 + 内容指纹 8 位） */
-export const DEPENDFIX_BRANCH_PREFIX = 'dependfix/auto-fix-'
 
 // ---------------------------------------------------------------------------
 // Fingerprint
@@ -135,50 +132,6 @@ export function computeFixFingerprint(actions: FixAction[]): string {
     return createHash('sha256').update(payload).digest('hex').slice(0, 8)
 }
 
-/**
- * 从分支名提取内容指纹（`dependfix/auto-fix-{fp8}` → `{fp8}`）。
- * 指纹格式为 8 位 hex；分支名不含 `-` 后的内容、前缀不匹配或格式不合法时返回 null
- * （如旧版 runId 分支，会被 supersede）。
- */
-export function extractFingerprintFromBranch(branchName: string): string | null {
-    if (!branchName.startsWith(DEPENDFIX_BRANCH_PREFIX)) {
-        return null
-    }
-    const fingerprint = branchName.slice(DEPENDFIX_BRANCH_PREFIX.length)
-    return /^[0-9a-f]{8}$/.test(fingerprint) ? fingerprint : null
-}
-
-/** fix-and-pr 去重决策结果 */
-export interface FixAndPrPlan {
-    /** skip = 已有同内容 PR，不重复提交；create = 需要新建 PR */
-    action: 'skip' | 'create'
-    /** action=skip 时命中的同内容 PR */
-    sameContentPR?: DependfixOpenPR
-    /** 内容不同、需要关闭（supersede）的旧 PR 列表 */
-    supersedePRs: DependfixOpenPR[]
-}
-
-/**
- * 计算 fix-and-pr 去重决策：
- * - 存在同指纹 open PR → skip（仅需关闭其余异指纹 PR）
- * - 否则 → create（关闭全部旧 PR，先建新后关旧由调用方保证）
- */
-export function computeFixAndPrPlan(existingPRs: DependfixOpenPR[], fingerprint: string): FixAndPrPlan {
-    const sameContentPR = existingPRs.find(
-        (pr) => extractFingerprintFromBranch(pr.headRef) === fingerprint,
-    )
-
-    if (sameContentPR) {
-        return {
-            action: 'skip',
-            sameContentPR,
-            supersedePRs: existingPRs.filter((pr) => pr !== sameContentPR),
-        }
-    }
-
-    return { action: 'create', supersedePRs: existingPRs }
-}
-
 // ---------------------------------------------------------------------------
 // Git Operations
 // ---------------------------------------------------------------------------
@@ -186,8 +139,8 @@ export function computeFixAndPrPlan(existingPRs: DependfixOpenPR[], fingerprint:
 /**
  * 在工作目录创建修复分支。
  *
- * - 分支名由调用方传入（分支名为 `dependfix/auto-fix-{内容指纹}`，不再依赖 runId）
- * - 如果分支已存在（如重跑），切换到该分支
+ * - 分支名由调用方传入（固定单线 `dependfix/auto-fix`，或 legacy `dependfix/auto-fix-{内容指纹}`）
+ * - 如果分支已存在（如重跑 / 原地更新），切换到该分支
  *
  * @returns 分支名和是否为新创建
  */
@@ -254,10 +207,10 @@ async function resolveRemoteBranchTip(
  * - **hooks**：`push --no-verify` 跳过被修复仓库的 `pre-push`（隔离环境无 `npx` / 目标仓库
  *   `node_modules` 不完整时该 hook 会以非 0 退出，把交付链打断为 `push_failed`）
  *
- * **同名分支残留**：`dependfix/auto-fix-<fingerprint>` 由 dependfix 独占；上一轮 PR 关闭后
- * 分支未删时，新 commit 与远端 tip 是兄弟节点，普通 push 会 non-fast-forward 永久失败。
- * 仅对 `dependfix/auto-fix-` 前缀用 `--force-with-lease`（期望值取 ls-remote 实测 tip）覆盖；默认分支 /
- * 非自有分支维持非快进语义。此处不改变本项目对 origin 的推送禁令
+ * **同名分支残留**：修复分支为固定 `dependfix/auto-fix`（legacy `dependfix/auto-fix-<fingerprint>`）由 dependfix 独占；
+ * 上一轮 PR 关闭后分支未删时，新 commit 与远端 tip 是兄弟节点，普通 push 会 non-fast-forward 永久失败。
+ * 由 `isDependfixBranch` 精确判定自有分支（固定或合法 legacy）时用 `--force-with-lease`（期望值取 ls-remote 实测 tip）覆盖；
+ * 默认分支 / 非自有分支维持非快进语义。此处不改变本项目对 origin 的推送禁令
  * （[GitHub 协作规范 §4](../../../../docs/standards/github-collaboration.md#_4-推送授权)）。
  */
 export async function pushBranch(
@@ -267,7 +220,7 @@ export async function pushBranch(
     credential?: GitCredential,
 ): Promise<void> {
     let leaseArg: string | undefined
-    if (branchName.startsWith(DEPENDFIX_BRANCH_PREFIX)) {
+    if (isDependfixBranch(branchName)) {
         const remoteTip = await resolveRemoteBranchTip(branchName, workDir, credential)
         if (remoteTip) {
             leaseArg = `--force-with-lease=refs/heads/${branchName}:${remoteTip}`
@@ -292,7 +245,7 @@ export async function pushBranch(
  * 查找目标仓库中所有 open 状态的 dependfix 自动修复 PR。
  *
  * GitHub 的 `pulls.list` 的 `head` 参数不支持通配符，因此拉取 open PR 列表后
- * 按 head 分支前缀 `dependfix/auto-fix-` 过滤。假设 PR 数量不多（单页 100 足够），
+ * 按 `isDependfixBranch`（固定分支 / legacy 指纹分支）精确过滤。假设 PR 数量不多（单页 100 足够），
  * 未来 PR 数量增大时可引入 label 索引（backlog 已登记演进项）。
  */
 export async function findDependfixOpenPR(
@@ -308,11 +261,14 @@ export async function findDependfixOpenPR(
     })
 
     return data
-        .filter((pr) => pr.head.ref.startsWith(DEPENDFIX_BRANCH_PREFIX))
+        .filter((pr) => isDependfixBranch(pr.head.ref))
         .map((pr) => ({
             number: pr.number,
             htmlUrl: pr.html_url,
             headRef: pr.head.ref,
+            fingerprint: pr.head.ref === DEPENDFIX_FIXED_BRANCH
+                ? parseFixFingerprintMarker(pr.body)
+                : extractFingerprintFromBranch(pr.head.ref),
         }))
 }
 
@@ -420,7 +376,8 @@ export interface DependfixBranchStatus {
 }
 
 /**
- * 列出远端所有 `dependfix/` 前缀分支（git.listMatchingRefs 精确前缀匹配）。
+ * 列出远端自有修复分支（`dependfix/auto-fix` 固定分支或 legacy `dependfix/auto-fix-<fp8>`；
+ * 通过 `isDependfixBranch` 精确过滤，排除 `dependfix/auto-fix-custom` 等近似前缀分支）。
  */
 export async function listDependfixBranches(
     octokit: Octokit,
@@ -436,7 +393,7 @@ export async function listDependfixBranches(
 
     return data
         .map((ref) => ref.ref.replace(/^refs\/heads\//, ''))
-        .filter((name) => name.startsWith('dependfix/'))
+        .filter((name) => isDependfixBranch(name))
 }
 
 /**
@@ -590,11 +547,13 @@ const MAX_PR_BODY_BYTES = 60 * 1024
  *
  * @param supersededNumbers 被本 PR 取代并已关闭的旧 PR 编号列表（用于 Supersedes 声明）
  * @param attemptMarkers 同告警尝试标记（HTML 注释；必须置于正文头部——正文超 64KB 时从尾部截断，尾置标记会丢失）
+ * @param fingerprint 固定分支单线去重指纹（8 位 hex；置于正文头部）
  */
 export function generatePRBody(
     result: RunResult,
     supersededNumbers?: number[],
     attemptMarkers?: readonly AttemptMarker[],
+    fingerprint?: string,
 ): string {
     const { summary, actions, errors } = result
     const unfixed = countUnfixedAlerts(summary)
@@ -602,8 +561,15 @@ export function generatePRBody(
     const truncatedRows = truncatedBreakdown(summary)
 
     const lines: string[] = []
+    const headerMarkers: string[] = []
+    if (fingerprint) {
+        headerMarkers.push(formatFixFingerprintMarker(fingerprint))
+    }
     if (attemptMarkers && attemptMarkers.length > 0) {
-        lines.push(...attemptMarkers.map((marker) => formatAttemptMarker(marker)), '')
+        headerMarkers.push(...attemptMarkers.map((marker) => formatAttemptMarker(marker)))
+    }
+    if (headerMarkers.length > 0) {
+        lines.push(...headerMarkers, '')
     }
 
     lines.push(

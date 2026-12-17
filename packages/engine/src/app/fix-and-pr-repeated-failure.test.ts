@@ -21,6 +21,7 @@ const {
     mockUpgradeDependency,
     mockTryLockfileRepair,
     mockCreatePullRequest,
+    mockUpdatePullRequest,
     mockPushBranch,
     mockFindDependfixOpenPR,
 } = vi.hoisted(() => ({
@@ -28,6 +29,7 @@ const {
     mockUpgradeDependency: vi.fn(),
     mockTryLockfileRepair: vi.fn(),
     mockCreatePullRequest: vi.fn(),
+    mockUpdatePullRequest: vi.fn(),
     mockPushBranch: vi.fn(),
     mockFindDependfixOpenPR: vi.fn(),
 }))
@@ -52,6 +54,7 @@ vi.mock('../github/pr-creator', async (importOriginal) => {
     return {
         ...actual,
         createPullRequest: mockCreatePullRequest,
+        updatePullRequest: mockUpdatePullRequest,
         pushBranch: mockPushBranch,
         findDependfixOpenPR: mockFindDependfixOpenPR,
     }
@@ -156,6 +159,7 @@ describe('DependfixApp fix-and-pr repeated failure attempts', () => {
             durationMs: 0,
         })
         mockCreatePullRequest.mockReset().mockResolvedValue({ number: 1, htmlUrl: 'https://github.com/foo/bar/pull/1' })
+        mockUpdatePullRequest.mockReset().mockResolvedValue({ number: 7, htmlUrl: 'https://github.com/foo/bar/pull/7' })
         mockPushBranch.mockReset()
         mockFindDependfixOpenPR.mockReset().mockResolvedValue([])
     })
@@ -202,7 +206,9 @@ describe('DependfixApp fix-and-pr repeated failure attempts', () => {
         expect(mockUpgradeDependency).toHaveBeenCalledTimes(1)
         expect(mockCreatePullRequest).toHaveBeenCalledTimes(1)
         const prBody = mockCreatePullRequest.mock.calls[0][0].body as string
-        expect(prBody.startsWith(`<!-- dependfix:attempt key=${ATTEMPT_KEY} n=1 failed=? -->`)).toBe(true)
+        expect(prBody.startsWith('<!-- dependfix:fingerprint fp=')).toBe(true)
+        expect(prBody).toContain(`<!-- dependfix:attempt key=${ATTEMPT_KEY} n=1 failed=? -->`)
+        expect(mockCreatePullRequest.mock.calls[0][0].headBranch).toBe('dependfix/auto-fix')
         expect(result.attemptTracking).toEqual([{
             repository: 'foo/bar',
             packageName: 'esbuild',
@@ -236,6 +242,30 @@ describe('DependfixApp fix-and-pr repeated failure attempts', () => {
             strategy: 'repeated-failure',
         }))
         expect(result.attemptTracking?.[0]).toMatchObject({ attempt: 3, status: 'skipped' })
+    }, 30_000)
+
+    it('固定分支异指纹 open PR：原地更新标题正文，不新建 PR', async () => {
+        nockRepository([])
+        mockFindDependfixOpenPR.mockResolvedValueOnce([{
+            number: 7,
+            htmlUrl: 'https://github.com/foo/bar/pull/7',
+            headRef: 'dependfix/auto-fix',
+            fingerprint: '00000000',
+        }])
+
+        const { exitCode, result } = await runFixAndPr()
+
+        expect(exitCode).toBe(0)
+        expect(mockCreatePullRequest).not.toHaveBeenCalled()
+        expect(mockUpdatePullRequest).toHaveBeenCalledTimes(1)
+        const call = mockUpdatePullRequest.mock.calls[0][0] as {
+            pullNumber: number
+            title: string
+            body: string
+        }
+        expect(call.pullNumber).toBe(7)
+        expect(call.body.startsWith('<!-- dependfix:fingerprint fp=')).toBe(true)
+        expect(result.summary.prsOpened).toBe(0)
     }, 30_000)
 
     it('--retry-failed：忽略命中并标注人工强制（标记 n=3）', async () => {

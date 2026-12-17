@@ -22,6 +22,9 @@ import {
     isConfirmAnswer,
     stageAndCommit,
     createPullRequest,
+    updatePullRequest,
+    DEPENDFIX_FIXED_BRANCH,
+    isDependfixBranch,
     type DependfixOpenPR,
 } from './pr-creator'
 import { CommitScopeError } from './commit-scope'
@@ -300,6 +303,68 @@ describe('computeFixAndPrPlan', () => {
         expect(plan.action).toBe('create')
         expect(plan.supersedePRs.map((pr) => pr.number)).toEqual([9])
     })
+
+    it('固定分支单线：同指纹 skip，异指纹 / 缺标记 update 原地更新', () => {
+        const fixedSame: DependfixOpenPR = {
+            number: 5,
+            htmlUrl: 'https://github.com/o/r/pull/5',
+            headRef: DEPENDFIX_FIXED_BRANCH,
+            fingerprint: 'aaa11111',
+        }
+        const fixedOther: DependfixOpenPR = {
+            number: 6,
+            htmlUrl: 'https://github.com/o/r/pull/6',
+            headRef: DEPENDFIX_FIXED_BRANCH,
+            fingerprint: 'bbb22222',
+        }
+        const fixedNoMarker: DependfixOpenPR = {
+            number: 7,
+            htmlUrl: 'https://github.com/o/r/pull/7',
+            headRef: DEPENDFIX_FIXED_BRANCH,
+            fingerprint: null,
+        }
+        const legacySame: DependfixOpenPR = {
+            number: 8,
+            htmlUrl: 'https://github.com/o/r/pull/8',
+            headRef: 'dependfix/auto-fix-aaa11111',
+            fingerprint: 'aaa11111',
+        }
+
+        const skipPlan = computeFixAndPrPlan([fixedSame, legacySame], 'aaa11111')
+        expect(skipPlan.action).toBe('skip')
+        expect(skipPlan.sameContentPR?.number).toBe(5)
+        expect(skipPlan.supersedePRs.map((pr) => pr.number)).toEqual([8])
+
+        const updatePlan = computeFixAndPrPlan([fixedOther, legacySame], 'aaa11111')
+        expect(updatePlan.action).toBe('update')
+        expect(updatePlan.updatePR?.number).toBe(6)
+        expect(updatePlan.supersedePRs.map((pr) => pr.number)).toEqual([8])
+
+        const missingMarkerPlan = computeFixAndPrPlan([fixedNoMarker], 'aaa11111')
+        expect(missingMarkerPlan.action).toBe('update')
+        expect(missingMarkerPlan.updatePR?.number).toBe(7)
+
+        // legacy 分支显式 fingerprint: null 仍按分支后缀回退匹配
+        const legacyNullMarker: DependfixOpenPR = {
+            number: 9,
+            htmlUrl: 'https://github.com/o/r/pull/9',
+            headRef: 'dependfix/auto-fix-aaa11111',
+            fingerprint: null,
+        }
+        const legacyFallback = computeFixAndPrPlan([legacyNullMarker], 'aaa11111')
+        expect(legacyFallback.action).toBe('skip')
+        expect(legacyFallback.sameContentPR?.number).toBe(9)
+    })
+})
+
+describe('isDependfixBranch', () => {
+    it('仅匹配固定分支与合法 legacy 指纹分支，拒绝近似前缀分支', () => {
+        expect(isDependfixBranch(DEPENDFIX_FIXED_BRANCH)).toBe(true)
+        expect(isDependfixBranch('dependfix/auto-fix-abc12345')).toBe(true)
+        expect(isDependfixBranch('dependfix/auto-fix-custom')).toBe(false)
+        expect(isDependfixBranch('dependfix/auto-fix-ABCDEF12')).toBe(false)
+        expect(isDependfixBranch('main')).toBe(false)
+    })
 })
 
 // ---------------------------------------------------------------------------
@@ -307,21 +372,31 @@ describe('computeFixAndPrPlan', () => {
 // ---------------------------------------------------------------------------
 
 describe('findDependfixOpenPR', () => {
-    it('filters open PRs by the dependfix branch prefix', async () => {
+    it('filters open PRs by dependfix branch predicate (fixed + legacy, ignores lookalikes)', async () => {
+        const fixedBody = '<!-- dependfix:fingerprint fp=ccc33333 -->\n## body'
         const octokit = mockOctokit({
             listResult: [
                 { number: 1, html_url: 'https://github.com/o/r/pull/1', head: { ref: 'dependfix/auto-fix-aaa11111' } },
                 { number: 2, html_url: 'https://github.com/o/r/pull/2', head: { ref: 'feature/manual' } },
                 { number: 3, html_url: 'https://github.com/o/r/pull/3', head: { ref: 'dependfix/auto-fix-bbb22222' } },
+                { number: 4, html_url: 'https://github.com/o/r/pull/4', head: { ref: DEPENDFIX_FIXED_BRANCH }, body: fixedBody },
+                { number: 5, html_url: 'https://github.com/o/r/pull/5', head: { ref: 'dependfix/auto-fix-custom' } },
             ],
         })
 
         const result = await findDependfixOpenPR(octokit, 'o', 'r')
-        expect(result.map((pr) => pr.number)).toEqual([1, 3])
+        expect(result.map((pr) => pr.number)).toEqual([1, 3, 4])
         expect(result[0]).toEqual({
             number: 1,
             htmlUrl: 'https://github.com/o/r/pull/1',
             headRef: 'dependfix/auto-fix-aaa11111',
+            fingerprint: 'aaa11111',
+        })
+        expect(result[2]).toEqual({
+            number: 4,
+            htmlUrl: 'https://github.com/o/r/pull/4',
+            headRef: DEPENDFIX_FIXED_BRANCH,
+            fingerprint: 'ccc33333',
         })
     })
 
@@ -332,6 +407,31 @@ describe('findDependfixOpenPR', () => {
             ],
         })
         await expect(findDependfixOpenPR(octokit, 'o', 'r')).resolves.toEqual([])
+    })
+})
+
+describe('updatePullRequest', () => {
+    it('原地更新标题与正文并返回 PR 结果', async () => {
+        const octokit = mockOctokit()
+        vi.mocked(octokit.rest.pulls.update).mockResolvedValue({
+            data: { number: 7, html_url: 'https://github.com/o/r/pull/7', head: { sha: 'sha-7' } },
+        } as never)
+
+        await expect(updatePullRequest({
+            octokit,
+            owner: 'o',
+            repo: 'r',
+            pullNumber: 7,
+            title: 'new title',
+            body: 'new body',
+        })).resolves.toEqual({ number: 7, htmlUrl: 'https://github.com/o/r/pull/7', headSha: 'sha-7' })
+        expect(octokit.rest.pulls.update).toHaveBeenCalledWith({
+            owner: 'o',
+            repo: 'r',
+            pull_number: 7,
+            title: 'new title',
+            body: 'new body',
+        })
     })
 })
 
@@ -958,18 +1058,21 @@ describe('createFixBranch', () => {
 // ---------------------------------------------------------------------------
 
 describe('listDependfixBranches', () => {
-    it('returns branch names under the dependfix/ prefix', async () => {
+    it('returns only fixed and legacy dependfix branches (excludes lookalikes / other dependfix/ refs)', async () => {
         const octokit = mockOctokit({
             matchingRefs: [
                 { ref: 'refs/heads/dependfix/auto-fix-aaa11111' },
                 { ref: 'refs/heads/dependfix/auto-fix-bbb22222' },
+                { ref: 'refs/heads/dependfix/auto-fix' },
+                { ref: 'refs/heads/dependfix/auto-fix-custom' },
+                { ref: 'refs/heads/dependfix/manual' },
                 { ref: 'refs/heads/main' },
                 { ref: 'refs/heads/feature/x' },
             ],
         })
 
         const result = await listDependfixBranches(octokit, 'o', 'r')
-        expect(result).toEqual(['dependfix/auto-fix-aaa11111', 'dependfix/auto-fix-bbb22222'])
+        expect(result).toEqual(['dependfix/auto-fix-aaa11111', 'dependfix/auto-fix-bbb22222', 'dependfix/auto-fix'])
         expect(octokit.rest.git.listMatchingRefs).toHaveBeenCalledWith({
             owner: 'o',
             repo: 'r',
@@ -1117,6 +1220,17 @@ describe('generatePRBody', () => {
     it('无尝试标记时不写入 dependfix:attempt 注释', () => {
         expect(generatePRBody(buildRunResult())).not.toContain('dependfix:attempt')
         expect(generatePRBody(buildRunResult(), [], [])).not.toContain('dependfix:attempt')
+    })
+
+    it('固定分支指纹标记置于正文头部（早于尝试标记与正文标题）', () => {
+        const body = generatePRBody(
+            buildRunResult(),
+            undefined,
+            [{ key: 'aaaaaaaaaaaaaaaa', n: 1 }],
+            'deadbeef',
+        )
+        expect(body.startsWith('<!-- dependfix:fingerprint fp=deadbeef -->\n<!-- dependfix:attempt key=aaaaaaaaaaaaaaaa n=1 failed=? -->')).toBe(true)
+        expect(body.indexOf('dependfix:fingerprint')).toBeLessThan(body.indexOf('## 🔒 Dependfix Auto Fix'))
     })
 
     it('尝试标记置于正文头部（尾部截断不会丢标记）', () => {

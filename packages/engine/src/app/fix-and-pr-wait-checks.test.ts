@@ -5,6 +5,7 @@ import { join } from 'node:path'
 import nock from 'nock'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resolveRuntimeConfig } from '../config'
+import { parseFixFingerprintMarker } from '../github/fix-fingerprint'
 import { DependfixApp } from './index'
 
 // ---------------------------------------------------------------------------
@@ -205,14 +206,18 @@ describe('DependfixApp fix-and-pr PR check 回环', () => {
 
     it('去重命中同内容 PR → prsSkippedByFingerprint=1，不建新 PR、不等待', async () => {
         nockBase()
-        // 第一次运行拿到真实内容指纹（分支名），再以同内容 PR 命中第二次运行
+        // 第一次运行拿到真实内容指纹（固定分支 PR 正文标记），再以同内容 PR 命中第二次运行
         const first = await runFixAndPr({ waitPrChecks: false })
         expect(first.result.summary.prsOpened).toBe(1)
-        const created = mockCreatePullRequest.mock.calls[0]?.[0] as { headBranch: string }
+        const created = mockCreatePullRequest.mock.calls[0]?.[0] as { headBranch: string, body: string }
+        expect(created.headBranch).toBe('dependfix/auto-fix')
+        const fingerprint = parseFixFingerprintMarker(created.body)
+        expect(fingerprint).not.toBeNull()
         mockFindDependfixOpenPR.mockResolvedValue([{
             number: 9,
             htmlUrl: 'https://github.com/foo/bar/pull/9',
             headRef: created.headBranch,
+            fingerprint,
         }])
         // 第二次运行需要有可提交的已跟踪改动，否则会在去重判定前就因「无变更」提前返回
         writeFileSync(join(workDir, 'package.json'), JSON.stringify({

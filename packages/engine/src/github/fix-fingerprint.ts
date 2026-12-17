@@ -81,6 +81,49 @@ export interface AttemptMarker {
     failed?: 0 | 1
 }
 
+const FIX_MARKER_KIND = 'dependfix:fingerprint'
+const FIX_MARKER_PATTERN = /^[0-9a-f]{8}$/
+
+/**
+ * 生成固定分支 PR 正文指纹标记（HTML 注释，置于正文头部；供单线 PR 去重判定）。
+ */
+export function formatFixFingerprintMarker(fingerprint: string): string {
+    if (!FIX_MARKER_PATTERN.test(fingerprint)) {
+        throw new Error(`Invalid fix fingerprint (expected 8 hex chars): ${fingerprint}`)
+    }
+    return `<!-- ${FIX_MARKER_KIND} fp=${fingerprint} -->`
+}
+
+/**
+ * 解析 PR 正文首个合法指纹标记（线性扫描，fail-open：缺失 / 非法返回 null）。
+ */
+export function parseFixFingerprintMarker(body: string | null | undefined): string | null {
+    if (!body) {
+        return null
+    }
+    let cursor = 0
+    while (cursor < body.length) {
+        const start = body.indexOf(MARKER_COMMENT_START, cursor)
+        if (start === -1) {
+            return null
+        }
+        const end = body.indexOf(MARKER_COMMENT_END, start + MARKER_COMMENT_START.length)
+        if (end === -1) {
+            return null
+        }
+        const content = body.slice(start + MARKER_COMMENT_START.length, end).trim()
+        if (content === FIX_MARKER_KIND || content.startsWith(`${FIX_MARKER_KIND} `)) {
+            const fpToken = content.split(/\s+/).find((token) => token.startsWith('fp='))
+            const fp = fpToken?.slice('fp='.length)
+            if (fp && FIX_MARKER_PATTERN.test(fp)) {
+                return fp
+            }
+        }
+        cursor = end + MARKER_COMMENT_END.length
+    }
+    return null
+}
+
 /**
  * 生成尝试标记（HTML 注释，渲染后不可见；置于正文头部以避免尾部截断丢失）。
  *

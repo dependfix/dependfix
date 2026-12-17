@@ -5,10 +5,15 @@ import type { RuntimeConfig } from '../config'
 import { fromPat } from '../auth'
 import {
     createGitHubClient,
+    discoverRepositories,
     fetchCodeQualityFindings,
     fetchCodeScanningAlerts,
     fetchDependabotAlerts,
+    filterExplicitRepositories,
+    mergeRepositories,
+    type RepoPolicy,
 } from '../github'
+import { resolveAlertRepositories, type AppContext } from './helpers'
 import {
     alertSourceLabel,
     alertsDisabledHint,
@@ -186,6 +191,67 @@ export async function fetchDefaultBranch(client: Octokit | null, owner: string, 
         return data.default_branch
     } catch {
         return 'unknown'
+    }
+}
+
+/**
+ * 解析本次运行要处理的仓库清单（owner 自动发现 + 显式列表合并）。
+ *
+ * - 配置了 `--owner` 且 client 可用：自动发现 → 与显式 `repositories` 合并去重
+ *   （显式优先：显式列表保持原顺序在前，发现结果按仓库名排序仅补充未出现项）
+ * - 发现失败（token 权限、网络等全局性问题）：记录 DISCOVERY_FAILED 错误，
+ *   回退处理显式列表（显式优先语义，不静默丢弃显式仓库）
+ * - 未配置 `--owner`：沿用现有 resolveAlertRepositories 语义
+ */
+export async function resolveRepositoriesForRun(
+    client: Octokit | null,
+    ctx: Pick<AppContext, 'config' | 'workDir' | 'logger' | 'allErrors'>,
+): Promise<string[]> {
+    const { owner } = ctx.config
+    // 名单策略：include 仅作用于发现结果；exclude 对显式 + 发现均生效；
+    // topicsExclude 仅作用于发现结果（显式列表无 topics 元数据）
+    const policy: RepoPolicy = {
+        include: ctx.config.repoInclude,
+        exclude: ctx.config.repoExclude,
+        topicsExclude: ctx.config.repoTopicsExclude,
+        overrideProtect: ctx.config.overrideProtect,
+    }
+
+    if (!client || !owner || owner.length === 0) {
+        // 无 owner 发现：显式列表仍受 exclude 约束（语义）
+        return filterExplicitRepositories(policy, resolveAlertRepositories(ctx))
+    }
+
+    try {
+        const discovered = await discoverRepositories({
+            client,
+            owners: owner,
+            topics: ctx.config.repoTopics,
+            // 策略在发现探测前应用（被排除仓库不触达 contents API）
+            policy,
+            maxRepos: ctx.config.maxRepos,
+        })
+        // 显式列表：仅 exclude 约束（include 不适用于显式，显式优先）
+        const explicitFiltered = filterExplicitRepositories(policy, ctx.config.repositories)
+        const merged = mergeRepositories(
+            explicitFiltered,
+            discovered.map((r) => r.fullName),
+        )
+        ctx.logger.info(
+            `[discovery] owner(s) ${owner.join(', ')}: discovered ${discovered.length} repo(s), ${merged.length} total after policy/merge`,
+        )
+        return merged
+    } catch (error: unknown) {
+        const message = toErrorMessage(error)
+        ctx.logger.error(`[discovery] owner discovery failed: ${message}`)
+        ctx.allErrors.push({
+            repository: '*',
+            stage: 'report',
+            category: 'DISCOVERY_FAILED',
+            message,
+        })
+        // 发现失败不阻塞显式列表（显式优先语义；显式列表仍受 exclude 约束）
+        return filterExplicitRepositories(policy, ctx.config.repositories)
     }
 }
 

@@ -110,13 +110,14 @@ export async function runBranchCleanupForRepo(ctx: AppContext, client: Octokit, 
  * 关闭失败记录错误；分支删除失败仅 warn（家务活 best-effort，不触发非零退出）。
  */
 export async function closeSupersededPRs(
-    ctx: Pick<AppContext, 'logger' | 'allErrors'>,
+    ctx: Pick<AppContext, 'logger' | 'allErrors'> & { keepBranchRef?: string },
     client: Octokit,
     owner: string,
     repo: string,
     supersedePRs: DependfixOpenPR[],
 ): Promise<void> {
     const { logger, allErrors } = ctx
+    const keepBranchRef = ctx.keepBranchRef
     for (const old of supersedePRs) {
         try {
             await closePullRequest(client, owner, repo, old.number)
@@ -130,6 +131,12 @@ export async function closeSupersededPRs(
                 category: 'PR_CLOSE_FAILED',
                 message: `Failed to close PR #${old.number}: ${message}`,
             })
+            continue
+        }
+
+        // 共享保留分支（固定单线 `dependfix/auto-fix`）不得随旧 PR 删除：仅关闭 PR，保留分支供保留 PR 继续更新
+        if (keepBranchRef && old.headRef === keepBranchRef) {
+            logger.info(`Kept shared branch of superseded PR #${old.number}: ${old.headRef}`)
             continue
         }
 

@@ -14,6 +14,12 @@ definePageMeta({
 })
 
 const { t, d } = useI18n()
+const { session } = useSession()
+const canCreateRepo = computed(() => ['admin', 'org_admin'].includes(session.value?.user?.role ?? ''))
+const canBatchScanRole = computed(() => ['admin', 'org_admin', 'repo_admin'].includes(session.value?.user?.role ?? ''))
+const canBatchScanSelected = computed(() => (
+    selectedRows.value.length > 0 && selectedRows.value.every((row) => row.canWrite === true)
+))
 
 const loading = ref(true)
 const repos = ref<RepoView[]>([])
@@ -305,6 +311,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
             </div>
             <div class="repos__header-actions">
                 <CaomeiButton
+                    v-if="canCreateRepo"
                     tone="neutral"
                     @click="importDialogVisible = true"
                 >
@@ -314,8 +321,9 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                     {{ t('repos.import') }}
                 </CaomeiButton>
                 <CaomeiButton
+                    v-if="canBatchScanRole"
                     tone="neutral"
-                    :disabled="!selectedRows.length"
+                    :disabled="!canBatchScanSelected"
                     :badge="selectedRows.length ? String(selectedRows.length) : undefined"
                     badge-tone="danger"
                     :title="t('repos.batchScanTitle')"
@@ -326,7 +334,10 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                     </template>
                     {{ t('repos.batchScan') }}
                 </CaomeiButton>
-                <CaomeiButton @click="openCreate">
+                <CaomeiButton
+                    v-if="canCreateRepo"
+                    @click="openCreate"
+                >
                     <template #icon>
                         <CaomeiIcon :icon="Plus" />
                     </template>
@@ -451,6 +462,7 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                         rounded
                         size="sm"
                         :loading="scanningId === row.id"
+                        :disabled="row.canWrite !== true || scanningId === row.id"
                         :label="t('repos.actionTriggerScan')"
                         :title="t('repos.actionTriggerScan')"
                         @click="openScanConfig(row)"
@@ -475,7 +487,9 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                         variant="ghost"
                         rounded
                         size="sm"
+                        :disabled="row.canWrite !== true"
                         :label="t('repos.actionEdit')"
+                        :title="t('repos.actionEdit')"
                         @click="openEdit(row)"
                     >
                         <template #icon>
@@ -487,7 +501,9 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                         rounded
                         size="sm"
                         tone="danger"
+                        :disabled="row.canWrite !== true"
                         :label="t('repos.actionDelete')"
+                        :title="t('repos.actionDelete')"
                         @click="remove(row)"
                     >
                         <template #icon>

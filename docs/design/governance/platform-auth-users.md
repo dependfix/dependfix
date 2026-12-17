@@ -59,11 +59,14 @@ M6 最小平台 MVP 为单用户封闭模式（邮箱密码 + 首用户 admin + 
 |---|---|---|
 | `admin` | 用户管理（列表/禁用/角色分配）、全局配置、全部仓库/凭据管理 | 首用户自动 admin（`AUTH_BOOTSTRAP_ADMIN=false` 时关闭） |
 | `org_admin` | 组织下仓库/凭据管理、扫描触发、报告查看 | M7.1 单组织 = 全部仓库 |
+| `repo_admin` | 仅 `RepositoryAccess` 关联仓库的写操作（更新/删除/扫描/AI 配置/PR 反馈/重试）与批量扫描（全部目标已关联）；其余组织级写保持 admin / org_admin | M83.2 落地（2026-12-17）：四角色模型；用户管理可设置该角色，仓库编辑入口按关联分配；读面组织内可读（敏感读端点仍保留 admin / org_admin 门槛） |
 | `viewer` | 只读查看（仪表板/告警/报告） | **默认注册角色** |
 
-- **`repo_admin` 角色 M7.1 不实现**（对原 T701 定义的微调，见 §11 决策点 1）：仓库级权限需要 `RepositoryAccess` 关联表（多租户语义），单组织下与 org_admin 权限面重复；登记 backlog。
+- `repo_admin` 与 `RepositoryAccess(userId, repositoryId)` 关联表（M83.2）承接原 T701 的仓库级权限定义；
+  admin / org_admin 可分配，repo_admin 仅可写关联仓库（未关联 403 `REPO_ACCESS_DENIED`）；删除用户 / 仓库或角色离开
+  `repo_admin` 时清理关联行。单组织模型下不引入多租户成员关系；多组织仍登记 backlog。
 - 存量 `role='user'` 迁移为 `'viewer'`（§8）。
-- 角色防注入保持 `input: false`；角色分配仅经 admin 管理 API。
+- 角色防注入保持 `input: false`；角色分配仅经 admin 管理 API（`adminRoles: ['admin']` 不变，`repo_admin` 无用户 / 会话权限）。
 
 ### 3.4 better-auth 插件选型
 
@@ -84,7 +87,8 @@ Organization (id / name / createdAt)
   └── 1:N → Credential (+ organizationId FK；逻辑非空，物理可空列，时序见 §8.1)
 
 User (better-auth 默认 + role)
-  └── role: 'admin' | 'org_admin' | 'viewer'（存量 'user' → 'viewer'）
+  └── role: 'admin' | 'org_admin' | 'repo_admin' | 'viewer'（存量 'user' → 'viewer'）
+  └── 1:N → RepositoryAccess (userId / repositoryId；repo_admin 仅可写关联仓库)
 
 Account / Session / Verification（better-auth 标准，不变）
 ```
@@ -119,18 +123,19 @@ Account / Session / Verification（better-auth 标准，不变）
 
 - `requireAuth`（现有，不变）
 - `requireRole(event, roles: Role[])`：取代 `requireAdmin`（`requireAdmin` 改为 `requireRole(event, ['admin'])` 的别名，向后兼容）
+- `requireRepoAccess(event, repositoryId)`：admin / org_admin 放行；repo_admin 仅 `RepositoryAccess` 关联命中放行（否则 403 `REPO_ACCESS_DENIED`）；viewer / 未知角色 403
 - `requireOrgResource(event, resourceOrganizationId)`：仓库/凭据写操作校验资源归属组织（单组织下即校验 organizationId === 默认组织；多租户扩展点）
 
 ### 业务 API 调整（角色门槛显式化）
 
 | API | 角色门槛 | 变更 |
 |---|---|---|
-| `server/api/auth/[...].ts` | 公开 | 透传不变（admin 插件路由 `/api/auth/admin/*` 由插件内置守卫，`adminRoles: ['admin']` 与三角色模型对齐，见 §11 决策点 7） |
-| 用户管理（`/api/auth/admin/*` 原生端点） | **插件内置：admin** | **不新增自建代理**：admin 插件原生提供 list-users / set-role / ban / unban / remove-user（`authClient.admin.*` 客户端封装）；插件内置 has-permission 403 兜底（非 admin 越权拒绝），错误语义 403/404/400 原生透传 |
+| `server/api/auth/[...].ts` | 公开 | 透传不变（admin 插件路由 `/api/auth/admin/*` 由插件内置守卫，`adminRoles: ['admin']` 与四角色模型对齐，见 §11 决策点 7） |
+| 用户管理（`/api/auth/admin/*` 原生端点） | **插件内置：admin** | **不新增自建代理**：admin 插件原生提供 list-users / set-role / ban / unban / remove-user（`authClient.admin.*` 客户端封装）；插件内置 has-permission 403 兜底（非 admin 越权拒绝），错误语义 403/404/400 原生透传；`repo_admin` 角色可设置但无用户管理权限 |
 | `server/api/repos/index.ts` / `credentials/index.ts` POST（创建） | **admin / org_admin** | `requireRole(['admin', 'org_admin'])` + `resolveOrganizationId()` 填充 organizationId（创建无资源 id，无归属校验对象） |
-| `server/api/repos/[id].ts` / `credentials/[id].ts` PUT / DELETE | **admin / org_admin** | `requireRole(['admin', 'org_admin'])` + `requireOrgResource`（校验资源归属默认组织） |
-| `server/api/repos/[id]/scan.post.ts` | **admin / org_admin** | `requireRole(['admin', 'org_admin'])` + `requireOrgResource` |
-| `server/api/repos/*` / `credentials/*` / `alerts` / `runs` / `dashboard` 读 | **登录可读（含 viewer）** | `requireAuth`；按组织过滤（单组织行为不变） |
+| `server/api/repos/[id].ts` PUT / DELETE、`repos/[id]/scan.post.ts`、`repos/[id]/ai-config.post.ts`、`repos/[id]/access.ts` | **admin / org_admin + 已分配 repo_admin（access 端点仅 admin / org_admin）** | 基础角色门 → 查资源 404 → `requireOrgResource` → `requireRepoAccess`（未关联 403 `REPO_ACCESS_DENIED`）；仓库删除事务内清理授权行 |
+| `server/api/repos/batch-scan.post.ts`、`pr-checks/[id].patch.ts`、`pr-checks/[id]/retry.post.ts`、`runs/[id]/retry.post.ts` | **admin / org_admin + 已分配 repo_admin** | 复用同一 `requireRepoAccess` / 关联检查（批量扫描要求全部目标仓库均关联） |
+| `server/api/repos/*` / `credentials/*` / `alerts` / `runs` / `dashboard` 读 | **登录可读（含 viewer / repo_admin）** | `requireAuth`；按组织过滤（单组织行为不变）；敏感读端点保留 admin / org_admin 门槛 |
 | 个人界面（`/api/auth/*` 原生端点） | **登录（本人，插件内置会话守卫）** | **不新增自建代理**：直接使用 better-auth 原生端点 changePassword / changeEmail / updateUser / list-accounts / unlink-account（`authClient.*` 客户端封装），会话守卫由插件内置（详见 §7） |
 
 > 写操作从 M6 的 `requireAuth` 收紧为 `requireRole(['admin', 'org_admin'])` 是**预期行为变更**（viewer 只读），见 §8.2 披露。
@@ -199,7 +204,7 @@ REGISTRATION_DISABLED=true: 拒绝所有注册渠道——邮箱密码路径由
 
 | 测试 | 覆盖 |
 |---|---|
-| 权限矩阵（核心） | 三角色 × 主要 API（users/repos/credentials/runs/dashboard）访问矩阵用例：admin 全通、org_admin 管理仓库/凭据（写）、viewer 只读（写被拒 403）、未登录 401；创建路径角色门槛 + organizationId 填充断言。用户管理/个人界面走 better-auth 原生端点，越权拒绝由 admin 插件 has-permission（403）与端点会话守卫覆盖 |
+| 权限矩阵（核心） | 四角色 × 主要 API（users/repos/credentials/runs/dashboard）访问矩阵用例：admin 全通、org_admin 管理仓库/凭据（写）、repo_admin 仅关联仓库可写（未关联 403）、viewer 只读（写被拒 403）、未登录 401；创建路径角色门槛 + organizationId 填充断言。用户管理/个人界面走 better-auth 原生端点，越权拒绝由 admin 插件 has-permission（403）与端点会话守卫覆盖 |
 | 注册准入 | enterprise 白名单命中/未命中；public 黑名单命中/未命中；REGISTRATION_DISABLED 总开关；hook 拒绝路径（注册 + OAuth/SSO 自动开通）；email 缺失 fail-closed（拒绝开通）；拒绝错误为 4xx 非 500 |
 | 认证流 | OIDC discovery 配置冒烟（mock discovery 端点）；GitHub/Google OAuth callback 冒烟（mock provider）；未配置方式隐藏 |
 | 用户管理 | list-users 分页/搜索；set-role 越权拒绝（非 admin 403）；ban/unban 后会话失效；remove-user 级联行为（better-auth 原生：删除用户 + 会话 + 账号；资源关联检查见 §11 决策点 8 / backlog D8） |
@@ -224,13 +229,13 @@ REGISTRATION_DISABLED=true: 拒绝所有注册渠道——邮箱密码路径由
 
 | # | 决策点 | 建议 | 阻塞性 | 影响 |
 |---|---|---|---|---|
-| 1 | **repo_admin 角色 M7.1 不实现**（对 T701 原文微调） | 三角色（admin/org_admin/viewer）先行，repo_admin + RepositoryAccess 登记 backlog | **是** | 权限矩阵测试按三角色编写；T701-2 交付物范围 |
+| 1 | **repo_admin 角色 M7.1 不实现（2026-12-17 M83.2 已落地）**（对 T701 原文微调） | M7.1 三角色先行；M83.2 实现 `repo_admin` + `RepositoryAccess`（四角色） | **是（历史）** | 权限矩阵测试按三角色编写（M83.2 起扩为四角色）；T701-2 交付物范围 |
 | 2 | **username 插件不启用**（对 T701 原文微调：T701 子任务 1 原文含 "`username`"） | 用户管理按 email/name 展示；username 登记 backlog | **是** | 无 user.username 字段与用户名设置 UI |
 | 3 | **组织成员关系降级为单组织归属**（对 T701 原文微调：T701 验收含 "组织成员关系落地"） | Organization 实体仅 id/name/createdAt，无 member 表；成员关系 = Repository/Credential 的 organizationId 归属；多租户（organization 插件 + 成员/邀请）登记 backlog | **是** | 当前阶段待办 T701 验收"组织成员关系落地"的重新解读（落地形态 = 资源归属 + 默认组织，非 membership 表）；**存量 user→viewer 迁移后写权限收回**（原 M6 任意登录用户可写，现收紧为 admin/org_admin，见 §8.2） |
 | 4 | 单组织模型 + 默认组织迁移（organizationId 可空列 + 应用层强制非空） | 采纳 | 否 | 多租户登记 backlog（better-auth organization 插件届时评估） |
 | 5 | 域名黑白名单应用于所有注册渠道（含 OAuth/SSO 自动开通）；email 缺失 fail-closed | 采纳 | 否 | 准入语义统一，hook 单一拦截点 |
 | 6 | enterprise 模式注册准入：白名单为空 = **完全关闭自动开通**（邮箱 `disableSignUp` + OIDC hook 拒绝，仅允许 admin 手动创建与首用户路径）；白名单非空时校验域名；`REGISTRATION_DISABLED` 保留为总开关 | 采纳（2026-08-10 修订：原"关闭邮箱注册"扩展为"完全关闭自动开通"含 OIDC） | 否 | 注册策略矩阵；T707-1 `disableSignUp` 条件化合并 + hook 拒绝 |
-| 7 | admin 插件 `adminRoles: ['admin']`，与三角色模型对齐；`/api/auth/admin/*` 与 `/api/users/*` 代理双轨权限一致 | 采纳 | 否 | 避免双轨权限漂移（org_admin/viewer 不触发 admin 端点）。**（a115e351 实施后修订：自建 `/api/users/*` 代理已移除，统一走 admin 插件原生端点单轨，前端经 `authClient.admin.*` 直连）** |
+| 7 | admin 插件 `adminRoles: ['admin']`，与四角色模型对齐；`/api/auth/admin/*` 与 `/api/users/*` 代理双轨权限一致 | 采纳 | 否 | 避免双轨权限漂移（org_admin / repo_admin / viewer 不触发 admin 端点）。**（a115e351 实施后修订：自建 `/api/users/*` 代理已移除，统一走 admin 插件原生端点单轨，前端经 `authClient.admin.*` 直连）** |
 | 8 | remove-user 级联：用户名下存在仓库/凭据关联时拒绝删除（409，提示先转移/删除资源） | 采纳 | 否 | 数据完整性；用户管理 API 错误语义 |
 | 9 | 登录方式列表经 runtimeConfig public 注入前端（未配置隐藏） | 采纳 | 否 | 无硬编码 provider 列表 |
 | 10 | SMTP 未配置时 OAuth/SSO 用户 emailVerified 视为 true（better-auth 默认），邮箱密码用户维持现状（不强制验证） | 采纳 | 否 | 与 M6 行为一致 |

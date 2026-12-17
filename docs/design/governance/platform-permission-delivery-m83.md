@@ -37,10 +37,12 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
 - 新增实体 `apps/platform/server/entities/repository-access.ts`：
   - 列：`id`（BaseEntity）、`userId`、`repositoryId`、`createdAt`。
   - 类级索引（TypeORM 1.x 必须声明在类级）：复合唯一索引 `(userId, repositoryId)`，另对 `repositoryId` 建普通索引供仓库级级联清理查询。
-  - 不建外键级联依赖；删除时的清理点冻结为两处（幂等）：① 仓库 `DELETE /api/repos/[id]` 的 `deleteRepository`
-    内按 `repositoryId` 删除关联行；② `auth.ts` 的 `databaseHooks.user.delete.after` 按 `userId` 删除关联行
-    （better-auth 1.7.30 的 `internalAdapter.deleteUser` 经 `deleteWithHooks` 触发，覆盖 admin 插件的
-    `remove-user` 路径；用户侧无平台自建 DELETE handler）。不新增专用清理端点。
+  - 不建外键级联依赖；删除 / 降级时的清理点冻结为三处（幂等）：① 仓库 `DELETE /api/repos/[id]` 的
+    `deleteRepository` 在事务内按 `repositoryId` 删除关联行；② `auth.ts` 的 `databaseHooks.user.delete.after`
+    按 `userId` 删除关联行（better-auth 1.7.30 的 `internalAdapter.deleteUser` 经 `deleteWithHooks` 触发，
+    覆盖 admin 插件的 `remove-user` 路径；用户侧无平台自建 DELETE handler）；③ `databaseHooks.user.update.after`
+    在用户角色不再为 `repo_admin` 时按 `userId` 清理关联行（防降级残留 / 重新提升后旧授权复活）。
+    不新增专用清理端点。
 - 迁移：新迁移文件（`apps/platform/server/database/migrations/<ts>-CreateRepositoryAccess.ts`），
   创建 `repository_access` 表与两个类级索引，`up` / `down` 幂等（SQLite 二次运行不报错）。
   迁移注册到 `server/database/index.ts`，实体注册到 `entities` 数组。
@@ -69,10 +71,10 @@ M82.6 已把 6 个 `package.json` 的 `engines.node` 抬到 2026-12-07 安全基
   - 全局 / 组织级写端点：直接 `requireRole(event, ['admin', 'org_admin'])`，`repo_admin` / viewer 均 403。
 - 访问管理端点（冻结为独立端点，避免把用户列表塞进仓库表单契约）：
   - `GET /api/repos/[id]/access`（admin / org_admin）：返回 `{ users: [{ id, email, name }], userIds: string[] }`；
-    `users` 仅列全局角色为 `repo_admin` 的用户；`userIds` 为当前已分配关联。
+    `users` 仅列全局角色为 `repo_admin` 的用户（只读必要字段）；`userIds` 为当前已分配且仍为 `repo_admin` 的关联。
   - `PUT /api/repos/[id]/access`（admin / org_admin）：body `{ userIds: string[] }`；
     校验每个 id 均存在且 `role === 'repo_admin'`（否则 400），按差集增删关联行（事务 / 幂等）。
-    不新增专用清理端点；仓库与用户删除分别按 §3.1 两处清理点级联。
+    不新增专用清理端点；仓库与用户删除及角色离开 `repo_admin` 分别按 §3.1 三处清理点级联。
 - 写端点矩阵（按实际方法与路径；`BatchRepo` = 以仓库 id 列表为目标）：
 
 | 端点 | admin | org_admin | repo_admin | viewer / 未登录 |

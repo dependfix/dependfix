@@ -58,6 +58,8 @@ export interface RepoView {
     /** AI 研判触发范围（failure / major / both） */
     aiTrigger: 'failure' | 'major' | 'both'
     lastScanAt: string | null
+    /** 当前会话是否可写此仓库（admin / org_admin 恒 true；repo_admin 按关联；viewer / 未分配 false） */
+    canWrite: boolean
     createdAt: string
     updatedAt: string
 }
@@ -95,7 +97,7 @@ export interface CredentialView {
 }
 
 /** 全局角色（与 server guard.ts Role 对齐；前端只读消费） */
-export type Role = 'admin' | 'org_admin' | 'viewer'
+export type Role = 'admin' | 'org_admin' | 'repo_admin' | 'viewer'
 
 /** 用户管理视图（server/api/users 返回结构）
  * _roleRank 是前端排序键派生字段（由 withRoleRank 注入），不入库，

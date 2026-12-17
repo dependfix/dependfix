@@ -20,8 +20,67 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useI18n()
+const { session } = useSession()
 /** 平台部署的新建仓库默认值（仅新增表单使用；编辑表单回显仓库自身存储值）。 */
 const allowMajorUpgradeDefault = useRuntimeConfig().public.allowMajorUpgradeDefault === true
+
+/** 仅 admin / org_admin 可分配仓库管理员（与 GET/PUT /api/repos/[id]/access 门槛一致） */
+const canManageAccess = computed(() => {
+    const role = session.value?.user?.role
+    return role === 'admin' || role === 'org_admin'
+})
+const repoAdminOptions = ref<{ label: string, value: string }[]>([])
+const repoAdminIds = ref<string[]>([])
+const originalRepoAdminIds = ref<string[]>([])
+const accessLoading = ref(false)
+const accessError = ref('')
+/** 成功加载授权集合的仓库 id（null = 未加载成功，保存时跳过 access PUT 防清空） */
+const repoAdminsLoadedFor = ref<string | null>(null)
+/** 请求序号：切换仓库 / 关闭时递增，丢弃迟到的旧响应 */
+const accessRequestSeq = ref(0)
+
+const loadRepoAdmins = async (repoId: string) => {
+    const requestId = ++accessRequestSeq.value
+    accessLoading.value = true
+    accessError.value = ''
+    repoAdminsLoadedFor.value = null
+    try {
+        const data = await $fetch<{
+            users: { id: string, email: string, name: string | null }[]
+            userIds: string[]
+        }>(`/api/repos/${repoId}/access`)
+        if (requestId !== accessRequestSeq.value || props.repo?.id !== repoId) {
+            return
+        }
+        repoAdminOptions.value = data.users.map((user) => ({
+            label: user.name ? `${user.name} (${user.email})` : user.email,
+            value: user.id,
+        }))
+        repoAdminIds.value = [...data.userIds]
+        originalRepoAdminIds.value = [...data.userIds]
+        repoAdminsLoadedFor.value = repoId
+    } catch (e: any) {
+        if (requestId !== accessRequestSeq.value || props.repo?.id !== repoId) {
+            return
+        }
+        accessError.value = t('repos.errors.repoAdminsLoadFailed', {
+            message: e?.data?.message ?? e?.message ?? t('common.errors.unknown'),
+        })
+        repoAdminOptions.value = []
+        repoAdminIds.value = []
+        originalRepoAdminIds.value = []
+    } finally {
+        if (requestId === accessRequestSeq.value) {
+            accessLoading.value = false
+        }
+    }
+}
+
+const repoAdminIdsChanged = computed(() => {
+    const next = [...repoAdminIds.value].sort()
+    const prev = [...originalRepoAdminIds.value].sort()
+    return next.length !== prev.length || next.some((id, index) => id !== prev[index])
+})
 
 interface RepoForm {
     owner: string
@@ -438,14 +497,24 @@ const applySaveError = (error: unknown) => {
  */
 watch(() => props.visible, (open) => {
     if (!open) {
+        accessRequestSeq.value += 1
+        accessLoading.value = false
         return
     }
-    void loadExecutionLimits()
     fieldErrors.value = {}
     formError.value = ''
     limitsOpen.value = false
     providerLogsOpen.value = false
+    accessError.value = ''
+    repoAdminOptions.value = []
+    repoAdminIds.value = []
+    originalRepoAdminIds.value = []
+    repoAdminsLoadedFor.value = null
+    void loadExecutionLimits()
     const repo = props.repo
+    if (repo && canManageAccess.value) {
+        void loadRepoAdmins(repo.id)
+    }
     form.value = repo
         ? {
                 owner: repo.owner,
@@ -480,7 +549,7 @@ const onClose = () => {
 }
 
 const submit = async () => {
-    if (saving.value || !validate()) {
+    if (saving.value || accessLoading.value || !validate()) {
         return
     }
     saving.value = true
@@ -520,6 +589,23 @@ const submit = async () => {
                 method: 'PUT',
                 body: payload,
             })
+            if (
+                canManageAccess.value
+                && repoAdminsLoadedFor.value === props.repo.id
+                && repoAdminIdsChanged.value
+            ) {
+                try {
+                    await $fetch(`/api/repos/${props.repo.id}/access`, {
+                        method: 'PUT',
+                        body: { userIds: repoAdminIds.value },
+                    })
+                } catch (accessSaveError: unknown) {
+                    // 仓库字段已落库：先通知父页刷新，再展示授权保存失败并保留弹窗以便重试
+                    emit('saved')
+                    applySaveError(accessSaveError)
+                    return
+                }
+            }
         } else {
             await $fetch('/api/repos', {
                 method: 'POST',
@@ -836,6 +922,20 @@ const submit = async () => {
                 </div>
                 <small class="repo-form__provider-logs-hint text-muted">{{ t('repos.providerLogsHint') }}</small>
             </details>
+            <div v-if="repo && canManageAccess" class="repo-form__field">
+                <label for="repoAdmins">{{ t('repos.fieldRepoAdmins') }}</label>
+                <CaomeiMultiSelect
+                    id="repoAdmins"
+                    v-model="repoAdminIds"
+                    :options="repoAdminOptions"
+                    option-label="label"
+                    option-value="value"
+                    :placeholder="accessLoading ? t('common.empty.loading') : t('repos.fieldRepoAdminsPlaceholder')"
+                    :disabled="accessLoading"
+                />
+                <small v-if="accessError" class="text-danger">{{ accessError }}</small>
+                <small v-else class="text-muted">{{ t('repos.fieldRepoAdminsHint') }}</small>
+            </div>
             <div class="repo-form__field">
                 <label for="note">{{ t('repos.fieldNote') }}</label>
                 <CaomeiTextarea
@@ -869,6 +969,7 @@ const submit = async () => {
                 <CaomeiButton
                     type="submit"
                     :loading="saving"
+                    :disabled="accessLoading"
                 >
                     <template #icon>
                         <CaomeiIcon :icon="Check" />

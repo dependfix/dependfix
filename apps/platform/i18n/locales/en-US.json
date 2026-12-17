@@ -100,6 +100,7 @@
         "role": {
             "admin": "Admin",
             "orgAdmin": "Org Admin",
+            "repoAdmin": "Repo Admin",
             "viewer": "Viewer"
         },
         "footer": {
@@ -159,7 +160,10 @@
         "fieldWorkflowFileHint": "Workflow path inside the target repository (required for GitHub Action executor)",
         "fieldVerifyCommands": "Custom verification commands",
         "fieldVerifyCommandsPlaceholder": "One per line, e.g.:\npnpm install --frozen-lockfile\npnpm lint\npnpm test",
-        "fieldVerifyCommandsHint": "Leave empty to use the engine default chain (install / lint / build / typecheck / test); custom commands run as-is (script existence is not checked). Only admin / org_admin can edit, and changes are recorded as audit events",
+        "fieldVerifyCommandsHint": "Leave empty to use the engine default chain (install / lint / build / typecheck / test); custom commands run as-is (script existence is not checked). Only admins / org admins / assigned repository admins can edit, and changes are recorded as audit events",
+        "fieldRepoAdmins": "Repository admins",
+        "fieldRepoAdminsPlaceholder": "Select repo admins who can manage this repository",
+        "fieldRepoAdminsHint": "Only users with the repo_admin role are listed; after saving they can write only to this repository",
         "fieldPrCheckFocus": "PR Check focus set",
         "fieldPrCheckFocusProviders": "Focused providers (comma separated)",
         "fieldPrCheckFocusProvidersPlaceholder": "e.g. github-actions, vercel",
@@ -239,6 +243,7 @@
             "importFailed": "Import failed: {message}",
             "selectAtLeastOne": "Select at least one repository",
             "ownersFetchFailed": "Failed to load owners: {message}",
+            "repoAdminsLoadFailed": "Failed to load repository admins: {message}",
             "validationSummary": "Check the fields highlighted in red and try again"
         },
         "validation": {

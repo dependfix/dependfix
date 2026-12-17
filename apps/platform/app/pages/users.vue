@@ -20,6 +20,7 @@ const confirm = useConfirm()
 const ROLES = computed<{ label: string, value: Role }[]>(() => [
     { label: t('common.role.admin'), value: 'admin' },
     { label: t('common.role.orgAdmin'), value: 'org_admin' },
+    { label: t('common.role.repoAdmin'), value: 'repo_admin' },
     { label: t('common.role.viewer'), value: 'viewer' },
 ])
 
@@ -84,7 +85,7 @@ const setRole = async (user: UserView, role: Role) => {
     saving.value = true
     error.value = ''
     try {
-        // 客户端类型面仅推断默认角色（admin/user）；服务端 roles 配置三角色并校验，
+        // 客户端类型面仅推断默认角色（admin/user）；服务端 roles 配置四角色并校验，
         // 此处显式窄化到客户端可接受类型，运行时角色值由服务端 setRole 校验兜底
         const { error: roleError } = await authClient.admin.setRole({
             userId: user.id,
@@ -170,6 +171,9 @@ const roleTone = (role: Role | null) => {
     }
     if (role === 'org_admin') {
         return 'warning'
+    }
+    if (role === 'repo_admin') {
+        return 'primary'
     }
     return 'neutral'
 }

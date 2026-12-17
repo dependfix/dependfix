@@ -53,6 +53,7 @@ export const FIX_STATUS_RANK: Record<string, number> = {
 export const ROLE_RANK: Record<string, number> = {
     admin: 3,
     org_admin: 2,
+    repo_admin: 1.5,
     viewer: 1,
 }
 

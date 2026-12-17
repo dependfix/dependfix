@@ -100,6 +100,7 @@
         "role": {
             "admin": "管理员",
             "orgAdmin": "组织管理员",
+            "repoAdmin": "仓库管理员",
             "viewer": "观察者"
         },
         "footer": {
@@ -159,7 +160,10 @@
         "fieldWorkflowFileHint": "目标仓库内 workflow 路径（GitHub Action 执行方式必填）",
         "fieldVerifyCommands": "自定义验证命令",
         "fieldVerifyCommandsPlaceholder": "一行一条，如：\npnpm install --frozen-lockfile\npnpm lint\npnpm test",
-        "fieldVerifyCommandsHint": "留空使用引擎默认验证链（install / lint / build / typecheck / test）；自定义命令会原样执行（不校验脚本是否存在），仅 admin / org_admin 可修改，变更会记录审计事件",
+        "fieldVerifyCommandsHint": "留空使用引擎默认验证链（install / lint / build / typecheck / test）；自定义命令会原样执行（不校验脚本是否存在），仅管理员 / 组织管理员 / 已分配仓库管理员可修改，变更会记录审计事件",
+        "fieldRepoAdmins": "仓库管理员",
+        "fieldRepoAdminsPlaceholder": "选择可管理该仓库的仓库管理员",
+        "fieldRepoAdminsHint": "仅列出全局角色为仓库管理员的用户；保存后其仅可写此仓库",
         "fieldPrCheckFocus": "PR Check 关注集",
         "fieldPrCheckFocusProviders": "关注 provider（逗号分隔）",
         "fieldPrCheckFocusProvidersPlaceholder": "如 github-actions, vercel",
@@ -239,6 +243,7 @@
             "importFailed": "批量导入失败：{message}",
             "selectAtLeastOne": "请至少选择一个仓库",
             "ownersFetchFailed": "加载 owner 列表失败：{message}",
+            "repoAdminsLoadFailed": "加载仓库管理员失败：{message}",
             "validationSummary": "请检查表单中标红的字段后重试"
         },
         "validation": {

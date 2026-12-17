@@ -164,6 +164,7 @@
 | `docs/design/governance/axiom-remote-logging-m79.md` | 未重译（M79 Axiom 远程日志聚合设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/mcp-trust-observability-m81.md` | 未重译（M81 MCP 可信与运行观测收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/docs-readability-and-support-m82.md` | 未重译（M82 文档可读性与支持面收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/platform-permission-delivery-m83.md` | 未重译（M83 平台权限与交付链路可信收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

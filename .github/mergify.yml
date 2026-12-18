@@ -6,6 +6,8 @@ pull_request_rules:
       # 否则 Coverage 归零、E2E 失败、视觉基线漂移都会被自动合并进 master。
       # 漂移由 `pnpm run check:mergify` 机检（CI Test job 阻断）；skipped ≠ success，
       # 目标仓若对 job 做路径过滤需自行裁剪条件。
+      - base=master
+      - -draft
       - check-success=Test
       - check-success=Coverage
       - check-success=E2E
@@ -35,6 +37,10 @@ pull_request_rules:
   - name: automatic merge for dependfix bot pull requests
     conditions:
       # 与 Dependabot 规则同批 job（漂移由 `pnpm run check:mergify` 阻断）
+      - base=master
+      - -draft
+      # label!=duplicate 在无 label 时恒满足；仅排除被标记为重复的修复 PR
+      - label!=duplicate
       - check-success=Test
       - check-success=Coverage
       - check-success=E2E

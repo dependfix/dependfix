@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-18 M83 归档后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-18 新增平台运行镜像 npm 缺失候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台运行镜像移除 npm 导致目标仓库 `npm run` 脚本验证失败（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -82,6 +82,14 @@
   - **交付物（草案）**：docs / vitepress 配置 + 索引 / 模板 / 文档；预计 2-3 commits。
   - **触发条件**：下一阶段规划上收（M83 已于 2026-12-18 归档；用户 2026-12-17 已选定 A 方向下期承接）。
   - **不做**：不改运行时；不重译正文（翻译另见相邻候选）。
+
+- **平台运行镜像移除 npm 导致目标仓库 `npm run` 脚本验证失败（P2 🔍，2026-12-18 登记；重要 4 / 紧急 3 / 建议：计划——影响含告警仓库的修复交付）** —— 现状：平台运行镜像在 runtime 阶段主动移除 npm / corepack / yarn 以缩小体积与攻击面（`apps/platform/Dockerfile:63`、`:82-86`），但目标仓库的 package.json 脚本常以 `npm run <script>` 组织子脚本；修复后终验执行 `pnpm test` 等默认链命令时因 `sh: line 0: npm: not found` 失败，环境能力缺口被当成普通命令失败处理。
+  - **复算依据**：`CaoMeiYouRen/express-template` 12-18 run `68a1d3a26d8013d3` 日志 `Verification failed ... pnpm test — ... sh: line 0: npm: not found`（同仓 12-04 `688fcd600e001dc8` 与 12-11 `6898d080e5801668` 同样为 `pnpm test` 预存失败，旧日志无失败明细、未实证同因）；`CaoMeiYouRen/eslint-config-cmyr` run `68a1d3a1d4c014b1`（12-18，`alertsFound=1`）在 `[multi-version] semver: versioned overrides passed verification` 后终验 `pnpm test` 因同错误失败 → 整仓回滚、`exitCode=2` 平台落 `failed`，日志另有 `[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免（不是目标仓库自身测试红）。
+  - **归因**：平台运行镜像环境能力缺口（非目标仓库自身测试红，非修复逻辑错误）；`npm: not found` 未按环境受限归类，导致合法修复被回滚并把 run 判失败。
+  - **待评估 / 方案（需用户裁决，涉及 slim 体积 / 安全基线）**：A) 仅在 full 变体保留 / 恢复 npm 并在部署与仓库配置文档写明选择路径；B) 保持 slim 不变，在验证执行层识别 `npm: not found`（及同类被移除工具命令缺失）并归类为环境受限 / `ENVIRONMENT_ERROR`，不据此判定目标仓库失败与误回滚；C) 兼容性复盘后重新评估 slim 移除 npm 的收益与代价。推荐先 B（不扩镜像攻击面）+ 文档披露 A。
+  - **验收标准（草案）**：① 明确 `npm: not found` 类环境命令缺失的分类与披露口径（不再按目标仓库失败归因，按选定方向给出可预期终态）；② 覆盖该形态的回归测试与日志 sample；③ eslint-config-cmyr / express-template 类仓库按选定方向复跑得到可解释结论；④ 未经用户确认不改 slim 默认安全基线。
+  - **触发条件**：含告警仓库的修复在默认验证链出现 `npm: not found` 等 runtime 工具缺失并阻断交付，或再次出现平台受影响 run。
+  - **不做**：不为绕过验证跳过目标仓库测试 / 制造伪绿；不在未获用户确认时把 npm 加回 slim 默认镜像。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -240,7 +248,7 @@
 
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
-- **平台 self-scan 回执**：M83.5 已修复 slim 场景 `better-sqlite3` 构建授权（`allowBuilds.better-sqlite3: false` 使用包内 prebuild）；下一次平台 self-scan run 回执到达后核对冻结锁文件安装通过、日志无 `gyp ERR!`，由后续会话确认转绿并关闭残余，未回执前不声称已绿。
+- **平台 self-scan 回执**：M83.5 已修复 slim 场景 `better-sqlite3` 构建授权（`allowBuilds.better-sqlite3: false` 使用包内 prebuild）；**安装回执已到达（2026-12-18 巡检）**：self-scan run `68a1813c1e001eab`（2026-12-17T22:18Z）与 `68a1d3a26c001288`（2026-12-18T04:42Z，buildCommit `a9094ce9`）冻结锁文件安装通过、日志无 `gyp ERR!`；但自扫描仍为基线红，失败命令转为 `pnpm lint`：两轮均 `verificationsFailed=1` / `commandOomKills=1`（`commandOomCommands: ["pnpm lint"]`），stderr 为 `FATAL ERROR: Ineffective mark-compacts near heap limit ... 1952 MB`（日志显示堆上限约 1952 MB；本地宿主 Node 26.13.1 实测 `heap_size_limit` 4192 MB）。按环境资源限制记录观察，不声称 self-scan 转绿、暂不改修复逻辑；若连续 ≥2 个自然日复现再评估自扫描命令 `NODE_OPTIONS` / 容器内存口径。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ## 已知边界与 known-issue
@@ -382,14 +390,16 @@
 - **现象**：13:00 巡检中 5 个仓库近期 run 均为 `alertsFound=0` + `verificationsFailed=1`，日志统一为 `Verification failed for <repo>: pnpm test|pnpm install --frozen-lockfile — pre-existing failure (no alerts or pending fixes for this repository in this run), not attributed to this change`（无写入，基线红通道）；express-template / koishi-plugin-adapter-wechaty 另报 `Dependabot alerts are disabled`。
 - **证据**：caomei-ui `68a037a502401770`（12-16，pnpm test，`src/composables/use-locale.test.ts` console.warn 断言失败）/ `689eee0e0b8016d7`（12-15）/ `689da476f940195b`（12-14）连续 3 日；express-template `6898d080e5801668`（12-11，pnpm test + Dependabot 未开启）；koishi-plugin-adapter-wechaty `6898d080e3001310`（12-11，install + Dependabot 未开启）；rss-image-download `6898d080d440158c`（12-11，install）；eslint-config-cmyr `6898d080b6001be8`（12-11，pnpm test）。
 - **归因**：目标仓库自身预存验证失败（无告警 / 无写入，非 dependfix 缺陷）；不代改目标仓库。
-- **触发条件 / 后续**：任一仓库不再复现即自然收敛；若同仓在 `alertsFound>0` 且发生写入后出现验证失败，再按 dependfix 缺陷重新研判。目标仓库开启 Dependabot alerts 后复核采集范围。
+- **触发条件 / 后续**：任一仓库不再复现即自然收敛；若同仓在 `alertsFound>0` 且发生写入后出现验证失败，再按 dependfix 缺陷重新研判（已由 eslint-config-cmyr 2026-12-18 触发，见下）。目标仓库开启 Dependabot alerts 后复核采集范围。
+- **2026-12-18 巡检更新**：43 个纳管仓库最新 run 中，`alertsFound=0` / 无写入的预存验证失败仍集中在：express-template `68a1d3a26d8013d3`（pnpm test，`sh: line 0: npm: not found`，Dependabot alerts 仍未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install，`ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、momei `68a1d3a25700110c` 与 rss-image-download `68a1d3a251c0138b`（install，`better-sqlite3@13.2.0` 在 slim 无编译链下 `gyp ERR! node -v v26.15.0` / `not ok`；momei 为新增样本）、caomei-ui `68a037a502401770`（12-16，pnpm test，`src/composables/use-locale.test.ts` console.warn 断言失败）。以上维持目标仓库 / 已知 slim 边界记录，不代改。
+- **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因），已登记候选「平台运行镜像移除 npm 导致目标仓库 npm run 脚本验证失败」。
 
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
 | 当前阶段活跃任务 | M84 依赖安全热修（Vite critical，2026-12-18 用户授权安全插队）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M84 进行中（1 原子安全热修）；候选池 4 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 阶段状态 | M84 进行中（1 原子安全热修）；候选池 5 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M83 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M84 进行中；M0-M83 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

@@ -101,3 +101,5 @@ audit:
     # 按 §5.9 以 no-fix 登记 .github/release-security-exemptions.json（维护者 2026-11-18 确认 high 可豁免）；
     # 复核：picomatch >=4.0.8 发布后加 overrides.picomatch 并移除本条与台账条目。
     - GHSA-fc5q-39xc-vjpf
+minimumReleaseAgeExclude:
+  - eslint-config-cmyr@3.0.0-beta.4

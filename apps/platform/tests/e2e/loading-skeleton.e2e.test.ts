@@ -64,6 +64,6 @@ test('repos 加载中显示骨架并在完成后切换到表格', async ({ page 
 
     // 切换期布局偏移：CLS 观测（平台列表首次加载与骨架高度接近）
     const cls = await page.evaluate(() => (window as Window & { __cls?: number }).__cls ?? 0)
-    testInfo.attach('cls', { body: JSON.stringify({ cls }), contentType: 'application/json' })
+    await testInfo.attach('cls', { body: JSON.stringify({ cls }), contentType: 'application/json' })
     expect(cls).toBeLessThan(0.1)
 })

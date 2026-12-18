@@ -161,7 +161,7 @@ describe('/api/v1 只读契约（repos / runs）', () => {
     afterAll(() => teardownMemoryDatabase())
 
     it('health 免认证且只含白名单字段', async () => {
-        const body = await healthHandler(makeEvent('GET', '/api/v1/health')) as Record<string, unknown>
+        const body = healthHandler(makeEvent('GET', '/api/v1/health')) as Record<string, unknown>
         expectWhitelist(body, API_V1_FIELDS.health)
         expect(body).not.toHaveProperty('sensitive')
     })

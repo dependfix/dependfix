@@ -115,7 +115,7 @@ describe('GET /api/dashboard/stats', () => {
             severityCounts: { critical: 1, high: 1, medium: 0, low: 0, unknown: 0 },
             fixedCount: 1,
         })
-        expect((stats.latestRun as Record<string, unknown>)).toMatchObject({
+        expect(stats.latestRun as Record<string, unknown>).toMatchObject({
             repository: 'demo/app',
             status: 'completed',
         })
@@ -161,7 +161,7 @@ describe('GET /api/dashboard/stats', () => {
 
         const stats = await call() as Record<string, unknown>
         // 未识别 severity 归入 unknown 段，避免 alertsTotal 与 severityCounts 总和不一致
-        expect((stats.severityCounts as Record<string, number>)).toMatchObject({
+        expect(stats.severityCounts as Record<string, number>).toMatchObject({
             critical: 0, high: 0, medium: 0, low: 0, unknown: 1,
         })
         expect(stats.alertsTotal).toBe(1)
@@ -338,7 +338,7 @@ describe('GET /api/dashboard/stats', () => {
                 const stats = await call() as Record<string, unknown>
                 // alertsTotal = 3（仅活跃）；severityCounts 仅数活跃
                 expect(stats.alertsTotal).toBe(3)
-                expect((stats.severityCounts as Record<string, number>)).toMatchObject({
+                expect(stats.severityCounts as Record<string, number>).toMatchObject({
                     critical: 1, // axios-active
                     high: 1, // lodash-active
                     medium: 0,

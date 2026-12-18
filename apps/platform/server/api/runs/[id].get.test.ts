@@ -129,7 +129,7 @@ describe('GET /api/runs/[id]', () => {
             oomKilled: true,
             resource: { source: 'cgroup-v2', samples: 4 },
         })
-        expect((detail.results as Record<string, unknown>[])).toHaveLength(1)
+        expect(detail.results as Record<string, unknown>[]).toHaveLength(1)
         expect((detail.results as Record<string, unknown>[])[0]).toMatchObject({
             packageName: 'lodash',
             severity: 'high',

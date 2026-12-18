@@ -73,7 +73,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 > **镜像通道定位**：GHCR / Docker Hub 提供双架构 manifest（amd64 + arm64），是推荐主通道（**GHCR 包为私有，需 `read:packages` 令牌登录；匿名拉取用 Docker Hub**）；**阿里云 ACR 个人版定位为 amd64 备份通道**——按 tag 行为依推送路径而变（0.5.0 在 amd64 主机只取到 amd64；1.0.0 起 registry 回读为双平台 index，但 arm64 主机实际拉取未实测），故不作 arm64 运行证据。口径见[发布管线设计 §4.7](../design/governance/release-pipeline.md#_4-7-镜像通道矩阵与-acr-架构边界-2026-11-12-m58-5)。
 
-> 本地源码构建会从 Docker Hub 拉取基础镜像（`docker.io/library/node:26.15.0-alpine`，digest 固定）；受限网络需先配置 registry mirror 或代理，否则会卡在 `failed to resolve source metadata`。
+> 本地源码构建会从 Docker Hub 拉取基础镜像（`docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23`，digest 固定，见 `apps/platform/Dockerfile`）；受限网络需先配置 registry mirror 或代理，否则会卡在 `failed to resolve source metadata`。
 
 > 可用仓库内脚本对任意镜像做「首次启动可用性」自检（验证自动建表 + HTTP 200 + 13 张业务表）：
 >
@@ -83,7 +83,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 ### 镜像变体：默认 slim 与 full 工具链
 
-自 2026-11-26 起，**发布平台镜像为 slim 变体**：只带 `git`（clone 必需），不再内置 `python3` / `make` / `g++`。目标仓库的原生模块优先用 prebuilt；**没有 prebuilt、必须 node-gyp 源码编译**时才需要编译链，此时按以下任一方式取得 full 变体：
+自 2026-11-26 起，**发布平台镜像为 slim 变体**：运行基底为 `caomeiyouren/alpine-nodejs`（含 `node` / `npm` / `npx` / `pnpm` / `git`，供目标仓库 scripts 调用 `npm run` 等子脚本），不再内置 `python3` / `make` / `g++`。目标仓库的原生模块优先用 prebuilt；**没有 prebuilt、必须 node-gyp 源码编译**时才需要编译链，此时按以下任一方式取得 full 变体：
 
 | 方式 | 命令 | 适用 |
 |:--|:--|:--|
@@ -99,7 +99,7 @@ docker build -f apps/platform/docker/Dockerfile.toolchain \
 DEPENDFIX_IMAGE=caomeiyouren/dependfix:latest docker compose up -d
 ```
 
-判读（`docker inspect` 的 `org.opencontainers.image.dependfix.toolchain` label、容器内 `dependfix-check-toolchain.mjs --variant=<slim|full>` 断言）、失败诊断与**回滚**（`docker compose pull` 拉回官方 slim 镜像，compose 服务契约不变）见[平台镜像工具链变体设计](../design/governance/platform-image-variants.md)。
+判读（`docker inspect` 的 `org.opencontainers.image.dependfix.toolchain` label、容器内 `dependfix-check-toolchain.mjs --variant=<slim|full>` 断言）、失败诊断与**回滚**（`docker compose pull` 拉回官方 slim 镜像，compose 服务契约不变）见[平台镜像工具链变体设计](../design/governance/platform-image-variants.md)。npm/npx 在 slim / full 中均保留（2026-12-18 基座回归与风险边界见同稿 §3.3）。
 
 > 目标仓库若在 `pnpm-workspace.yaml` 用 `allowBuilds` 批准了**自带 prebuild** 的原生包（如 `better-sqlite3@13.2.0`），
 > pnpm 11.18 仍会触发隐式 `node-gyp rebuild` 并因 slim 缺 `python3` 失败；将其 `allowBuilds` 设为 `false` 即可走包内 prebuild，

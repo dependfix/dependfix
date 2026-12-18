@@ -32,7 +32,7 @@ M81 收口两类问题：
 
 ### 3.1 运行面 Node 基座与构建期门禁（M81.2）
 
-- 平台运行镜像基座固定为 `docker.io/library/node:26.15.0-alpine@sha256:<manifest list digest>`，digest 覆盖 `linux/amd64` + `linux/arm64`。
+- 平台运行镜像基座固定为 `docker.io/library/node:26.15.0-alpine@sha256:<manifest list digest>`，digest 覆盖 `linux/amd64` + `linux/arm64`（2026-12-18 起回归 `caomeiyouren/alpine-nodejs:26.15.0-alpine3.23`，现行见 [platform-image-variants.md §3.3](./platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)）。
 - 构建期 `check-node-version.mjs --min-line=26` 按 26 线基线 `26.15.0` 断言（低于即 fail build）；22 / 24 线基线不动。失败提示与镜像冒烟注释同步 2026-12 安全发布公告。
 - `deployment` 中英文镜像 tag 与 Dockerfile 一致；`check:runtime-surface` 无 finding 后回填周检 run 回执。现有回执已闭环（Runtime Surface Weekly run `49484740220` success，Node v26.15.0 / Alpine 3.25.0，无 finding），回退 M81.2 时须同步撤销该回执。
 

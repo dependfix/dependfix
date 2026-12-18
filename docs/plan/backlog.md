@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-18 新增平台运行镜像 npm 缺失候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台运行镜像移除 npm 导致目标仓库 `npm run` 脚本验证失败（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-18 npm 缺失修复并替换为隔离部署化候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台容器执行器仓库级隔离部署化（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -83,13 +83,12 @@
   - **触发条件**：下一阶段规划上收（M83 已于 2026-12-18 归档；用户 2026-12-17 已选定 A 方向下期承接）。
   - **不做**：不改运行时；不重译正文（翻译另见相邻候选）。
 
-- **平台运行镜像移除 npm 导致目标仓库 `npm run` 脚本验证失败（P2 🔍，2026-12-18 登记；重要 4 / 紧急 3 / 建议：计划——影响含告警仓库的修复交付）** —— 现状：平台运行镜像在 runtime 阶段主动移除 npm / corepack / yarn 以缩小体积与攻击面（`apps/platform/Dockerfile:63`、`:82-86`），但目标仓库的 package.json 脚本常以 `npm run <script>` 组织子脚本；修复后终验执行 `pnpm test` 等默认链命令时因 `sh: line 0: npm: not found` 失败，环境能力缺口被当成普通命令失败处理。
-  - **复算依据**：`CaoMeiYouRen/express-template` 12-18 run `68a1d3a26d8013d3` 日志 `Verification failed ... pnpm test — ... sh: line 0: npm: not found`（同仓 12-04 `688fcd600e001dc8` 与 12-11 `6898d080e5801668` 同样为 `pnpm test` 预存失败，旧日志无失败明细、未实证同因）；`CaoMeiYouRen/eslint-config-cmyr` run `68a1d3a1d4c014b1`（12-18，`alertsFound=1`）在 `[multi-version] semver: versioned overrides passed verification` 后终验 `pnpm test` 因同错误失败 → 整仓回滚、`exitCode=2` 平台落 `failed`，日志另有 `[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免（不是目标仓库自身测试红）。
-  - **归因**：平台运行镜像环境能力缺口（非目标仓库自身测试红，非修复逻辑错误）；`npm: not found` 未按环境受限归类，导致合法修复被回滚并把 run 判失败。
-  - **待评估 / 方案（需用户裁决，涉及 slim 体积 / 安全基线）**：A) 仅在 full 变体保留 / 恢复 npm 并在部署与仓库配置文档写明选择路径；B) 保持 slim 不变，在验证执行层识别 `npm: not found`（及同类被移除工具命令缺失）并归类为环境受限 / `ENVIRONMENT_ERROR`，不据此判定目标仓库失败与误回滚；C) 兼容性复盘后重新评估 slim 移除 npm 的收益与代价。推荐先 B（不扩镜像攻击面）+ 文档披露 A。
-  - **验收标准（草案）**：① 明确 `npm: not found` 类环境命令缺失的分类与披露口径（不再按目标仓库失败归因，按选定方向给出可预期终态）；② 覆盖该形态的回归测试与日志 sample；③ eslint-config-cmyr / express-template 类仓库按选定方向复跑得到可解释结论；④ 未经用户确认不改 slim 默认安全基线。
-  - **触发条件**：含告警仓库的修复在默认验证链出现 `npm: not found` 等 runtime 工具缺失并阻断交付，或再次出现平台受影响 run。
-  - **不做**：不为绕过验证跳过目标仓库测试 / 制造伪绿；不在未获用户确认时把 npm 加回 slim 默认镜像。
+- **平台容器执行器仓库级隔离部署化（P2 🔍，2026-12-18 登记；重要 4 / 紧急 3 / 建议：计划——npm/npx 已恢复后的风险控制后续项）** —— 现状：2026-12-18 已将运行基底切回 `caomeiyouren/alpine-nodejs:26.15.0-alpine3.23` 并在 runtime 保留 npm/npx（修复目标仓库 scripts `npm: not found`）；当前 `container` 执行器所有仓库共享平台镜像，npm/npx/pnpm 等工具对所有目标仓库脚本默认可见，风险控制延后。功能面已具备 `executorKind=sandbox` + 仓库级 `sandboxImage`（可在 `sandbox` / `sandbox-full` 间按仓库选择），但默认 compose 不内置 docker CLI、rootless daemon 未铺开，sandbox 不可用会降级回 container。
+  - **复算依据**：`apps/platform/Dockerfile:35,84-88`（基座回归与 runtime 保留 npm/npx，仅移除 corepack/yarn）；`apps/platform/server/entities/repository.ts:75,130`（`executorKind` / `sandboxImage`）；`docs/guide/sandbox.md:38`（默认 compose 无 docker CLI，仓库设 sandbox 会降级 container）；`docs/design/governance/platform-image-variants.md §3.3`（基座回归与风险边界）。
+  - **待评估 / 方案**：评估 sandbox 执行器的部署化路径（rootless docker / 镜像预拉与回退判读 / 迁移指引），或按仓库暴露工具链/执行器选择的显式配置；明确「同容器内仅隐藏 PATH 不构成安全隔离」，安全边界必须落到容器级隔离或多 worker 镜像。
+  - **验收标准（草案）**：① 默认部署文档给出可落地的仓库级隔离启用/回退路径与判读；② 需要隔离的仓库可在 sandbox 内使用 npm/npx 且不影响其他仓库；③ 降级回 container 时在运行详情与日志显式披露工具面暴露；④ 不将 PATH 隐显开关宣称为安全隔离。
+  - **触发条件**：出现不可信仓库脚本滥用工具面 / 多仓库工具链需求冲突 / 安全审计要求降低共享镜像暴露面时。
+  - **不做**：不在本轮恢复 yarn/corepack；不把隐藏 PATH 当作隔离；不改目标仓库验证链语义。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -392,7 +391,7 @@
 - **归因**：目标仓库自身预存验证失败（无告警 / 无写入，非 dependfix 缺陷）；不代改目标仓库。
 - **触发条件 / 后续**：任一仓库不再复现即自然收敛；若同仓在 `alertsFound>0` 且发生写入后出现验证失败，再按 dependfix 缺陷重新研判（已由 eslint-config-cmyr 2026-12-18 触发，见下）。目标仓库开启 Dependabot alerts 后复核采集范围。
 - **2026-12-18 巡检更新**：43 个纳管仓库最新 run 中，`alertsFound=0` / 无写入的预存验证失败仍集中在：express-template `68a1d3a26d8013d3`（pnpm test，`sh: line 0: npm: not found`，Dependabot alerts 仍未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install，`ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、momei `68a1d3a25700110c` 与 rss-image-download `68a1d3a251c0138b`（install，`better-sqlite3@13.2.0` 在 slim 无编译链下 `gyp ERR! node -v v26.15.0` / `not ok`；momei 为新增样本）、caomei-ui `68a037a502401770`（12-16，pnpm test，`src/composables/use-locale.test.ts` console.warn 断言失败）。以上维持目标仓库 / 已知 slim 边界记录，不代改。
-- **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因），已登记候选「平台运行镜像移除 npm 导致目标仓库 npm run 脚本验证失败」。
+- **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因）；已随 2026-12-18 基座回归修复（runtime 保留 npm/npx，见 [platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)），风险控制转候选「平台容器执行器仓库级隔离部署化」。
 
 ## 文档位置速查
 

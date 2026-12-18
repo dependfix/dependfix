@@ -28,6 +28,7 @@
 #   0. Node 运行时 ≥ 安全基线（check-node-version.mjs）
 #   0b. 工具链变体（check-toolchain.mjs）与镜像标签一致
 #   0c. pnpm store 落在数据卷（入口派生默认值；供跨 run 复用）
+#   0d. npm / npx 可用（目标仓库 scripts 可能调用 npm；防 2026-12-18 回归）
 #   1. 正常启动（不注入 DATABASE_MIGRATIONS_RUN）→ 日志 migrationsRun=true、无 no such table
 #   2. GET / = 200 且 GET /api/auth/get-session = 200 且 GET /api/health = 200（JSON 含 version/commit/startedAt）
 #   3. 启动日志含版本戳行 `[build] version=...`
@@ -150,6 +151,11 @@ esac
     ls -ld "$DATA_DIR" "$DATA_DIR/pnpm-store" 2>&1 || true
     fail "数据卷内未创建 pnpm store 目录"
 }
+
+# ── 场景 0d：npm / npx 可用性（目标仓库 scripts 可能调用 npm）────────────────────
+docker run --rm --entrypoint sh "$IMAGE" -c 'command -v npm >/dev/null && command -v npx >/dev/null && npm --version >/dev/null && npx --version >/dev/null' \
+    || fail "镜像缺少 npm / npx（目标仓库 package scripts 调用 npm 时会失败）"
+log "npm/npx 可用性：OK"
 
 # ── 场景 1：正常启动，不注入 DATABASE_MIGRATIONS_RUN（验证镜像级默认）──────────────
 log "场景 1：正常启动（不注入 DATABASE_MIGRATIONS_RUN）"

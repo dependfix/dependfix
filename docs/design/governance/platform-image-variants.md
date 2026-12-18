@@ -13,7 +13,7 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 绝大多数仓库并不需要编译。
 
 **目标**：默认平台镜像不含原生编译链；需要编译的仓库仍有一条**可判读、可切换**的 full 路径。
-**非目标**：不改变 `sandbox-full` 的编译能力，不改基础镜像 tag / digest，不引入 QEMU，不改变目标仓库验证链语义。
+**非目标**：不改变 `sandbox-full` 的编译能力，不改基础镜像 tag / digest（除 §3.3 基座回归），不引入 QEMU，不改变目标仓库验证链语义。
 
 ## 2. 决策 D1：slim 默认 + full 回退（不引入独立 installer 容器）
 
@@ -43,9 +43,9 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
   [executor-sandbox-implementation.md §7.2](./executor-sandbox-implementation.md#_7-2-镜像策略)）。
 - **compose 不变**：变体通过 `PLATFORM_VARIANT` 构建参数与镜像 tag 表达，服务契约（端口 / 卷 / env）不变。
 
-### 3.1 基底 apk 包的构建期刷新（2026-11-26）
+### 3.1 基底 apk 包的构建期刷新（2026-11-26 历史记录，现行基座见 §3.3）
 
-`FROM` 仍固定 `node:26.13.1-alpine@sha256:6bd9ab43…`，但 `runtime` 基底在构建时执行 `apk upgrade --no-cache`，
+当时 `FROM` 固定 `node:26.13.1-alpine@sha256:6bd9ab43…`，但 `runtime` 基底在构建时执行 `apk upgrade --no-cache`，
 把基底内 apk 包刷到**同一 Alpine 分支**（3.24）的最新版本。原因：官方该 tag 在 2026-11-11 Node 安全发布后
 没有重建（2026-11-26 复查仍解析为同一 digest），而 Alpine 仓库已有更晚的安全修复——周检实测
 `zlib 1.3.2-r1` 落后 secdb 修复版 `1.4-r0`（CVE-2026-4738）；同批还带上了 `libssl3 3.5.9-r1`、
@@ -67,13 +67,20 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 - **node-gyp headers**：默认回源 `nodejs.org` 下载 headers，受限网络需 `npm_config_nodedir=/usr/local`。
 - **registry 覆盖前缀**：pnpm 11 的 registry 覆盖使用 `pnpm_config_*` 前缀（`npm_config_registry` 不保证生效），构建期切 registry 时两种前缀同时导出以兼容。
 
+### 3.3 基座回归与 npm 保留（2026-12-18）
+
+- **背景**：目标仓库 `package.json` scripts 常以 `npm run <script>` 组织子脚本；2026-10-22 起 runtime 移除 npm/npx 后，修复后终验在 `pnpm test` 处报 `sh: line 0: npm: not found`，`express-template` 与 `eslint-config-cmyr` 复现；后者 `alertsFound=1` 且 quick verify 通过，却因终验失败整仓回滚、`exitCode=2` 平台判 `failed`（非目标仓库自身测试红）。
+- **决定**：基座回归 `docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7`（docker-builder 2026-12-14 构建：官方 musl tarball node 26.15.0 + npm 11.21.3 + git + pnpm；Alpine 3.23.8 / musl 1.2.5；多架构 manifest list）；runtime 保留 npm / npx，仅移除 corepack / yarn；pnpm 仍钉 11.18.0。构建期断言 `npm --version` / `npx --version` 可用，冒烟场景 0d 复核。
+- **风险与后续**：slim / full 均把 npm/npx 暴露给目标仓库脚本（container 执行器共享平台镜像）；仓库级隔离功能上已由 sandbox 执行器 + `Repository.sandboxImage` / `sandbox-full` 支撑，但默认部署未启用（compose 不内置 docker CLI / rootless daemon），后续按 backlog 候选「平台容器执行器仓库级隔离部署化」推进；本轮优先恢复兼容性并接受该风险。
+- **不做什么**：不加回 yarn / corepack；不改变 slim / full 编译链边界；不把 PATH 隐藏当作容器级安全隔离。
+
 ## 4. 断言与诊断
 
 | 层 | 机制 | 失败语义 |
 |:--|:--|:--|
 | 构建期 | `docker/check-toolchain.mjs --variant=${PLATFORM_VARIANT}` | slim 出现任一编译工具 → 构建失败（基底漂移 / 误用 full 基底）；full 缺任一项 → 构建失败 |
 | 镜像标签 | `org.opencontainers.image.dependfix.toolchain` | 运维侧 `docker inspect` 判读变体 |
-| 冒烟 | `smoke-test.sh` 场景 0b（`SMOKE_EXPECT_TOOLCHAIN`，默认 slim）+ 标签一致性 | CI 推送前拦下变体错配；full 镜像必须显式 `SMOKE_EXPECT_TOOLCHAIN=full` |
+| 冒烟 | `smoke-test.sh` 场景 0b（`SMOKE_EXPECT_TOOLCHAIN`，默认 slim）+ 标签一致性 + 0d（npm/npx 可用） | CI 推送前拦下变体错配与 npm 再次缺失；full 镜像必须显式 `SMOKE_EXPECT_TOOLCHAIN=full` |
 | 运行期诊断 | `classifyInstallFailure` 的原生构建提示 | 提示指向 `PLATFORM_VARIANT=full` / `sandbox-full`，而不是只让用户「装工具链」 |
 
 `check-toolchain.mjs` 逐项探测 PATH（busybox `command -v a b c` 只在三项全缺时非零，不能当门禁），
@@ -162,18 +169,20 @@ docker run --rm --entrypoint sh caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d
 
 - **回退路径**：① 部署侧 `docker compose pull` 拉回官方镜像；② 自建镜像改回 `PLATFORM_VARIANT=full`；
   ③ 恢复旧 Dockerfile（最后一次工具链变更 `957bc58f`，2026-10-18；注意该提交早于 Node 26 基线，恢复后仍须满足
-  Dockerfile 顶部的 `--min-line=26` / Node 26.13.1 安全基线门禁）。
+  Dockerfile 顶部的 `--min-line=26` / Node 26.13.1 安全基线门禁；基座回归见 §3.3）。
 - **已知边界**：
   - 编译链不是充分条件——node headers / prebuild 源（`nodejs.org`、GitHub Releases、`~/.cache/node-gyp`）
     仍需可达，部分模块另需 `linux-headers`（当前未装）；
   - 叠加层依赖已发布镜像可拉取；离线环境需先 `docker save` / `load` 官方镜像；
-  - 变体只影响**平台容器执行器**的安装面；沙箱执行器的镜像选择仍走 `sandbox` / `sandbox-full` 既有解析。
-- **不做什么**：不改 `sandbox-full` 编译能力；不改基础镜像 tag / digest；不引入 QEMU；不改目标仓库验证链语义。
+  - 变体只影响**平台容器执行器**的安装面；沙箱执行器的镜像选择仍走 `sandbox` / `sandbox-full` 既有解析；
+  - container 执行器共享平台镜像，npm/npx 等运行工具无法按仓库隐藏（见 §3.3）。
+- **不做什么**：不改 `sandbox-full` 编译能力；不引入 QEMU；不改目标仓库验证链语义；除 §3.3 基座回归外不改基础镜像 tag / digest。
 
 ## 7. 验证证据
 
 - **构建期断言**：slim / full 两次构建分别在 `check-toolchain` 处产生预期结论；负例（full 镜像按 slim 期望冒烟）在场景 0b 失败并点名 `python3, make, g++`。
 - **冒烟**：`smoke-test.sh` 对 `dependfix-smoke:m68-slim`（默认 slim）与 `m68-full`(`SMOKE_EXPECT_TOOLCHAIN=full`) 均 PASS（首次启动自动建表 / HTTP 200 / 17 表）。
+- **npm 回归（2026-12-18）**：基座切回 `caomeiyouren/alpine-nodejs:26.15.0-alpine3.23` 后，构建期 `npm --version` / `npx --version` 断言与冒烟场景 0d 共同守护 npm/npx 可用。本机 linux/amd64 slim 构建 + 冒烟实测：Node 26.15.0 / npm 11.21.3 / pnpm 11.18.0、场景 0d PASS；体积 `docker image inspect .Size` 105,479,344 B（基线 98,358,199 B，+7.2%）、`docker images` 451 MB（基线 417 MB，+8.2%），均在 10% 漂移线内；full 变体未在本机重建（CI Docker job 覆盖）。
 - **单元测试**：`apps/platform/docker/check-toolchain.test.mjs`（变体解析 / 双向判定 / PATH 探测 / 退出码）；`packages/engine/src/fixers/dependency/overrides-io.test.ts` 锁定提示含 `PLATFORM_VARIANT=full`。
 - **诊断链**：真实 slim 安装失败日志经 `classifyInstallFailure` 得到指向 full 变体的提示（§5 A/B 表）。
 - **叠加层**：`Dockerfile.toolchain` 叠加 slim 后 `--variant=full` 断言通过（§5）。

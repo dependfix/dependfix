@@ -1,8 +1,12 @@
 # dependfix 平台容器镜像（控制面 + 容器内执行工具链）
 # 参考 momei / caomei-auth Dockerfile 结构：nodejs → deps → builder → docker-minifier → runtime。
-# 基础镜像：官方 node:26.15.0-alpine（含 node）；pnpm 在 nodejs 阶段全局安装，runtime 继承。
-# 原自建 caomeiyouren/alpine-nodejs 系列依赖 Alpine 仓库的 `apk add nodejs`，安全补丁滞后，
-# 2026-10-22 起临时改用官方镜像止血，收敛计划见下方注释与 docs/plan/archive/todo-archive-phases-m47.md。
+# 基础镜像：caomeiyouren/alpine-nodejs:26.15.0-alpine3.23（Alpine 3.23.8 / musl 1.2.5）。
+# 该镜像由 docker-builder 按 Node 官方 musl tarball 安装（2026-12-14 构建：node 26.15.0 + npm 11.21.3 +
+# git + pnpm），包含多架构 manifest list；固定 Alpine 3.23 避开 Alpine >= 3.24（musl >= 1.2.6）的
+# pwritev2 老宿主 EPERM 问题。pnpm 在 nodejs 阶段重新钉定 11.18.0，runtime 继承。
+# 2026-10-22 曾临时改用官方 node:24.22.1-alpine 止血（自建镜像当时走 apk add nodejs 安全补丁滞后）；
+# 2026-12-18 起 docker-builder 已改为官方 tarball 安装，回归自建基底并在 runtime 保留 npm/npx
+# （目标仓库 package.json scripts 常调用 `npm run`，缺失会误阻断验证并回滚合法修复）。
 #
 # 体积关键结论（2026-10-02 实证）：Nuxt/Nitro `.output` 自带完整运行时依赖
 # （`.output/server/node_modules` 由 Nitro trace 产出，含 better-sqlite3 等原生模块的 musl prebuild），
@@ -21,9 +25,6 @@
 # FROM 保持字面 image:tag@digest，便于工具解析（Dependabot docker 生态当前未接入，运行面漏洞检测已上收
 # `docs/plan/todo.md` M68.2）；抬升基线时同时改 tag 与 digest。
 # 安全基线（2026-12 Node.js 安全发布，2026-12-09 公告）：26 线运行时必须 >= 26.15.0。
-# 使用官方 node:26.15.0-alpine：自建 caomeiyouren/alpine-nodejs 走 `apk add nodejs`，安全补丁
-# 滞后于官方 tarball；等 docker-builder 改为官方 tarball 并发布对应线后再评估收敛
-# （用户 2026-10-22 决定暂不迁移）；记录见 docs/plan/archive/todo-archive-phases-m47.md。
 # 平台镜像工具链变体（2026-11-26 决策：slim 默认 + full 回退，不引入独立 installer 容器）。
 # 必须在**首个 FROM 之前**声明才是全局作用域（Docker 只把第一个 FROM 之前的 ARG 视为可插值进 FROM）；
 # 平台 stage 内会再次声明以用于 RUN / LABEL 插值。取值：slim（默认，无 python3 / make / g++）/ full。
@@ -31,10 +32,10 @@
 ARG PLATFORM_VARIANT=slim
 
 # 2026-11-19 起镜像基座随声明支持面切到 26 线；24.x 修复版仍保留在门禁表。
-FROM docker.io/library/node:26.15.0-alpine@sha256:86e5f875d14818ce8131f24a3e8936c20694140045b8f03b645e60534852424e AS nodejs
+FROM docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7 AS nodejs
 
-# pnpm 工具链：统一钉住 11.18.0，切基底不改变目标仓库的安装语义。官方 Node 26 镜像不再内置
-# corepack（pnpm shim 随之消失），仍先清理潜在残留，再全局安装，避免回源下载 packageManager 版本造成不一致。
+# pnpm 工具链：统一钉住 11.18.0，切基底不改变目标仓库的安装语义。基底已无 corepack/yarn；
+# 仍清理潜在残留与自带 pnpm 后重装，避免回源下载 packageManager 版本造成不一致。
 # --ignore-scripts：全局安装不执行包生命周期脚本，缩小构建期执行面。
 # 受限网络可用 `--build-arg NPM_REGISTRY=https://registry.npmmirror.com` 覆盖构建期 registry（默认官方）。
 ARG NPM_REGISTRY=
@@ -47,12 +48,12 @@ RUN if [ -n "$NPM_REGISTRY" ]; then \
     export npm_config_registry="$NPM_REGISTRY" pnpm_config_registry="$NPM_REGISTRY"; \
 fi \
     && rm -f /usr/local/bin/pnpm /usr/local/bin/pnpx /usr/local/bin/yarn /usr/local/bin/yarnpkg /usr/local/bin/corepack \
-    && rm -rf /usr/local/lib/node_modules/corepack \
+    && rm -rf /usr/local/lib/node_modules/pnpm /usr/local/lib/node_modules/corepack \
     && npm i -g --ignore-scripts pnpm@11.18.0 \
     && npm cache clean --force \
     && pnpm -v
 
-# 官方镜像自带与运行时完全匹配的编译头（/usr/local/include/node）；显式指给 node-gyp，
+# 基底自带与运行时完全匹配的编译头（/usr/local/include/node）；显式指给 node-gyp，
 # 避免原生模块回退编译时回源 nodejs.org 下载 headers（受限网络下 ETIMEDOUT，构建与目标仓库安装都会中招）。
 ENV npm_config_nodedir=/usr/local
 
@@ -60,13 +61,14 @@ ENV npm_config_nodedir=/usr/local
 COPY apps/platform/docker/check-node-version.mjs /usr/local/bin/dependfix-check-node-version.mjs
 RUN node /usr/local/bin/dependfix-check-node-version.mjs --min-line=26
 
-# 运行时基底：同一 Node 版本，去掉 npm / corepack / yarn 缩小体积与攻击面（pnpm 由上一阶段继承）。
+# 运行时基底：保留 npm / npx（目标仓库 scripts 可能调用 npm；2026-12-18 回归），
+# 仍移除 corepack / yarn 缩小无关面并避免版本漂移（pnpm 由上一阶段继承）。
 #
-# 构建期刷新基底 apk 包：官方 `node:<tag>@<digest>` 在安全公告后**不会立即重建**（2026-11-26 实测该 tag
-# 仍解析为 2026-11-11 的同一 digest），基底内 zlib / openssl / busybox / musl 会停在旧版本——周检实测
-# `zlib 1.3.2-r1` 落后 secdb 修复版 `1.4-r0`（CVE-2026-4738）。故在 runtime 基底执行 `apk upgrade`，
-# 把包刷到**同一 Alpine 分支**的最新版本；代价是包版本随构建时仓库前进（FROM tag / digest 仍固定），
-# 结果由 `scripts/check-runtime-surface.mjs`（weekly）复核，不在此处引入版本号钉死。
+# 构建期刷新基底 apk 包：基底镜像在安全公告后不一定会立即重建（历史实测按旧 digest 构建的镜像内
+# zlib / openssl / busybox / musl 会停在旧版本——周检实测 `zlib 1.3.2-r1` 落后 secdb 修复版 `1.4-r0`
+# （CVE-2026-4738））。故在 runtime 基底执行 `apk upgrade`，把包刷到**同一 Alpine 分支**的最新版本；
+# 代价是包版本随构建时仓库前进（FROM tag / digest 仍固定），结果由 `scripts/check-runtime-surface.mjs`
+# （weekly）复核，不在此处引入版本号钉死。
 FROM nodejs AS runtime
 ARG APK_MIRROR=
 RUN if [ -n "$APK_MIRROR" ]; then \
@@ -79,11 +81,11 @@ RUN if [ -n "$APK_MIRROR" ]; then \
     fi \
     && apk upgrade --no-cache \
     && rm -rf /var/cache/apk/*
-RUN rm -rf /usr/local/lib/node_modules/npm \
-        /usr/local/lib/node_modules/corepack \
+RUN rm -rf /usr/local/lib/node_modules/corepack \
         /opt/yarn-v* \
-    && rm -f /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack \
+    && rm -f /usr/local/bin/corepack \
         /usr/local/bin/yarn /usr/local/bin/yarnpkg \
+    && npm --version >/dev/null && npx --version >/dev/null \
     && node /usr/local/bin/dependfix-check-node-version.mjs --min-line=26
 
 # 全量工具链基底（full 变体）：git clone + 原生模块回退编译。

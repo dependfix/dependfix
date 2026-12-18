@@ -71,7 +71,7 @@ DEPENDFIX_IMAGE=caomeiyouren/dependfix:v0.3.0 docker compose up -d
 docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 ```
 
-> A local source build pulls the base image from Docker Hub (`docker.io/library/node:26.15.0-alpine`, digest-pinned); on restricted networks configure a registry mirror or proxy first, otherwise it fails with `failed to resolve source metadata`.
+> A local source build pulls the base image from Docker Hub (`docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23`, digest-pinned; see `apps/platform/Dockerfile`); on restricted networks configure a registry mirror or proxy first, otherwise it fails with `failed to resolve source metadata`.
 
 > You can smoke-test any image for first-startup usability (auto table creation + HTTP 200 + 13 business tables) with the in-repo script:
 >
@@ -81,7 +81,7 @@ docker compose -f docker-compose.yml -f docker-compose.build.yml up -d --build
 
 ### Image variants: slim by default, full toolchain on demand
 
-Since 2026-11-26 the published platform image is the **slim** variant: it ships `git` (needed for clone) but no `python3` / `make` / `g++` toolchain. Native modules use prebuilt binaries first; only when **no prebuilt exists and node-gyp must compile from source** is the toolchain needed. Then pick one:
+Since 2026-11-26 the published platform image is the **slim** variant: its runtime base is `caomeiyouren/alpine-nodejs` (ships `node` / `npm` / `npx` / `pnpm` / `git`, so target repository scripts can call `npm run`), and it no longer ships the `python3` / `make` / `g++` toolchain. Native modules use prebuilt binaries first; only when **no prebuilt exists and node-gyp must compile from source** is the toolchain needed. Then pick one:
 
 | Option | Command | When |
 |:--|:--|:--|
@@ -97,7 +97,7 @@ docker build -f apps/platform/docker/Dockerfile.toolchain \
 DEPENDFIX_IMAGE=caomeiyouren/dependfix:latest docker compose up -d
 ```
 
-Inspection (the `org.opencontainers.image.dependfix.toolchain` label and the in-container `dependfix-check-toolchain.mjs --variant=<slim|full>` assertion), failure diagnostics and **rollback** (`docker compose pull` back to the official slim image; the compose service contract is unchanged) are in the [platform image toolchain variant design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-image-variants.md).
+Inspection (the `org.opencontainers.image.dependfix.toolchain` label and the in-container `dependfix-check-toolchain.mjs --variant=<slim|full>` assertion), failure diagnostics and **rollback** (`docker compose pull` back to the official slim image; the compose service contract is unchanged) are in the [platform image toolchain variant design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-image-variants.md). npm/npx are kept in both slim and full (see section 3.3 of that design for the 2026-12-18 base regression and risk boundary).
 
 > If a target repository approves a native package that already ships prebuilds (such as `better-sqlite3@13.2.0`) via `allowBuilds` in `pnpm-workspace.yaml`, pnpm 11.18 still triggers an implicit `node-gyp rebuild` and fails on slim images lacking `python3`; setting that `allowBuilds` entry to `false` uses the bundled prebuild without the full variant (evidence in the [platform image toolchain variant design](https://github.com/dependfix/dependfix/blob/master/docs/design/governance/platform-image-variants.md), section 5.1).
 

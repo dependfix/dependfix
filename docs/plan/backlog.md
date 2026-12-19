@@ -397,13 +397,19 @@
 - **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因）；已随 2026-12-18 基座回归修复（runtime 保留 npm/npx，见 [platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)），风险控制转候选「平台容器执行器仓库级隔离部署化」。
 - **2026-12-19 巡检更新**：46 个纳管仓库中最新 run 的问题仍集中在预存基线红与平台环境差异：momei `68a2cad30e401460`（install，`better-sqlite3@13.2.0` 在容器 `node v26.15.0` `gyp ERR! not ok`，较 2026-12-18 同形复现）、rss-image-download `68a1d3a251c0138b`（同形 install）、express-template `68a1d3a26d8013d3`（pnpm test `npm: not found`，Dependabot alerts 未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install `ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、eslint-config-cmyr `68a1d3a1d4c014b1`（npm 缺失已由基座回归修复，待下轮 run 复验）；以上维持目标仓库 / 已知环境边界，不代改。rss-impact-server `68a2cad2fd80152a`：`alertsFound=5`、`pnpm test` 修复前即红（`[baseline] "pnpm test" already failing before this run (exit code 1)`）触发 checkpoint 选择性回滚与整仓回滚，`alertsUnfixed=5`；summary skipped=3 与日志 blocked outcomes=4 的漂移另登记候选「选择性回滚后 summary 与 alertOutcomes 计数漂移」。
 
+### 依赖审计残余（semver moderate GHSA-rfgr-cjwv-66j6，2026-12-19 M84 归档登记）
+
+- **背景**：M84.1 修复 Dependabot #140 后，`pnpm audit` 仍剩 `semver` moderate `GHSA-rfgr-cjwv-66j6`；M84.1 范围明确不改其他依赖、不执行大范围修复。
+- **状态**：待另案评估（先只读复核影响面与可修复版本；是否升级 / 版本化 override / Dependabot 告警 / 按 [security.md §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策) 豁免需用户决策）。
+- **触发条件**：下一次依赖升级 / 每周回归 / 用户安排评估时；评估结论回填本段或归档分片。
+
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M84 依赖安全热修（Vite critical，2026-12-18 用户授权安全插队）；插队容量治理见 [planning.md §3.1.1](../standards/planning.md#_3-1-1-插队后的阶段容量再平衡-hard-requirement-2026-10-19) |
-| 阶段状态 | M84 进行中（1 原子安全热修）；候选池 5 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M83 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M84 进行中；M0-M83 已归档） |
+| 当前阶段活跃任务 | 无活跃阶段（M84 已于 2026-12-19 归档；下一阶段候选规划待用户裁定） |
+| 阶段状态 | 无活跃阶段；候选池 6 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）登记已知边界；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M84 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M84 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

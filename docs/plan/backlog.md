@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-18 npm 缺失修复并替换为隔离部署化候选后复算）**：本区 **5 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 5/5）。本区五条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台容器执行器仓库级隔离部署化（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-19 登记选择性回滚计数漂移候选后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台容器执行器仓库级隔离部署化（计划）、选择性回滚后 summary 与 alertOutcomes 计数漂移（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -89,6 +89,8 @@
   - **验收标准（草案）**：① 默认部署文档给出可落地的仓库级隔离启用/回退路径与判读；② 需要隔离的仓库可在 sandbox 内使用 npm/npx 且不影响其他仓库；③ 降级回 container 时在运行详情与日志显式披露工具面暴露；④ 不将 PATH 隐显开关宣称为安全隔离。
   - **触发条件**：出现不可信仓库脚本滥用工具面 / 多仓库工具链需求冲突 / 安全审计要求降低共享镜像暴露面时。
   - **不做**：不在本轮恢复 yarn/corepack；不把隐藏 PATH 当作隔离；不改目标仓库验证链语义。
+
+- **选择性回滚后 summary 与 alertOutcomes 计数漂移（P2 🛠️，2026-12-19 登记；重要 3 / 紧急 2 / 建议：暂缓——按触发条件复评）** —— 来源：run `68a2cad2fd80152a`（`CaoMeiYouRen/rss-impact-server`）。**现象**：`summary.alertsSkipped=3`（仅 `transitive-only`），但日志收官行与 `alertOutcomes` 显示 4 条 blocked（css-what ×3 transitive-only + glob ×1 cross-major）；`semver` 版本化 override 已通过 quick verify，经历 checkpoint 选择性回滚 / 降级整仓回滚后最终 `alertsFixed=0`、`alertsUnfixed=5`。**证据**：日志 `[rollback] ... restored checkpoint before "group:glob"`、`[rollback] ... unit-level rollback degraded to repo-level`、`[summary] 4 alert(s) blocked across 2 package group(s)`；`restoreProgressAndActions`（`packages/engine/src/app/verification-checkpoint.ts`）恢复 `allActions` / `progress` / `summary` 但未恢复 `ctx.alertOutcomes`。**归因**：依赖修复 outcome 计数在选择性回滚路径存在漂移（dependfix 自身缺陷，待复现确认）；目标仓库 `pnpm test` 基线红是触发回滚的上游原因。**建议动作**：在 checkpoint 中快照 / 恢复 `alertOutcomes`（或回滚后重建 outcomes），并核对回滚时已通过单测但被作废的 action 计数口径；补「group skip 后触发 unit rollback degraded」回归用例。**触发条件**：下次发生 selective rollback / degraded repo rollback 且运行含 skipped 或已通过单元时。**验收草案**：① `sum(summary.alertsSkippedByReason) === alertsSkipped`；② `alertOutcomes` 汇总的 blocked 计数与 summary 一致；③ 回滚后 `alertsFixed` / `alertsUnfixed` 与最终 actions 状态一致，新增定向测试覆盖上述路径。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -248,6 +250,7 @@
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
 - **平台 self-scan 回执**：M83.5 已修复 slim 场景 `better-sqlite3` 构建授权（`allowBuilds.better-sqlite3: false` 使用包内 prebuild）；**安装回执已到达（2026-12-18 巡检）**：self-scan run `68a1813c1e001eab`（2026-12-17T22:18Z）与 `68a1d3a26c001288`（2026-12-18T04:42Z，buildCommit `a9094ce9`）冻结锁文件安装通过、日志无 `gyp ERR!`；但自扫描仍为基线红，失败命令转为 `pnpm lint`：两轮均 `verificationsFailed=1` / `commandOomKills=1`（`commandOomCommands: ["pnpm lint"]`），stderr 为 `FATAL ERROR: Ineffective mark-compacts near heap limit ... 1952 MB`（日志显示堆上限约 1952 MB；本地宿主 Node 26.13.1 实测 `heap_size_limit` 4192 MB）。按环境资源限制记录观察，不声称 self-scan 转绿、暂不改修复逻辑；若连续 ≥2 个自然日复现再评估自扫描命令 `NODE_OPTIONS` / 容器内存口径。
+  - **2026-12-19 巡检回执**：self-scan run `68a2cad312401aeb`（buildCommit `e7b296d9`）随 `NODE_OPTIONS=--max-old-space-size=8192` 已不再 OOM（`commandOomKills=0`），但 `pnpm lint` 仍 `verificationsFailed=1`、exit code 1；平台日志仅留存 `@stylistic/eslint-plugin` 弃用规则提示，本地同命令 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --fix --max-warnings 10` 实测 exit 0（`✖ 10 problems (0 errors, 10 warnings)`，达到 `max-warnings 10` 上限）。与本地干净结果矛盾，按平台环境差异记录观察，不修改修复逻辑；若再次复现先补全平台 lint stderr 再由用户裁决 `max-warnings` / 镜像口径。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ## 已知边界与 known-issue
@@ -392,6 +395,7 @@
 - **触发条件 / 后续**：任一仓库不再复现即自然收敛；若同仓在 `alertsFound>0` 且发生写入后出现验证失败，再按 dependfix 缺陷重新研判（已由 eslint-config-cmyr 2026-12-18 触发，见下）。目标仓库开启 Dependabot alerts 后复核采集范围。
 - **2026-12-18 巡检更新**：43 个纳管仓库最新 run 中，`alertsFound=0` / 无写入的预存验证失败仍集中在：express-template `68a1d3a26d8013d3`（pnpm test，`sh: line 0: npm: not found`，Dependabot alerts 仍未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install，`ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、momei `68a1d3a25700110c` 与 rss-image-download `68a1d3a251c0138b`（install，`better-sqlite3@13.2.0` 在 slim 无编译链下 `gyp ERR! node -v v26.15.0` / `not ok`；momei 为新增样本）、caomei-ui `68a037a502401770`（12-16，pnpm test，`src/composables/use-locale.test.ts` console.warn 断言失败）。以上维持目标仓库 / 已知 slim 边界记录，不代改。
 - **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因）；已随 2026-12-18 基座回归修复（runtime 保留 npm/npx，见 [platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)），风险控制转候选「平台容器执行器仓库级隔离部署化」。
+- **2026-12-19 巡检更新**：46 个纳管仓库中最新 run 的问题仍集中在预存基线红与平台环境差异：momei `68a2cad30e401460`（install，`better-sqlite3@13.2.0` 在容器 `node v26.15.0` `gyp ERR! not ok`，较 2026-12-18 同形复现）、rss-image-download `68a1d3a251c0138b`（同形 install）、express-template `68a1d3a26d8013d3`（pnpm test `npm: not found`，Dependabot alerts 未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install `ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、eslint-config-cmyr `68a1d3a1d4c014b1`（npm 缺失已由基座回归修复，待下轮 run 复验）；以上维持目标仓库 / 已知环境边界，不代改。rss-impact-server `68a2cad2fd80152a`：`alertsFound=5`、`pnpm test` 修复前即红（`[baseline] "pnpm test" already failing before this run (exit code 1)`）触发 checkpoint 选择性回滚与整仓回滚，`alertsUnfixed=5`；summary skipped=3 与日志 blocked outcomes=4 的漂移另登记候选「选择性回滚后 summary 与 alertOutcomes 计数漂移」。
 
 ## 文档位置速查
 

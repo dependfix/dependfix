@@ -4,6 +4,7 @@ import {
     addSkipped,
     addTruncatedBySeverity,
     filterAlerts,
+    isAlertFixedByActions,
     limitAlerts,
     prioritizeAlerts,
     toErrorMessage,
@@ -41,6 +42,7 @@ import { tryBatchVersionedOverrides, type VersionedOverrideBatchItem } from './r
 import { fetchDefaultBranch, fetchRepoAlerts, truncatedWarning } from './repo-alerts'
 import { alertsFetchTokenHint } from './token-hints'
 import { markEnvironmentalInstallFailure } from './environmental-failure'
+import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
 import { recordPeerOnlyManualReview } from './peer-only-outcome'
 import { recordConvergedAlerts, recordNotFixableAlerts, recordSkippedAlerts } from './alert-outcomes'
 import { recordUpgradeFailure } from './upgrade-failure'
@@ -451,6 +453,7 @@ async function applyLockfileFixes(
     )
 
     const upgradedMultiVersion = new Set<string>()
+    const unsettledAlertsByPackage = new Map<string, NormalizedSecurityAlert[]>()
     const batchItems: VersionedOverrideBatchItem[] = []
     for (const alert of multiVersionAlerts) {
         if (upgradedMultiVersion.has(alert.packageName)) {
@@ -475,6 +478,65 @@ async function applyLockfileFixes(
         const versionedOverrides = versionedOverridesByPackage.get(alert.packageName) ?? {}
         const targets = Object.values(versionedOverrides)
         const targetSummary = targets.length > 0 ? targets.join(', ') : alert.recommendedVersion
+        // 同包多 advisory 推荐跨 major 时，某条线的锁定实例可能已 >= 目标而无需写 override：
+        // 若只对另一条线写版本化 override，已达标线的告警不会被 action 目标匹配，需显式记收敛；
+        // 否则会被算作「未解释的未修复」。被本次 action 目标覆盖的告警交给派生 success，避免重复计数。
+        const plannedAction: FixAction = {
+            type: 'dependency-upgrade',
+            repository: alert.repository,
+            target: alert.packageName,
+            fromVersion: '',
+            toVersion: targetSummary,
+            isMajor: false,
+            strategy: 'versioned-override',
+            success: true,
+            durationMs: 0,
+        }
+        const needsOwnOverride = (candidate: NormalizedSecurityAlert) => (
+            Object.keys(buildVersionedOverrides(lockfilePath, [candidate], {})).length > 0
+        )
+        const activeAlerts = packageAlerts.filter(needsOwnOverride)
+        const remainingAlerts = activeAlerts.length > 0
+            ? packageAlerts.filter((candidate) => (
+                !needsOwnOverride(candidate) && !isAlertFixedByActions(candidate, [plannedAction])
+            ))
+            : []
+        const satisfiedAlerts: NormalizedSecurityAlert[] = []
+        const skippedAlertsByReason = new Map<'cross-major' | 'mixed-instance', NormalizedSecurityAlert[]>()
+        if (remainingAlerts.length > 0) {
+            const lockedVersions = readLockfileVersions(lockfilePath, alert.packageName)
+            for (const candidate of remainingAlerts) {
+                // 复用逐包/批次路径的统一安全分类：目标 major 线达标但低 major 实例仍在
+                // advisory 区间内 → mixed-instance / cross-major 跳过；低实例已不受影响 → 收敛。
+                const safety = classifyManifestUpgradeSafety({ alert: candidate, lockedVersions, packageAlerts })
+                if (safety.status === 'converged' || safety.status === 'converged-outside-range') {
+                    satisfiedAlerts.push(candidate)
+                } else if (safety.status === 'skip') {
+                    const bucket = skippedAlertsByReason.get(safety.reason) ?? []
+                    bucket.push(candidate)
+                    skippedAlertsByReason.set(safety.reason, bucket)
+                }
+            }
+        }
+        if (satisfiedAlerts.length > 0) {
+            ctx.logger.info(
+                `[multi-version] ${alert.packageName}: ${satisfiedAlerts.length} alert(s) already satisfied (converged)`,
+            )
+            ctx.summary.alertsConverged += satisfiedAlerts.length
+            recordConvergedAlerts(ctx, satisfiedAlerts, 'all locked versions >= target')
+        }
+        for (const [reason, alerts] of skippedAlertsByReason) {
+            ctx.logger.warn(
+                `[multi-version] ${alert.packageName}: ${alerts.length} alert(s) skipped (${reason}) — locked instances below target still in advisory range; manual review required`,
+            )
+            addSkipped(ctx.summary, reason, alerts.length)
+            recordSkippedAlerts(ctx, alerts, reason)
+        }
+        const settledKeys = new Set([...satisfiedAlerts, ...skippedAlertsByReason.values()].flat())
+        const unsettledAlerts = settledKeys.size > 0
+            ? packageAlerts.filter((candidate) => !settledKeys.has(candidate))
+            : packageAlerts
+        unsettledAlertsByPackage.set(alert.packageName, unsettledAlerts)
         if (ctx.config.dryRun) {
             // dry-run 不写盘：仅记录计划动作（与 upgradeAlert 的 dry-run 语义一致）
             ctx.logger.info(`[dry-run] Would apply versioned overrides for ${alert.packageName}`, { overrides: versionedOverrides })
@@ -509,8 +571,8 @@ async function applyLockfileFixes(
             targets,
             // From 列展示用：写入前该包的锁定实例（多实例以 `, ` 连接）
             fromVersion: readLockfileVersions(lockfilePath, alert.packageName).join(', '),
-            // 同包全部告警：peer-only 跳过按告警级展开（与逐包路径同源）
-            alerts: multiVersionAlerts.filter((a) => a.packageName === alert.packageName),
+            // 同包尚未收敛的全部告警：peer-only 跳过按告警级展开（与逐包路径同源）
+            alerts: unsettledAlerts,
         })
     }
 
@@ -534,6 +596,8 @@ async function applyLockfileFixes(
     }
 
     for (const { alert, versionedOverrides } of itemsToRetry) {
+        const unsettledAlerts = unsettledAlertsByPackage.get(alert.packageName)
+            ?? multiVersionAlerts.filter((a) => a.packageName === alert.packageName)
         // 运行级取消（合批失败后的回退路径可能在中止后才走到）：不再逐个试装——
         // 取消态下每条都会以同一原因失败，产出 K 条「失败动作」只污染报告且无归因价值
         if (isAbortRequested()) {
@@ -588,7 +652,7 @@ async function applyLockfileFixes(
             }
             if (result.manualReview) {
                 // peer-only 且提升不可用 / 未覆盖：记跳过 + 一条 noOp 动作（判据含文件与版本建议，见 action.error）
-                recordPeerOnlyManualReview(ctx, action, multiVersionAlerts.filter((a) => a.packageName === alert.packageName), result.error)
+                recordPeerOnlyManualReview(ctx, action, unsettledAlerts, result.error)
                 continue
             }
             ctx.allActions.push(action)

@@ -493,6 +493,121 @@ describe('DependfixApp converged alert counting', () => {
             && a.strategy === undefined
         ))).toBe(true)
     })
+
+    it('records remaining same-package alerts on a sibling major line as explained skip when a lower major needs override', async () => {
+        // 复盘 push-all-in-cloud / rss-impact-web 2026-12-18：同包多 advisory 推荐跨 major，
+        // 11.x 线已 >= 目标无需 override；只对 10.x 写版本化 override 时，11.x 告警不能落成未解释 unfixed。
+        writeFileSync(join(workDir, 'pnpm-lock.yaml'), [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  minimatch@3.1.5:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+            '  minimatch@10.1.1:',
+            '    resolution: {integrity: sha512-b}',
+            '',
+            '  minimatch@11.0.15:',
+            '    resolution: {integrity: sha512-c}',
+            '',
+        ].join('\n'))
+        const alert = (number: number, severity: string, recommended: string) => ({
+            number,
+            state: 'open',
+            html_url: `https://github.com/foo/bar/security/dependabot/${number}`,
+            security_advisory: { ghsa_id: `GHSA-mm-${number}`, severity, summary: 'minimatch vuln' },
+            security_vulnerability: {
+                package: { ecosystem: 'npm', name: 'minimatch' },
+                severity,
+                vulnerable_version_range: `< ${recommended}`,
+                first_patched_version: { identifier: recommended },
+            },
+            dependency: { package: { ecosystem: 'npm', name: 'minimatch' }, manifest_path: 'pnpm-lock.yaml' },
+        })
+        nock('https://api.github.com')
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query({ state: 'open', per_page: '100' })
+            .reply(200, [
+                alert(1, 'high', '10.2.3'),
+                alert(2, 'medium', '11.0.1'),
+                alert(3, 'medium', '11.0.8'),
+            ])
+        nock('https://api.github.com')
+            .get('/repos/foo/bar')
+            .reply(200, { default_branch: 'main' })
+
+        const config = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'main-token-value',
+                DEPENDFIX_MODE: 'fix',
+                DEPENDFIX_REPOSITORIES: 'foo/bar',
+                DEPENDFIX_DRY_RUN: 'true',
+                DEPENDFIX_SEVERITY_THRESHOLD: 'all',
+            },
+        })
+
+        const app = new DependfixApp({ config, workDir, reportOutputDir: join(workDir, 'reports') })
+        const { result } = await app.run()
+
+        expect(result.summary.alertsFound).toBe(3)
+        expect(result.summary.alertsConverged).toBe(0)
+        expect(result.summary.alertsSkipped).toBe(2)
+        expect(result.summary.alertsSkippedByReason).toEqual({ 'cross-major': 2 })
+        expect(result.summary.alertsUnfixed).toBe(2)
+        expect(result.actions.filter((a) => a.strategy === 'versioned-override')).toHaveLength(1)
+        expect(result.alertOutcomes?.filter((outcome) => outcome.status === 'skipped').map((outcome) => outcome.upstreamId).sort())
+            .toEqual(['dependabot:2', 'dependabot:3'])
+        expect(result.alertOutcomes?.filter((outcome) => outcome.status === 'success').map((outcome) => outcome.upstreamId))
+            .toEqual(['dependabot:1'])
+    })
+
+    it('does not double-count same-major alerts already satisfied when the planned override target also covers them', async () => {
+        writeFileSync(join(workDir, 'pnpm-lock.yaml'), [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  minimatch@10.2.2:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+        ].join('\n'))
+        const alert = (number: number, recommended: string) => ({
+            number,
+            state: 'open',
+            html_url: `https://github.com/foo/bar/security/dependabot/${number}`,
+            security_advisory: { ghsa_id: `GHSA-mm-${number}`, severity: 'high', summary: 'minimatch vuln' },
+            security_vulnerability: {
+                package: { ecosystem: 'npm', name: 'minimatch' },
+                severity: 'high',
+                vulnerable_version_range: `< ${recommended}`,
+                first_patched_version: { identifier: recommended },
+            },
+            dependency: { package: { ecosystem: 'npm', name: 'minimatch' }, manifest_path: 'pnpm-lock.yaml' },
+        })
+        nock('https://api.github.com')
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query({ state: 'open', per_page: '100' })
+            .reply(200, [alert(1, '10.2.0'), alert(2, '10.2.3')])
+        nock('https://api.github.com')
+            .get('/repos/foo/bar')
+            .reply(200, { default_branch: 'main' })
+
+        const config = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'main-token-value',
+                DEPENDFIX_MODE: 'fix',
+                DEPENDFIX_REPOSITORIES: 'foo/bar',
+                DEPENDFIX_DRY_RUN: 'true',
+                DEPENDFIX_SEVERITY_THRESHOLD: 'all',
+            },
+        })
+
+        const app = new DependfixApp({ config, workDir, reportOutputDir: join(workDir, 'reports') })
+        const { result } = await app.run()
+
+        expect(result.summary.alertsFound).toBe(2)
+        expect(result.summary.alertsConverged).toBe(0)
+        expect(result.summary.alertsUnfixed).toBe(0)
+        expect(result.alertOutcomes?.filter((outcome) => outcome.status === 'success').map((outcome) => outcome.upstreamId).sort())
+            .toEqual(['dependabot:1', 'dependabot:2'])
+    })
 })
 
 // ---------------------------------------------------------------------------

@@ -94,6 +94,15 @@
 | `DataTable` 新增 `manualSorting` | 运行列表已显式传 `manual-sorting`，服务端排序不再被当前页二次排序（api.md 已知边界同步移除） |
 | `pnpm-lock.yaml` 14 行变化含 `magicast` 的 `@babel/*` 7.29.15 → 7.29.17 补丁漂移 | 接受（安装器副作用，无新增包） |
 
+**上游版本升级带来的基线刷新（caomei-ui 1.8.0，2026-12-19）**——依据见 1.8.0 发布说明与升级指南：
+
+| 项 | 结论 |
+| :--- | :--- |
+| `Dialog` / `Drawer` / `ConfirmDialog` 按打开顺序自动分层：后开模态遮罩高于先开模态内容 | 接受（弹窗默认堆叠）；`run-detail-{light,dark}` 中运行详情弹窗的遮罩（z 1100）压暗先开的告警侧栏抽屉内容（z 1001）；按 ≥5 有效差异口径仅右侧 560px 侧栏区变化（x=880–1439），弹窗与左侧页面无有效差异（仅 ≤2/255 噪声），Playwright pixelmatch 首轮判定 light 315,268 px / dark 2,385 px；两张基线重建，其余 36 张不变 |
+| `Message` / `Alert` 图标与标题首行垂直居中；`DatePicker` / `Calendar` 悬停底色改 `bg-hover` | 接受（仅条件态 / hover 态，不在默认基线像素内）；全量视觉两轮通过 |
+| `Input` / `Textarea` / `Select` / `DatePicker` 焦点改中性（text 色边框 + 12% 微光）；`TimeInput` 段位中性焦点经 `DatePicker show-time` 间接命中 | 接受（设计口径统一）；仅焦点态，不在默认基线像素内，由 UI 审计计算样式复核（TimeInput 空值 disabled 未实测） |
+| 锁文件顺带清理旧 peer 快照，并含 `magicast` 的 `@babel/parser` / `@babel/types` 7.29.17 → 7.29.18 补丁漂移 | 接受（安装器副作用，无新增包/运行时依赖） |
+
 ## 覆盖边界（现状）
 
 - `pr-checks`：行级渲染已由 M33.4 覆盖——fixtures 端点新增可选 `prChecks` 写入路径（5 行覆盖结论标签四档 danger / success / warning / primary 与 Alert 状态三态 firing / 已 ack / OK；**PR 生命周期列**覆盖 `open` / `closed` / `merged` / `unknown` 四档，用例按行断言 `#103 merged` 为 primary、`#102 closed` 为 neutral）；时间列由 fixtures 钉死 `lastPolledAt` + 视觉环境固定 `locale` / `timezoneId` 保证 `toLocaleString()` 确定性，无需 `data-visual-mask`。**失败信号归因标签（2026-10-31）**：首行两个失败信号分别带 `attribution: self_caused`（danger 档）与 `external_noise`（neutral 档），用例断言两段文案（`本次改动导致` / `外部噪音`）与两个色调 class 同时存在——只断文案会漏色调映射改革，只断 class 会漏 i18n 键漂移。重建基线时该图变化 4242 px（ratio 0.01，新增两个标签）。注：fixtures 端点的信号写入映射此前漏透传 `attribution`（schema 允许但落库丢字段），已同批修复。

@@ -353,6 +353,8 @@ docker compose start platform
 
 **安全边界**：只允许 rootless socket，禁止挂载宿主 `/var/run/docker.sock`；自检端点只读且不返回凭据。完整口径见 [安全规范 §5.3](../standards/security.md) 与 [沙箱执行](./sandbox.md)。
 
+**回退**：把仓库执行方式改回 `container`（`PUT /api/repos/{id}` 传 `{"executorKind":"container"}`），并去掉 `docker-compose.sandbox.yml` 覆盖或停止 `--profile sandbox` 容器；默认镜像继续使用即可恢复 container-only 形态。`GET /api/sandbox/self-check` 可用于确认当前 daemon 与镜像状态。
+
 ## 安全注意
 
 - **不要挂载宿主 `/var/run/docker.sock`**、不要授予容器特权（`privileged`）；执行不可信代码的进程默认非 root。

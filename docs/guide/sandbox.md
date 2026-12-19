@@ -34,7 +34,7 @@ docker --context rootless info --format '{{.SecurityOptions}}'   # 输出含 roo
 
 | 部署形态 | 可行执行器 | 启用方式 | 说明 |
 |:--|:--|:--|:--|
-| 宿主 Dev（`pnpm dev` / 裸进程） | container / sandbox | 宿主启动 rootless daemon 后：`DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock pnpm dev` | 自检应为 `available: true` |
+| 宿主 Dev（平台进程 / 裸进程） | container / sandbox | 宿主启动 rootless daemon 后：`DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock pnpm --filter @dependfix/platform dev` | 自检应为 `available: true` |
 | 容器默认（`docker-compose.yml`） | container | `docker compose up -d` | 平台镜像不含 docker CLI；`executorKind=sandbox` 的仓库启动即降级 `container`（`sandbox_unavailable`） |
 | 容器 opt-in | container / sandbox | `WITH_DOCKER_CLI=true docker compose -f docker-compose.yml -f docker-compose.build.yml build`，再 `DEPENDFIX_IMAGE=caomeiyouren/dependfix:local SANDBOX_DOCKER_UID=$(id -u) SANDBOX_DOCKER_GID=$(id -g) docker compose -f docker-compose.yml -f docker-compose.sandbox.yml --profile sandbox up -d` | 只挂 rootless socket；完整步骤见 [Docker 部署](./deployment.md#沙箱执行器-可选) |
 
@@ -51,6 +51,16 @@ curl -X PUT /api/repos/{id} \
 **3. 选择沙箱镜像**：默认跟随平台镜像的 registry（如平台用 ACR 则沙箱也走 ACR），再回退 Docker Hub / ghcr / ACR；每个源先 inspect 再限时 pull，首个可用即用。可用 `SANDBOX_IMAGE` 或 `SANDBOX_IMAGE_REPO` + `SANDBOX_IMAGE_TAG` 固定单源，也可在仓库设置里按仓库填写「沙箱镜像」。原生模块需源码编译时改用 `-full` 变体；镜像内已含 `/app/sandbox/bin.mjs` 与 skills。
 
 **4. 可选运行时**：默认 `runc`；部署了 Sysbox 可切换（模块级读取，须在平台启动前设置）：`export SANDBOX_RUNTIME=sysbox-runc`。
+
+**5. 回退 / 停用隔离**：将仓库执行方式改回平台容器：
+
+```bash
+curl -X PUT /api/repos/{id} \
+  -H 'Content-Type: application/json' \
+  -d '{"executorKind": "container"}'
+```
+
+平台侧不再叠加 `docker-compose.sandbox.yml`（或停止 `--profile sandbox` 容器），继续使用默认不含 docker CLI 的镜像；可用 `GET /api/sandbox/self-check` 核对当前状态与原因。设计口径与安全边界见[平台容器执行器仓库级隔离设计](../design/governance/platform-container-isolation.md)。
 
 **交付与网络**：
 

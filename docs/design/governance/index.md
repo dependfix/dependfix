@@ -54,6 +54,7 @@
 | [平台对外 API 与远程 MCP 设计](./platform-public-api.md) | 专项设计（日志可消费化 + 只读观测接口 `/api/v1` + `@dependfix/mcp` platform profile；写能力分两期后置） | ✅ 只读面已实施（2026-11-20；期 3 / 4 后置） |
 | [pnpm store 双份并存与无界增长治理](./pnpm-store-hygiene.md) | 专项治理（per-filesystem store 成因 / 遗留判定 / 清理 runbook / 入口检出告警） | ✅ 已落地（2026-11-24，入口检出告警 + zh / en-US 文档更正；一次性清理属运维动作） |
 | [平台镜像工具链变体（slim 默认 / full 回退）](./platform-image-variants.md) | 专项设计（M68.1：运行镜像去编译链 + full 变体可获取 / 可判读 + 构建期与冒烟双向断言） | ✅ 已落地（2026-11-26） |
+| [平台容器执行器仓库级隔离设计（M85.6）](./platform-container-isolation.md) | 专项设计（共享镜像风险 / 默认 container-only / rootless sandbox opt-in / 每仓执行器与降级披露 / 回退与安全护栏） | 🔶 部分落地（2026-12-19；部署口径与静态护栏，真实 rootless 取证未证实） |
 | [运行面漏洞周检](./runtime-surface-weekly-scan.md) | 专项设计（M68.2：Node / Alpine 数据源实证 + 判定语义 + fail-closed 退出码 + 豁免路径 + weekly workflow） | ✅ 已落地（2026-11-26） |
 | [部署运维实测记录（2026-10-31）](./deployment-ops-drills.md) | 实测证据（R1-R7：镜像启动 / 备份恢复 / 迁移前后滚 / 队列收敛 / 发布 dry-run / 两处阻断缺陷；自部署指南迁出） | ✅ 已迁出（2026-12-01，内容保序） |
 | [平台 UI 质量整改（M74 设计稿）](./platform-ui-quality-remediation.md) | 专项设计（原审计 4 blocker + 8 warning + 同源 F13 的根因 / 修复面 / 390 基线与对比度守卫） | ✅ 已落地（2026-12-05；M74） |

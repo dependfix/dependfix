@@ -71,7 +71,7 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 
 - **背景**：目标仓库 `package.json` scripts 常以 `npm run <script>` 组织子脚本；2026-10-22 起 runtime 移除 npm/npx 后，修复后终验在 `pnpm test` 处报 `sh: line 0: npm: not found`，`express-template` 与 `eslint-config-cmyr` 复现；后者 `alertsFound=1` 且 quick verify 通过，却因终验失败整仓回滚、`exitCode=2` 平台判 `failed`（非目标仓库自身测试红）。
 - **决定**：基座回归 `docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7`（docker-builder 2026-12-14 构建：官方 musl tarball node 26.15.0 + npm 11.21.3 + git + pnpm；Alpine 3.23.8 / musl 1.2.5；多架构 manifest list）；runtime 保留 npm / npx，仅移除 corepack / yarn；pnpm 仍钉 11.18.0。构建期断言 `npm --version` / `npx --version` 可用，冒烟场景 0d 复核。
-- **风险与后续**：slim / full 均把 npm/npx 暴露给目标仓库脚本（container 执行器共享平台镜像）；仓库级隔离功能上已由 sandbox 执行器 + `Repository.sandboxImage` / `sandbox-full` 支撑，但默认部署未启用（compose 不内置 docker CLI / rootless daemon），后续按 backlog 候选「平台容器执行器仓库级隔离部署化」推进；本轮优先恢复兼容性并接受该风险。
+- **风险与后续**：slim / full 均把 npm/npx 暴露给目标仓库脚本（container 执行器共享平台镜像）；仓库级隔离功能上已由 sandbox 执行器 + `Repository.sandboxImage` / `sandbox-full` 支撑，但默认部署未启用（compose 不内置 docker CLI / rootless daemon），部署路径、回退与安全护栏见 [platform-container-isolation.md](./platform-container-isolation.md)（2026-12-19 M85.6；默认部署仍保持 container-only，仓库级隔离需 rootless sandbox opt-in）。
 - **不做什么**：不加回 yarn / corepack；不改变 slim / full 编译链边界；不把 PATH 隐藏当作容器级安全隔离。
 
 ## 4. 断言与诊断

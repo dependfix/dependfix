@@ -1,4 +1,4 @@
-# caomei-ui 迁移：版本升级实证（§15.14-§15.20）+ 上游问题归因（§17）
+# caomei-ui 迁移：版本升级实证（§15.14-§15.21）+ 上游问题归因（§17）
 
 ## 15.14 caomei-ui 0.5.0 升级实证（M34.2，2026-10-01）
 
@@ -483,6 +483,77 @@
 - `Toolbar` 769-1023px 换行与底部 `Drawer` 软键盘跟随未做真机验证。
 - 聚焦环统一 token 只在对比度 e2e 中覆盖颜色，未逐组件截图焦点态。
 - `manualSorting` 的「客户端不再二次排序 / 排序后回第 1 页」尚无直接 e2e；现有 `sortable` 用例只断言请求参数与 `aria-sort`，后续若补强需构造多页数据并拦截响应顺序。
+
+## 15.21 caomei-ui 1.8.0 升级实证（2026-12-19）
+
+> **背景**：用户 2026-12-19 指令「升级 `caomei-ui` 至 1.8.0，完成安装、质量门与 UI/视觉/E2E 回归；发现行为变化时按预期适配，视觉基线仅在逐张核对后重建」。`1.8.0` 于 2026-12-19T05:19Z 发布（[release](https://github.com/CaoMeiYouRen/caomei-ui/releases/tag/v1.8.0) / [升级指南](https://github.com/CaoMeiYouRen/caomei-ui/blob/master/docs/release-notes/1.8.0-upgrade.md)），本批在 `minimumReleaseAge: 60` 满足后执行安装，按 release notes 与升级指南逐项核对消费方命中面。
+
+**1）版本与差异口径**
+
+- `apps/platform/package.json`：`caomei-ui` `1.7.0` → `1.8.0`（精确锁定）；`pnpm --filter @dependfix/platform add caomei-ui@1.8.0 --save-exact` 通过；`pnpm install --frozen-lockfile` 通过且 lockfile 自洽（`Already up to date`，日志 `apps/platform/artifacts/ui-review/2026-12-19/frozen-lockfile.log`）。
+- `pnpm-lock.yaml`：14 insertions / 101 deletions（115 行变化）= caomei-ui 解析切换 + 安装器清理旧 peer 快照（`@nuxt/kit` / `@sentry/nuxt` 的 `rolldown@1.4.0` 变体、`@typescript-eslint/*@8.75.0`、`eslint-scope@9.1.2`、`esrecurse@4.3.0`、`@types/esrecurse@4.3.1`、`tinyexec@1.4.0`）+ `magicast@0.5.5` 的 `@babel/parser` / `@babel/types` `7.29.17` → `7.29.18` 补丁漂移（均在既有 lockfile 版本内，无新增包/运行时依赖）；`dependencies` / `peerDependencies` 与 1.7.0 一致，**无新增运行时依赖**。
+- 消费方命中与处置：
+
+| 变更（来源） | 平台命中点 | 处置 |
+| :--- | :--- | :--- |
+| 浮层默认堆栈：`Dialog` / `Drawer` / `ConfirmDialog` 按打开顺序自动分层（遮罩 `1000 + (layer-1)×100`、内容 = 遮罩 + 1；锚定浮层从所属层派生），显式 `zIndex` 保留为高级覆盖 | 告警侧栏 `CaomeiDrawer` → 运行详情 `CaomeiDialog`（`alert-run-sidebar` / `run-detail-dialog`）；`CaomeiConfirmDialog`；弹窗内 Select / Popover / AutoComplete / MultiSelect / DatePicker / Tooltip | **接受并重建 2 张基线**：`run-detail-{light,dark}` 中后开的 Dialog 遮罩（z 1100）高于先开的 Drawer 内容（z 1001），右侧 560px 侧栏由「未被压暗」变为「被 Dialog 遮罩压暗」；其余 36 张基线不变；`dialog-select-layer` 层叠/裁剪断言、`dialog-responsive`、`alerts-sidebar`、`run-retry` e2e 全过；UI 审计实测层级与 Esc 闭合顺序（先 Dialog 后 Drawer） |
+| 样式覆盖钩子：Button / Input / Select 表面状态、Card filled 背景、FormItem 纵向节奏、浮层圆角/阴影、`--caomei-focus-glow` 等；已披露钩子集中声明 | `CaomeiButton`（97）、`CaomeiInput`（39）、`CaomeiSelect`（52）、`CaomeiCard`（41）及平台 `_caomei-tokens.scss` 覆盖 | **无需适配**：默认回退值保持 1.7 视觉；平台既有 `--caomei-button-bg` 等覆盖继续生效；36 张未变更基线 + `contrast-tokens` / `theme-tokens` e2e 通过 |
+| 焦点表达：文本录入控件改中性焦点（边框 text 色 + 12% 微光）；字段 focus token 由 primary 改为 text；DatePicker focus 同步中性 | Input / Textarea / Select / Password（由 `CaomeiInput` 包装代理）/ DatePicker（运行过滤条 2 处） | **接受**（设计口径统一）：UI 审计计算样式确认 Input / Select（键盘 `:focus-visible`）/ Textarea / DatePicker 边框均解析为 `--caomei-color-text`、不等于 `--caomei-color-primary`，`box-shadow` 为中性 12% 微光（light/dark 双态）；Password 未单独做浏览器焦点测量，由 Input 代理样式覆盖（风险低） |
+| `Toast` 顶层 z-index 取 `max(1100, 1000 + 当前最高层×100)`；Dialog / Drawer / Popover / Toast 关闭按钮补 `.caomei-hit-target` | `CaomeiToastProvider`（1）、Dialog（12）与 Drawer（2）关闭按钮 | **接受**：Toast 视口 `--caomei-toast-z-index` 实测 `1100`；`pr-checks-toast-light` 基线不变；关闭按钮命中区扩大为透明伪元素，不改变视觉像素 |
+| `Message` / `Alert` 图标与标题首行垂直居中（`margin-top: 2px → 0.25em`） | `CaomeiMessage`（59 处，条件错误/提示态） | **接受**（修正首行对齐）；当前基线中无可见 Message 实例（条件态未进基线），全量 e2e 通过 |
+| `DatePicker` / `Calendar` 日期悬停底色改 `bg-hover` | 运行过滤条 DatePicker | **接受**（仅 hover 态，非基线态） |
+| `TimePicker` 滚轮宽度对齐；`TimePicker` / `TimeInput` 段位中性焦点（浅底 + 2px 中性下划线） | 独立 `CaomeiTimePicker` 未使用；`CaomeiDatePicker show-time`（2 处）展开态内部渲染 `CaomeiTimeInput`（`date-picker.js:444`） | **接受**（段位样式变更）；当前空值展开态时间段位为 disabled，未做可交互焦点实测，登记为未覆盖边界；默认基线不受影响 |
+| `Collapsible`（默认箭头 / 分隔线 / 标题包裹）、`VirtualList` 分组/粘性头、`Picker` 有界自动行数、`ActionSheet` 多档高度、`InputNumber` 步进按钮收窄、`Cascader` 面板收缩、`Descriptions` 窄容器纵向、`Tree` / `TreeVirtualizer`、`NavigationMenu`、`BreadcrumbItem` / `MenuItem` / `SubMenu` / `TimelineItem` 列表复位、`Rating` 命中区、`Editable`、`FileUpload` | 平台未使用对应组件（模板标签计数 0） | **未命中**；无平台侧改动 |
+
+**2）视觉基线复核（定向更新 + 两轮无 update 连跑）**
+
+- 首轮旧基线：38 例中仅 `run-detail-{light,dark}` 2 例失败（按 Playwright 阈值：light 315,268 px、dark 2,385 px），其余 **36 passed**。
+- 逐图核对：两例差异区域仅在右侧 `x=880–1439` 的告警侧栏抽屉区；实际帧中弹窗内容、日志区、弹窗遮罩与左侧页面均与旧基线一致，仅 Drawer 被新增的 Dialog 遮罩统一压暗。与 1.8.0 `overlay-layer.js` 设计一致：Drawer 为 layer 1（overlay 1000 / content 1001），Dialog 为 layer 2（overlay 1100 / content 1101），后者遮罩按设计压暗父层。属预期可见变更，非回归。
+- 重建方式：定向 `playwright test --config=playwright.visual.config.ts --update-snapshots -g "alerts 运行详情日志"`（只改写 2 张）→ 2 passed；不带 update 连跑两轮 `pnpm --filter @dependfix/platform test:visual` → **38 passed ×2**。未变更的 36 张基线未被触碰。
+- 严格像素差（`HEAD` 旧基线 vs 新基线，单通道 ≥5 的有效差异）：
+
+| 基线 | 有效差异 | 占比（1440×900） | bbox | 归因 |
+| :--- | ---: | ---: | :--- | :--- |
+| `run-detail-light.png` | 321,321 px | 24.79% | (880,0)-(1439,899) | Dialog layer 2 遮罩压暗 Drawer layer 1 |
+| `run-detail-dark.png` | 321,313 px | 24.79% | (880,0)-(1439,899) | 同上 |
+| 其余 36 张 | 0 | 0% | — | 未变化（未改动文件） |
+
+- 本表是单通道最大差 ≥5 的独立阈值统计，**不等同于** Playwright pixelmatch 阈值（`threshold: 0.1` + `includeAA: false`，首轮输出 light 315,268 px / dark 2,385 px）。`x≥880` 为遮罩变化区；`x<880` 与弹窗矩形内无 ≥5 命中，残余非零噪点最大 2/255（light `x<880`：差 1 计 143,947 px、差 2 计 411 px；dark：差 1 计 384,563 px、差 2 计 1 px）。light/dark 有效变化像素数几乎一致，符合「整块遮罩叠色」而非布局位移。
+
+**3）UI 审计与功能回归专项**
+
+- 审计深度：`standard`（组件库 / 浮层 / 表单 / 响应式）；覆盖 alerts 浮层栈、repos 表单弹窗、pr-checks Toast 三类页面；覆盖矩阵按影响面抽样（**非完整笛卡尔积**）：浮层堆叠 7 组（1440 light/dark zh、768 light zh、390 light/dark zh、1440/390 light en）、焦点 1440 light/dark zh、响应式 390 zh light/dark + 390/1440 en light、Toast 1440 light zh 基础态；状态覆盖 default / focus-visible / DatePicker hover（仅代码核对）/ 弹窗开合 / Esc 键盘闭合。
+- 真实浏览器证据（Chromium，构建产物 + e2e/visual fixtures；临时用例 4 passed，验证后移除；控制台 0 error / 0 pageerror）：
+  - **浮层堆叠**：alerts → 抽屉 → 运行详情，共 7 组（1440 light/dark、768 light、390 light/dark、1440/390 en-US light）；实测 `dialogOverlayZ=1100`、`dialogContentZ=1101`、`drawerOverlayZ=1000`、`drawerContentZ=1001`；探针按视口：1440 在 `(1400,450)`、768 在 `(748,450)` 命中 `.caomei-dialog__overlay`，390 视口下弹窗覆盖页面、按 z-index 断言 Dialog 遮罩 1100 > Drawer 内容 1001；Esc 先关 Dialog、Drawer 保留，再关 Drawer；弹窗 / 抽屉 rect 均在视口内；`documentElement.scrollWidth === clientWidth`；截图 `apps/platform/artifacts/ui-review/2026-12-19/alerts-stack-*.png`、数据 `alerts-stack.json`。
+  - **中性焦点**：仓库表单弹窗 Input / Select（Tab 键盘命中 `:focus-visible`）/ Textarea，light 与 dark；实测边框色等于 `--caomei-color-text` 解析值（light `rgb(51,65,85)` / dark `rgb(241,245,249)`）、不等于 primary（`rgb(13,148,136)` / `rgb(94,234,212)`），`box-shadow` 为对应 text 色 12% 微光 `0px 0px 0px 2px`；DatePicker（`#run-from`，`/scans`）同样为 text 色边框 + 12% 微光且命中 `:focus-visible`；截图 `repos-focus-*`、`date-picker-focus-*`，数据 `focus-and-responsive.json`、`date-picker-focus.json`。
+  - **响应式 + 长文案**：仓库表单弹窗 390（light/dark/zh）与 390/1440（en-US light）完整落在视口内、页面无横向溢出；截图 `repos-dialog-*`。
+  - **Toast 顶层**：`/pr-checks` 触发轻提示（无模态的基础态），`.caomei-toast-viewport` 计算 `--caomei-toast-z-index=1100`、`z-index=1100`；源码公式 `max(1100, 1000 + topLayer×100)`，模态打开时的动态提升未实测（登记未覆盖边界）；截图 `toast-light-1440-zh.png`、数据 `toast-z.json`。
+  - **既有层叠专项**：`dialog-select-layer.visual.test.ts` 两条几何/裁剪断言 + 两张展开态基线通过（Select 面板挂载到 body、面板中心命中自身、四边在视口内、无裁剪祖先、有效 z 高于弹窗内容）。
+- **E2E**：全量 `pnpm --filter @dependfix/platform test:e2e` 第二轮 **295 passed / 2 skipped / 0 flaky**；首轮 294 passed + 1 flaky（`loading-skeleton` CLS 0.1217 > 0.1，重试通过）；该用例独立连跑 **3/3 passed**（日志 `apps/platform/artifacts/ui-review/2026-12-19/loading-skeleton-isolated-3x.log`），且 `CaomeiSkeleton` 1.7→1.8 零文件差异，判断为并行负载下 CLS 采样抖动，非 1.8.0 回归（见遗留）。
+- **单元 / 集成**：`pnpm --filter @dependfix/platform test` → **264 files passed / 3 skipped**；**3274 tests passed / 10 skipped**。
+
+**4）回归验证矩阵**
+
+| 检查 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 解析 / 锁定 | `pnpm --filter @dependfix/platform add caomei-ui@1.8.0 --save-exact` / `pnpm install --frozen-lockfile` | 通过（`Already up to date`）；等待 `minimumReleaseAge: 60` 到点后执行；lockfile 14 增 / 101 删 |
+| 构建 | `pnpm --filter @dependfix/platform build` | 通过（2m03s；`.output` 60 MB） |
+| 视觉回归 | 定向 update（2 例）+ 两轮无 update `test:visual` | 2 passed；38 passed ×2 |
+| UI 审计（真实浏览器） | 临时 e2e 用例 4 条（浮层堆叠 / 焦点与响应式 / DatePicker 焦点 / Toast 层级） | 4 passed；控制台 0 error；验证后移除临时用例 |
+| E2E 全量 | `pnpm --filter @dependfix/platform test:e2e` | 第二轮 295 passed / 2 skipped；首轮 1 flaky 隔离 3/3 通过 |
+| 单元 / 集成 | `pnpm --filter @dependfix/platform test` | 264 files / 3274 tests passed（3 files / 10 tests skipped） |
+| Typecheck | `pnpm typecheck` | scope 7/8（skills 无脚本），已运行 6 个包全部 Done，0 TS error |
+| Lint | `pnpm run lint:check` | 0 error / 7 warning（root / platform 各自 warning 预算内） |
+| CSS Lint | `pnpm run lint:css:check` | exit 0（无输出） |
+| 文件存在 / 文档门禁 | `pnpm run lint:md:check`、`pnpm run gates:docs` | 通过 |
+
+**5）观察与遗留**
+
+- **`minimumReleaseAge: 60` 行为**：1.8.0 于 05:19Z 发布，安装命令在 ~05:50Z 首跑被拒（`ERR_PNPM_NO_MATURE_MATCHING_VERSION`），等待到 06:21Z 后执行成功；后续升级同窗口依赖需预留发布时间，不应把该错误误判为包不可用。
+- **`pnpm-lock.yaml` 清理副作用**：本次除 caomei-ui 解析外，pnpm 顺带移除了此前遗留的 `rolldown@1.4.0` peer 组合及旧 `@typescript-eslint` / `eslint-scope` / `tinyexec` 快照，并更新 `magicast@0.5.5` 快照内 `@babel/parser` / `@babel/types` `7.29.17` → `7.29.18`（补丁级引用漂移，无新增包/运行时依赖）；`pnpm install --frozen-lockfile` 验证自洽。若后续希望 lockfile 仅含 caomei-ui 行，需另行确认上游清理策略，不在本批回滚。
+- **全量 e2e 的 `loading-skeleton` CLS 抖动**：仅在满负载并行时出现一次（0.1217），隔离 3/3 通过且 Skeleton 源文件两版无差异；后续若 CI 复现，可改为单 worker 或对 CLS 断言加稳定等待，不作为 1.8.0 阻断。
+- **未覆盖边界**：真机移动端 `dvh` / 触摸惯性 / 双指捏合未验证；`Message` 条件错误态、DatePicker / Calendar hover 与禁用态未进入像素基线（仅代码与 e2e 覆盖）；`DatePicker show-time` 展开态 `TimeInput` 在空值时为 disabled、段位中性焦点未做可交互实测；Toast 在模态打开时的 `useTopOverlayZ` 动态提升（`1200+`）未实测；焦点态仅做计算样式与截图取证，未新增永久视觉基线；390 永久基线仍仅 header / alerts / repos / settings 四页，768 无永久基线；en-US 长文案仅覆盖本批审计三类页面。
+- **无平台源码适配**：本轮不需要 `fix(platform)` 提交；仅依赖声明 / lockfile、两张视觉基线、文档与审计台账更新。
 
 ## 17. 上游组件问题归因与 issue 上报流程
 

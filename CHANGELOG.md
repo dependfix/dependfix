@@ -38,6 +38,12 @@
 * **platform:** 运行镜像切回自建 alpine-nodejs 基底并保留 npm/npx ([f773b1f](https://github.com/dependfix/dependfix/commit/f773b1f))
 * **release:** 根包版本跟随本轮最高 bump ([e59b63d](https://github.com/dependfix/dependfix/commit/e59b63d))
 
+### 支持面变更（2.0.0 破坏性变更）
+
+**Node.js 声明支持基线收窄**：`engines.node` 由 `^22.23.5 || ^24.22.3 || ^26.13.1` 收窄为 `^22.24.0 || ^24.24.0 || ^26.15.0`（对应 2026-12-07 Node.js 安全发布基线）。低于各线最低版本（22.24.0 / 24.24.0 / 26.15.0）的运行时不再受支持；`apps/platform/docker/check-node-version.mjs` 同步按 22.24.0 / 24.24.0 / 26.15.0 校验，低版本平台镜像构建将失败。
+
+**迁移指引**：升级到 Node.js 22.24.0+、24.24.0+ 或 26.15.0+ 后再安装 / 运行本版本；平台镜像使用本轮 `platform-2.0.0`（Node 26.15.0 基底）。本轮为 semver major（2.0.0），由破坏性提交 `0d773866`（`build(deps)!: 抬升 Node 声明支持基线并同步版本门禁`）触发；`@dependfix/core` 本轮保持 `1.4.0`。
+
 ## [1.3.1](https://github.com/dependfix/dependfix/compare/dependfix@1.3.0...dependfix@1.3.1) (2026-12-12)
 
 

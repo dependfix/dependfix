@@ -209,6 +209,16 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - **证据**：发布提交 `1fd57d2f`；release run [`48999508308`](https://github.com/dependfix/dependfix/actions/runs/48999508308)（Release job 6m42s，run 整体 6m48s，success）；GitHub Release [`v1.3.1`](https://github.com/dependfix/dependfix/releases/tag/v1.3.1)；Docker dispatch run `49000202533` success（2026-12-12T17:07:27Z）；npm registry `latest` 已回读可解析（core / engine / skills / mcp / dependfix）。
 - **说明**：`check:release-security` PASS（critical 0 / high 0）；保留 stale 豁免 warning（picomatch `GHSA-fc5q-39xc-vjpf`，修复线 `>=4.0.8` 尚未发布）。本轮为手动通道，不替代 schedule 窗口取证；本轮按旧传导策略（根包仅 patch 跟随）发布，2026-12-13 起根包改为跟随本轮最高 bump（见[发布管线设计 §4.1](../design/governance/release-pipeline.md#_4-1-依赖传导-替代-changeset-updateinternaldependencies-patch)），1.3.1 不回滚。发布提交标题 `chore(release): 1.4.0` 为手动轮按最高包版本命名，锚版本仍为 `dependfix@1.3.1`。本轮已消费全部待发布变更，下一 schedule 窗口预计为无变更短路。
 
+### 2.0.0 发布记录（2026-12-19 定时发布）
+
+> 目的：首次由 `schedule` 自动完成版本提升与发布的轮次；保持 2.0.0 已发布结果（不删除 tag / 不 unpublish），补齐 Node 声明支持基线收窄的发布说明与迁移披露。
+
+- **发布方式**：`schedule` 自动发布（run [`50512833975`](https://github.com/dependfix/dependfix/actions/runs/50512833975)，`event=schedule`，`headSha=e5409d20`，创建于 `2026-12-19T16:44:44Z`，较计划 12:00Z 延迟约 4h44m，success `16:53:10Z`）；`workflow_dispatch` 未参与本轮。
+- **版本**：`dependfix` / `@dependfix/engine` / `@dependfix/mcp` / `@dependfix/skills` 2.0.0；`@dependfix/platform` 2.0.0（tag-only，镜像 `platform-2.0.0`）；`@dependfix/core` 保持 1.4.0（本轮无 core 变更，不发布）。
+- **证据**：发布提交 `18386262`（`chore(release): 2.0.0 [skip ci]`，parent `e5409d20`）；GitHub Release [`v2.0.0`](https://github.com/dependfix/dependfix/releases/tag/v2.0.0)（`createdAt=2026-12-19T16:52:58Z`，`publishedAt=16:53:04Z`，Latest）；`v2.0.0`、`dependfix@2.0.0`、`@dependfix/{engine,mcp,platform,skills}@2.0.0` 均指向 `18386262`；npm 2.0.0 发布时间 `16:54:09Z`（dependfix）/ `16:54:12Z`（mcp）/ `16:54:51Z`（engine）/ `16:55:25Z`（skills）；Docker 派发 run [`50513688811`](https://github.com/dependfix/dependfix/actions/runs/50513688811) success（`updated_at=17:12:06Z`）。
+- **破坏性变更与迁移**：触发提交 `0d773866`（`build(deps)!: 抬升 Node 声明支持基线并同步版本门禁`，含 `Breaking-Review: owner 2026-12-16 approved`）。六个 `package.json` 的 `engines.node` 由 `^22.23.5 || ^24.22.3 || ^26.13.1` 收窄为 `^22.24.0 || ^24.24.0 || ^26.15.0`，`apps/platform/docker/check-node-version.mjs` 的 22 / 24 线基线同步为 22.24.0 / 24.24.0、26 线保持 26.15.0。因该提交同时修改了非 `package.json` 的版本门禁脚本，未命中 `engines-only → minor` 例外，`release:plan` 判定 5 包 major；低于各线最低版本（Node 22.23.x / 24.22.x / 26.13.x-26.14.x）不再受支持，请升级到 Node.js 22.24.0+ / 24.24.0+ / 26.15.0+ 后使用。根 CHANGELOG 2.0.0 段已补「支持面变更」与迁移指引。
+- **说明**：本轮按用户 2026-12-20 裁定保持 2.0.0，不删除 tag / 不 unpublish；随后加装 `schedule` major 人工确认门禁（详见[发布指南](release.md#定时自动发布-2026-12-01-已启用-push-仍未启用)与[发布管线设计 §4.9](../design/governance/release-pipeline.md#_4-9-定时发布-major-人工确认门禁-2026-12-20)），后续 `schedule` 遇到 major 将停下等待人工确认，常规 minor / patch 保持自动发布。
+
 ### 定时发布启用记录（2026-12-01 已启用）
 
 > 目的：把定时自动发布从「配置内嵌但注释」转为受控启用，使每周发布不再依赖人工 dispatch，同时保留一键恢复手动的回滚开关。**执行方式 = 本地提交 workflow 与文档，推送 master 后生效**（用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，观察窗 2026-11-29 到期；1.2.0 已于 2026-11-21 发布）。

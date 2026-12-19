@@ -315,14 +315,26 @@ function getUntaggedReleaseVersion() {
 }
 
 /**
+ * 发布计划中判为 major 的包名（按计划顺序）。schedule 自动发布据此要求人工确认。
+ * @param {Map<string, string>} plan
+ * @returns {string[]}
+ */
+export function getMajorPackages(plan) {
+    return [...plan.entries()].filter(([, bump]) => bump === 'major').map(([pkg]) => pkg)
+}
+
+/**
  * 只读探测（`--check`）：判断当前是否存在需要发布的版本变更。
  *
  * - 不写 `release-plan.md`，也不读它的存在性（重复执行幂等）；
  * - 发现无变更时输出 `::notice::` 供 schedule 轮次在 install 之前短路；
  * - 无新提交但当前版本未打 tag 时仍走全量（补发 / 补 tag 自愈）；
- * - 探测异常（git 不可用等）fail-open：输出 `has_changes=true` 并走全量。
+ * - 发布计划含 major 时输出 `requires_manual_confirmation=true` 与 `major_packages`，由 workflow 的
+ *   guard job 失败并跳过 release job；`workflow_dispatch` 不经过本探测，人工触发即可放行；
+ * - 探测异常（git 不可用等）同样转人工确认（输出 `has_changes=true` + `requires_manual_confirmation=true`），
+ *   不再 fail-open 自动发布。
  *
- * @returns {number} 退出码（正常 / fail-open 均为 0，避免把探测失败升级为发布阻断）
+ * @returns {number} 退出码（门禁阻断由 workflow guard job 负责，探测本身正常返回 0）
  */
 export function probe() {
     try {
@@ -341,6 +353,17 @@ export function probe() {
             writeOutput('has_changes', 'true')
             return 0
         }
+        const majors = getMajorPackages(plan)
+        if (majors.length > 0) {
+            console.log(`::warning::Scheduled release requires manual confirmation: major bump detected for ${majors.join(', ')}`)
+            for (const [pkg, bump] of plan) {
+                console.log(`- ${pkg}: ${bump}`)
+            }
+            writeOutput('has_changes', 'true')
+            writeOutput('requires_manual_confirmation', 'true')
+            writeOutput('major_packages', majors.join(','))
+            return 0
+        }
         console.log(`::notice::Version changes detected for ${plan.size} package(s) since ${base ?? 'repository start'}; scheduled release proceeds`)
         for (const [pkg, bump] of plan) {
             console.log(`- ${pkg}: ${bump}`)
@@ -349,8 +372,10 @@ export function probe() {
         return 0
     } catch (error) {
         const message = (error instanceof Error ? error.message : String(error)).split('\n')[0]
-        console.log(`::warning::Release probe failed; falling back to full release run: ${message}`)
+        console.log(`::warning::Release probe failed; scheduled release requires manual confirmation: ${message}`)
         writeOutput('has_changes', 'true')
+        writeOutput('requires_manual_confirmation', 'true')
+        writeOutput('major_packages', 'probe-error')
         return 0
     }
 }

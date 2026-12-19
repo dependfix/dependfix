@@ -267,10 +267,18 @@ tag，失败前已推送的 digest 对已发布产物无实际收益——故「
 - **触发面**：仅 `schedule` 轮次增加前置 `probe` job（checkout + setup-node + `node scripts/create-release-plan.mjs --check`），`workflow_dispatch` 不运行该 job，release 直接全量执行。
 - **短路条件**：探测只读推导发布计划；`plan.size === 0` 时输出 `::notice::` 与 `has_changes=false`，release job 经由 job 级 `if` 整体跳过——install / 审计 / 门禁 / 构建均不执行。
 - **只读与幂等**：`--check` 不写 `release-plan.md`，也不因其已存在而失败；重复执行结果一致。
-- **fail-open**：git 不可用 / 脚本异常时输出 `::warning::` 与 `has_changes=true`，release 走全量，不误短路；探测 job 异常时 release 仍经 `!cancelled()` 执行（`cancel-in-progress: false`，手动取消不启动发布）。probe 失败会保留一个红 job，但 release 可能已成功——按「红 run ≠ 未发布」核对产物。
+- **异常转人工确认（2026-12-20 起）**：git 不可用 / 脚本异常时输出 `::warning::`、`has_changes=true`、`requires_manual_confirmation=true` 与 `major_packages=probe-error`，release job 跳过并由 guard job 失败提示人工确认（不再自动 fail-open 发布）；`probe` job 自身在 checkout / setup 等基础设施环节失败时，release 条件中的 `needs.probe.result == 'success'` 同样跳过自动发布（fail-closed）；探测 job 正常返回 0，guard 失败时 run 为红；`workflow_dispatch` 不受影响。
 - **自愈补扫（范围有限）**：无新 bump 提交但当前 core 版本尚无 `v<version>` / `*@<version>` 任一 tag 时，probe 输出 `has_changes=true`。这仅覆盖「版本已推送、且自基线以来无新 bump 提交」的窗口；若仍有未发布的 feat / fix，正常推导会给出新 bump（既有行为，不补跳过版本），tag 丢失用 `pnpm tag:released` 兜底。版本同步以 core 为基准。
 - **顺序不变**：`verify:changelog --fresh` 与 `check:release-security` 在 release job 内的相对顺序不变；有变更轮次的步骤集合与现流程等价。
 - **实测进度**：`schedule` 已于 2026-12-01 解注释启用（首个窗口 2026-12-05 20:00 Asia/Shanghai；见 [发布指南](../../guide/release.md#自动发布启用清单-1-0-0-后)）。首个窗口 run `47560880522`（headSha `f94aa3e3`）probe 判定 `has_changes=true`，但 release job 在 `Pre-check release security alerts` 失败（新披露 high `GHSA-9qc3-h48f-7h96`，已由 `bcffd768` 修复）；未产出发布提交 / tag。2026-12-07 用户指令「周回归通过后发布」：Weekly Regression `47683363943` success，手动发布 1.3.0（发布提交 `2cf2a161`，release run `47684420367` success，GitHub Release `v1.3.0`，npm core / engine / dependfix 1.3.0 + mcp 1.2.1，platform tag-only）——该轮为 `workflow_dispatch`，**不替代 schedule 首窗口取证**。M75 归档时 M75.5 移入 [backlog 延期项](../../plan/backlog.md#延期-暂缓项)；1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计为无变更短路（AC1），有变更轮全链读数（AC2）改由下一有变更窗口回填。
+
+### 4.9 定时发布 major 人工确认门禁（2026-12-20）
+
+- **背景**：2026-12-19 `schedule` run `50512833975` 在 `e5409d20` 上自动发布 2.0.0——发布计划因破坏性提交 `0d773866`（`build(deps)!`，同时改 `check-node-version.mjs`，不满足 engines-only 例外）判 5 包 major，而 `schedule` 轮 `release-plan` 的「请人工 review」无人值守、计划被 `release:auto-version` 直接消费；用户 2026-12-20 裁定保持 2.0.0 并加装本门禁。
+- **判定**：`release.yml` 的 `probe`（仅 `schedule`）运行 `node scripts/create-release-plan.mjs --check`；计划中任一包为 `major`（`!` / `BREAKING CHANGE:` / `BREAKING-CHANGE:` 在 1.0+ 的 bump，engines-only 例外降为 minor 不触发）时，`probe` 输出 `has_changes=true`、`requires_manual_confirmation=true`、`major_packages=<逗号分隔包名>`，退出码保持 0；探测异常同样输出确认标记（`major_packages=probe-error`）。
+- **阻断**：`release` job 条件增加 `needs.probe.result == 'success'` 与 `needs.probe.outputs.requires_manual_confirmation != 'true'`，命中的 `schedule` 轮跳过发布；独立 job `Release major confirmation required`（`major-guard`，仅 `schedule` 且确认标记为 true）失败并在日志输出 `::error::` 提示，要求人工复核 `Breaking-Review:` 记录、破坏性影响与版本/迁移/发布说明后改用 `workflow_dispatch` 手动发布。`workflow_dispatch` 不运行 `probe`，保留人工放行通道；常规 minor / patch 的 `schedule` 发布仍自动继续。
+- **测试**：`scripts/create-release-plan.test.mjs` 覆盖 `!` / footer `BREAKING CHANGE:` 判 major 输出确认标记、engines-only 例外不触发；`scripts/release-major-gate.test.mjs` 校验 workflow 的 probe 输出、release 跳过条件、guard 失败与 `workflow_dispatch` 通道。
+- **边界**：探测异常转人工确认（`requires_manual_confirmation=true`）而非自动发布；未标注 breaking 的破坏性变更仍需人工在 review 时修正（与 §3.1 / §4.3 人工兜底一致）。
 
 ## 5. 文件映射
 

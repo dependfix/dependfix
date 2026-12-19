@@ -22,8 +22,10 @@ concurrency:
   cancel-in-progress: false
 jobs:
   # 发布计划只读探测（schedule only）：无版本变更时在 install 之前短路整个 release job。
-  # 探测不写 release-plan.md，重复执行幂等；探测异常 fail-open（输出 has_changes=true）。
-  # workflow_dispatch 跳过本 job，release 直接全量执行。
+  # 探测不写 release-plan.md，重复执行幂等；探测异常转人工确认（requires_manual_confirmation=true）。
+  # 发布计划含 major/breaking 时输出 requires_manual_confirmation=true，由 major-guard job 失败拦截，
+  # release job 跳过自动发布；人工复核 Breaking-Review、破坏性影响与迁移/发布说明后走 workflow_dispatch。
+  # workflow_dispatch 跳过本 job，release 直接全量执行（人工触发即人工确认）。
   probe:
     name: Release probe
     if: github.event_name == 'schedule'
@@ -33,6 +35,8 @@ jobs:
       contents: read
     outputs:
       has_changes: ${{ steps.probe.outputs.has_changes }}
+      requires_manual_confirmation: ${{ steps.probe.outputs.requires_manual_confirmation }}
+      major_packages: ${{ steps.probe.outputs.major_packages }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -45,10 +49,25 @@ jobs:
       - name: Probe release plan (read-only)
         id: probe
         run: node scripts/create-release-plan.mjs --check
+  major-guard:
+    name: Release major confirmation required
+    needs: probe
+    if: ${{ github.event_name == 'schedule' && needs.probe.outputs.requires_manual_confirmation == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Block scheduled major release
+        env:
+          MAJOR_PACKAGES: ${{ needs.probe.outputs.major_packages }}
+        run: |
+          echo "::error::Scheduled release blocked: manual confirmation required (${MAJOR_PACKAGES:-unknown}). Review the Breaking-Review record, breaking impact and version/migration/release notes, then trigger workflow_dispatch manually after confirmation."
+          exit 1
   release:
     name: Release
     needs: probe
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || needs.probe.outputs.has_changes != 'false') }}
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || (needs.probe.result == 'success' && needs.probe.outputs.has_changes != 'false' && needs.probe.outputs.requires_manual_confirmation != 'true')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:

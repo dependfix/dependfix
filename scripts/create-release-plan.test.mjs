@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'no
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { applyRootMaxBump, buildReleasePlan, isEnginesOnlyBreaking, isPreMajor, main, parseCommit, pathToPkg, probe, renderPlan, stripDevTags, toBump } from './create-release-plan.mjs'
+import { applyRootMaxBump, buildReleasePlan, getMajorPackages, isEnginesOnlyBreaking, isPreMajor, main, parseCommit, pathToPkg, probe, renderPlan, stripDevTags, toBump } from './create-release-plan.mjs'
 
 // main()/getLatestTag/collectCommits 依赖真实 git 与文件写入（写 repoRoot/release-plan.md），统一 mock；
 // readFileSync 保留真实实现（isPreMajor 读 core package.json）
@@ -232,6 +232,18 @@ describe('buildReleasePlan', () => {
             { type: 'refactor', subject: 'refactor(core): y', packages: ['@dependfix/core'], breaking: false },
         ]
         expect(buildReleasePlan(commits, true).size).toBe(0)
+    })
+})
+
+describe('getMajorPackages', () => {
+    it('只返回 major 包并按计划顺序排列', () => {
+        const plan = new Map([
+            ['@dependfix/core', 'minor'],
+            ['dependfix', 'major'],
+            ['@dependfix/engine', 'major'],
+        ])
+        expect(getMajorPackages(plan)).toEqual(['dependfix', '@dependfix/engine'])
+        expect(getMajorPackages(new Map([['dependfix', 'patch']]))).toEqual([])
     })
 })
 
@@ -571,18 +583,93 @@ describe('probe (--check)', () => {
         expect(tagListCall).toContain('*@')
     })
 
-    it('探测异常 fail-open（has_changes=true，退出码 0）', () => {
+    it('探测异常转人工确认（has_changes=true，退出码 0）', () => {
         vi.mocked(execSync).mockImplementation(() => {
             throw new Error('git unavailable\nfatal: not a git repository')
         })
 
         expect(probe()).toBe(0)
-        expect(readFileSync(outputFile, 'utf8')).toBe('has_changes=true\n')
+        const output = readFileSync(outputFile, 'utf8')
+        expect(output).toContain('has_changes=true')
+        expect(output).toContain('requires_manual_confirmation=true')
+        expect(output).toContain('major_packages=probe-error')
         const warning = vi.mocked(console.log).mock.calls
             .map((call) => String(call[0]))
             .find((line) => line.startsWith('::warning::'))
         expect(warning).toContain('::warning::Release probe failed')
+        expect(warning).toContain('manual confirmation')
         expect(warning).not.toContain('\n')
+    })
+
+    it('schedule 探测到 major（header !）时输出人工确认标记且不失败', () => {
+        mockGit('abc1234\x1ffeat(core)!: 破坏接口\npackages/core/src/a.ts\n')
+
+        expect(probe()).toBe(0)
+        const output = readFileSync(outputFile, 'utf8')
+        expect(output).toContain('has_changes=true')
+        expect(output).toContain('requires_manual_confirmation=true')
+        expect(output).toContain('major_packages=@dependfix/core,dependfix')
+        expect(console.log).toHaveBeenCalledWith(expect.stringContaining('::warning::Scheduled release requires manual confirmation'))
+    })
+
+    it('schedule 探测到 major（footer BREAKING CHANGE）时同样要求人工确认', () => {
+        vi.mocked(execSync).mockImplementation((cmd) => {
+            const c = String(cmd)
+            if (c.includes('tag --merged')) {
+                return ''
+            }
+            if (c.includes('--grep=')) {
+                return 'abc1234'
+            }
+            if (c.includes('git log')) {
+                return 'abc1234\x1ffeat(core): 变更接口\npackages/core/src/a.ts\n'
+            }
+            return ''
+        })
+
+        expect(probe()).toBe(0)
+        const output = readFileSync(outputFile, 'utf8')
+        expect(output).toContain('requires_manual_confirmation=true')
+        expect(output).toContain('major_packages=@dependfix/core,dependfix')
+        expect(console.log).toHaveBeenCalledWith(expect.stringContaining('major bump detected'))
+    })
+
+    it('engines-only breaking 例外按 minor 处理，不要求人工确认', () => {
+        vi.mocked(execSync).mockImplementation((cmd) => {
+            const c = String(cmd)
+            if (c.includes('tag --merged')) {
+                return ''
+            }
+            if (c.includes('tag --list')) {
+                return ''
+            }
+            if (c.includes('--grep=')) {
+                return 'abc1234'
+            }
+            if (c.includes('show') && c.includes('--name-only')) {
+                return 'package.json\npackages/core/package.json\n'
+            }
+            if (c.includes('show') && c.includes('--unified=0')) {
+                return [
+                    'diff --git a/package.json b/package.json',
+                    '--- a/package.json',
+                    '+++ b/package.json',
+                    '@@ -9 +9 @@',
+                    '-    "node": "^22.23.4 || ^24.22.1"',
+                    '+    "node": "^22.23.5 || ^24.22.3"',
+                ].join('\n')
+            }
+            if (c.includes('git log')) {
+                return 'abc1234\x1fbuild(deps)!: 提升 Node 基线\npackage.json\npackages/core/package.json\n'
+            }
+            return ''
+        })
+
+        expect(probe()).toBe(0)
+        const output = readFileSync(outputFile, 'utf8')
+        expect(output).toBe('has_changes=true\n')
+        expect(console.log).toHaveBeenCalledWith(expect.stringContaining('@dependfix/core: minor'))
+        expect(console.log).not.toHaveBeenCalledWith(expect.stringContaining('requires manual confirmation'))
     })
 
     it('main --check 路由到只读探测', () => {

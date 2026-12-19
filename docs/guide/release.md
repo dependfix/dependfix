@@ -297,7 +297,11 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
-`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。定时触发时 CI 自动完成：
+`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。
+
+> **major 人工确认门禁（2026-12-20 加装）**：`schedule` 的只读 `probe` 判定发布计划含 `major`（破坏性 `!` / `BREAKING CHANGE:` 且不属 `engines-only → minor` 例外）或探测异常时，输出 `requires_manual_confirmation=true` 与 `major_packages`；`probe` job 自身失败（checkout / setup 等）同样因 `needs.probe.result == 'success'` 跳过自动发布。`release` job 不再继续，`Release major confirmation required` job 失败并给出人工确认提示；人工复核 `Breaking-Review:` 记录、破坏性影响与版本/迁移/发布说明后，使用 `workflow_dispatch` 手动发布。`workflow_dispatch` 不经过该探测（人工触发即人工确认）；常规 minor / patch 的 `schedule` 发布保持自动。
+
+定时触发时 CI 自动完成：
 
 1. `release:plan`（推导计划，无推导结果则跳过）+ `release:version`（消费计划提升版本）+ `pnpm changelog`（生成日志）+ 提交并推送 master（semantic-release 风格提交：`chore(release): x.y.z [skip ci]` + 根 CHANGELOG 版本段全文）——全流程由 `pnpm release:auto-version` 脚本化执行（无变更安全 no-op，见 [scripts/README.md](https://github.com/dependfix/dependfix/blob/master/scripts/README.md)；schedule 无变更轮次会在此前被 probe 短路，不会进入本步）；
 2. 随后执行与手动发布相同的完整流程：质量门 → changelog 校验 → `release:publish`（OIDC）→ push tags。
@@ -345,21 +349,22 @@ git status --porcelain           # 空（无版本 / 日志副作用）
 
 `release.yml`（`workflow_dispatch` 手动触发 + 2026-12-01 起 `schedule` 定时触发）依次执行：
 
-1. `pnpm audit` 两步（全量信号 `|| true` 不阻断 + prod 阻断 `--ignore-registry-errors` + 显式公共 registry，命令同 `test.yml`）与 `Pre-check release security alerts` 只读预检：都在自动版本提升之前——审计红 / 告警红不得先提升版本并推送 master；
-2. （仅 `schedule` 触发）`Auto version & changelog`：自动版本提升 + CHANGELOG 生成 + 提交推送（`pnpm release:auto-version` 脚本化执行）；
-3. lint → **文档与治理门禁**（`pnpm run gates:docs`，与 `test.yml` 同集合，单点声明见 `scripts/run-doc-gates.mjs`）→ typecheck → test → build（质量门，任一失败即中止）→ `Build platform`（`pnpm --filter @dependfix/platform build`；根 build 只含 `./packages/*`，平台构建必须单独前置）；
-4. `Verify changelog is up to date`：校验七份 CHANGELOG（根级 + `packages/cli` / `packages/core` / `packages/engine` / `packages/skills` / `packages/mcp` / `apps/platform`）已包含当前版本段，并用 `--fresh` 按当前 git 历史重算该段条目、拦截「生成后又有新 commit」的陈旧日志；已打 tag 的段允许人工编辑不参与比对，浅克隆 / 无 tag 时 warning 放行（不当通过证据）；该步骤依赖完整历史（`checkout` 为 `fetch-depth: 0`，改浅会使 `--fresh` 降级为 warning 放行）；
-5. `Check release security alerts`：发布前安全告警门禁（`pnpm run check:release-security`）——critical 一律阻断（含 dismissed）、high 需台账豁免、API / token 异常 fail-closed（口径见 [安全规范 §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)）；
-6. `Release preflight`：`pnpm release:preflight` 用真实 tarball 安装并断言 `dependfix --version` 等于包版本（放在便宜门禁之后：被拦下的轮次不必付安装成本；见「发布链预演与安装实测」）；
-7. `pnpm release:publish`：
+1. （仅 `schedule` 触发）`Release probe` 只读探测：无变更短路；命中 `major` 输出 `requires_manual_confirmation=true`，`release` job 跳过并由 `Release major confirmation required` job 失败提示人工确认（`workflow_dispatch` 不经过 probe）；
+2. `pnpm audit` 两步（全量信号 `|| true` 不阻断 + prod 阻断 `--ignore-registry-errors` + 显式公共 registry，命令同 `test.yml`）与 `Pre-check release security alerts` 只读预检：都在自动版本提升之前——审计红 / 告警红不得先提升版本并推送 master；
+3. （仅 `schedule` 触发）`Auto version & changelog`：自动版本提升 + CHANGELOG 生成 + 提交推送（`pnpm release:auto-version` 脚本化执行）；
+4. lint → **文档与治理门禁**（`pnpm run gates:docs`，与 `test.yml` 同集合，单点声明见 `scripts/run-doc-gates.mjs`）→ typecheck → test → build（质量门，任一失败即中止）→ `Build platform`（`pnpm --filter @dependfix/platform build`；根 build 只含 `./packages/*`，平台构建必须单独前置）；
+5. `Verify changelog is up to date`：校验七份 CHANGELOG（根级 + `packages/cli` / `packages/core` / `packages/engine` / `packages/skills` / `packages/mcp` / `apps/platform`）已包含当前版本段，并用 `--fresh` 按当前 git 历史重算该段条目、拦截「生成后又有新 commit」的陈旧日志；已打 tag 的段允许人工编辑不参与比对，浅克隆 / 无 tag 时 warning 放行（不当通过证据）；该步骤依赖完整历史（`checkout` 为 `fetch-depth: 0`，改浅会使 `--fresh` 降级为 warning 放行）；
+6. `Check release security alerts`：发布前安全告警门禁（`pnpm run check:release-security`）——critical 一律阻断（含 dismissed）、high 需台账豁免、API / token 异常 fail-closed（口径见 [安全规范 §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)）；
+7. `Release preflight`：`pnpm release:preflight` 用真实 tarball 安装并断言 `dependfix --version` 等于包版本（放在便宜门禁之后：被拦下的轮次不必付安装成本；见「发布链预演与安装实测」）；
+8. `pnpm release:publish`：
    - **只发布"本地版本未出现在 npm registry"的包**（fetch 直连 registry 对比，见 [经验归档 §三十二](../design/governance/experience-archive.md)），无待发布版本时安全退出（天然处理包版本不同步）；
    - 在 pnpm 项目内部调用 `pnpm publish`：自动替换 `workspace:*` 为实际版本，发布顺序按 `publishOrder`（`@dependfix/core` / `@dependfix/engine` / `@dependfix/skills` 先于 `dependfix` / `@dependfix/mcp`）；
    - 通过 **OIDC trusted publishing** 认证（`id-token: write` + npmjs.com 的 Trusted Publisher 配置），无需 `NPM_TOKEN`；
    - 发布前校验 **HEAD 锚点**（HEAD 必须 touch 待发布包路径，防误在非发布提交执行）；
    - 发布成功后本地创建 `<pkg>@<version>` 格式的 annotated git tag（如 `dependfix@0.1.1`）+ `v<锚版本>` 聚合 tag（锚 = 主交付物优先，见"GitHub Release 自动化"）；
    - **幂等自愈**：npm 已发布但本地无 tag（上次发布中途失败等中间态）时自动补 annotated tag（HEAD 锚点校验通过才打，否则安全跳过），并计入 v tag 锚点解析——重跑 CI 即可全链路恢复，无需手动补打（见"tag 策略与包版本不同步"）；
-8. `Push release tags`：将 `release:publish` 创建的本地 tag 推送到 GitHub（`git push <url> --tags`，显式 token URL + 推送后核验，通过 `GITHUB_TOKEN` 认证）；
-9. `Create GitHub Release`（`pnpm release:github`）：读 `release-publish-result.json` 为本轮发布创建聚合 GitHub Release——tag 为 `v<锚版本>`，notes 为版本矩阵 + 根 CHANGELOG 最新段（core-only 轮次取锚包包级段）；**alpha / beta / rc 标 pre-release，0.x 正式版不标**（与 npm `latest` 一致）；**追加**：`Trigger Docker build with platform-x.y.z tag` 以 `--ref v<锚版本>` 派发 docker workflow（镜像内容钉在发布提交上，见「Docker 镜像复核」）；Release 已存在则跳过，创建失败仅警告不阻断（npm 已发布完成，可后补 `gh release create`）。docker 工作流在 merge 后自动跑双架构原生冒烟与历史 tag 巡检（失败仅告警，见[发布管线设计 §4.6](../design/governance/release-pipeline.md#_4-6-发布后镜像冒烟与历史-tag-巡检-2026-11-12-m58-4)）。
+9. `Push release tags`：将 `release:publish` 创建的本地 tag 推送到 GitHub（`git push <url> --tags`，显式 token URL + 推送后核验，通过 `GITHUB_TOKEN` 认证）；
+10. `Create GitHub Release`（`pnpm release:github`）：读 `release-publish-result.json` 为本轮发布创建聚合 GitHub Release——tag 为 `v<锚版本>`，notes 为版本矩阵 + 根 CHANGELOG 最新段（core-only 轮次取锚包包级段）；**alpha / beta / rc 标 pre-release，0.x 正式版不标**（与 npm `latest` 一致）；**追加**：`Trigger Docker build with platform-x.y.z tag` 以 `--ref v<锚版本>` 派发 docker workflow（镜像内容钉在发布提交上，见「Docker 镜像复核」）；Release 已存在则跳过，创建失败仅警告不阻断（npm 已发布完成，可后补 `gh release create`）。docker 工作流在 merge 后自动跑双架构原生冒烟与历史 tag 巡检（失败仅告警，见[发布管线设计 §4.6](../design/governance/release-pipeline.md#_4-6-发布后镜像冒烟与历史-tag-巡检-2026-11-12-m58-4)）。
 
 ### GitHub Release 自动化
 

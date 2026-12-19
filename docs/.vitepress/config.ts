@@ -18,6 +18,7 @@ import {
 const zhNav = [
     { text: '使用', link: '/guide/quick-start' },
     { text: '参考', link: '/reference/' },
+    { text: '项目', link: '/project/' },
     { text: 'GitHub', link: 'https://github.com/dependfix/dependfix' },
 ]
 const enNav = [
@@ -27,6 +28,27 @@ const enNav = [
 ]
 
 const zhSidebar = {
+    '/project/': [
+        {
+            text: '项目',
+            items: [
+                { text: '项目概览', link: '/project/' },
+                { text: '开发入口', link: '/development/' },
+                { text: '路线图', link: '/plan/roadmap' },
+                { text: '项目规范', link: '/standards/' },
+            ],
+        },
+    ],
+    '/development/': [
+        {
+            text: '开发',
+            items: [
+                { text: '开发入口', link: '/development/' },
+                { text: 'AI 协同开发', link: '/guide/ai-development' },
+                { text: '开发规范', link: '/standards/development' },
+            ],
+        },
+    ],
     '/guide/': [
         {
             text: '指南',

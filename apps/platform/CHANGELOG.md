@@ -1,5 +1,29 @@
 # @dependfix/platform
 
+# [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@1.4.0...@dependfix/platform@2.0.0) (2026-12-19)
+
+
+### ✨ 新功能
+
+* **platform:** 为 PR 检查与运行重试接入仓库级权限 ([d6b5695](https://github.com/dependfix/dependfix/commit/d6b5695))
+* **platform:** 为仓库扫描与批量扫描接入仓库级权限 ([4145004](https://github.com/dependfix/dependfix/commit/4145004))
+* **platform:** 平台交付写入同告警尝试标记并按原模式启用判定 ([bdd968b](https://github.com/dependfix/dependfix/commit/bdd968b))
+* **platform:** 平台交付链接入固定分支与精确清理谓词 ([34e26e8](https://github.com/dependfix/dependfix/commit/34e26e8))
+* **platform:** 扩展仓库级管理员权限解析与清理 ([3b2e6df](https://github.com/dependfix/dependfix/commit/3b2e6df))
+* **platform:** 扫描请求透传 retryFailed 强制重试 ([d759137](https://github.com/dependfix/dependfix/commit/d759137))
+* **platform:** 接入仓库级访问管理与仓库端点权限 ([40a5e2c](https://github.com/dependfix/dependfix/commit/40a5e2c))
+* **platform:** 新增仓库级访问关联实体与迁移 ([afdd192](https://github.com/dependfix/dependfix/commit/afdd192))
+* **platform:** 补充仓库管理员界面入口与四角色文档 ([c5d9c5e](https://github.com/dependfix/dependfix/commit/c5d9c5e))
+* **platform:** 默认布局新增全站页脚 ([ac3f006](https://github.com/dependfix/dependfix/commit/ac3f006))
+
+
+### 🐛 Bug 修复
+
+* **lint:** 提高 ESLint 脚本的 Node 堆上限 ([e7b296d](https://github.com/dependfix/dependfix/commit/e7b296d))
+* **platform:** 抬升运行镜像 Node 基座至 26.15.0 ([133b16e](https://github.com/dependfix/dependfix/commit/133b16e))
+* **platform:** 收敛角色导航与仓库视图测试夹具 ([edfe901](https://github.com/dependfix/dependfix/commit/edfe901))
+* **platform:** 运行镜像切回自建 alpine-nodejs 基底并保留 npm/npx ([f773b1f](https://github.com/dependfix/dependfix/commit/f773b1f))
+
 # [1.4.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@1.3.0...@dependfix/platform@1.4.0) (2026-12-12)
 
 

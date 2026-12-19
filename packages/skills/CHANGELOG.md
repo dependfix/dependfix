@@ -1,6 +1,13 @@
 # @dependfix/skills
 
 
+# [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/skills@1.2.0...@dependfix/skills@2.0.0) (2026-12-19)
+
+
+### ✨ 新功能
+
+* **mcp:** 区分本地与平台能力面 ([5d99af2](https://github.com/dependfix/dependfix/commit/5d99af2))
+
 # [1.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/skills@1.1.0...@dependfix/skills@1.2.0) (2026-12-12)
 
 

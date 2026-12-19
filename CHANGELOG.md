@@ -1,5 +1,43 @@
 # dependfix
 
+# [2.0.0](https://github.com/dependfix/dependfix/compare/dependfix@1.3.1...dependfix@2.0.0) (2026-12-19)
+
+
+### ✨ 新功能
+
+* **engine:** 交付类 git 命令支持凭据环境注入 ([869c487](https://github.com/dependfix/dependfix/commit/869c487))
+* **engine:** 将自动修复分支收敛为固定单线交付 ([a7900f8](https://github.com/dependfix/dependfix/commit/a7900f8))
+* **engine:** 平台建 PR 的 fix 运行启用同告警尝试判定 ([a259770](https://github.com/dependfix/dependfix/commit/a259770))
+* **engine:** 验证失败日志附带脱敏摘要 ([ad8c1b0](https://github.com/dependfix/dependfix/commit/ad8c1b0))
+* **mcp:** history 透传平台状态与失败字段 ([cf2673f](https://github.com/dependfix/dependfix/commit/cf2673f))
+* **mcp:** run_scan 在隔离临时目录克隆目标仓库执行 ([fb9910f](https://github.com/dependfix/dependfix/commit/fb9910f))
+* **mcp:** 区分本地与平台能力面 ([5d99af2](https://github.com/dependfix/dependfix/commit/5d99af2))
+* **platform:** 为 PR 检查与运行重试接入仓库级权限 ([d6b5695](https://github.com/dependfix/dependfix/commit/d6b5695))
+* **platform:** 为仓库扫描与批量扫描接入仓库级权限 ([4145004](https://github.com/dependfix/dependfix/commit/4145004))
+* **platform:** 平台交付写入同告警尝试标记并按原模式启用判定 ([bdd968b](https://github.com/dependfix/dependfix/commit/bdd968b))
+* **platform:** 平台交付链接入固定分支与精确清理谓词 ([34e26e8](https://github.com/dependfix/dependfix/commit/34e26e8))
+* **platform:** 扩展仓库级管理员权限解析与清理 ([3b2e6df](https://github.com/dependfix/dependfix/commit/3b2e6df))
+* **platform:** 扫描请求透传 retryFailed 强制重试 ([d759137](https://github.com/dependfix/dependfix/commit/d759137))
+* **platform:** 接入仓库级访问管理与仓库端点权限 ([40a5e2c](https://github.com/dependfix/dependfix/commit/40a5e2c))
+* **platform:** 新增仓库级访问关联实体与迁移 ([afdd192](https://github.com/dependfix/dependfix/commit/afdd192))
+* **platform:** 补充仓库管理员界面入口与四角色文档 ([c5d9c5e](https://github.com/dependfix/dependfix/commit/c5d9c5e))
+* **platform:** 默认布局新增全站页脚 ([ac3f006](https://github.com/dependfix/dependfix/commit/ac3f006))
+
+
+### 🐛 Bug 修复
+
+* **deps:** 关闭 better-sqlite3 构建授权并使用包内 musl prebuild ([05de419](https://github.com/dependfix/dependfix/commit/05de419))
+* **deps:** 升级 vitepress 依赖链 vite 至 6.4.6 修复 critical 漏洞 ([d532ab2](https://github.com/dependfix/dependfix/commit/d532ab2))
+* **engine:** mixed-instance 跳过计数按告警级累加 ([7d8f9f3](https://github.com/dependfix/dependfix/commit/7d8f9f3))
+* **engine:** 修复版本化 overrides 剩余告警未记录结论 ([0f72d83](https://github.com/dependfix/dependfix/commit/0f72d83))
+* **engine:** 跳过计数按告警级收敛 ([d0441af](https://github.com/dependfix/dependfix/commit/d0441af))
+* **i18n:** 忽略版权声明等语言中立符号的 locale 同值提示 ([a6067bb](https://github.com/dependfix/dependfix/commit/a6067bb))
+* **lint:** 提高 ESLint 脚本的 Node 堆上限 ([e7b296d](https://github.com/dependfix/dependfix/commit/e7b296d))
+* **platform:** 抬升运行镜像 Node 基座至 26.15.0 ([133b16e](https://github.com/dependfix/dependfix/commit/133b16e))
+* **platform:** 收敛角色导航与仓库视图测试夹具 ([edfe901](https://github.com/dependfix/dependfix/commit/edfe901))
+* **platform:** 运行镜像切回自建 alpine-nodejs 基底并保留 npm/npx ([f773b1f](https://github.com/dependfix/dependfix/commit/f773b1f))
+* **release:** 根包版本跟随本轮最高 bump ([e59b63d](https://github.com/dependfix/dependfix/commit/e59b63d))
+
 ## [1.3.1](https://github.com/dependfix/dependfix/compare/dependfix@1.3.0...dependfix@1.3.1) (2026-12-12)
 
 

@@ -1,5 +1,14 @@
 # @dependfix/mcp
 
+# [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@1.3.0...@dependfix/mcp@2.0.0) (2026-12-19)
+
+
+### ✨ 新功能
+
+* **mcp:** history 透传平台状态与失败字段 ([cf2673f](https://github.com/dependfix/dependfix/commit/cf2673f))
+* **mcp:** run_scan 在隔离临时目录克隆目标仓库执行 ([fb9910f](https://github.com/dependfix/dependfix/commit/fb9910f))
+* **mcp:** 区分本地与平台能力面 ([5d99af2](https://github.com/dependfix/dependfix/commit/5d99af2))
+
 # [1.3.0](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@1.2.1...@dependfix/mcp@1.3.0) (2026-12-12)
 
 

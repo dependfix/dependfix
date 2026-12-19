@@ -1,5 +1,22 @@
 # @dependfix/engine
 
+# [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.4.0...@dependfix/engine@2.0.0) (2026-12-19)
+
+
+### ✨ 新功能
+
+* **engine:** 交付类 git 命令支持凭据环境注入 ([869c487](https://github.com/dependfix/dependfix/commit/869c487))
+* **engine:** 将自动修复分支收敛为固定单线交付 ([a7900f8](https://github.com/dependfix/dependfix/commit/a7900f8))
+* **engine:** 平台建 PR 的 fix 运行启用同告警尝试判定 ([a259770](https://github.com/dependfix/dependfix/commit/a259770))
+* **engine:** 验证失败日志附带脱敏摘要 ([ad8c1b0](https://github.com/dependfix/dependfix/commit/ad8c1b0))
+
+
+### 🐛 Bug 修复
+
+* **engine:** mixed-instance 跳过计数按告警级累加 ([7d8f9f3](https://github.com/dependfix/dependfix/commit/7d8f9f3))
+* **engine:** 修复版本化 overrides 剩余告警未记录结论 ([0f72d83](https://github.com/dependfix/dependfix/commit/0f72d83))
+* **engine:** 跳过计数按告警级收敛 ([d0441af](https://github.com/dependfix/dependfix/commit/d0441af))
+
 # [1.4.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.3.0...@dependfix/engine@1.4.0) (2026-12-12)
 
 

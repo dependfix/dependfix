@@ -4,9 +4,17 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmptyRunSummary, type FixAction } from '@dependfix/core'
+import {
+    addSkipped,
+    alertOutcomeKey,
+    createEmptyRunSummary,
+    type FixAction,
+    type NormalizedSecurityAlert,
+} from '@dependfix/core'
 import { rollbackChanges } from '../runners/verification-gate'
+import { recordSkippedAlerts } from './alert-outcomes'
 import type { RepoFixCtx, RepoFixProgress } from './repo-fix'
+import { buildRunResult, computeSummary } from './result-assembly'
 import { attemptSelectiveUnitRollback, recordVerificationCheckpoint } from './verification-checkpoint'
 
 const makeAction = (target: string): FixAction => ({
@@ -14,6 +22,24 @@ const makeAction = (target: string): FixAction => ({
     repository: 'foo/bar',
     target,
     success: true,
+})
+
+const makeAlert = (upstreamId: string, packageName: string): NormalizedSecurityAlert => ({
+    id: Number(upstreamId.split(':')[1] ?? 1),
+    source: 'dependabot',
+    repository: 'foo/bar',
+    defaultBranch: 'main',
+    severity: 'high',
+    packageEcosystem: 'npm',
+    packageName,
+    manifestPath: 'package.json',
+    ruleId: 'GHSA-test',
+    summary: 'test advisory',
+    htmlUrl: 'https://github.com/foo/bar/security/dependabot/1',
+    fixable: true,
+    fixStrategy: 'upgrade',
+    recommendedVersion: '1.2.3',
+    upstreamId,
 })
 
 const makeProgress = (): RepoFixProgress => ({
@@ -89,12 +115,63 @@ describe('verification checkpoint / selective rollback', () => {
         expect(execSync('git status --porcelain', { cwd: workDir, encoding: 'utf-8' }).trim()).not.toBe('')
     })
 
-    it('falls back with explicit degraded audit when re-verification still blocks', async () => {
+    it('restores alertOutcomes snapshot together with summary and drops later outcomes', async () => {
+        const alertA = makeAlert('dependabot:1', 'a')
+        const alertB = makeAlert('dependabot:2', 'b')
+        ctx.allAlerts = [alertA]
+        ctx.alertOutcomes = new Map()
+        recordSkippedAlerts(ctx, [alertA], 'cross-major')
+        addSkipped(ctx.summary, 'cross-major', 1)
         ctx.allActions.push(makeAction('first'))
         progress.fixed = 1
         writeFileSync(join(workDir, 'package.json'), 'v2\n')
         expect(await recordVerificationCheckpoint(ctx, 'foo/bar', progress, 'unit-before-second')).toBeDefined()
 
+        // checkpoint 后新增的告警结论与 summary 同步前进，回滚时必须一并退回
+        recordSkippedAlerts(ctx, [alertB], 'transitive-only')
+        addSkipped(ctx.summary, 'transitive-only', 1)
+        ctx.allActions.push(makeAction('second'))
+        progress.fixed = 2
+        writeFileSync(join(workDir, 'package.json'), 'v3\n')
+
+        const outcomeResult = await attemptSelectiveUnitRollback(ctx, 'foo/bar', progress, async () => [])
+
+        expect(outcomeResult).toMatchObject({ applied: true, blocking: false })
+        expect([...ctx.alertOutcomes!.keys()]).toEqual([alertOutcomeKey(alertA)])
+        expect(ctx.alertOutcomes!.get(alertOutcomeKey(alertA))).toMatchObject({
+            repository: 'foo/bar',
+            source: 'dependabot',
+            upstreamId: 'dependabot:1',
+            manifestPath: 'package.json',
+            status: 'skipped',
+            reason: 'cross-major',
+        })
+        expect(ctx.summary.alertsSkipped).toBe(1)
+        expect(ctx.summary.alertsSkippedByReason).toEqual({ 'cross-major': 1 })
+        expect(Object.values(ctx.summary.alertsSkippedByReason!).reduce((sum, count) => sum + (count ?? 0), 0))
+            .toBe(ctx.summary.alertsSkipped)
+        computeSummary(ctx)
+        expect(ctx.summary.alertsFixed).toBe(1)
+        expect(ctx.summary.alertsUnfixed).toBe(1)
+        const result = buildRunResult(ctx)
+        expect(result.alertOutcomes?.filter((item) => item.status === 'skipped')).toHaveLength(1)
+        expect(result.alertOutcomes?.filter((item) => item.status === 'skipped')).toHaveLength(result.summary.alertsSkipped)
+    })
+
+    it('falls back with explicit degraded audit when re-verification still blocks', async () => {
+        const earlier = makeAlert('dependabot:1', 'early')
+        const later = makeAlert('dependabot:2', 'later')
+        ctx.allAlerts = [earlier]
+        ctx.alertOutcomes = new Map()
+        recordSkippedAlerts(ctx, [earlier], 'cross-major')
+        addSkipped(ctx.summary, 'cross-major', 1)
+        ctx.allActions.push(makeAction('first'))
+        progress.fixed = 1
+        writeFileSync(join(workDir, 'package.json'), 'v2\n')
+        expect(await recordVerificationCheckpoint(ctx, 'foo/bar', progress, 'unit-before-second')).toBeDefined()
+
+        recordSkippedAlerts(ctx, [later], 'transitive-only')
+        addSkipped(ctx.summary, 'transitive-only', 1)
         ctx.allActions.push(makeAction('second'))
         progress.fixed = 2
         writeFileSync(join(workDir, 'package.json'), 'v3\n')
@@ -109,6 +186,9 @@ describe('verification checkpoint / selective rollback', () => {
 
         expect(outcome).toMatchObject({ applied: true, blocking: true })
         expect(readFileSync(join(workDir, 'package.json'), 'utf-8')).toBe('v2\n')
+        expect([...ctx.alertOutcomes!.keys()]).toEqual([alertOutcomeKey(earlier)])
+        expect(ctx.summary.alertsSkipped).toBe(1)
+        expect(Object.values(ctx.summary.alertsSkippedByReason!).reduce((sum, count) => sum + (count ?? 0), 0)).toBe(1)
         expect(ctx.allErrors).toEqual([
             expect.objectContaining({
                 category: 'ROLLBACK_GRANULARITY_DEGRADED',

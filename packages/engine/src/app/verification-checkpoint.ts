@@ -9,7 +9,7 @@
 // 重验通过 → 保留更早单元继续交付；仍失败 → 记录 ROLLBACK_GRANULARITY_DEGRADED 后退回整仓回滚。
 import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
-import type { FixAction, RunSummary } from '@dependfix/core'
+import type { AlertFixOutcome, FixAction, RunSummary } from '@dependfix/core'
 import { GitCommandError, runGit, runGitOrThrow } from '../github/git-run'
 import { requestAbort } from '../runners/process-control'
 import { recordRunAbort } from './abort'
@@ -199,6 +199,8 @@ export interface VerificationCheckpoint {
     substantiveErrorsLength: number
     progress: Pick<RepoFixProgress, 'fixed' | 'failed' | 'lockfileRepaired'>
     summary: RunSummary
+    /** 记录时点的显式告警结果快照（与 summary / actions 同步恢复，避免回滚后计数漂移）。 */
+    alertOutcomes?: Map<string, AlertFixOutcome>
 }
 
 export interface SelectiveRollbackOutcome {
@@ -318,6 +320,7 @@ export const recordVerificationCheckpoint = async (
                 lockfileRepaired: progress.lockfileRepaired,
             },
             summary: structuredClone(ctx.summary),
+            ...(ctx.alertOutcomes ? { alertOutcomes: structuredClone(ctx.alertOutcomes) } : {}),
         }
         ctx.verificationCheckpoints.push(checkpoint)
         return checkpoint
@@ -391,6 +394,21 @@ const restoreCheckpoint = async (ctx: RepoFixCtx, checkpoint: VerificationCheckp
     })
 }
 
+const restoreAlertOutcomes = (ctx: RepoFixCtx, checkpoint: VerificationCheckpoint): void => {
+    if (!checkpoint.alertOutcomes) {
+        return
+    }
+    const restored = structuredClone(checkpoint.alertOutcomes)
+    if (ctx.alertOutcomes) {
+        ctx.alertOutcomes.clear()
+        for (const [key, outcome] of restored) {
+            ctx.alertOutcomes.set(key, outcome)
+        }
+        return
+    }
+    ctx.alertOutcomes = restored
+}
+
 const restoreProgressAndActions = (
     ctx: RepoFixCtx,
     progress: RepoFixProgress,
@@ -406,6 +424,7 @@ const restoreProgressAndActions = (
     progress.failed = checkpoint.progress.failed
     progress.lockfileRepaired = checkpoint.progress.lockfileRepaired
     Object.assign(ctx.summary, structuredClone(checkpoint.summary))
+    restoreAlertOutcomes(ctx, checkpoint)
 }
 
 const recordDegraded = (ctx: RepoFixCtx, repo: string, reason: string): void => {

@@ -3,10 +3,18 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createEmptyRunSummary, type FixAction } from '@dependfix/core'
+import {
+    addSkipped,
+    alertOutcomeKey,
+    createEmptyRunSummary,
+    type FixAction,
+    type NormalizedSecurityAlert,
+} from '@dependfix/core'
+import { recordSkippedAlerts } from './alert-outcomes'
 import type { RepoFixCtx, RepoFixProgress } from './repo-fix'
 import { recordVerificationCheckpoint } from './verification-checkpoint'
 import { finalizeRepoFix } from './repo-fix-finalize'
+import { buildRunResult, computeSummary } from './result-assembly'
 
 const verifyProjectMock = vi.hoisted(() => vi.fn())
 const tryLockfileRepairMock = vi.hoisted(() => vi.fn())
@@ -33,6 +41,24 @@ const verification = (success: boolean): FixAction => ({
     repository: 'foo/bar',
     target: 'pnpm typecheck',
     success,
+})
+
+const makeAlert = (upstreamId: string, packageName: string): NormalizedSecurityAlert => ({
+    id: Number(upstreamId.split(':')[1] ?? 1),
+    source: 'dependabot',
+    repository: 'foo/bar',
+    defaultBranch: 'main',
+    severity: 'high',
+    packageEcosystem: 'npm',
+    packageName,
+    manifestPath: 'package.json',
+    ruleId: 'GHSA-test',
+    summary: 'test advisory',
+    htmlUrl: 'https://github.com/foo/bar/security/dependabot/1',
+    fixable: true,
+    fixStrategy: 'upgrade',
+    recommendedVersion: '1.2.3',
+    upstreamId,
 })
 
 const makeProgress = (): RepoFixProgress => ({
@@ -126,12 +152,20 @@ describe('finalizeRepoFix selective unit rollback', () => {
     })
 
     it('reverts the latest unit and preserves the earlier verified unit when retry turns green', async () => {
+        const earlierAlert = makeAlert('dependabot:1', 'earlier')
+        const laterAlert = makeAlert('dependabot:2', 'later')
+        ctx.allAlerts = [earlierAlert]
+        ctx.alertOutcomes = new Map()
+        recordSkippedAlerts(ctx, [earlierAlert], 'cross-major')
+        addSkipped(ctx.summary, 'cross-major', 1)
         writeFileSync(join(workDir, 'package.json'), 'v2\n')
         expect(await recordVerificationCheckpoint(ctx, 'foo/bar', progress, 'unit-first')).toBeDefined()
 
-        // 第二个单元：动作 / 计数 / 文件都前进；终验失败
+        // 第二个单元：动作 / 计数 / 文件 / alertOutcomes / summary 都前进；终验失败
         ctx.allActions.push(action('second'))
         ctx.summary.alertsFixed = 2
+        recordSkippedAlerts(ctx, [laterAlert], 'transitive-only')
+        addSkipped(ctx.summary, 'transitive-only', 1)
         progress.fixed = 2
         writeFileSync(join(workDir, 'package.json'), 'v3\n')
         verifyProjectMock
@@ -144,11 +178,29 @@ describe('finalizeRepoFix selective unit rollback', () => {
         expect(progress.verificationBlocking).toBe(false)
         expect(progress.verificationPassed).toBe(true)
         expect(progress.fixed).toBe(1)
+        expect([...ctx.alertOutcomes!.keys()]).toEqual([alertOutcomeKey(earlierAlert)])
+        expect(ctx.alertOutcomes!.get(alertOutcomeKey(earlierAlert))).toMatchObject({
+            repository: 'foo/bar',
+            source: 'dependabot',
+            upstreamId: 'dependabot:1',
+            manifestPath: 'package.json',
+            status: 'skipped',
+            reason: 'cross-major',
+        })
         expect(ctx.summary.alertsFixed).toBe(1)
+        expect(ctx.summary.alertsSkipped).toBe(1)
+        expect(ctx.summary.alertsSkippedByReason).toEqual({ 'cross-major': 1 })
+        expect(Object.values(ctx.summary.alertsSkippedByReason!).reduce((sum, count) => sum + (count ?? 0), 0)).toBe(1)
         expect(ctx.allActions.map((item) => item.target)).toEqual([
             'first',
             'pnpm-lock.yaml',
             'pnpm typecheck',
         ])
+        computeSummary(ctx)
+        expect(ctx.summary.alertsFixed).toBe(1)
+        expect(ctx.summary.alertsUnfixed).toBe(1)
+        const result = buildRunResult(ctx)
+        expect(result.alertOutcomes?.filter((item) => item.status === 'skipped')).toHaveLength(1)
+        expect(result.alertOutcomes?.filter((item) => item.status === 'skipped')).toHaveLength(result.summary.alertsSkipped)
     })
 })

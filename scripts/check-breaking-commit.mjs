@@ -87,6 +87,25 @@ function extractFooterLines(normalized) {
 }
 
 /**
+ * 是否命中破坏性标记（主题 `!` 或 footer 区 `BREAKING CHANGE:` / `BREAKING-CHANGE:`）。
+ * 供 Review Gate 机检识别破坏性提交；格式/记录校验仍由 `inspectMessage` 负责。
+ *
+ * @param {string} message 完整提交消息（header + body + footer）
+ * @returns {boolean}
+ */
+export function hasBreakingMarker(message) {
+    if (!message.trim() || isMergeMessage(message)) {
+        return false
+    }
+    const normalized = message.replace(/\r\n/g, '\n').trimEnd()
+    const header = normalized.split('\n')[0] ?? ''
+    if (HEADER_BANG_RE.test(header)) {
+        return true
+    }
+    return extractFooterLines(normalized).some((line) => BREAKING_FOOTER_RE.test(line) || BREAKING_HYPHEN_RE.test(line))
+}
+
+/**
  * 检查单条提交消息。
  *
  * @param {string} message 完整提交消息（header + body + footer）

@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { checkRange, inspectMessage, isUnreachableRangeStart, isValidDate, main } from './check-breaking-commit.mjs'
+import { checkRange, hasBreakingMarker, inspectMessage, isUnreachableRangeStart, isValidDate, main } from './check-breaking-commit.mjs'
 
 const validMessage = `feat(core)!: 移除旧接口
 
@@ -44,6 +44,11 @@ describe('inspectMessage', () => {
         expect(inspectMessage('feat(core): 普通提交')).toEqual([])
         expect(inspectMessage('Merge branch master into feature')).toEqual([])
         expect(inspectMessage('   ')).toEqual([])
+    })
+
+    it('footer-only 破坏性提交补齐记录后通过', () => {
+        const message = 'fix(core): 调整接口\n\nBreaking-Review: owner 2026-11-25 approved\nBREAKING CHANGE: 旧接口已移除'
+        expect(inspectMessage(message)).toEqual([])
     })
 
     it('正文引用模板行不误判（只有 footer 区参与判定）', () => {
@@ -120,6 +125,22 @@ describe('inspectMessage', () => {
             'Migration: 删除 --foo，改用 --bar（见 docs/guide/migration.md）\nBREAKING CHANGE:',
         )
         expect(inspectMessage(withPath)).toEqual([])
+    })
+})
+
+describe('hasBreakingMarker', () => {
+    it('识别 header ! 与 footer BREAKING CHANGE / BREAKING-CHANGE', () => {
+        expect(hasBreakingMarker('feat(core)!: 移除接口')).toBe(true)
+        expect(hasBreakingMarker('build(deps)!: 抬升基线')).toBe(true)
+        expect(hasBreakingMarker('fix(core): 调整\n\nBREAKING CHANGE: 旧接口已移除')).toBe(true)
+        expect(hasBreakingMarker('fix(core): 调整\n\nBREAKING-CHANGE: 旧接口已移除')).toBe(true)
+    })
+
+    it('普通提交 / 正文引用模板 / merge 不算破坏性标记', () => {
+        expect(hasBreakingMarker('feat(core): 普通提交')).toBe(false)
+        expect(hasBreakingMarker('docs: 模板\n\n- 示例：\nBREAKING CHANGE: <说明>\n\n- 结束')).toBe(false)
+        expect(hasBreakingMarker('Merge branch master into feature')).toBe(false)
+        expect(hasBreakingMarker('   ')).toBe(false)
     })
 })
 

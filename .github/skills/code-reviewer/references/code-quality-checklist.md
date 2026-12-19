@@ -231,6 +231,15 @@ if (value) { ... }  // 对 0, "", false 失效
 
 详见 [经验归档 §二十六](../../../../docs/design/governance/experience-archive.md)（tag 创建与推送分离 + CI 推送静默失败），规范见 [release.md](../../../../docs/guide/release.md)。
 
+### 破坏性变更审查（必查项）
+
+diff / 提交范围命中破坏性标记（主题 `!` 或 footer `BREAKING CHANGE:` / `BREAKING-CHANGE:`）时，按 [git.md §3.9](../../../../docs/standards/git.md#_3-9-破坏性提交人工审查) 执行审查，缺失任一项即 blocker：
+
+- **可执行检查**：提交前运行 `node scripts/check-breaking-review-gate.mjs --staged --message-file <拟定消息文件>`；已提交范围 / CI 运行 `node scripts/check-breaking-review-gate.mjs --range <base..head>`；退出码 1 即存在 blocker，必须修复后重跑。
+- **人工确认记录**：按 git.md §3.9 核对 `Breaking-Review:` 记录的位置、格式、结论枚举与 `Migration:` 要求；只写 `!` 无 footer 或 `BREAKING-CHANGE:` 须被拦截。
+- **变更真实影响**：逐个核对破坏性提交的实际改动文件、受影响包与行为面（API / CLI / 配置 / 运行时引擎基线 / 数据迁移等），确认 breaking 描述与实际影响一致，而非仅凭提交标记放行。
+- **版本 / 迁移 / 发布说明**：按 [发布指南](../../../../docs/guide/release.md#release-plan-生成规则) 与 git.md §3.9 确认版本提升级别正确，并核对每个破坏性提交同时包含迁移 / 发布说明 / 兼容性披露文档改动（`docs/guide`、根 / 包级 `CHANGELOG.md`、README）；缺失即 blocker。
+
 ### 包依赖约束（必查项）
 
 改动内部包依赖（`packages/*/package.json` 的 dependencies，或新增内部包）时，检查依赖方向是否符合 [development.md §4 依赖约束](../../../../docs/standards/development.md)：
@@ -409,7 +418,7 @@ if (value) { ... }  // 对 0, "", false 失效
 | [documentation.md §2](../../../../docs/standards/documentation.md) | 长表格行含粗体 / 全角括号 / 多个行内代码 | lint-md 报 `no-space-in-inline-code` 时是否用「行拆分 + 前缀二分」定位最小片段（不整文件 `--fix`），并回读该行确认未丢空格？ |
 | [testing.md §6.9](../../../../docs/standards/testing.md) | 去重 / 跳过类谓词（`alreadyRecorded` 等） | 每个参与判定的键是否有「另一实体同值仍各自记录」的反向例？是否用「只保留单一键」的变异标定？ |
 | [release-pipeline.md §4.3 / §6](../../../../docs/design/governance/release-pipeline.md) | 发布版本口径 / 发布执行 / 产物复核 | 版本是否按 `release:plan` 推导（未人工降级）？发布提交是否 master tip 且窗口内冻结 master？产物是否按 npm / tag / Release / 镜像分别取证？发版专属门禁（安全门禁 / preflight / e2e / 视觉）是否补跑并分别落盘？ |
-| [git.md §3.9](../../../../docs/standards/git.md#_3-9-破坏性提交人工审查) | 破坏性提交（主题 `!` 或 `BREAKING CHANGE:` footer）/ 提交消息审查 | 审查输入含拟定消息或已提交 commit 时（`git log -1 --format=%B` / `git show --stat`），`Breaking-Review:` 是否位于 `BREAKING CHANGE:` **之前**，且格式为「单 token 标识 + `YYYY-MM-DD` + `approved` 或 `approved-with-migration`」？标识形态是否合法（`owner` / GitHub 用户名 token，未写真实姓名、邮箱）——确认人授权性不由审计判定（自证标识）？结论为 `approved-with-migration` 时是否提供非空 `Migration:` 迁移路径行？只写 `!` 无 footer、连字符 `BREAKING-CHANGE:` 是否被判不合规？破坏面实现与其记录是否同 commit（不与无关改动混批）？ |
+| [git.md §3.9](../../../../docs/standards/git.md#_3-9-破坏性提交人工审查) | 破坏性提交（主题 `!` 或 `BREAKING CHANGE:` footer）/ 提交消息审查 | 审查输入含拟定消息或已提交 commit 时（`git log -1 --format=%B` / `git show --stat`），`Breaking-Review:` 是否位于 `BREAKING CHANGE:` **之前**，且格式为「单 token 标识 + `YYYY-MM-DD` + `approved` 或 `approved-with-migration`」？标识形态是否合法（`owner` / GitHub 用户名 token，未写真实姓名、邮箱）——确认人授权性不由审计判定（自证标识）？结论为 `approved-with-migration` 时是否提供非空 `Migration:` 迁移路径行？只写 `!` 无 footer、连字符 `BREAKING-CHANGE:` 是否被判不合规？破坏面实现与其记录是否同 commit（不与无关改动混批）？是否运行 `node scripts/check-breaking-review-gate.mjs`（提交前 `--staged --message-file`；已提交 / CI `--range <base..head>`）并核对破坏性提交同时含迁移 / 发布说明 / 兼容性披露文档改动（缺失即 blocker）？ |
 
 > **维护纪律**：本矩阵为严格约束检查点的**单点落点**，其他文档 / skill / agent 只做一行链接引用（见上方「规范单点声明」）。矩阵行与条款对应（**同一条款可对应多行**，见上方说明）；条款废弃 / 合并时同步删行。
 

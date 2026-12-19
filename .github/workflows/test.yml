@@ -31,6 +31,14 @@ jobs:
         env:
           RANGE: ${{ github.event_name == 'pull_request' && format('{0}..HEAD', github.event.pull_request.base.sha) || format('{0}..HEAD', github.event.before) }}
         run: node scripts/check-breaking-commit.mjs --range "$RANGE"
+      # Review Gate 破坏性变更机检（docs/standards/git.md §3.9 + code-quality-checklist）：
+      # 命中 `!` / BREAKING CHANGE footer 时要求 scope 内含迁移 / 发布说明 / 兼容性披露文档改动；
+      # 与上一步同范围、同触发条件，缺失即阻断（blocker）。
+      - name: Check breaking review gate
+        if: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && github.event.before != '0000000000000000000000000000000000000000') }}
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..HEAD', github.event.pull_request.base.sha) || format('{0}..HEAD', github.event.before) }}
+        run: node scripts/check-breaking-review-gate.mjs --range "$RANGE"
       # 依赖审计（决策依据：docs/design/governance/c22-pat-backward-compat.md §5.5 决策 C 缓解措施 4）：
       # - **全量信号（保留）**：`pnpm audit --audit-level=moderate --registry=https://registry.npmjs.org || true`
       #   覆盖 prod + devDeps（原 `--prod` 只看 prod，devDeps 链同样需要治理，见 M29.1）；

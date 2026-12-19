@@ -212,9 +212,9 @@ BREAKING CHANGE: <破坏面说明>
 
 **engines-only**：只抬升或收窄 `package.json` 的 `engines.node` 支持范围的破坏性提交同样需要本审查记录（收窄受支持运行时对下游可见）；版本提升级别仍按 [发布指南的 engines-only → minor 例外](../guide/release.md) 推导，审查记录与 bump 级别互不替代。
 
-**执行分工**：A 阶段只核验「是否破坏性」并提示记录格式——消息在 A 阶段之后才生成，记录本体由 `conventional-committer` 在提交前写入，提交后用 `git log -1 --format=%B` 复核。
+**执行分工**：A 阶段（Review Gate）命中破坏性标记时须运行 `node scripts/check-breaking-review-gate.mjs --staged --message-file <拟定消息文件>`（提交前，核对暂存区与拟定消息）或 `--range <base..head>`（已提交 / CI），核对 `Breaking-Review:` 人工确认记录、变更真实影响、版本 / 迁移 / 发布说明；任一缺失按 blocker 退回（检查点见 [code-quality-checklist 破坏性变更审查（必查项）](../../.github/skills/code-reviewer/references/code-quality-checklist.md#破坏性变更审查-必查项)）。消息记录本体由 `conventional-committer` 在提交前写入，提交后用 `git log -1 --format=%B` 复核。
 
-**机检状态（2026-11-25 已落地）**：`commit-msg` 与 CI 共用 `scripts/check-breaking-commit.mjs`——本地经 `.husky/commit-msg` 的 `--message-file`，CI 经 `--range`（push 取 `before..HEAD`、PR 取 `base.sha..HEAD`、dispatch 跳过；范围为完整 SHA 且起点不可解析时——强推 / 未 fetch——跳过该校验并打印告警，非法 rev 与环境错误仍按 exit 2 中断）。机检只校验记录与 `Migration:` 的存在、位置与格式，不替代人工确认，也不追溯历史提交；机器人 PR（Dependabot / dependfix）的合并路径不受本条约束。
+**机检状态（2026-11-25 已落地；2026-12-20 增补 Review Gate 机检）**：`commit-msg` 与 CI 共用 `scripts/check-breaking-commit.mjs`——本地经 `.husky/commit-msg` 的 `--message-file`，CI 经 `--range`（push 取 `before..HEAD`、PR 取 `base.sha..HEAD`、dispatch 跳过；范围为完整 SHA 且起点不可解析时——强推 / 未 fetch——跳过该校验并打印告警，非法 rev 与环境错误仍按 exit 2 中断）。Review Gate 使用 `scripts/check-breaking-review-gate.mjs` 复用记录校验并检查同提交披露文档证据（提交前暂存区 / 已提交范围）。机检只校验记录/披露证据的存在、位置与格式，不替代人工确认，也不追溯历史提交；机器人 PR（Dependabot / dependfix）的合并路径不受本条约束。
 
 ## 4. AI 行为准则
 

@@ -12,7 +12,7 @@
 | pnpm 命令 | 脚本 | 用途 |
 |---|---|---|
 | `pnpm release:auto-version` | `auto-version.mjs` | 定时自动发布版本提升（CI schedule 专属）：release:plan 条件消费 + changelog + 版本选择 + commit + 显式 token URL push；无变更安全 no-op |
-| `pnpm release:plan` | `create-release-plan.mjs` | 从 git log 推导各包版本提升级别（feat→minor / fix→patch / BREAKING→0.x minor），生成 `release-plan.md` 供人工 review/修正；主交付物 `dependfix` 版本跟随本轮所有发布包的最高 bump；基线取最新 git tag 但排除滚动别名 tag（`v1`）；`--check` 为只读探测（CI schedule 短路用，不写计划文件） |
+| `pnpm release:plan` | `create-release-plan.mjs` | 从 git log 推导各包版本提升级别（feat→minor / fix→patch / BREAKING→1.0+ major、0.x→minor），生成 `release-plan.md` 供人工 review/修正；主交付物 `dependfix` 版本跟随本轮所有发布包的最高 bump；基线取最新 git tag 但排除滚动别名 tag（`v1`）；`--check` 为只读探测（CI schedule 短路用，不写计划文件；发布计划含 major 或探测异常时输出 `requires_manual_confirmation=true` 与 `major_packages`，由 workflow 拦截自动发布） |
 | `pnpm release:version` | `release-version.mjs` | 消费 `release-plan.md`：依赖传导闭包计算 + 写回各包版本号 + 删除计划文件；消费人工编辑后的计划时再次补根包最高 bump（防误删 / 降级）。`--dry-run` 预览 / `--force` 跳过工作区干净检查 |
 | `pnpm changelog` | `changelog.mjs` | 生成/更新根级与包级 CHANGELOG.md（conventional-changelog-cmyr-config，增量追加） |
 | `pnpm verify:changelog` | `verify-changelog.mjs` | 发布前校验各份 CHANGELOG（根级 + 包级）已包含当前版本段（缺失即非零退出，禁止发布）；`--fresh` 按当前 git 历史在内存重算该段条目并与磁盘比对（已打 tag 的段不参与；浅克隆 / 无 tag warning 放行；不写盘） |
@@ -54,6 +54,8 @@
 |---|---|---|
 | `pnpm check:verify-chain` | `check-verify-chain.mjs` | 校验本仓库自用验证链（`.github/workflows/security-auto-fix.yml` 的 `commands` 回退值）覆盖引擎默认链（`packages/engine/src/runners/verification-runner.ts`）的全部语义项（按语义项比对；额外项与缺失项须在脚本声明表中登记理由）；面差背景与整链替换语义见 [GitHub Action 工作流契约](../docs/design/governance/github-action-workflow.md)；**已接入 CI Test job（命中即阻断）** |
 | `pnpm check:mergify` | `check-mergify-conditions.mjs` | 校验 `.github/mergify.yml` 的每条 merge 规则 `check-success` 集合与 `.github/workflows/*` 中 `pull_request` 触发 workflow 的 PR job 并集**完全一致**（缺失 = 门禁漏 job，多出 = 名字漂移），并要求 dependabot / dependfix 两类 author 规则齐备；`skipped` 不等于 `success`，启用指南见 [PR 自动合并配置](../docs/guide/auto-merge.md)；**已接入 CI Test job（命中即阻断）** |
+| `pnpm check:breaking-commit` | `check-breaking-commit.mjs` | 破坏性提交机检（`docs/standards/git.md §3.9`）：`--message-file` 供 husky commit-msg、`--range` 供 CI；命中主题 `!` 或 footer `BREAKING CHANGE:` / `BREAKING-CHANGE:` 时要求 `Breaking-Review:` 人工确认记录位于 `BREAKING CHANGE:` 之前且格式合法，`approved-with-migration` 需非空 `Migration:`；**已接入 `.husky/commit-msg` 与 CI Test job** |
+| `pnpm check:breaking-review` | `check-breaking-review-gate.mjs` | Review Gate 破坏性提交审查机检：提交前 `--staged --message-file <path>`（暂存区 + 拟定消息），已提交 / CI `--range <base..head>`；检查破坏性提交的 `Breaking-Review:` 记录与同提交迁移 / 发布说明 / 兼容性披露文档改动（`docs/guide`、`CHANGELOG`、`README`），任一缺失即 blocker（exit 1）；供 code-reviewer / Code Auditor 在 A 阶段执行 |
 
 ### i18n 审计
 

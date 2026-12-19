@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-19 上收 M85 两项候选后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、平台容器执行器仓库级隔离部署化（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-19 上收 M85 三项候选后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。本区三条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -75,13 +75,6 @@
   - **交付物（草案）**：en-US guide / troubleshooting 页 + 索引 / mirror 登记；预计 2-3 commits。
   - **触发条件**：英文站需求增强或下一轮文档规划立项时。
   - **不做**：不重译 P2 入口页 / 模板 / 全量 frontmatter；不改运行时。
-
-- **平台容器执行器仓库级隔离部署化（P2 🔍，2026-12-18 登记；重要 4 / 紧急 3 / 建议：计划——npm/npx 已恢复后的风险控制后续项）** —— 现状：2026-12-18 已将运行基底切回 `caomeiyouren/alpine-nodejs:26.15.0-alpine3.23` 并在 runtime 保留 npm/npx（修复目标仓库 scripts `npm: not found`）；当前 `container` 执行器所有仓库共享平台镜像，npm/npx/pnpm 等工具对所有目标仓库脚本默认可见，风险控制延后。功能面已具备 `executorKind=sandbox` + 仓库级 `sandboxImage`（可在 `sandbox` / `sandbox-full` 间按仓库选择），但默认 compose 不内置 docker CLI、rootless daemon 未铺开，sandbox 不可用会降级回 container。
-  - **复算依据**：`apps/platform/Dockerfile:35,84-88`（基座回归与 runtime 保留 npm/npx，仅移除 corepack/yarn）；`apps/platform/server/entities/repository.ts:75,130`（`executorKind` / `sandboxImage`）；`docs/guide/sandbox.md:38`（默认 compose 无 docker CLI，仓库设 sandbox 会降级 container）；`docs/design/governance/platform-image-variants.md §3.3`（基座回归与风险边界）。
-  - **待评估 / 方案**：评估 sandbox 执行器的部署化路径（rootless docker / 镜像预拉与回退判读 / 迁移指引），或按仓库暴露工具链/执行器选择的显式配置；明确「同容器内仅隐藏 PATH 不构成安全隔离」，安全边界必须落到容器级隔离或多 worker 镜像。
-  - **验收标准（草案）**：① 默认部署文档给出可落地的仓库级隔离启用/回退路径与判读；② 需要隔离的仓库可在 sandbox 内使用 npm/npx 且不影响其他仓库；③ 降级回 container 时在运行详情与日志显式披露工具面暴露；④ 不将 PATH 隐显开关宣称为安全隔离。
-  - **触发条件**：出现不可信仓库脚本滥用工具面 / 多仓库工具链需求冲突 / 安全审计要求降低共享镜像暴露面时。
-  - **不做**：不在本轮恢复 yarn/corepack；不把隐藏 PATH 当作隔离；不改目标仓库验证链语义。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -236,11 +229,13 @@
 - **n=1 可用性测试**：按 issue #331 P1 验收，需 1 名未使用过 dependfix 的受试者在干净环境（Node 版本按 README、公开测试仓库 fixture URL 执行前补齐、只读 token）从文档首页按 quick start 完成 `report-only`；≤5 分钟通过，6-10 分钟或 2 次求助记 warning，>10 分钟或 >2 次求助失败。需人工受试，自动化门禁不替代。
 - **docs:dev 搜索冒烟**：本地 `pnpm docs:dev` 搜索 `403`、`OOM`、`lockfile`、`token`，每个查询前 3 条结果包含对应页面；需人工浏览器验证。
 - **前置 / 回填**：M82.2 / M82.3 / M82.4 页面与搜索索引落地后执行；未执行前不声称闭环，完成后回填 [M82 归档分片](archive/todo-archive-phases-m82.md) 或后续验证记录。
+- **M85.5 状态（2026-12-20，deferred）**：仍缺 n=1 人工受试者与人工浏览器（`docs:dev` 搜索冒烟），未执行、不写通过、不关闭 issue #331；责任人为项目所有者 / 用户协调，触发条件为受试者与浏览器环境可用，或用户明确安排验收。证据记录见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
 
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
 - **平台 self-scan 回执**：M83.5 已修复 slim 场景 `better-sqlite3` 构建授权（`allowBuilds.better-sqlite3: false` 使用包内 prebuild）；**安装回执已到达（2026-12-18 巡检）**：self-scan run `68a1813c1e001eab`（2026-12-17T22:18Z）与 `68a1d3a26c001288`（2026-12-18T04:42Z，buildCommit `a9094ce9`）冻结锁文件安装通过、日志无 `gyp ERR!`；但自扫描仍为基线红，失败命令转为 `pnpm lint`：两轮均 `verificationsFailed=1` / `commandOomKills=1`（`commandOomCommands: ["pnpm lint"]`），stderr 为 `FATAL ERROR: Ineffective mark-compacts near heap limit ... 1952 MB`（日志显示堆上限约 1952 MB；本地宿主 Node 26.13.1 实测 `heap_size_limit` 4192 MB）。按环境资源限制记录观察，不声称 self-scan 转绿、暂不改修复逻辑；若连续 ≥2 个自然日复现再评估自扫描命令 `NODE_OPTIONS` / 容器内存口径。
   - **2026-12-19 巡检回执**：self-scan run `68a2cad312401aeb`（buildCommit `e7b296d9`）随 `NODE_OPTIONS=--max-old-space-size=8192` 已不再 OOM（`commandOomKills=0`），但 `pnpm lint` 仍 `verificationsFailed=1`、exit code 1；平台日志仅留存 `@stylistic/eslint-plugin` 弃用规则提示，本地同命令 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --fix --max-warnings 10` 实测 exit 0（`✖ 10 problems (0 errors, 10 warnings)`，达到 `max-warnings 10` 上限）。与本地干净结果矛盾，按平台环境差异记录观察，不修改修复逻辑；若再次复现先补全平台 lint stderr 再由用户裁决 `max-warnings` / 镜像口径。
+  - **M85.5 复核（2026-12-20，deferred）**：仍缺平台完整 lint stderr；本地非修复对照 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --max-warnings 10` 实测 exit 0（0 errors / 10 warnings，达到根脚本上限），无法据此判定平台 exit 1 根因；保持未证实，待下一轮平台 self-scan 回执 / 完整 stderr 或容器复现环境，届时由用户裁决 `max-warnings` / 镜像口径。证据见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ## 已知边界与 known-issue
@@ -391,15 +386,16 @@
 
 - **背景**：M84.1 修复 Dependabot #140 后，`pnpm audit` 仍剩 `semver` moderate `GHSA-rfgr-cjwv-66j6`；M84.1 范围明确不改其他依赖、不执行大范围修复。
 - **状态**：已纳入 M85.5 并行只读评估（2026-12-19 用户裁定）；是否升级 / 版本化 override / Dependabot 告警 / 按 [security.md §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策) 豁免需用户决策。
-- **触发条件**：下一次依赖升级 / 每周回归 / 用户安排评估时；评估结论回填本段或归档分片。
+- **M85.5 只读评估结论（2026-12-20）**：advisory 为 `semver` 范围解析 ReDoS（medium，CVE-2026-137201；修复版 `5.7.3` / `6.3.2` / `7.8.6`）。`pnpm audit --json --registry=https://registry.npmjs.org` 仅 1 条 moderate：dev 链 `.>@intlify/eslint-plugin-vue-i18n>semver` 解析到 `7.8.5`（该插件声明 `semver: ^7.5.4`）；根 devDependency 与 `@dependfix/engine` 生产依赖解析到 `7.8.6`，平台 / 其余传递链为 `7.8.6` 或 `6.3.2`（均已修复），当前生产运行面未命中。建议下一次依赖窗口在 `pnpm-workspace.yaml` overrides 增加 `semver: ^7.8.6` 并刷新 lockfile（或升级 i18n eslint 插件）后复核 `pnpm audit --json`；moderate 不阻断发布（§5.9），本轮不升级 / 不改 lockfile / 不改豁免台账，升级或豁免需用户批准。详见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
+- **触发条件**：下一次依赖升级 / 每周回归 / 用户批准依赖修复或豁免时；已按 M85.5 只读评估回填，后续动作另立任务。
 
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M85 人类文档 P2 与回滚计数可信收口（2026-12-19 用户裁定 A+C + E1/E2 并行；5 原子，见 [todo.md](todo.md)） |
-| 阶段状态 | M85 进行中（5 原子：3 文档 P2 + 1 引擎回滚计数 + 1 并行验证/安全评估）；候选池 4 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）登记已知边界并由 M85.5 并行只读评估；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M85 人类文档 P2、平台隔离与回滚计数可信收口（2026-12-19 最终裁定 A+B+C + E1/E2 并行；7 原子已闭环，E1/E2 deferred，待归档，见 [todo.md](todo.md)） |
+| 阶段状态 | M85 进行中（7 原子已闭环：3 文档 P2 + 1 引擎回滚计数 + 2 平台隔离 + 1 并行验证/安全评估；E1/E2 deferred、E3 只读评估完成，阶段待归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）已由 M85.5 只读评估并登记已知边界；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M84 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M85 进行中；M0-M84 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M85 进行中，7 原子已闭环待归档；M0-M84 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

@@ -67,7 +67,7 @@
 | [MCP 可信与运行观测收口（M81 设计稿）](./mcp-trust-observability-m81.md) | 专项设计（M81：MCP 工作目录隔离 / history 状态与失败字段 / 验证失败日志摘要 / 跳过计数告警级 / 运行面 Node 基座；决策 D1–D5） | ✅ 已归档（2026-12-16；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m81.md)） |
 | [文档可读性与支持面收口（M82 设计稿）](./docs-readability-and-support-m82.md) | 专项设计（M82：人类文档分层 P1 / 平台 Web 页脚 / Node 声明支持基线同步；决策 D1–D7） | ✅ 已归档（2026-12-16；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m82.md)） |
 | [平台权限与交付链路可信收口（M83 设计稿）](./platform-permission-delivery-m83.md) | 专项设计（M83：`repo_admin` 与 `RepositoryAccess` / 固定分支单线 / 平台尝试计数 / self-scan 排查 / engines 门禁；决策 D1–D6） | ✅ 已归档（2026-12-18；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m83.md)） |
-| [下一阶段候选规划（2026-12-19）](./2026-12-19-next-stage-candidates.md) | 规划评估（M84 归档后的候选 A-E：文档 P2 / 回滚计数修复 / 平台执行器隔离 / 发布窗口取证 / 验证残余；含验收、成本、风险、决策点） | ✅ 已裁定（2026-12-19 用户选定推荐组合 A+C、E1/E2 并行；已立项 M85） |
+| [下一阶段候选规划（2026-12-19）](./2026-12-19-next-stage-candidates.md) | 规划评估（M84 归档后的候选 A-E：文档 P2 / 回滚计数修复 / 平台执行器隔离 / 发布窗口取证 / 验证残余；含验收、成本、风险、决策点） | ✅ 已裁定（2026-12-19 最终组合 A+B+C、E1/E2 并行；已立项 M85） |
 | [人类文档 P2 评估（2026-12-19）](./2026-12-19-docs-p2-evaluation.md) | 规划评估（M85.3：llms.txt / 全量 frontmatter / 中文分词搜索逐项结论与重开条件） | ✅ 已完成（2026-12-19，M85.3） |
 | [M85 并行验证与安全评估记录（2026-12-20）](./2026-12-20-m85-parallel-verification.md) | 验证记录（M85.5：E1/E2 deferred 原因与触发条件；E3 semver moderate 只读影响面与建议） | ✅ 已记录（2026-12-20，E1/E2 deferred、E3 完成） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |

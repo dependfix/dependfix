@@ -166,6 +166,7 @@
 | `docs/design/governance/docs-readability-and-support-m82.md` | 未重译（M82 文档可读性与支持面收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-permission-delivery-m83.md` | 未重译（M83 平台权限与交付链路可信收口设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-19-next-stage-candidates.md` | 未重译（下一阶段候选规划（待用户裁定）；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-19-docs-p2-evaluation.md` | 未重译（人类文档 P2 评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

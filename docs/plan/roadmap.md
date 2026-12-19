@@ -92,7 +92,8 @@
 | M81: MCP 可信与运行观测收口 | MCP run_scan 工作目录隔离 / MCP history 状态字段 / 验证失败日志摘要 / 跳过计数按告警级收敛 / 运行镜像 Node 26.15.0 | P1-P2 | 已归档（2026-12-16；6 原子，见 [roadmap 分片](archive/roadmap-phases-m81.md) + [todo 分片](archive/todo-archive-phases-m81.md)） |
 | M82: 文档可读性与支持面收口 | 人类文档分层 P1（配置·部署拆分 / how-to·排障页 / 去编号·黑话 / 英文任务页 / 死链白名单与门禁）/ 平台 Web 页脚 / Node 声明支持基线同步 | P2 | 已归档（2026-12-16；6 原子，见 [roadmap 分片](archive/roadmap-phases-m82.md) + [todo 分片](archive/todo-archive-phases-m82.md)） |
 | M83: 平台权限与交付链路可信收口 | 仓库级管理员 `repo_admin` + `RepositoryAccess` / 固定分支单线交付 / 平台侧同告警尝试计数 / self-scan 基线红排查 / engines 与 CI 运行时一致性门禁（用户 2026-12-17 决策 B+C，分期） | P1-P3 | 已归档（2026-12-18；6 原子，见 [roadmap 分片](archive/roadmap-phases-m83.md) + [todo 分片](archive/todo-archive-phases-m83.md)） |
-| M84: 依赖安全热修（Vite critical） | 修复 Dependabot #140（GHSA-p4f5-76q4-ffq7，vite 6.x）→ override 6.4.6 | P0 | 已归档（2026-12-19；[roadmap 分片](archive/roadmap-phases-m84.md) / [todo 分片](archive/todo-archive-phases-m84.md)） |
+| M84: 依赖安全热修（Vite critical） | 修复 Dependabot #140（vite 6.x）→ override 6.4.6 | P0 | 已归档（2026-12-19） |
+| M85: 人类文档 P2 与回滚计数可信收口 | 人类文档 P2 + 选择性回滚计数修复 + E1/E2/E3 验证 | P2-P3 | 进行中（2026-12-19 裁定 A+C + E1/E2；见 [todo.md](todo.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0 - M38 阶段详情已迁出**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)（2026-10-15 M44.4 批次③ 迁出；
@@ -108,13 +109,13 @@
 
 ## 当前阶段
 
-**无活跃阶段**。M84 已于 2026-12-19 归档（见 [todo 分片](archive/todo-archive-phases-m84.md) / [roadmap 分片](archive/roadmap-phases-m84.md)）。
+**M85 人类文档 P2 与回滚计数可信收口**（2026-12-19 裁定；见 [todo.md](todo.md)）。M84 已归档（[todo 分片](archive/todo-archive-phases-m84.md)）。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：无活跃阶段（M84 已于 2026-12-19 归档）
+- 当前阶段：M85 人类文档 P2 与回滚计数可信收口
 - 已归档阶段：[todo-archive.md](todo-archive.md)（阶段索引 + 分片；M0-M84 已归档；分片治理见 [archive/index.md](archive/index.md)）
 - 后续阶段（未规划）：其余 backlog 候选见 [backlog.md](backlog.md)。
 - 后续阶段任务（延期项 + 未排期增强候选）：[backlog.md](backlog.md)

@@ -55,7 +55,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-19 登记选择性回滚计数漂移候选后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、人类文档分层 P2 入口页与模板（暂缓，用户 2026-12-17 已指定下期承接）、平台容器执行器仓库级隔离部署化（计划）、选择性回滚后 summary 与 alertOutcomes 计数漂移（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-19 上收 M85 两项候选后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、平台容器执行器仓库级隔离部署化（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -76,13 +76,6 @@
   - **触发条件**：英文站需求增强或下一轮文档规划立项时。
   - **不做**：不重译 P2 入口页 / 模板 / 全量 frontmatter；不改运行时。
 
-- **人类文档分层 P2 入口页、页面模板与 llms.txt（P3 📚，2026-12-17 用户选定下期承接；重要 2 / 紧急 2 / 建议：暂缓——用户已明确留待后续阶段上收）** —— 范围：按 [human-readable-docs.md §5.3](../design/governance/human-readable-docs.md#_5-3-p2-可跳过) 补 `/project` 与 `development` 入口页、至少 5 个页面模板并 1 页试用、`llms.txt` 生成评估（可选）、全量 frontmatter 与中文分词搜索评估；与「人类文档分层 P1 新增页英文全量翻译」候选共同构成文档国际化续作，当前阶段不实现。
-  - **复算依据**：`docs/.vitepress/config.ts:20-28` zh/en nav 仅 3 项且无项目 / 开发入口；`docs/design/governance/human-readable-docs.md:105` 列 P2 项；`docs/i18n/en-US/guide/` 覆盖 8 篇（翻译候选复算依据同条）。
-  - **验收标准（草案）**：① `/project` 与 `development` 入口页存在且可从导航到达；② 至少 5 个页面模板存在且至少 1 页实际使用；③ `llms.txt` 若生成≥20 个关键页，否则记录不生成理由；④ `pnpm run gates:docs` / `docs:build` 通过；全量 frontmatter 与中文分词评估结论登记。
-  - **交付物（草案）**：docs / vitepress 配置 + 索引 / 模板 / 文档；预计 2-3 commits。
-  - **触发条件**：下一阶段规划上收（M83 已于 2026-12-18 归档；用户 2026-12-17 已选定 A 方向下期承接）。
-  - **不做**：不改运行时；不重译正文（翻译另见相邻候选）。
-
 - **平台容器执行器仓库级隔离部署化（P2 🔍，2026-12-18 登记；重要 4 / 紧急 3 / 建议：计划——npm/npx 已恢复后的风险控制后续项）** —— 现状：2026-12-18 已将运行基底切回 `caomeiyouren/alpine-nodejs:26.15.0-alpine3.23` 并在 runtime 保留 npm/npx（修复目标仓库 scripts `npm: not found`）；当前 `container` 执行器所有仓库共享平台镜像，npm/npx/pnpm 等工具对所有目标仓库脚本默认可见，风险控制延后。功能面已具备 `executorKind=sandbox` + 仓库级 `sandboxImage`（可在 `sandbox` / `sandbox-full` 间按仓库选择），但默认 compose 不内置 docker CLI、rootless daemon 未铺开，sandbox 不可用会降级回 container。
   - **复算依据**：`apps/platform/Dockerfile:35,84-88`（基座回归与 runtime 保留 npm/npx，仅移除 corepack/yarn）；`apps/platform/server/entities/repository.ts:75,130`（`executorKind` / `sandboxImage`）；`docs/guide/sandbox.md:38`（默认 compose 无 docker CLI，仓库设 sandbox 会降级 container）；`docs/design/governance/platform-image-variants.md §3.3`（基座回归与风险边界）。
   - **待评估 / 方案**：评估 sandbox 执行器的部署化路径（rootless docker / 镜像预拉与回退判读 / 迁移指引），或按仓库暴露工具链/执行器选择的显式配置；明确「同容器内仅隐藏 PATH 不构成安全隔离」，安全边界必须落到容器级隔离或多 worker 镜像。
@@ -90,10 +83,7 @@
   - **触发条件**：出现不可信仓库脚本滥用工具面 / 多仓库工具链需求冲突 / 安全审计要求降低共享镜像暴露面时。
   - **不做**：不在本轮恢复 yarn/corepack；不把隐藏 PATH 当作隔离；不改目标仓库验证链语义。
 
-- **选择性回滚后 summary 与 alertOutcomes 计数漂移（P2 🛠️，2026-12-19 登记；重要 3 / 紧急 2 / 建议：暂缓——按触发条件复评）** —— 来源：run `68a2cad2fd80152a`（`CaoMeiYouRen/rss-impact-server`）。**现象**：`summary.alertsSkipped=3`（仅 `transitive-only`），但日志收官行与 `alertOutcomes` 显示 4 条 blocked（css-what ×3 transitive-only + glob ×1 cross-major）；`semver` 版本化 override 已通过 quick verify，经历 checkpoint 选择性回滚 / 降级整仓回滚后最终 `alertsFixed=0`、`alertsUnfixed=5`。**证据**：日志 `[rollback] ... restored checkpoint before "group:glob"`、`[rollback] ... unit-level rollback degraded to repo-level`、`[summary] 4 alert(s) blocked across 2 package group(s)`；`restoreProgressAndActions`（`packages/engine/src/app/verification-checkpoint.ts`）恢复 `allActions` / `progress` / `summary` 但未恢复 `ctx.alertOutcomes`。**归因**：依赖修复 outcome 计数在选择性回滚路径存在漂移（dependfix 自身缺陷，待复现确认）；目标仓库 `pnpm test` 基线红是触发回滚的上游原因。**建议动作**：在 checkpoint 中快照 / 恢复 `alertOutcomes`（或回滚后重建 outcomes），并核对回滚时已通过单测但被作废的 action 计数口径；补「group skip 后触发 unit rollback degraded」回归用例。**触发条件**：下次发生 selective rollback / degraded repo rollback 且运行含 skipped 或已通过单元时。**验收草案**：① `sum(summary.alertsSkippedByReason) === alertsSkipped`；② `alertOutcomes` 汇总的 blocked 计数与 summary 一致；③ 回滚后 `alertsFixed` / `alertsUnfixed` 与最终 actions 状态一致，新增定向测试覆盖上述路径。
-
 ### 待上收候选（评估完成，等待用户决策）
-
 
 > 本节为「评估完成、等待用户决策」候选的暂存区；候选**不含 `M\d+` 阶段编号**（[规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）。
 
@@ -400,16 +390,16 @@
 ### 依赖审计残余（semver moderate GHSA-rfgr-cjwv-66j6，2026-12-19 M84 归档登记）
 
 - **背景**：M84.1 修复 Dependabot #140 后，`pnpm audit` 仍剩 `semver` moderate `GHSA-rfgr-cjwv-66j6`；M84.1 范围明确不改其他依赖、不执行大范围修复。
-- **状态**：待另案评估（先只读复核影响面与可修复版本；是否升级 / 版本化 override / Dependabot 告警 / 按 [security.md §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策) 豁免需用户决策）。
+- **状态**：已纳入 M85.5 并行只读评估（2026-12-19 用户裁定）；是否升级 / 版本化 override / Dependabot 告警 / 按 [security.md §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策) 豁免需用户决策。
 - **触发条件**：下一次依赖升级 / 每周回归 / 用户安排评估时；评估结论回填本段或归档分片。
 
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M84 已于 2026-12-19 归档；下一阶段候选规划待用户裁定） |
-| 阶段状态 | 无活跃阶段；候选池 6 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）登记已知边界；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M85 人类文档 P2 与回滚计数可信收口（2026-12-19 用户裁定 A+C + E1/E2 并行；5 原子，见 [todo.md](todo.md)） |
+| 阶段状态 | M85 进行中（5 原子：3 文档 P2 + 1 引擎回滚计数 + 1 并行验证/安全评估）；候选池 4 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）登记已知边界并由 M85.5 并行只读评估；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M84 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M84 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M85 进行中；M0-M84 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

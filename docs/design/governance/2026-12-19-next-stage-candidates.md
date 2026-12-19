@@ -1,14 +1,14 @@
 # 下一阶段候选规划（2026-12-19）
 
-> **状态**：⏸️ 待用户裁定（仅规划，不进入实现；**未分配阶段编号**，未写入 `todo.md` 当前阶段）。
+> **状态**：✅ 用户 2026-12-19 已裁定推荐组合：**A+C，E1/E2 并行**（A 仅 P2；D 留 backlog；E3 只读评估）；已按规划规范立项 [M85](../../plan/todo.md)（仅规划，不进入实现）。
 > **规划前置**：M84 依赖安全热修已于 2026-12-19 归档（见 [todo 归档分片](../../plan/archive/todo-archive-phases-m84.md) / [roadmap 归档分片](../../plan/archive/roadmap-phases-m84.md)）；按 [规划规范 §1.1 阶段切换闸门](../../standards/planning.md#_1-1-硬性约束) 先完成归档，再产出本候选规划。
 
-## 1. 规划输入（2026-12-19 实测）
+## 1. 规划输入（2026-12-19 实测；规划时点为 M84 归档后、M85 立项前）
 
 - **仓库状态（改动前基线）**：`master`；`HEAD = origin/master = e5409d20`（`git rev-list --left-right --count HEAD...origin/master` = `0 0`）；`git status --porcelain` 为空；无未推送提交。
-- **当前阶段**：无活跃阶段；M84（2026-12-18 安全插队，1 原子）已完成并归档，M84.1 `d532ab2d`（standard R1 Pass），Dependabot #140 `state=fixed`（`docs/plan/todo.md:1-21` 已骨架化）。
+- **当前阶段（规划时点）**：无活跃阶段；M84（2026-12-18 安全插队，1 原子）已完成并归档，M84.1 `d532ab2d`（standard R1 Pass），Dependabot #140 `state=fixed`（M84 归档后 `todo.md` 曾骨架化；用户裁定后已立项 M85，见 [todo.md](../../plan/todo.md)）。
 - **最近发布 / 升级 / 提交**：最新发布 tag 为 `v1.3.1` / `@dependfix/platform@1.4.0` 等（2026-12-12 UTC / 2026-12-13 Asia/Shanghai 创建；`git for-each-ref --sort=-creatordate refs/tags`）；M84 后阶段外提交包括 `f773b1f1` 运行镜像基底回归（保留 npm/npx）、`0f72d834` engine 版本化 overrides 结论修复、`97698919`/`9cade614`/`e5409d20` caomei-ui 1.8.0 升级与基线 / 实证、`478d8374` 巡检观察与回滚计数候选。
-- **待办 / 风险面**：open PR 0；open issue 仅 #331（人类可读文档分层提案，评论已接受方向，但 M82 P1 人工验收与 `docs:dev` 搜索冒烟仍在 `backlog.md:244-248` 待执行）；backlog 候选评估 **6 项**（`backlog.md:58-93`），待上收候选 0；M83.5 self-scan 2026-12-19 回执 `verificationsFailed=1`（`backlog.md:250-253`）；M84 残余 `semver` moderate `GHSA-rfgr-cjwv-66j6` 待另案评估（`backlog.md` 已知边界新增段）。
+- **待办 / 风险面**：open PR 0；open issue 仅 #331（人类可读文档分层提案，评论已接受方向，但 M82 P1 人工验收与 `docs:dev` 搜索冒烟仍在 `backlog.md`「待人工验收（真实环境，随可用性推进）」/「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」 待执行）；backlog 候选评估 **6 项**（规划时；M85 上收后 4 项，`backlog.md` 「候选评估中（待评估 / 本阶段延后项）」），待上收候选 0；M83.5 self-scan 2026-12-19 回执 `verificationsFailed=1`（`backlog.md`「M83 平台权限与交付链路可信收口残余」）；M84 残余 `semver` moderate `GHSA-rfgr-cjwv-66j6` 待另案评估（`backlog.md` 已知边界新增段）。
 - **规划约束**：遵守 [规划规范 §1.1](../../standards/planning.md#_1-1-硬性约束)（阶段核心条目默认 4-6、上限 8；类型平衡）与 [§2.5](../../standards/planning.md#_2-5-任务详细度要求)；候选池双轴评分（重要度 × 紧急度）仅作排序输入、不替代用户阶段准入（[§2.5 候选池双轴评分](../../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；本文件不改代码、不发布、不合并 PR、不关闭 issue、不创建新阶段编号。
 
 ## 2. 候选总览与排序
@@ -17,11 +17,11 @@
 
 | 顺序 | 候选 | 方向 / 组合 | 来源与双轴 | 成本估计（规划估算，执行期以 `git diff --shortstat` 校准） | 关键前置 | 排序结论 |
 |:--:|:--|:--|:--|:--|:--|:--|
-| 1 | **A** | 人类文档分层 P2 + 文档国际化续作（P1 翻译可选） | `backlog.md:72-84`；用户 2026-12-17 选定下期承接；P3·重要 2 / 紧急 2（决策输入优先） | P2 2-4 commits / 8-14 files / 180-400 行；P1 翻译另计 3-5 commits / 8-12 files / 500-900 行 | issue #331、M82 P1 人工验收（人工/浏览器） | **推荐主方向** |
-| 2 | **C** | 选择性回滚后 summary / alertOutcomes 计数一致性修复 | `backlog.md:93`；P2·重要 3 / 紧急 2；run `68a2cad2fd80152a` 实据 | 2-3 commits / 3-6 files / 150-300 行 | 复现夹具与现有 checkpoint 测试 | **推荐同批工程补充** |
-| 3 | **B** | 平台容器执行器仓库级隔离部署化 | `backlog.md:86-91`；P2·重要 4 / 紧急 3（建议：计划） | 设计 1 commit + 实现 3-5 commits / 12-20 files / 600-1000 行（须拆子任务） | rootless Docker / 部署环境与真实 sandbox 取证（外部） | 备选主方向（安全优先时） |
-| 4 | **E** | 验证残余与人工验收收口（issue #331 人工验收 / self-scan / semver moderate） | `backlog.md:244-253`、`.session/current-task.yaml`（2026-12-18 next_steps）、M84 残余 | 1-2 文档/运维 commits / 2-4 files / 50-150 行 + 等待外部 | 受试者、平台 run 回执、npm advisory、项目所有者 | 并行前置 / 附加验证，不宜单独成阶段 |
-| 5 | **D** | 发布窗口与发布链取证（schedule 首窗口 + 构建复用 / skip + 回读矩阵） | `backlog.md:102,104`；P2·重要 4 / 紧急 2、P2·重要 3 / 紧急 2；受发布窗口阻塞 | 1-3 commits / 2-5 files / 80-200 行 + 等真实窗口 | 实际 schedule 有变更发布窗口、安全门禁、外部 registry | 留 backlog，等窗口触发 |
+| 1 | **A** | 人类文档分层 P2 + 文档国际化续作（P1 翻译可选） | `backlog.md` 「候选评估中（待评估 / 本阶段延后项）」；用户 2026-12-17 选定下期承接；P3·重要 2 / 紧急 2（决策输入优先） | P2 2-4 commits / 8-14 files / 180-400 行；P1 翻译另计 3-5 commits / 8-12 files / 500-900 行 | issue #331、M82 P1 人工验收（人工/浏览器） | **推荐主方向** |
+| 2 | **C** | 选择性回滚后 summary / alertOutcomes 计数一致性修复 | `backlog.md` 「候选评估中（待评估 / 本阶段延后项）」（上收前）；P2·重要 3 / 紧急 2；run `68a2cad2fd80152a` 实据 | 2-3 commits / 3-6 files / 150-300 行 | 复现夹具与现有 checkpoint 测试 | **推荐同批工程补充** |
+| 3 | **B** | 平台容器执行器仓库级隔离部署化 | `backlog.md` 「候选评估中（待评估 / 本阶段延后项）」；P2·重要 4 / 紧急 3（建议：计划） | 设计 1 commit + 实现 3-5 commits / 12-20 files / 600-1000 行（须拆子任务） | rootless Docker / 部署环境与真实 sandbox 取证（外部） | 备选主方向（安全优先时） |
+| 4 | **E** | 验证残余与人工验收收口（issue #331 人工验收 / self-scan / semver moderate） | `backlog.md`「待人工验收（真实环境，随可用性推进）」/「已知边界与 known-issue」、`.session/current-task.yaml`（2026-12-18 next_steps）、M84 残余 | 1-2 文档/运维 commits / 2-4 files / 50-150 行 + 等待外部 | 受试者、平台 run 回执、npm advisory、项目所有者 | 并行前置 / 附加验证，不宜单独成阶段 |
+| 5 | **D** | 发布窗口与发布链取证（schedule 首窗口 + 构建复用 / skip + 回读矩阵） | `backlog.md` 「延期 / 暂缓项」；P2·重要 4 / 紧急 2、P2·重要 3 / 紧急 2；受发布窗口阻塞 | 1-3 commits / 2-5 files / 80-200 行 + 等真实窗口 | 实际 schedule 有变更发布窗口、安全门禁、外部 registry | 留 backlog，等窗口触发 |
 
 ## 3. 候选详情
 
@@ -33,15 +33,15 @@
   - A2 至少 5 个页面模板（覆盖 5 类页面合同）并选 1 页实际试用（按 [human-readable-docs.md §3.2](./human-readable-docs.md#_3-2-页面合同-编号-1-8)）。
   - A3 `llms.txt` 生成评估：若实施须覆盖关键页 ≥20 个；若不生成须在规划文档记录不生成理由与重开触发。
   - A4 全量 frontmatter 与中文分词搜索评估（仅评估结论，不默认全站改格式）。
-  - A5（可选，建议留 backlog）P1 新增中文页英文全量翻译与 guide-parity / mirror 登记（`backlog.md:72-77`）。
-  - A6 issue #331 P1 人工验收前置：n=1 可用性测试与 `docs:dev` 搜索冒烟（引用候选 E 的 E1，不重复计容量；`backlog.md:244-248`）。
+  - A5（可选，建议留 backlog）P1 新增中文页英文全量翻译与 guide-parity / mirror 登记（`backlog.md` 「候选评估中（待评估 / 本阶段延后项）」）。
+  - A6 issue #331 P1 人工验收前置：n=1 可用性测试与 `docs:dev` 搜索冒烟（引用候选 E 的 E1，不重复计容量；`backlog.md`「待人工验收（真实环境，随可用性推进）」/「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」）。
 - **预期收益**：闭环 issue #331 P2 与用户 2026-12-17 选定方向；降低新用户 / 开发者找不到入口的问题；文档资产可复用且纯文档低风险。
 - **验收标准**：
   1. AC1：`/project`、`development` 可从文档站导航 / 侧栏到达且路由无死链；`pnpm run check:docs`、`pnpm run gates:docs`、`pnpm docs:build` 全部通过。
   2. AC2：至少 5 个页面模板存在、覆盖页面类型合同，且至少 1 个实际页面引用 / 使用；`check:human-docs` 未回退。
   3. AC3：`llms.txt` 决策有文档落点；若生成则关键页 ≥20（输出路径、生成命令与门禁 / 单测纳入）；若不做则写明理由与重开条件。
   4. AC4：若批准 A5，P1 新增页全部有 en-US 对应页且 mirror / parity / fallback 门禁通过；若未批准则不留半成品翻译。
-  5. AC5：E1 人工验收有结果记录（通过 / warning / fail 阈值按 `backlog.md:246`）或显式登记未执行原因与责任人；不得以自动检查代替 n=1 可用性结论。
+  5. AC5：E1 人工验收有结果记录（通过 / warning / fail 阈值按 `backlog.md`「待人工验收（真实环境，随可用性推进）」/「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」）或显式登记未执行原因与责任人；不得以自动检查代替 n=1 可用性结论。
 - **影响范围（文件 / 模块）**：`docs/.vitepress/config.ts`、`docs/project/`、`docs/development/`、`docs/index.md`、`README.md`、`docs/guide/*` / `docs/reference/*`（模板与试用页）、`docs/i18n/en-US/**`（仅 A5）、`docs/i18n/en-US/design/mirror-manifest.md`、`docs/design/governance/human-readable-docs.md`（必要时状态/决策）、`scripts/check-human-docs.mjs`（仅新增检查时）；无 `apps/` / `packages/` 运行时代码。
 - **依赖与前置**：M80/M82 已归档；issue #331 与 M82 P1 人工验收待处理；用户批准 D1/D2/D3；A6 需 1 名受试者与人工浏览器；A5 需翻译预算与英文需求证据。
 - **工作量估计**：A1-A4（P2 核心）预计 2-4 commits / 8-14 files / 180-400 行文档；A5 另增 3-5 commits / 8-12 files / 500-900 行；A6 为人工耗时（小时级）与等待。上述为规划估算（执行角色），实施后以 `git diff --shortstat` 校准。
@@ -109,9 +109,9 @@
 
 - **目标**：把当前分散在 backlog / session 的未闭合验证与安全治理项收口到明确证据或明确延期，避免“已知但无主”漂移。
 - **范围条目**：
-  - E1 M82 P1 人工验收：n=1 可用性测试（干净环境按 README / fixture / 只读 token 完成 report-only，按 ≤5 分钟等阈值记录）与 `docs:dev` 搜索冒烟（`403` / `OOM` / `lockfile` / `token` 前 3 结果）；见 `backlog.md:244-248`。
-  - E2 M83.5 平台 self-scan 残余：2026-12-19 run `68a2cad312401aeb`（buildCommit `e7b296d9`）已无 OOM 但 `pnpm lint` `verificationsFailed=1`、exit 1；需补全平台 lint stderr 并与本地 exit 0 对齐，若复现由用户裁决 `max-warnings` / 镜像口径（`backlog.md:250-253`）。
-  - E3 M84 残余：`semver` moderate `GHSA-rfgr-cjwv-66j6` 只读影响面 / 可修复版本评估，结论写入 backlog 已知边界；是否升级 / override / 豁免需用户决定（`backlog.md` 新增段）。
+  - E1 M82 P1 人工验收：n=1 可用性测试（干净环境按 README / fixture / 只读 token 完成 report-only，按 ≤5 分钟等阈值记录）与 `docs:dev` 搜索冒烟（`403` / `OOM` / `lockfile` / `token` 前 3 结果）；见 `backlog.md`「待人工验收（真实环境，随可用性推进）」/「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」。
+  - E2 M83.5 平台 self-scan 残余：2026-12-19 run `68a2cad312401aeb`（buildCommit `e7b296d9`）已无 OOM 但 `pnpm lint` `verificationsFailed=1`、exit 1；需补全平台 lint stderr 并与本地 exit 0 对齐，若复现由用户裁决 `max-warnings` / 镜像口径（`backlog.md`「M83 平台权限与交付链路可信收口残余」）。
+  - E3 M84 残余：`semver` moderate `GHSA-rfgr-cjwv-66j6` 只读影响面 / 可修复版本评估，结论写入 `backlog.md`「已知边界与 known-issue」；是否升级 / override / 豁免需用户决定（`backlog.md` 新增段）。
   - E4 issue #331 状态收口：由项目所有者确认是否在 A 阶段结束后关闭或保留评论；执行角色不擅自关闭 issue。
 - **预期收益**：让 issue / self-scan / 安全残余有明确闭环或延期条件，降低“看起来完成但证据缺口仍在”的风险。
 - **验收标准**：
@@ -146,16 +146,25 @@
 
 **自动可做 / 外部人工边界**：M84 归档、候选 A P2 文档 / 模板 / `llms.txt` 评估、候选 C 修复与测试、候选 B 代码与文档（不含真实环境部署）均可由执行角色自动推进；E1 需受试者 / 人工浏览器，E2 需平台 run / 日志，B 的真实 sandbox 取证需 rootless Docker 环境，D 需真实发布窗口与 registry 回读，E3 升级 / 豁免与 E4 issue 状态动作需用户 / 所有者决定。
 
+### 5.1 用户裁定结果（2026-12-19）
+
+- **D1 主方向**：候选 **A（人类文档分层 P2）** 为主方向。
+- **D2 工程补充**：候选 **C（选择性回滚计数一致性修复）** 纳入下期。
+- **D3 A 范围**：仅做 **P2**（入口页 / 模板 / `llms.txt` 评估 / frontmatter 与搜索评估）；**P1 新增页英文全量翻译保留 backlog**。
+- **D4 E1/E2**：**E1/E2 并行**推进（E1 n=1 可用性测试 + `docs:dev` 搜索冒烟；E2 平台 self-scan lint 差异复核）；外部条件未就绪时登记未执行原因与触发条件，不写为已闭环。
+- **D5 D/E3**：候选 **D 留 backlog** 等真实发布窗口；**E3 `semver` moderate `GHSA-rfgr-cjwv-66j6` 仅做只读评估**（纳入 M85.5；升级 / 豁免另批审批）。
+- 上述裁定对应 **M85 立项**（见 [todo.md](../../plan/todo.md) 当前阶段与进度表）；B 仍为 backlog 备选，未进入本阶段。
+
 ## 6. 规划边界与下一步
 
-- 本批只交付候选规划与 M84 归档（规划前置），**未创建 M85/新阶段编号、未写 `todo.md` 当前阶段条目、未改代码、未 push、未合并 PR、未关闭 issue**。
-- 用户批准 D1-D5 后，下一轮 P 阶段再按 [规划规范 §3.1 / §3.4](../../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 做交叉核验（todo-archive / git log / 代码 anchor），把选中方向拆成 4-8 个八要素原子并写入 `todo.md`；本文件不预先占用阶段容量。
-- 当前 backlog 候选未被删除或合并；如用户选定 A/C，需要按 [规划规范 §2.3](../../standards/planning.md#_2-3-待办积压) 在正式上收时同步候选池计数、概览句与 backlog 清理。
+- 本候选规划交付时仅规划，未创建阶段编号、未写 `todo.md` 当前阶段条目、未改代码、未 push、未合并 PR、未关闭 issue；用户 2026-12-19 裁定推荐组合后已按规划规范立项 [M85](../../plan/todo.md)（仍仅 P 阶段规划，不进入实现）。
+- M85 已按 [规划规范 §3.1 / §3.4](../../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 完成交叉核验并把选中方向拆成 5 个八要素原子写入 `todo.md`；候选 A P2 与 C 已从 backlog 候选池上收移除，P1 翻译 / B / D 保留 backlog，E1/E2/E3 纳入 M85.5 并行验证；本文件保留为候选评估与用户裁定依据。
+- 当前 backlog 候选未被删除或合并（除上收项）；A / C 上收后候选池 6 → 4（双轴 4/4），剩余条目的触发条件与双轴标签保持不变。
 
 ## 7. 关键证据索引
 
 - M84 归档：[todo 分片](../../plan/archive/todo-archive-phases-m84.md) / [roadmap 分片](../../plan/archive/roadmap-phases-m84.md) / [归档批次日志](../../plan/archive/archive-log.md)
 - 当前规划状态：[todo.md](../../plan/todo.md) / [roadmap.md](../../plan/roadmap.md) / [backlog.md](../../plan/backlog.md)
-- 候选来源：`backlog.md:72-93`（6 项候选评估中）、`backlog.md:102-112`（延期项）、`backlog.md:244-253`（人工验收与 M83 残余）、`backlog.md` 已知边界（M84 semver 残余）
+- 候选来源：`backlog.md` 「候选评估中（待评估 / 本阶段延后项）」（规划时 6 项，M85 上收后 4 项）、「延期 / 暂缓项」、「待人工验收（真实环境，随可用性推进）」（M82 P1 / M83 残余）、「已知边界与 known-issue」（M84 semver 残余）
 - 设计与历史：`.session/current-task.yaml`（M84 与 next_steps）；[human-readable-docs.md](./human-readable-docs.md) §5.3 / §3.2；[platform-image-variants.md](./platform-image-variants.md) §3.3 / §6；[release-pipeline.md](./release-pipeline.md) §4.8
 - 当前实测（规划前 / 归档改动前基线）：`git status --porcelain` 空；`git rev-list --left-right --count HEAD...origin/master` = 0 0；`gh pr list --state open` 空；`gh issue list --state open` 仅 #331；`node scripts/check-doc-governance.mjs` 阻断 0 / warning 0（M84 归档后）

@@ -44,6 +44,7 @@ const zhSidebar = {
             text: '开发',
             items: [
                 { text: '开发入口', link: '/development/' },
+                { text: '页面模板', link: '/development/templates/' },
                 { text: 'AI 协同开发', link: '/guide/ai-development' },
                 { text: '开发规范', link: '/standards/development' },
             ],

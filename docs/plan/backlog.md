@@ -383,19 +383,12 @@
 - **eslint-config-cmyr 触发重新研判（2026-12-18）**：run `68a1d3a1d4c014b1` 为 `alertsFound=1` 且实际写入（`[multi-version] semver: applying versioned overrides` → quick verify 通过），终验 `pnpm test` 因 `sh: line 0: npm: not found` 失败 → 整仓回滚、`exitCode=2`（平台 `failed`），告警未交付；`[ci-alignment] ... aligned` 且失败未被 `pre-existing` 豁免 → 不再归因为目标仓库自身红，归因为平台运行镜像移除 `npm` 的环境能力缺口（与 express-template 同根因）；已随 2026-12-18 基座回归修复（runtime 保留 npm/npx，见 [platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)），风险控制转候选「平台容器执行器仓库级隔离部署化」。
 - **2026-12-19 巡检更新**：46 个纳管仓库中最新 run 的问题仍集中在预存基线红与平台环境差异：momei `68a2cad30e401460`（install，`better-sqlite3@13.2.0` 在容器 `node v26.15.0` `gyp ERR! not ok`，较 2026-12-18 同形复现）、rss-image-download `68a1d3a251c0138b`（同形 install）、express-template `68a1d3a26d8013d3`（pnpm test `npm: not found`，Dependabot alerts 未开启）、koishi-plugin-adapter-wechaty `68a1d3a26a801db5`（install `ERR_PNPM_NO_LOCKFILE`，Dependabot alerts 未开启）、eslint-config-cmyr `68a1d3a1d4c014b1`（npm 缺失已由基座回归修复，待下轮 run 复验）；以上维持目标仓库 / 已知环境边界，不代改。rss-impact-server `68a2cad2fd80152a`：`alertsFound=5`、`pnpm test` 修复前即红（`[baseline] "pnpm test" already failing before this run (exit code 1)`）触发 checkpoint 选择性回滚与整仓回滚，`alertsUnfixed=5`；summary skipped=3 与日志 blocked outcomes=4 的漂移另登记候选「选择性回滚后 summary 与 alertOutcomes 计数漂移」。
 
-### 依赖审计残余（semver moderate GHSA-rfgr-cjwv-66j6，2026-12-19 M84 归档登记）
-
-- **背景**：M84.1 修复 Dependabot #140 后，`pnpm audit` 仍剩 `semver` moderate `GHSA-rfgr-cjwv-66j6`；M84.1 范围明确不改其他依赖、不执行大范围修复。
-- **状态**：已纳入 M85.5 并行只读评估（2026-12-19 用户裁定）；是否升级 / 版本化 override / Dependabot 告警 / 按 [security.md §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策) 豁免需用户决策。
-- **M85.5 只读评估结论（2026-12-20）**：advisory 为 `semver` 范围解析 ReDoS（medium，CVE-2026-137201；修复版 `5.7.3` / `6.3.2` / `7.8.6`）。`pnpm audit --json --registry=https://registry.npmjs.org` 仅 1 条 moderate：dev 链 `.>@intlify/eslint-plugin-vue-i18n>semver` 解析到 `7.8.5`（该插件声明 `semver: ^7.5.4`）；根 devDependency 与 `@dependfix/engine` 生产依赖解析到 `7.8.6`，平台 / 其余传递链为 `7.8.6` 或 `6.3.2`（均已修复），当前生产运行面未命中。建议下一次依赖窗口在 `pnpm-workspace.yaml` overrides 增加 `semver: ^7.8.6` 并刷新 lockfile（或升级 i18n eslint 插件）后复核 `pnpm audit --json`；moderate 不阻断发布（§5.9），本轮不升级 / 不改 lockfile / 不改豁免台账，升级或豁免需用户批准。详见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
-- **触发条件**：下一次依赖升级 / 每周回归 / 用户批准依赖修复或豁免时；已按 M85.5 只读评估回填，后续动作另立任务。
-
 ## 文档位置速查
 
 | 内容类型 | 位置 |
 |:--|:--|
 | 当前阶段活跃任务 | 无活跃阶段（M85 已于 2026-12-20 归档；E1/E2 deferred、真实 rootless 未证实、issue #331 等待办保留本文档；不自行立项下一阶段） |
-| 阶段状态 | 无活跃阶段；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2 deferred、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建未证实（M85.6/M85.7 归档残留）；M84 残余（semver moderate）已由 M85.5 只读评估并登记已知边界；issue #331 保持 open 待项目所有者决定；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 阶段状态 | 无活跃阶段；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2 deferred、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建未证实（M85.6/M85.7 归档残留）；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open 待项目所有者决定；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M85 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M85 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

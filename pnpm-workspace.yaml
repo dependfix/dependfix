@@ -87,6 +87,10 @@ overrides:
   # minimatch ^11.0.1 且导出面（default / ReaddirGlob / readdirGlob）与 3.x 兼容；
   # 覆盖后移除 minimatch 10.2.6 实例（唯一消费者）。实验证据见 backlog。
   readdir-glob: ^4.0.0
+  # 安全补丁（GHSA-rfgr-cjwv-66j6 / CVE-2026-137201，medium）：semver 范围解析 ReDoS，
+  # patched 5.7.3 / 6.3.2 / 7.8.6。仅 dev 链 @intlify/eslint-plugin-vue-i18n 的 7.8.5 命中；
+  # 6.3.2 链（@babel/core 等）已修复，故只钉 7.x，避免跨 major 覆盖既有 6.x 解析。
+  semver@7: ^7.8.6
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

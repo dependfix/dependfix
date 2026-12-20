@@ -1,5 +1,9 @@
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
-import { cleanupUnreleasedSections, computeDependencyChanges, compareSemverDesc, createPublishedProbe, findPrevTag, mergeUnreleased, renderBaselineSection, renderDependencySection, versionLt } from './changelog.mjs'
+import { cleanupUnreleasedSections, computeDependencyChanges, computeUnreleasedSection, compareSemverDesc, createPublishedProbe, findPrevTag, mergeUnreleased, renderBaselineSection, renderDependencySection, versionLt } from './changelog.mjs'
 
 describe('模块导入副作用', () => {
     it('导入本模块不触发生成 / 写盘（CLI 入口由 isDirectExecution 守卫）', async () => {
@@ -390,4 +394,40 @@ describe('renderDependencySection', () => {
         // 直接复用 sectionRegex 的识别口径（verify-changelog 通过 extractSection 同款正则）
         expect(out).toMatch(/^#{1,2} \[?0\.3\.3\]?(?:\([^)]*\))?\s/m)
     })
+})
+
+describe('破坏性提交解析（feat! / refactor(scope)!）', () => {
+    it('`feat!:` 与 `refactor(scope)!:` 进入类型分组并生成 BREAKING CHANGES 段', async () => {
+        const git = (cwd, args) => execFileSync('git', ['-c', 'commit.gpgsign=false', '-c', 'tag.gpgSign=false', ...args], { cwd, encoding: 'utf8', stdio: ['pipe', 'pipe', 'pipe'] }).trim()
+        const root = mkdtempSync(join(tmpdir(), 'dependfix-breaking-'))
+        try {
+            git(root, ['init', '-q'])
+            git(root, ['config', 'user.email', 'fixture@example.com'])
+            git(root, ['config', 'user.name', 'fixture'])
+            writeFileSync(join(root, 'package.json'), `${JSON.stringify({ name: 'fixture', version: '1.1.0', changelog: { language: 'zh' } }, null, 2)}\n`)
+            writeFileSync(join(root, 'src.txt'), 'one\n')
+            git(root, ['add', '.'])
+            git(root, ['commit', '-q', '-m', 'feat: first feature'])
+            git(root, ['tag', 'v1.0.0'])
+            writeFileSync(join(root, 'src.txt'), 'two\n')
+            git(root, ['add', '.'])
+            git(root, ['commit', '-q', '-m', 'feat!: remove old api'])
+            writeFileSync(join(root, 'src.txt'), 'three\n')
+            git(root, ['add', '.'])
+            git(root, ['commit', '-q', '-m', 'refactor(core)!: reshape internals'])
+
+            const out = await computeUnreleasedSection(
+                { file: 'CHANGELOG.md', title: 'fixture', commits: {}, tags: { prefix: 'v' }, pkg: 'package.json', npmPublishable: true },
+                { version: '1.1.0', currentPkgJson: { version: '1.1.0' }, repo: 'fixture/fixture', headDate: '2026-12-20', root },
+            )
+
+            expect(out).toContain('### ✨ 新功能')
+            expect(out).toContain('### 📦 代码重构')
+            expect(out).toContain('### 💥 BREAKING CHANGES')
+            expect(out).toContain('remove old api')
+            expect(out).toContain('**core:** reshape internals')
+        } finally {
+            rmSync(root, { recursive: true, force: true })
+        }
+    }, 60_000)
 })

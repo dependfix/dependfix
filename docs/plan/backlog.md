@@ -186,6 +186,7 @@
 
 - **gated report-only**：需 rootless daemon + `SANDBOX_E2E_TOKEN`，在 `WITH_DOCKER_CLI=true` 镜像下跑通一次 report-only 并核对 `GET /api/sandbox/self-check` 返回 `available: true`；当前环境无 rootless socket（仅 rootful daemon）且无 token，`sandbox-report` gated 用例按 env skip（未证实项）。
 - **opt-in 构建取证**：`WITH_DOCKER_CLI=true` 真实构建平台镜像，核对容器内 `docker --version`、默认构建 `docker_cli_missing` 与 opt-in 后自检可用；Dockerfile 分支尚未实跑。
+- **M85.7 归档后状态（2026-12-20）**：compose 静态安全护栏与平台降级/每仓镜像回归已交付（`d6ffd37d` / `0239e184`），默认部署仍 container-only；真实 rootless Docker、`SANDBOX_E2E_TOKEN` 与 `WITH_DOCKER_CLI=true` 镜像构建仍未证实，本段继续待人工验收（证据见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md) 与 [平台容器隔离设计](../design/governance/platform-container-isolation.md)）。
 - 前置：部署形态矩阵与命令见 [sandbox.md](../guide/sandbox.md)「部署形态」。
 
 ### M63 真实平台 remote 联调（2026-11-20 归档登记）
@@ -393,9 +394,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M85 人类文档 P2、平台隔离与回滚计数可信收口（2026-12-19 最终裁定 A+B+C + E1/E2 并行；7 原子已闭环，E1/E2 deferred，待归档，见 [todo.md](todo.md)） |
-| 阶段状态 | M85 进行中（7 原子已闭环：3 文档 P2 + 1 引擎回滚计数 + 2 平台隔离 + 1 并行验证/安全评估；E1/E2 deferred、E3 只读评估完成，阶段待归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；M84 残余（semver moderate）已由 M85.5 只读评估并登记已知边界；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M84 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M85 进行中，7 原子已闭环待归档；M0-M84 已归档） |
+| 当前阶段活跃任务 | 无活跃阶段（M85 已于 2026-12-20 归档；E1/E2 deferred、真实 rootless 未证实、issue #331 等待办保留本文档；不自行立项下一阶段） |
+| 阶段状态 | 无活跃阶段；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2 deferred、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建未证实（M85.6/M85.7 归档残留）；M84 残余（semver moderate）已由 M85.5 只读评估并登记已知边界；issue #331 保持 open 待项目所有者决定；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M85 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M85 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

@@ -212,12 +212,36 @@ const enSidebar = {
 // rewrites 把 docs/i18n/en-US/* 重写为对外 URL /en-US/*（去掉内部 i18n/ 前缀）
 const translatedDocSourcePattern = /^i18n\/(en-US)\//
 
+// 本地搜索只索引人类文档平面（指南 / 参考 / 排障 / 项目 / 开发入口）；
+// 内部治理与规划文档（plan / design / standards / research）仍公开可读，但不参与本地搜索排序，
+// 避免归档与设计稿压过用户任务页（issue #331 搜索冒烟口径）。
+const localSearchExcludedPattern = /^(?:i18n\/)?(?:en-US\/)?(?:plan|design|standards|research)\//
+function isExcludedFromLocalSearch(relativePath: string): boolean {
+    return localSearchExcludedPattern.test(relativePath)
+}
+
 export default defineConfig({
     title: 'dependfix',
     description: '自动化处理 Dependabot / Code Scanning 安全告警',
     lang: 'zh-CN',
     lastUpdated: true,
     cleanUrls: true,
+    // VitePress local search 插件与内置搜索入口只读取顶层 themeConfig.search；
+    // 仅写在各 locale 的 themeConfig 下会被构建期判定为非 local（搜索框不渲染），故单点声明于此。
+    themeConfig: {
+        search: {
+            provider: 'local',
+            options: {
+                _render(src, env, md) {
+                    if (isExcludedFromLocalSearch(env.relativePath)) {
+                        return ''
+                    }
+                    const html = md.render(src, env)
+                    return env.frontmatter?.search === false ? '' : html
+                },
+            },
+        },
+    },
     ignoreDeadLinks: [isAllowedSourcePointer],
     // 文档站 favicon 与品牌资产（与仓库根 assets/brand/svg/ 同步；
     // 复制而非符号链接，避免 Windows + WSL 跨平台 symlink 兼容问题）
@@ -251,7 +275,6 @@ export default defineConfig({
             description: '自动化处理 Dependabot / Code Scanning 安全告警',
             themeConfig: {
                 logo: { src: '/brand/logo-mark.svg', alt: 'dependfix' },
-                search: { provider: 'local' },
                 nav: zhNav,
                 sidebar: zhSidebar,
                 socialLinks: [
@@ -270,7 +293,6 @@ export default defineConfig({
             description: 'Auto-fix GitHub Dependabot / Code Scanning security alerts',
             themeConfig: {
                 logo: { src: '/brand/logo-mark.svg', alt: 'dependfix' },
-                search: { provider: 'local' },
                 nav: enNav,
                 sidebar: enSidebar,
                 socialLinks: [

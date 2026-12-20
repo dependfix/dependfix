@@ -127,13 +127,30 @@ test.describe('凭据管理 CRUD', () => {
         await page.goto('/credentials')
         await waitForHydration(page)
         await expect(page.locator('.caomei-data-table')).toContainText(name, { timeout: 15000 })
-        // 删除无页面内二次确认；保留 native dialog 兜底，避免意外弹窗阻塞点击
-        page.once('dialog', (dialog) => dialog.accept())
+        const deleteCalls: string[] = []
+        page.on('request', (request) => {
+            if (request.method() === 'DELETE' && request.url().includes('/api/credentials/')) {
+                deleteCalls.push(request.url())
+            }
+        })
         const row = page.locator('.caomei-data-table__row', { hasText: name })
         await row.locator('button[aria-label="删除"]').click()
+        const dialog = page.locator('.caomei-dialog__content')
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+        await expect(dialog).toContainText(`删除凭据「${name}」？`)
+        await expect(dialog).toContainText('不可恢复')
+        // 取消不调用 DELETE，列表保持原样
+        await dialog.getByRole('button', { name: '取消' }).click()
+        await expect(dialog).toBeHidden({ timeout: 15000 })
+        await expect(page.locator('.caomei-data-table')).toContainText(name)
+        expect(deleteCalls).toHaveLength(0)
+        // 确认后才调用 DELETE 并刷新列表
+        await row.locator('button[aria-label="删除"]').click()
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+        await dialog.getByRole('button', { name: '删除', exact: true }).click()
         await expect(page.locator('.caomei-message--success')).toContainText('凭据已删除', { timeout: 15000 })
-        // 列表不应再含该名
-        await expect(page.locator('.caomei-data-table')).not.toContainText(name)
+        await expect(page.locator('.caomei-data-table')).not.toContainText(name, { timeout: 15000 })
+        expect(deleteCalls).toHaveLength(1)
     })
 
     test('列表分页：seed 多条后翻页控件可见（分页契约已闭环）', async ({ page }) => {

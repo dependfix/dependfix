@@ -307,10 +307,13 @@ test.describe('仓库管理 CRUD', () => {
 
         await page.goto('/repos')
         await waitForHydration(page)
-        // 删除无页面内二次确认；保留 native dialog 兜底，避免意外弹窗阻塞点击
-        page.once('dialog', (dialog) => dialog.accept())
         const row = await findRepoRow(page, owner)
         await row.locator('button[aria-label="删除"]').click()
+        const dialog = page.locator('.caomei-dialog__content')
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+        await expect(dialog).toContainText(`删除仓库 ${owner}/app？`)
+        await expect(dialog).toContainText('扫描历史')
+        await dialog.getByRole('button', { name: '删除', exact: true }).click()
         await expect(page.locator('.caomei-message--success')).toContainText('仓库已删除', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).not.toContainText(owner)
     })
@@ -408,9 +411,10 @@ test.describe('仓库管理 CRUD', () => {
         // 删除：在第 2 页操作后回第 1 页（11 条 → 10 行）；留在第 2 页会是 1 行
         await page.locator('.caomei-paginator__list').getByText('2', { exact: true }).click()
         await expect(rows).toHaveCount(2, { timeout: 15000 })
-        // 删除无页面内二次确认；保留 native dialog 兜底，避免意外弹窗阻塞点击
-        page.once('dialog', (dialog) => dialog.accept())
         await rows.first().locator('button[aria-label="删除"]').click()
+        const deleteDialog = page.locator('.caomei-dialog__content')
+        await expect(deleteDialog).toBeVisible({ timeout: 15000 })
+        await deleteDialog.getByRole('button', { name: '删除', exact: true }).click()
         await expect(page.locator('.caomei-message--success')).toContainText('仓库已删除', { timeout: 15000 })
         await expect(rows).toHaveCount(10, { timeout: 15000 })
     })

@@ -236,7 +236,11 @@ test.describe('API 密钥管理页面', () => {
         // 吊销：二次确认后从列表消失
         const row = page.locator('.caomei-data-table__row', { hasText: name })
         await row.locator('button[aria-label="吊销"]').click()
-        await page.locator('.caomei-confirm-dialog__footer button').last().click()
+        const dialog = page.locator('.caomei-dialog__content')
+        await expect(dialog).toBeVisible({ timeout: 15000 })
+        await expect(dialog).toContainText(`吊销 API 密钥「${name}」？`)
+        await expect(dialog).toContainText('不可恢复')
+        await dialog.getByRole('button', { name: '吊销', exact: true }).click()
         await expect(page.locator('.caomei-message--success')).toContainText('密钥已吊销', { timeout: 15000 })
         await expect(page.locator('.caomei-data-table')).not.toContainText(name)
     })

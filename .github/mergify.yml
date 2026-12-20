@@ -19,10 +19,12 @@ pull_request_rules:
         method: rebase
 
   # dependfix 自身创建的 PR（M19.2 起 dependfix 用 `dependfix[bot]` 身份提交 commit；
-  # PAT 路径走 `dependfix[bot]`，GitHub App 路径走动态生成的 `{app_id}+{bot_login}[bot]`
-  # —— 见 M18.2 commit author 动态化）。不加 label 条件是因为 dependfix 创建 PR 时
-  # 不打固定 label（依赖下游 labels.addLabels 手动加 `duplicate` 等）；author 正则
-  # 足够约束范围 + 防止误合并外部贡献者 PR。
+  # PR 作者取决于建 PR 凭据：GitHub App slug=dependfix → `dependfix[bot]`，自定义 App slug
+  # → `{slug}[bot]`，PAT → token 所有者本人；commit 侧 `{app_id}+{bot_login}[bot]@users.noreply.github.com`
+  # 只是提交身份，不作为 PR 作者判定——见 docs/standards/github-collaboration.md §1）。
+  # dependfix 创建 PR 时不打固定 label（仅重复/被取代 PR 由 dependfix 重复 PR 家务尝试加 `duplicate`），
+  # 故不要求 dependfix label；author 正则 + base/-draft/label!=duplicate + 同批全部
+  # check-success 共同约束范围，防误合并外部贡献者 / 草稿 / 重复 PR。
   #
   # 与 M24.1 PR Check 监测的边界（docs/plan/todo.md §M24.1 关键决策 D8）：
   # mergify 负责「通过即合」（按同批全部 PR job 触发 rebase merge）；

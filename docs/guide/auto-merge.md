@@ -5,12 +5,12 @@
 
 ## 概述
 
-dependfix 在 `fix-and-pr` 模式下会自动创建修复 PR（author = `dependfix[bot]` 或 GitHub App 路径下 `{app_id}+{dependfix}[bot]`）。**自动合并**这些 bot 创建的低风险 PR（如依赖 patch / minor 升级、lockfile 漂移修复等）可以减少人工点击负担。
+dependfix 在 `fix-and-pr` 模式下会自动创建修复 PR（PR 作者取决于建 PR 凭据：GitHub App slug=dependfix → `dependfix[bot]`，自定义 App slug → `{slug}[bot]`，PAT → token 所有者本人；commit 侧 `{app_id}+{bot_login}[bot]@users.noreply.github.com` 只是提交身份，不作为 PR 作者）。**自动合并**这些 bot 创建的低风险 PR（如依赖 patch / minor 升级、lockfile 漂移修复等）可以减少人工点击负担。
 
 **典型协同流程**：
 
 ```
-dependfix 扫描告警 → 创建修复分支 → push 提交 PR (author=dependfix[bot])
+dependfix 扫描告警 → 创建修复分支 → push 提交 PR（PR 作者按凭据：GitHub App slug=dependfix → dependfix[bot]）
   → CI Test job（lint / typecheck / test / build）通过
   → mergify 检测到 bot author + check-success 条件命中
   → 自动 rebase 合并
@@ -53,6 +53,9 @@ pull_request_rules:
 
   - name: automatic merge for dependfix bot pull requests
     conditions:
+      - base=master            # 按目标仓默认分支调整（master / main）
+      - -draft                 # 基线红 draft PR 不自动合并
+      - label!=duplicate       # 重复/被取代 PR 不自动合并
       - check-success=Test
       - check-success=Coverage
       - check-success=E2E
@@ -64,6 +67,8 @@ pull_request_rules:
 ```
 
 依赖 dependabot 的项目保留第一条规则；非依赖 dependabot 的项目可删除第一条。
+
+> **author 匹配边界**：模板中的 `author~=^(.+?\+)?dependfix\[bot\]$` 只匹配 GitHub App slug 为 `dependfix` 的 PR 作者（或 `{前缀}+dependfix[bot]` 兼容形态）。使用自定义 App slug 时必须同步调整正则；使用 PAT 创建 PR 时 PR 作者是 token 所有者本人，不会命中该规则（请改用 GitHub App 或按实际 login 增加规则）。
 
 > `check-success` 只约束被列出的 job，且 **`skipped` 不等于 `success`**：目标仓库若对某些 job 做路径过滤
 > （如纯文档改动跳过 E2E / 视觉回归），对应条件会永久不满足，需按实际触发面裁剪。
@@ -89,7 +94,7 @@ pull_request_rules:
 | **CI 测试覆盖不足** | 低质量 PR 自动合并引入回归 | 先跑 coverage 达标（推荐 ≥ 80%）再启用；或仅对 critical alert 修复 PR 启用 |
 | **首次启用 mergify** | 不熟悉 mergify 行为可能导致误合并 | **先在 fork 仓库试运行**（非官方生产仓库）观察 1-2 周再迁移到生产 |
 | **dependfix 创建重复 PR**（已有未合并修复 PR） | 重复 PR 自动合并导致内容冲突 | dependfix 已加 `duplicate` label + comment；建议 mergify 规则排除 `label=duplicate`（如 `conditions: - label!=duplicate`） |
-| **commit author 被劫持 / spoofing** | 攻击者用 `dependfix[bot]` 身份创建恶意 PR 自动合并 | author 正则 + check-success 双重约束；进一步加固可加 `author=dependfix[bot]`（精确匹配） |
+| **commit author 被劫持 / spoofing** | 攻击者用 `dependfix[bot]` 身份创建恶意 PR 自动合并 | author 正则 + check-success 双重约束；进一步加固可加 `author=dependfix[bot]`（仅当 App slug 为 dependfix 时精确匹配；自定义 slug / PAT 按实际 login 调整） |
 
 ## 与 dependfix 的协同
 
@@ -123,6 +128,8 @@ pull_request_rules:
 # 示例 2：排除依赖重复 PR（与 dependfix 的 duplicate label 机制协同）
 - name: automatic merge for dependfix bot pull requests (exclude duplicates)
   conditions:
+    - base=master
+    - -draft
     - check-success=Test
     - author~=^(.+?\+)?dependfix\[bot\]$
     - label!=duplicate

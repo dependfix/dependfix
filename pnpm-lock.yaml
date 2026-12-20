@@ -67,8 +67,8 @@ importers:
         specifier: ^4.1.12
         version: 4.1.12(vitest@4.1.12)
       commitizen:
-        specifier: ^6.0.0
-        version: 6.0.0(@types/node@26.6.12)
+        specifier: ^6.1.0
+        version: 6.1.0(@types/node@26.6.12)
       commitlint:
         specifier: ^21.3.0
         version: 21.3.0(conventional-commits-parser@6.4.0)(typescript@6.0.3)
@@ -86,7 +86,7 @@ importers:
         version: 10.1.0
       cz-conventional-changelog-cmyr:
         specifier: ^2.0.1
-        version: 2.0.1(@types/node@26.6.12)(commitizen@6.0.0(@types/node@26.6.12))(typescript@6.0.3)
+        version: 2.0.1(@types/node@26.6.12)(commitizen@6.1.0(@types/node@26.6.12))(typescript@6.0.3)
       eslint:
         specifier: ^10.17.0
         version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
@@ -4542,8 +4542,8 @@ packages:
     resolution: {integrity: sha512-bZMt5Mw4GgsMmnOZ5mHsHzyexC5JgzDbyMk5P0/RMqVPbK9sL+qOQyTGO95xCWQ8VhUzCbTdKkgcgGuofaVjuw==}
     engines: {node: '>= 12.0.0'}
 
-  commitizen@6.0.0:
-    resolution: {integrity: sha512-C0bxR+WmbXfWXVLrSsRPrGiG9u/VB4srQQIl50LSitBtO2pWyLbfDv6Gi030/DXCnQ/ZGZ4GtGCdSmblUhkRMQ==}
+  commitizen@6.1.0:
+    resolution: {integrity: sha512-QFw5hoAemzspQ/yI5hu+oSvMaMYU/CcVN2dMMxX/RRPDNJmnSnnsvuzmtHtDP8mLHGQwNoYYrNjGd3fvWor0og==}
     engines: {node: ^22.23.5 || ^24.22.3 || >=26.13.1}
     hasBin: true
 
@@ -12679,7 +12679,7 @@ snapshots:
 
   comment-parser@1.4.11: {}
 
-  commitizen@6.0.0(@types/node@26.6.12):
+  commitizen@6.1.0(@types/node@26.6.12):
     dependencies:
       '@commitizen/config': 1.0.1
       cachedir: 2.4.0
@@ -12887,13 +12887,13 @@ snapshots:
 
   csstype@3.2.4: {}
 
-  cz-conventional-changelog-cmyr@2.0.1(@types/node@26.6.12)(commitizen@6.0.0(@types/node@26.6.12))(typescript@6.0.3):
+  cz-conventional-changelog-cmyr@2.0.1(@types/node@26.6.12)(commitizen@6.1.0(@types/node@26.6.12))(typescript@6.0.3):
     dependencies:
       '@commitlint/load': 20.5.3(@types/node@26.6.12)(typescript@6.0.3)
       '@commitlint/types': 20.5.0
       '@lint-md/core': 2.5.3
       chalk: 5.6.2
-      commitizen: 6.0.0(@types/node@26.6.12)
+      commitizen: 6.1.0(@types/node@26.6.12)
       conventional-commit-types: 3.0.0
       longest: 2.0.1
       word-wrap: 1.2.5

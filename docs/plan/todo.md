@@ -62,9 +62,9 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M86.1 E1 收尾验证（docs:dev 搜索冒烟 + n=1 阻塞登记） | — | [x] 完成（搜索冒烟通过；n=1 blocked） | `5c49c5bf` | Pass（搜索修复） | 1 / 2 / +57−2 |
-| M86.2 E2 self-scan lint 差异复核（按既有结论收口） | — | [x] 完成（本地对照；平台 deferred） | 本批 | Pass（M86 收口） | 1 / 2 / 40-100 |
-| M86.3 真实 rootless Docker 环境验证（探测 / 阻塞登记） | — | [x] 完成（探测 / 护栏；rootless blocked） | 本批 | Pass（M86 收口） | 1 / 3 / 60-140 |
-| M86.4 本机 / CI Node 版本与 check-node-engines 门禁核验 | — | [x] 完成 | 本批 | Pass（M86 收口） | 1 / 3 / 100-220 |
+| M86.2 E2 self-scan lint 差异复核（按既有结论收口） | — | [x] 完成（本地对照；平台 deferred） | `433de568` | Pass（M86 收口） | 1 / 2 / 40-100 |
+| M86.3 真实 rootless Docker 环境验证（探测 / 阻塞登记） | — | [x] 完成（探测 / 护栏；rootless blocked） | `433de568` | Pass（M86 收口） | 1 / 3 / 60-140 |
+| M86.4 本机 / CI Node 版本与 check-node-engines 门禁核验 | — | [x] 完成 | `433de568` | Pass（M86 收口） | 1 / 3 / 100-220 |
 
 > **规划记录（2026-12-20）**：用户授权启动收尾验证小阶段；待办按四项既有残余登记；审计结果执行期回填。
 > **审计证据**：M86.1 搜索修复 `artifacts/review-gate/2026-12-20-issue-331-search.md`；M86 收尾验证 `artifacts/review-gate/2026-12-20-m86-closing-verification.md`（均 gitignored）。

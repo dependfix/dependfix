@@ -170,6 +170,7 @@
 | `docs/design/governance/2026-12-20-m85-parallel-verification.md` | 未重译（M85.5 并行验证与安全评估记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-20-m86-closing-verification.md` | 未重译（M86 收尾验证记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/delete-confirmation.md` | 未重译（删除类操作统一二次确认交互设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-21-planning-inventory.md` | 未重译（规划盘点与下一阶段候选建议；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

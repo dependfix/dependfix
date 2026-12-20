@@ -68,6 +68,7 @@
 | [文档可读性与支持面收口（M82 设计稿）](./docs-readability-and-support-m82.md) | 专项设计（M82：人类文档分层 P1 / 平台 Web 页脚 / Node 声明支持基线同步；决策 D1–D7） | ✅ 已归档（2026-12-16；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m82.md)） |
 | [平台权限与交付链路可信收口（M83 设计稿）](./platform-permission-delivery-m83.md) | 专项设计（M83：`repo_admin` 与 `RepositoryAccess` / 固定分支单线 / 平台尝试计数 / self-scan 排查 / engines 门禁；决策 D1–D6） | ✅ 已归档（2026-12-18；6 原子，见 [todo 分片](../../plan/archive/todo-archive-phases-m83.md)） |
 | [下一阶段候选规划（2026-12-19）](./2026-12-19-next-stage-candidates.md) | 规划评估（M84 归档后的候选 A-E：文档 P2 / 回滚计数修复 / 平台执行器隔离 / 发布窗口取证 / 验证残余；含验收、成本、风险、决策点） | ✅ 已裁定（2026-12-19 最终组合 A+B+C、E1/E2 并行；已立项 M85） |
+| [规划盘点与下一阶段候选建议（2026-12-21）](./2026-12-21-planning-inventory.md) | 规划盘点（仓库 / CI / issue / 安全 / backlog 现状核对 + 候选 A-D：平台运行环境与自扫描 / 发布验收残余 / 依赖供应链卫生 / MCP 远程执行评估；推荐组合与决策点） | 📋 候选建议（2026-12-21；未立项，待用户裁定） |
 | [人类文档 P2 评估（2026-12-19）](./2026-12-19-docs-p2-evaluation.md) | 规划评估（M85.3：llms.txt / 全量 frontmatter / 中文分词搜索逐项结论与重开条件） | ✅ 已完成（2026-12-19，M85.3） |
 | [M85 并行验证与安全评估记录（2026-12-20）](./2026-12-20-m85-parallel-verification.md) | 验证记录（M85.5：E1/E2 deferred 原因与触发条件；E3 semver moderate 影响面评估与 overrides 闭环） | ✅ 已记录（2026-12-20，E1/E2 deferred、E3 已闭环） |
 | [M86 收尾验证记录（2026-12-20）](./2026-12-20-m86-closing-verification.md) | 验证记录（M86：E1 搜索冒烟自动化与 n=1 blocked；E2 本地对照与平台 deferred；rootless 探测 blocked；Node engines 边界与 CI 声明核验） | 🟡 部分完成（2026-12-20；外部阻塞已登记） |

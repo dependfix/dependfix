@@ -71,6 +71,7 @@
 | [人类文档 P2 评估（2026-12-19）](./2026-12-19-docs-p2-evaluation.md) | 规划评估（M85.3：llms.txt / 全量 frontmatter / 中文分词搜索逐项结论与重开条件） | ✅ 已完成（2026-12-19，M85.3） |
 | [M85 并行验证与安全评估记录（2026-12-20）](./2026-12-20-m85-parallel-verification.md) | 验证记录（M85.5：E1/E2 deferred 原因与触发条件；E3 semver moderate 影响面评估与 overrides 闭环） | ✅ 已记录（2026-12-20，E1/E2 deferred、E3 已闭环） |
 | [M86 收尾验证记录（2026-12-20）](./2026-12-20-m86-closing-verification.md) | 验证记录（M86：E1 搜索冒烟自动化与 n=1 blocked；E2 本地对照与平台 deferred；rootless 探测 blocked；Node engines 边界与 CI 声明核验） | 🟡 部分完成（2026-12-20；外部阻塞已登记） |
+| [删除类操作统一二次确认（2026-12-20）](./delete-confirmation.md) | 交互设计（删除入口盘点 / confirm-delete-dialog + useDeleteConfirmation 合同 / a11y 与 i18n / 测试与浏览器验证口径） | ✅ 已落地（2026-12-20） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |
 

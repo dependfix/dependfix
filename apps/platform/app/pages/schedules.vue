@@ -34,6 +34,22 @@ const dialogVisible = ref(false)
 const editingId = ref<string | null>(null)
 const error = ref('')
 const success = ref('')
+
+// 删除二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新列表）
+const {
+    open: deleteDialogOpen,
+    title: deleteTitle,
+    description: deleteDescription,
+    loading: deleteLoading,
+    error: deleteError,
+    openWith: openRemove,
+    onOpenChange: onDeleteDialogOpenChange,
+    run: runDelete,
+} = useDeleteConfirmation<ScheduleView>({
+    getTitle: (schedule) => t('schedules.confirm.deleteTitle', { name: schedule.name }),
+    getDescription: () => t('schedules.confirm.deleteDescription'),
+})
+
 /** 非阻断提示（如 pr-check 计划触达但总开关未启用 → 触发被跳过） */
 const warning = ref('')
 /**
@@ -278,16 +294,11 @@ const submit = async () => {
     }
 }
 
-const remove = async (schedule: ScheduleView) => {
-    error.value = ''
-    try {
-        await $fetch(`/api/schedules/${schedule.id}`, { method: 'DELETE' })
-        success.value = t('schedules.success.deleted')
-        await fetchSchedules()
-    } catch (e: any) {
-        error.value = t('schedules.errors.deleteFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
-    }
-}
+const confirmRemove = () => runDelete(async (schedule) => {
+    await $fetch(`/api/schedules/${schedule.id}`, { method: 'DELETE' })
+    success.value = t('schedules.success.deleted')
+    await fetchSchedules()
+}, (failure) => t('schedules.errors.deleteFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 const trigger = async (schedule: ScheduleView) => {
     error.value = ''
@@ -479,8 +490,9 @@ watch(toastMessage, (v) => {
                         rounded
                         size="sm"
                         tone="danger"
+                        :disabled="deleteLoading"
                         :label="t('schedules.actionDelete')"
-                        @click="remove(row)"
+                        @click="openRemove(row)"
                     >
                         <template #icon>
                             <CaomeiIcon :icon="Trash" />
@@ -676,6 +688,17 @@ watch(toastMessage, (v) => {
                 </div>
             </form>
         </CaomeiDialog>
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('common.actions.delete')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmRemove"
+        />
     </div>
 </template>
 

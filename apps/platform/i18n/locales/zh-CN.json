@@ -295,7 +295,11 @@
         "fieldCloudflareAccountIdPlaceholder": "账户 ID",
         "fieldCloudflareWorkerTag": "Cloudflare Worker Tag",
         "fieldCloudflareWorkerTagPlaceholder": "Workers 脚本名 / tag",
-        "providerLogsHint": "不填则不启用；需在「凭据」页配置同组织的 Vercel / Cloudflare 只读 token。缺少目标时不会发起任何请求。"
+        "providerLogsHint": "不填则不启用；需在「凭据」页配置同组织的 Vercel / Cloudflare 只读 token。缺少目标时不会发起任何请求。",
+        "confirm": {
+            "deleteTitle": "删除仓库 {owner}/{name}？",
+            "deleteDescription": "将同时删除该仓库的扫描历史、告警结果与 PR Check 记录（级联删除），且不可恢复。"
+        }
     },
     "schedules": {
         "title": "定时计划",
@@ -379,6 +383,10 @@
         "warnings": {
             "prCheckSkipped": "PR Check 监测总开关未启用（ACTION_STATUS_MONITOR_ENABLED=false），本次触发已跳过。",
             "unknownTriggerResult": "触发返回了未识别的结果类型，请刷新页面或联系管理员。"
+        },
+        "confirm": {
+            "deleteTitle": "删除定时计划「{name}」？",
+            "deleteDescription": "删除后将停止后续定时触发并移除该计划配置，且不可恢复。"
         }
     },
     "index": {
@@ -531,7 +539,8 @@
             "scanPreferencesReset": "已重置本设备扫描偏好"
         },
         "confirm": {
-            "unlinkAccount": "确认解绑 {provider} 账号？"
+            "unlinkTitle": "解绑 {provider} 账号？",
+            "unlinkDescription": "解绑后将无法再通过该账号登录；如需恢复需重新绑定，操作不可撤销。"
         },
         "executionLimits": {
             "card": "当前运行限制",
@@ -641,7 +650,8 @@
             "deleted": "已删除 {email}"
         },
         "confirm": {
-            "deleteUser": "确认删除用户 {email}？该操作不可撤销（会级联删除其会话与账号关联）。"
+            "deleteTitle": "删除用户 {email}？",
+            "deleteDescription": "该操作不可撤销，会同时删除该用户的会话与账号关联。"
         }
     },
     "alerts": {
@@ -877,7 +887,6 @@
         "createdHint": "请立即复制保存；关闭后将无法再次查看。",
         "copy": "复制",
         "copied": "已复制",
-        "revokeConfirm": "确定吊销密钥「{name}」？吊销后立即失效，且不可恢复。",
         "success": {
             "created": "密钥已创建",
             "revoked": "密钥已吊销",
@@ -922,7 +931,9 @@
             "disabled": "已禁用，无法轮换；请创建新密钥替换",
             "expired": "已过期，无法轮换；请创建新密钥替换",
             "grace": "宽限期已结束，无法轮换；请创建新密钥替换"
-        }
+        },
+        "revokeTitle": "吊销 API 密钥「{name}」？",
+        "revokeDescription": "吊销后该密钥立即失效，使用它的请求将被拒绝（401），且不可恢复。"
     },
     "credentials": {
         "title": "凭据管理",
@@ -986,7 +997,11 @@
         "fieldTokenSwitchRequired": "Token（切换类型必填）",
         "fieldPrivateKeySwitchRequired": "PEM 私钥（切换类型必填）",
         "switchTypeHint": "切换凭据类型后旧凭据不会沿用，必须重新填写。",
-        "githubAppHint": "请先在 GitHub 安装该 App 并授权目标仓库；权限至少包含 Contents、Pull requests、Issues（只读告警需 Security events / Dependabot alerts）。App 模式无需填写 Token。"
+        "githubAppHint": "请先在 GitHub 安装该 App 并授权目标仓库；权限至少包含 Contents、Pull requests、Issues（只读告警需 Security events / Dependabot alerts）。App 模式无需填写 Token。",
+        "confirm": {
+            "deleteTitle": "删除凭据「{name}」？",
+            "deleteDescription": "删除后，关联此凭据的仓库将失去凭据关联，后续扫描或修复可能失败；该操作不可恢复。"
+        }
     },
     "batchRuns": {
         "title": "批量运行",

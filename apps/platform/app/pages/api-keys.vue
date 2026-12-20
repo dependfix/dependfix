@@ -11,7 +11,6 @@ definePageMeta({
 
 const { t, d } = useI18n()
 const { session } = useSession()
-const confirm = useConfirm()
 
 const canManage = computed(() => {
     const role = session.value?.user?.role
@@ -47,13 +46,28 @@ const inactiveHint = (key: ApiKeyView): string => {
 
 const loading = ref(true)
 const creating = ref(false)
-const revokingId = ref<string | null>(null)
 const rotatingId = ref<string | null>(null)
 const keys = ref<ApiKeyView[]>([])
 const error = ref('')
 const success = ref('')
 const createError = ref('')
 const secretError = ref('')
+
+// 吊销二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新列表）
+const {
+    target: deleteTarget,
+    open: deleteDialogOpen,
+    title: deleteTitle,
+    description: deleteDescription,
+    loading: deleteLoading,
+    error: deleteError,
+    openWith: openRevoke,
+    onOpenChange: onDeleteDialogOpenChange,
+    run: runDelete,
+} = useDeleteConfirmation<ApiKeyView>({
+    getTitle: (key) => t('apiKeys.revokeTitle', { name: key.name || key.start || key.id }),
+    getDescription: () => t('apiKeys.revokeDescription'),
+})
 
 const createOpen = ref(false)
 const rotateOpen = ref(false)
@@ -168,28 +182,11 @@ const submit = async () => {
     }
 }
 
-const revoke = async (key: ApiKeyView) => {
-    if (revokingId.value) {
-        return
-    }
-    if (!await confirm.open({
-        title: t('apiKeys.revokeConfirm', { name: key.name || key.start || key.id }),
-        tone: 'danger',
-    })) {
-        return
-    }
-    revokingId.value = key.id
-    error.value = ''
-    try {
-        await $fetch(`/api/v1/keys/${key.id}`, { method: 'DELETE' })
-        success.value = t('apiKeys.success.revoked')
-        await fetchData()
-    } catch (e: any) {
-        error.value = t('apiKeys.errors.revokeFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
-    } finally {
-        revokingId.value = null
-    }
-}
+const confirmRevoke = () => runDelete(async (key) => {
+    await $fetch(`/api/v1/keys/${key.id}`, { method: 'DELETE' })
+    success.value = t('apiKeys.success.revoked')
+    await fetchData()
+}, (failure) => t('apiKeys.errors.revokeFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 /** 打开轮换弹窗：显式选择新 key 有效期与旧 key 宽限期（默认 90 天 / 7 天）。 */
 const openRotate = (key: ApiKeyView) => {
@@ -369,8 +366,9 @@ watch(toastMessage, (value) => {
                             size="sm"
                             tone="danger"
                             :label="t('apiKeys.revoke')"
-                            :loading="revokingId === row.id"
-                            @click="revoke(row)"
+                            :loading="deleteLoading && deleteTarget?.id === row.id"
+                            :disabled="deleteLoading"
+                            @click="openRevoke(row)"
                         >
                             <template #icon>
                                 <CaomeiIcon :icon="Trash" />
@@ -550,6 +548,17 @@ watch(toastMessage, (value) => {
                 </CaomeiButton>
             </div>
         </CaomeiDialog>
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('apiKeys.revoke')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmRevoke"
+        />
     </div>
 </template>
 

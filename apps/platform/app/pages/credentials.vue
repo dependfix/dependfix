@@ -42,6 +42,21 @@ const editingType = ref<string | null>(null)
 const error = ref('')
 const success = ref('')
 
+// 删除二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新列表）
+const {
+    open: deleteDialogOpen,
+    title: deleteTitle,
+    description: deleteDescription,
+    loading: deleteLoading,
+    error: deleteError,
+    openWith: openRemove,
+    onOpenChange: onDeleteDialogOpenChange,
+    run: runDelete,
+} = useDeleteConfirmation<CredentialView>({
+    getTitle: (credential) => t('credentials.confirm.deleteTitle', { name: credential.name }),
+    getDescription: () => t('credentials.confirm.deleteDescription'),
+})
+
 const emptyForm = (): CredentialForm => ({
     name: '',
     type: 'fine-grained-pat',
@@ -252,16 +267,11 @@ const submit = async () => {
     }
 }
 
-const remove = async (credential: CredentialView) => {
-    error.value = ''
-    try {
-        await $fetch(`/api/credentials/${credential.id}`, { method: 'DELETE' })
-        success.value = t('credentials.success.deleted')
-        await fetchData()
-    } catch (e: any) {
-        error.value = t('credentials.errors.deleteFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
-    }
-}
+const confirmRemove = () => runDelete(async (credential) => {
+    await $fetch(`/api/credentials/${credential.id}`, { method: 'DELETE' })
+    success.value = t('credentials.success.deleted')
+    await fetchData()
+}, (failure) => t('credentials.errors.deleteFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 /**
  * 列定义（caomei DataTable 用 `columns` 数组 + `#cell-{key}` 插槽替代迁移前的 `<Column>`）。
@@ -363,7 +373,8 @@ watch(toastMessage, (v) => {
                         size="sm"
                         tone="danger"
                         :label="t('repos.actionDelete')"
-                        @click="remove(row)"
+                        :disabled="deleteLoading"
+                        @click="openRemove(row)"
                     >
                         <template #icon>
                             <CaomeiIcon :icon="Trash" />
@@ -569,6 +580,17 @@ watch(toastMessage, (v) => {
                 </div>
             </form>
         </CaomeiDialog>
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('common.actions.delete')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmRemove"
+        />
     </div>
 </template>
 

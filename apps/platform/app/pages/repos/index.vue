@@ -30,6 +30,21 @@ const editingRepo = ref<RepoView | null>(null)
 const error = ref('')
 const success = ref('')
 
+// 删除二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新列表）
+const {
+    open: deleteDialogOpen,
+    title: deleteTitle,
+    description: deleteDescription,
+    loading: deleteLoading,
+    error: deleteError,
+    openWith: openRemove,
+    onOpenChange: onDeleteDialogOpenChange,
+    run: runDelete,
+} = useDeleteConfirmation<RepoView>({
+    getTitle: (repo) => t('repos.confirm.deleteTitle', { owner: repo.owner, name: repo.name }),
+    getDescription: () => t('repos.confirm.deleteDescription'),
+})
+
 // 全局默认分支（nuxt.config runtimeConfig.public.defaultBranch，可用 DEFAULT_BRANCH 覆盖）
 const config = useRuntimeConfig()
 const defaultBranch = (config.public.defaultBranch as string) || 'main'
@@ -122,17 +137,12 @@ const onRepoFormSaved = async () => {
     await fetchData()
 }
 
-const remove = async (repo: RepoView) => {
-    error.value = ''
-    try {
-        await $fetch(`/api/repos/${repo.id}`, { method: 'DELETE' })
-        success.value = t('repos.success.deleted')
-        resetToFirstPage()
-        await fetchData()
-    } catch (e: any) {
-        error.value = t('repos.errors.deleteFailed', { message: e?.data?.message ?? e?.message ?? t('common.errors.unknown') })
-    }
-}
+const confirmRemove = () => runDelete(async (repo) => {
+    await $fetch(`/api/repos/${repo.id}`, { method: 'DELETE' })
+    success.value = t('repos.success.deleted')
+    resetToFirstPage()
+    await fetchData()
+}, (failure) => t('repos.errors.deleteFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 /** 批量导入等同新增：回到第 1 页查看新导入结果 */
 const onReposImported = async () => {
@@ -501,10 +511,10 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
                         rounded
                         size="sm"
                         tone="danger"
-                        :disabled="row.canWrite !== true"
+                        :disabled="row.canWrite !== true || deleteLoading"
                         :label="t('repos.actionDelete')"
                         :title="t('repos.actionDelete')"
-                        @click="remove(row)"
+                        @click="openRemove(row)"
                     >
                         <template #icon>
                             <CaomeiIcon :icon="Trash" />
@@ -557,6 +567,17 @@ const columns = computed<DataTableColumn<RepoView>[]>(() => [
         />
         <!-- `repo-history-dialog` 不再在此挂载：历史入口改为跳转 /scans?repository=xxx，
              详情 dialog 由 scans.vue 内 mount 的 `<repo-history-dialog query-key="run" />` 兜底 -->
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('common.actions.delete')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmRemove"
+        />
     </div>
 </template>
 

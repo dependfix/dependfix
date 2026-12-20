@@ -15,7 +15,6 @@ definePageMeta({
 
 const { t } = useI18n()
 const { session } = useSession()
-const confirm = useConfirm()
 
 const ROLES = computed<{ label: string, value: Role }[]>(() => [
     { label: t('common.role.admin'), value: 'admin' },
@@ -31,6 +30,21 @@ const total = ref(0)
 const searchValue = ref('')
 const error = ref('')
 const success = ref('')
+
+// 删除二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新列表）
+const {
+    open: deleteDialogOpen,
+    title: deleteTitle,
+    description: deleteDescription,
+    loading: deleteLoading,
+    error: deleteError,
+    openWith: openRemove,
+    onOpenChange: onDeleteDialogOpenChange,
+    run: runDelete,
+} = useDeleteConfirmation<UserView>({
+    getTitle: (user) => t('users.confirm.deleteTitle', { email: user.email }),
+    getDescription: () => t('users.confirm.deleteDescription'),
+})
 
 const fetchUsers = async () => {
     loading.value = true
@@ -141,28 +155,17 @@ const toggleBanned = async (user: UserView) => {
     }
 }
 
-const remove = async (user: UserView) => {
-    if (!await confirm.open({ title: t('users.confirm.deleteUser', { email: user.email }), tone: 'danger' })) {
-        return
+const confirmRemove = () => runDelete(async (user) => {
+    const { error: removeError } = await authClient.admin.removeUser({
+        userId: user.id,
+    })
+    if (removeError) {
+        throw new Error(removeError.message ?? t('common.errors.unknown'))
     }
-    saving.value = true
+    users.value = users.value.filter((u) => u.id !== user.id)
     error.value = ''
-    try {
-        const { error: removeError } = await authClient.admin.removeUser({
-            userId: user.id,
-        })
-        if (removeError) {
-            error.value = t('users.errors.deleteFailed', { message: removeError.message ?? t('common.errors.unknown') })
-            return
-        }
-        users.value = users.value.filter((u) => u.id !== user.id)
-        success.value = t('users.success.deleted', { email: user.email })
-    } catch (e: any) {
-        error.value = t('users.errors.deleteFailed', { message: e?.message ?? t('common.errors.unknown') })
-    } finally {
-        saving.value = false
-    }
-}
+    success.value = t('users.success.deleted', { email: user.email })
+}, (failure) => t('users.errors.deleteFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 const roleLabel = (role: Role | null) => ROLES.value.find((r) => r.value === role)?.label ?? t('users.unknownRole')
 const roleTone = (role: Role | null) => {
@@ -306,10 +309,10 @@ watch(toastMessage, (v) => {
                         rounded
                         size="sm"
                         tone="danger"
-                        :disabled="saving"
+                        :disabled="saving || deleteLoading"
                         :label="t('users.delete')"
                         :title="t('users.delete')"
-                        @click="remove(row)"
+                        @click="openRemove(row)"
                     >
                         <template #icon>
                             <CaomeiIcon :icon="Trash" />
@@ -319,6 +322,17 @@ watch(toastMessage, (v) => {
             </CaomeiDataTable>
         </CaomeiCard>
         <loading-skeleton v-else :label="t('common.empty.loading')" />
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('users.delete')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmRemove"
+        />
     </div>
 </template>
 

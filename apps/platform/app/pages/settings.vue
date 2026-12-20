@@ -118,9 +118,6 @@ const scanEffectiveHint = computed(() => {
     })
 })
 
-// 解绑账号二次确认（provider 由 CaomeiConfirmDialog 承接）
-const confirm = useConfirm()
-
 interface BoundAccount {
     id: string
     providerId: string
@@ -155,7 +152,12 @@ const passwordSaving = ref(false)
 const emailForm = ref('')
 const emailSaving = ref(false)
 
-const unlinkSaving = ref<{ id: string } | null>(null)
+// 解绑二次确认与提交态（失败保留对话框可重试；成功后关闭并刷新账号列表）
+const deleteDialog = useDeleteConfirmation<BoundAccount>({
+    getTitle: (account) => t('settings.confirm.unlinkTitle', { provider: providerLabel(account.providerId) }),
+    getDescription: () => t('settings.confirm.unlinkDescription'),
+})
+const { target: deleteTarget, open: deleteDialogOpen, title: deleteTitle, description: deleteDescription, loading: deleteLoading, error: deleteError, openWith: openUnlink, onOpenChange: onDeleteDialogOpenChange, run: runDelete } = deleteDialog
 
 const fetchAccounts = async () => {
     error.value = ''
@@ -260,31 +262,12 @@ const changeEmail = async () => {
     }
 }
 
-const unlink = async (account: BoundAccount) => {
-    if (!await confirm.open({
-        title: t('settings.confirm.unlinkAccount', { provider: providerLabel(account.providerId) }),
-        tone: 'danger',
-    })) {
-        return
-    }
-    error.value = ''
-    unlinkSaving.value = { id: account.id }
-    try {
-        const { error: unlinkError } = await authClient.unlinkAccount({
-            accountId: account.accountId,
-        })
-        if (unlinkError) {
-            error.value = t('settings.errors.unlinkFailed', { message: unlinkError.message ?? t('common.errors.unknown') })
-            return
-        }
-        success.value = t('settings.success.unlinked', { provider: providerLabel(account.providerId) })
-        await fetchAccounts()
-    } catch (e: any) {
-        error.value = t('settings.errors.unlinkFailed', { message: e?.message ?? t('common.errors.unknown') })
-    } finally {
-        unlinkSaving.value = null
-    }
-}
+const confirmUnlink = () => runDelete(async (account) => {
+    const { error: unlinkError } = await authClient.unlinkAccount({ accountId: account.accountId })
+    if (unlinkError) throw new Error(unlinkError.message ?? t('common.errors.unknown'))
+    success.value = t('settings.success.unlinked', { provider: providerLabel(account.providerId) })
+    await fetchAccounts()
+}, (failure) => t('settings.errors.unlinkFailed', { message: deleteErrorMessage(failure, t('common.errors.unknown')) }))
 
 const toastMessage = computed(() => success.value)
 let toastTimer: ReturnType<typeof setTimeout> | null = null
@@ -596,10 +579,11 @@ onMounted(() => {
                             rounded
                             size="sm"
                             tone="danger"
-                            :loading="unlinkSaving?.id === account.id"
+                            :loading="deleteLoading && deleteTarget?.id === account.id"
+                            :disabled="deleteLoading"
                             :label="t('settings.unlink')"
                             :title="t('settings.unlink')"
-                            @click="unlink(account)"
+                            @click="openUnlink(account)"
                         >
                             <template #icon>
                                 <CaomeiIcon :icon="X" />
@@ -772,6 +756,17 @@ onMounted(() => {
             />
         </div>
         <loading-skeleton v-else :label="t('common.empty.loading')" />
+
+        <confirm-delete-dialog
+            :open="deleteDialogOpen"
+            :title="deleteTitle"
+            :description="deleteDescription"
+            :confirm-label="t('settings.unlink')"
+            :loading="deleteLoading"
+            :error="deleteError"
+            @update:open="onDeleteDialogOpenChange"
+            @confirm="confirmUnlink"
+        />
     </div>
 </template>
 

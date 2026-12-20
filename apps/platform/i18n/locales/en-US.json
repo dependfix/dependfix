@@ -295,7 +295,11 @@
         "fieldCloudflareAccountIdPlaceholder": "Account ID",
         "fieldCloudflareWorkerTag": "Cloudflare worker tag",
         "fieldCloudflareWorkerTagPlaceholder": "Workers script name / tag",
-        "providerLogsHint": "Leave empty to disable; configure a read-only Vercel / Cloudflare token for the same organization on the Credentials page. No request is made without a target."
+        "providerLogsHint": "Leave empty to disable; configure a read-only Vercel / Cloudflare token for the same organization on the Credentials page. No request is made without a target.",
+        "confirm": {
+            "deleteTitle": "Delete repository {owner}/{name}?",
+            "deleteDescription": "This will also delete the repository's scan history, alert results, and PR check records (cascade delete). This action cannot be undone."
+        }
     },
     "schedules": {
         "title": "Schedules",
@@ -379,6 +383,10 @@
         "warnings": {
             "prCheckSkipped": "PR Check monitor switch is off (ACTION_STATUS_MONITOR_ENABLED=false); this trigger was skipped.",
             "unknownTriggerResult": "Trigger returned an unrecognized result type; refresh the page or contact an administrator."
+        },
+        "confirm": {
+            "deleteTitle": "Delete schedule \"{name}\"?",
+            "deleteDescription": "The schedule will stop triggering and its configuration will be removed. This action cannot be undone."
         }
     },
     "index": {
@@ -531,7 +539,8 @@
             "scanPreferencesReset": "Device scan preferences reset"
         },
         "confirm": {
-            "unlinkAccount": "Unlink the {provider} account?"
+            "unlinkTitle": "Unlink the {provider} account?",
+            "unlinkDescription": "You will no longer be able to sign in with this account unless you link it again. This action cannot be undone."
         },
         "executionLimits": {
             "card": "Current runtime limits",
@@ -641,7 +650,8 @@
             "deleted": "Deleted {email}"
         },
         "confirm": {
-            "deleteUser": "Delete user {email}? This action cannot be undone (it will cascade-delete their sessions and account links)."
+            "deleteTitle": "Delete user {email}?",
+            "deleteDescription": "This action cannot be undone. It will cascade-delete the user's sessions and linked accounts."
         }
     },
     "alerts": {
@@ -877,7 +887,6 @@
         "createdHint": "Copy it now; it cannot be viewed again after closing.",
         "copy": "Copy",
         "copied": "Copied",
-        "revokeConfirm": "Revoke key \"{name}\"? It takes effect immediately and cannot be undone.",
         "success": {
             "created": "API key created",
             "revoked": "API key revoked",
@@ -922,7 +931,9 @@
             "disabled": "Disabled, cannot rotate; create a new key instead",
             "expired": "Expired, cannot rotate; create a new key instead",
             "grace": "Grace period ended, cannot rotate; create a new key instead"
-        }
+        },
+        "revokeTitle": "Revoke API key \"{name}\"?",
+        "revokeDescription": "The key stops working immediately and requests using it will be rejected (401). This action cannot be undone."
     },
     "credentials": {
         "title": "Credentials",
@@ -986,7 +997,11 @@
         "fieldTokenSwitchRequired": "Token (required after switching type)",
         "fieldPrivateKeySwitchRequired": "PEM private key (required after switching type)",
         "switchTypeHint": "Credentials from the previous type are not reused; fill in the new value.",
-        "githubAppHint": "Install the App on GitHub and grant it access to the target repositories; permissions must include Contents, Pull requests and Issues (alert reads need Security events / Dependabot alerts). No token is required for App mode."
+        "githubAppHint": "Install the App on GitHub and grant it access to the target repositories; permissions must include Contents, Pull requests and Issues (alert reads need Security events / Dependabot alerts). No token is required for App mode.",
+        "confirm": {
+            "deleteTitle": "Delete credential \"{name}\"?",
+            "deleteDescription": "Repositories linked to this credential will lose the association; later scans or fixes may fail. This action cannot be undone."
+        }
     },
     "batchRuns": {
         "title": "Batch Runs",

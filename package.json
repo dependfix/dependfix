@@ -88,7 +88,7 @@
     "@lint-md/cli": "2.5.1",
     "@types/node": "^26.6.12",
     "@vitest/coverage-v8": "^4.1.12",
-    "commitizen": "^6.0.0",
+    "commitizen": "^6.1.0",
     "commitlint": "^21.3.0",
     "commitlint-config-cmyr": "^1.0.0",
     "conventional-changelog": "^7.2.1",

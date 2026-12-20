@@ -10,12 +10,13 @@
  * - 读取 6 个含 engines 的 package.json（根 + cli / engine / mcp / skills / platform），断言值完全一致；
  * - 不断言硬编码 Node 版本号；请求的具体版本由调用方传入（测试中负例用不满足范围验证失败口径）。
  */
-import { readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { satisfies } from 'semver'
 import { describe, expect, it } from 'vitest'
 
 const REPO_ROOT = join(import.meta.dirname, '..')
+const CI_WORKFLOWS_DIR = '.github/workflows'
 
 /** 含 engines.node 声明的 6 个 package.json（相对仓库根） */
 export const ENGINE_MANIFEST_PATHS = [
@@ -93,6 +94,73 @@ export function evaluateNodeEngines(entries, nodeVersion) {
     ]
 }
 
+/**
+ * 读取 `.github/workflows/*.yml` 与根 `action.yml` 的 `node-version` 声明。
+ * 无法静态解析的声明（动态表达式 / `node-version-file`）以 `version: null` + issue 返回，
+ * 由 `evaluateCiNodeVersions` fail-closed 报错，避免静默绕过版本门禁。
+ * @param {string} [rootDir]
+ * @returns {Array<{ file: string, line: number, version: string | null, issue?: string }>}
+ */
+export function readCiNodeVersions(rootDir = REPO_ROOT) {
+    const workflowFiles = readdirSync(join(rootDir, CI_WORKFLOWS_DIR))
+        .filter((name) => /\.ya?ml$/.test(name))
+        .sort()
+        .map((name) => `${CI_WORKFLOWS_DIR}/${name}`)
+    const actionFile = 'action.yml'
+    const files = existsSync(join(rootDir, actionFile)) ? [...workflowFiles, actionFile] : workflowFiles
+    const entries = []
+    for (const file of files) {
+        const lines = readFileSync(join(rootDir, file), 'utf8').split('\n')
+        lines.forEach((line, index) => {
+            if (/^\s*node-version-file:\s*\S+/.test(line)) {
+                entries.push({ file, line: index + 1, version: null, issue: 'node-version-file 声明未解析' })
+                return
+            }
+            const match = line.match(/^\s*node-version:\s*(.+?)\s*(?:#.*)?$/)
+            if (!match || !match[1]) {
+                return
+            }
+            const raw = match[1].trim().replace(/^["']|["']$/g, '')
+            if (!raw) {
+                return
+            }
+            if (raw.includes('${{')) {
+                entries.push({ file, line: index + 1, version: null, issue: `动态 node-version 未解析：${raw}` })
+                return
+            }
+            entries.push({ file, line: index + 1, version: raw })
+        })
+    }
+    return entries
+}
+
+/**
+ * 校验 CI / Action 的 Node 版本声明均满足根 engines 范围。
+ * @param {Array<{ file: string, line: number, version: string | null, issue?: string }>} entries
+ * @param {string | null} rootRange 根 package.json 的 engines.node
+ * @returns {string[]} 错误列表（空数组 = 通过）
+ */
+export function evaluateCiNodeVersions(entries, rootRange) {
+    const errors = []
+    if (entries.length === 0) {
+        errors.push('未发现任何 CI / Action node-version 声明')
+    }
+    if (!rootRange) {
+        errors.push('根 package.json 缺少 engines.node 声明，无法校验 CI node-version')
+        return errors
+    }
+    for (const { file, line, version, issue } of entries) {
+        if (!version) {
+            errors.push(`${file}:${line} ${issue ?? 'node-version 无法静态解析'}`)
+            continue
+        }
+        if (!satisfies(version, rootRange)) {
+            errors.push(`${file}:${line} node-version "${version}" 不满足根 engines.node="${rootRange}"`)
+        }
+    }
+    return errors
+}
+
 describe('engines.node 声明与当前 Node 运行时一致性', () => {
     it('6 个 package.json 的 engines.node 完全一致且当前 Node 满足基线', () => {
         const entries = readNodeEngines()
@@ -126,5 +194,37 @@ describe('engines.node 声明与当前 Node 运行时一致性', () => {
         const errors = evaluateEngineDeclarations(entries)
         expect(errors).toHaveLength(1)
         expect(errors[0]).toContain('根 package.json 缺少 engines.node 声明')
+    })
+
+    it('边界版本：22.24.0 / 24.24.0 / 26.15.0 满足基线，22.23.5 / 24.23.9 / 26.13.1 不满足', () => {
+        const rootRange = readNodeEngines().find((entry) => entry.file === 'package.json')?.range ?? null
+        for (const version of ['22.24.0', '24.24.0', '26.15.0']) {
+            expect(evaluateNodeSatisfaction(rootRange, version), version).toEqual([])
+        }
+        for (const version of ['22.23.5', '24.23.9', '26.13.1']) {
+            expect(evaluateNodeSatisfaction(rootRange, version), version).toHaveLength(1)
+        }
+    })
+
+    it('CI 工作流与 action.yml 的 node-version 声明全部满足根 engines', () => {
+        const rootRange = readNodeEngines().find((entry) => entry.file === 'package.json')?.range ?? null
+        const entries = readCiNodeVersions()
+        expect(entries.length).toBeGreaterThanOrEqual(10)
+        expect(entries.some((entry) => entry.file === 'action.yml')).toBe(true)
+        expect(evaluateCiNodeVersions(entries, rootRange)).toEqual([])
+    })
+
+    it('负例：CI node-version 低于基线或无法静态解析时失败并指出文件行号', () => {
+        const rootRange = readNodeEngines().find((entry) => entry.file === 'package.json')?.range ?? null
+        const errors = evaluateCiNodeVersions([{ file: '.github/workflows/test.yml', line: 22, version: '26.13.1' }], rootRange)
+        expect(errors).toHaveLength(1)
+        expect(errors[0]).toContain('.github/workflows/test.yml:22')
+        expect(errors[0]).toContain('26.13.1')
+        const unresolved = evaluateCiNodeVersions(
+            [{ file: '.github/workflows/test.yml', line: 23, version: null, issue: '动态 node-version 未解析：${{ matrix.node }}' }],
+            rootRange,
+        )
+        expect(unresolved).toHaveLength(1)
+        expect(unresolved[0]).toContain('动态 node-version 未解析')
     })
 })

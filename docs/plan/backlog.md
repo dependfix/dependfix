@@ -187,6 +187,7 @@
 - **gated report-only**：需 rootless daemon + `SANDBOX_E2E_TOKEN`，在 `WITH_DOCKER_CLI=true` 镜像下跑通一次 report-only 并核对 `GET /api/sandbox/self-check` 返回 `available: true`；当前环境无 rootless socket（仅 rootful daemon）且无 token，`sandbox-report` gated 用例按 env skip（未证实项）。
 - **opt-in 构建取证**：`WITH_DOCKER_CLI=true` 真实构建平台镜像，核对容器内 `docker --version`、默认构建 `docker_cli_missing` 与 opt-in 后自检可用；Dockerfile 分支尚未实跑。
 - **M85.7 归档后状态（2026-12-20）**：compose 静态安全护栏与平台降级/每仓镜像回归已交付（`d6ffd37d` / `0239e184`），默认部署仍 container-only；真实 rootless Docker、`SANDBOX_E2E_TOKEN` 与 `WITH_DOCKER_CLI=true` 镜像构建仍未证实，本段继续待人工验收（证据见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md) 与 [平台容器隔离设计](../design/governance/platform-container-isolation.md)）。
+- **M86.3 探测结果（2026-12-20，blocked）**：当前环境 `uid=0`（root），仅有 rootful `/var/run/docker.sock`（Docker 29.7.2，非 rootless）/ `/run/user/*/docker.sock` 不存在，`dockerd-rootless.sh` 拒绝 root，`SANDBOX_E2E_TOKEN` 未设置，`WITH_DOCKER_CLI` 默认 false；compose 静态安全护栏 6 passed，gated `sandbox-report` 按 env skip。所需解除条件（非 root 用户 + subuid/subgid、rootlesskit/slirp4netns 或 pasta、`WITH_DOCKER_CLI=true` 镜像或 sandbox profile、`SANDBOX_E2E=true` + token）见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
 - 前置：部署形态矩阵与命令见 [sandbox.md](../guide/sandbox.md)「部署形态」。
 
 ### M63 真实平台 remote 联调（2026-11-20 归档登记）
@@ -231,12 +232,14 @@
 - **docs:dev 搜索冒烟**：本地 `pnpm docs:dev` 搜索 `403`、`OOM`、`lockfile`、`token`，每个查询前 3 条结果包含对应页面；需人工浏览器验证。
 - **前置 / 回填**：M82.2 / M82.3 / M82.4 页面与搜索索引落地后执行；未执行前不声称闭环，完成后回填 [M82 归档分片](archive/todo-archive-phases-m82.md) 或后续验证记录。
 - **M85.5 状态（2026-12-20，deferred）**：仍缺 n=1 人工受试者与人工浏览器（`docs:dev` 搜索冒烟），未执行、不写通过、不关闭 issue #331；责任人为项目所有者 / 用户协调，触发条件为受试者与浏览器环境可用，或用户明确安排验收。证据记录见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
+- **M86.1 进展（2026-12-20）**：`docs:dev` 搜索冒烟已完成自动化取证——修复 VitePress 顶层 `themeConfig.search` 配置（`5c49c5bf`）并收敛本地搜索索引为用户文档范围，Playwright 实测 `403` / `OOM` / `lockfile` / `token` 四组查询前 3 条均命中对应页面、控制台 0 error；n=1 人工受试者仍缺位（需受试者、公开 fixture 仓库 URL 与只读 token），issue #331 保持 open。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
 
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
 - **平台 self-scan 回执**：M83.5 已修复 slim 场景 `better-sqlite3` 构建授权（`allowBuilds.better-sqlite3: false` 使用包内 prebuild）；**安装回执已到达（2026-12-18 巡检）**：self-scan run `68a1813c1e001eab`（2026-12-17T22:18Z）与 `68a1d3a26c001288`（2026-12-18T04:42Z，buildCommit `a9094ce9`）冻结锁文件安装通过、日志无 `gyp ERR!`；但自扫描仍为基线红，失败命令转为 `pnpm lint`：两轮均 `verificationsFailed=1` / `commandOomKills=1`（`commandOomCommands: ["pnpm lint"]`），stderr 为 `FATAL ERROR: Ineffective mark-compacts near heap limit ... 1952 MB`（日志显示堆上限约 1952 MB；本地宿主 Node 26.13.1 实测 `heap_size_limit` 4192 MB）。按环境资源限制记录观察，不声称 self-scan 转绿、暂不改修复逻辑；若连续 ≥2 个自然日复现再评估自扫描命令 `NODE_OPTIONS` / 容器内存口径。
   - **2026-12-19 巡检回执**：self-scan run `68a2cad312401aeb`（buildCommit `e7b296d9`）随 `NODE_OPTIONS=--max-old-space-size=8192` 已不再 OOM（`commandOomKills=0`），但 `pnpm lint` 仍 `verificationsFailed=1`、exit code 1；平台日志仅留存 `@stylistic/eslint-plugin` 弃用规则提示，本地同命令 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --fix --max-warnings 10` 实测 exit 0（`✖ 10 problems (0 errors, 10 warnings)`，达到 `max-warnings 10` 上限）。与本地干净结果矛盾，按平台环境差异记录观察，不修改修复逻辑；若再次复现先补全平台 lint stderr 再由用户裁决 `max-warnings` / 镜像口径。
   - **M85.5 复核（2026-12-20，deferred）**：仍缺平台完整 lint stderr；本地非修复对照 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --max-warnings 10` 实测 exit 0（0 errors / 10 warnings，达到根脚本上限），无法据此判定平台 exit 1 根因；保持未证实，待下一轮平台 self-scan 回执 / 完整 stderr 或容器复现环境，届时由用户裁决 `max-warnings` / 镜像口径。证据见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
+  - **M86.2 复核（2026-12-20）**：同一本地对照命令复测 exit 0 / 0 errors / 10 warnings；本轮未取得新的平台 self-scan 完整 lint stderr 或新 run 回执，E2 维持 deferred，所需材料（完整 stderr、run id / buildCommit、或可复现容器）与触发条件不变。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ## 已知边界与 known-issue
@@ -387,9 +390,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无活跃阶段（M85 已于 2026-12-20 归档；E1/E2 deferred、真实 rootless 未证实、issue #331 等待办保留本文档；不自行立项下一阶段） |
-| 阶段状态 | 无活跃阶段；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2 deferred、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建未证实（M85.6/M85.7 归档残留）；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open 待项目所有者决定；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
+| 当前阶段活跃任务 | M86 收尾验证小阶段（2026-12-20 用户授权；4 原子：E1 搜索冒烟、E2 lint 差异、真实 rootless、Node engines；见 [todo.md](todo.md)） |
+| 阶段状态 | M86 进行中；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 M86 收尾验证跟踪；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open 待项目所有者决定；**1.3.1 已于 2026-12-13 发布**，定时发布首窗口取证转入本文件延期项 |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M85 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（当前无活跃阶段；M0-M85 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M86 进行中；M0-M85 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

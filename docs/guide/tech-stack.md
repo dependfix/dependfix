@@ -9,6 +9,8 @@
 | Node.js | ^22.24.0 \|\| ^24.24.0 \|\| ^26.15.0 | 运行环境（2026-12-07 [Node.js 安全公告](https://nodejs.org/en/blog/vulnerability/december-2026-security-releases)基线；20.x 已 EOL，不再接收补丁） |
 | pnpm | 最新稳定版 | 包管理器 + workspace monorepo |
 
+> 本地开发与校验需 Node 满足上述范围（低于范围时 `scripts/check-node-engines.test.mjs` 会失败）；CI 工作流与 `action.yml` 当前固定 Node 26.15.0。
+
 ## Monorepo 结构
 
 采用 `packages/<name>` 命名规范（npm 包名带 `@dependfix/` scope）：

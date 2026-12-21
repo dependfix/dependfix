@@ -32,11 +32,12 @@
 - 构建产物校验：`docs/.vitepress/dist/assets/chunks/@localSearchIndexroot`（34 页）与 `@localSearchIndexen-US`（9 页）均不含 `plan/design/standards/research` 页面；`VPLocalSearchBox` 资源存在；`pnpm run gates:docs` 23 项通过。
 - 覆盖边界：仅实测 zh-CN 四个查询；en-US 索引存在且仅含用户文档，但未单独做 UI 点击冒烟。
 
-### 1.3 n=1 人工可用性测试（blocked / deferred）
+### 1.3 n=1 人工可用性测试（2026-12-22 用户裁定按 n=1 验收；夹具与自动预检完成，待人工受试者）
 
-- **状态**：未执行（automation 不能替代人工受试者）。
-- **原因**：当前自动化会话没有 1 名未使用过 dependfix 的受试者，也没有干净环境人工浏览器操作；`report-only` fixture 仓库 URL 与只读 token 仍需受试者 / 所有者提供。
-- **责任人与触发条件**：项目所有者 / 用户协调受试者、公开 fixture 仓库 URL、只读 token 与浏览器环境；触发条件为上述条件可用或用户明确安排验收。
+- **2026-12-22 更新**：用户裁定 issue #331 **按 n=1 验收**（不走豁免）；已完成公开 fixture（`CaoMeiYouRen/caomei-auth`）、只读 token 边界、受试者步骤与 Node 26.15.0 下的 `npx dependfix report-only` 自动化预检（默认与 `--max-alerts-per-repository 50` 两次 exit 0）；真实受试者步骤仍待人工执行，issue #331 保持 open。详见 [issue #331 n=1 验收准备记录](./2026-12-22-issue-331-n1-acceptance.md)；证据 `artifacts/n1-acceptance/2026-12-22/`（gitignored，无 token）。
+- **当时状态（2026-12-20）**：未执行（automation 不能替代人工受试者）。
+- **原因（2026-12-20 当时状态）**：当前自动化会话没有 1 名未使用过 dependfix 的受试者，也没有干净环境人工浏览器操作；`report-only` fixture 仓库 URL 与只读 token 当时仍需受试者 / 所有者提供（2026-12-22 已定 fixture 为 `CaoMeiYouRen/caomei-auth`，见 [n=1 验收准备记录](./2026-12-22-issue-331-n1-acceptance.md)）。
+- **责任人与触发条件（2026-12-22 更新）**：项目所有者 / 用户协调受试者与浏览器环境；fixture 已定为 `CaoMeiYouRen/caomei-auth`，当前待所有者向受试者发放只读 fine-grained token 并安排受试者，触发条件为受试者与 token 就绪。
 - **边界**：不写通过、不关闭 issue #331；[backlog.md](../../plan/backlog.md)「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」保持待人工验收（搜索冒烟自动化结果已回填）。
 
 ## 2. M86.2 E2：平台 self-scan lint 差异复核

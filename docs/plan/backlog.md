@@ -235,6 +235,7 @@
 - **前置 / 回填**：M82.2 / M82.3 / M82.4 页面与搜索索引落地后执行；未执行前不声称闭环，完成后回填 [M82 归档分片](archive/todo-archive-phases-m82.md) 或后续验证记录。
 - **M85.5 状态（2026-12-20，deferred）**：仍缺 n=1 人工受试者与人工浏览器（`docs:dev` 搜索冒烟），未执行、不写通过、不关闭 issue #331；责任人为项目所有者 / 用户协调，触发条件为受试者与浏览器环境可用，或用户明确安排验收。证据记录见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
 - **M86.1 进展（2026-12-20）**：`docs:dev` 搜索冒烟已完成自动化取证——修复 VitePress 顶层 `themeConfig.search` 配置（`5c49c5bf`）并收敛本地搜索索引为用户文档范围，Playwright 实测 `403` / `OOM` / `lockfile` / `token` 四组查询前 3 条均命中对应页面、控制台 0 error；n=1 人工受试者仍缺位（需受试者、公开 fixture 仓库 URL 与只读 token），issue #331 保持 open。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
+- **2026-12-22 裁定与准备（用户裁定按 n=1 验收）**：用户裁定 issue #331 按 n=1 验收（不豁免）。已补齐公开 fixture `CaoMeiYouRen/caomei-auth`（22 open Dependabot alerts：21 high / 1 medium）、只读 fine-grained token 权限边界与受试者步骤；在 Node v26.15.0 + `npx dependfix@2.0.0` 下完成自动化预检（默认命令 exit 0 / 5,498 ms / 20 high 截断 1；`--max-alerts-per-repository 50` exit 0 / 6,328 ms / 21 high），证据 `artifacts/n1-acceptance/2026-12-22/`（无 token）。真实人工受试者仍待安排，不伪造通过；issue #331 保持 open。详见 [n=1 验收准备记录](../design/governance/2026-12-22-issue-331-n1-acceptance.md)。
 
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
@@ -398,7 +399,7 @@
 | 内容类型 | 位置 |
 |:--|:--|
 | 当前阶段活跃任务 | M87 平台运行环境与依赖供应链卫生收口（2026-12-21 用户裁定 A+C；5 原子：self-scan lint / 运行环境诊断 / rootless 取证 / 过期 exclude 清理 / 豁免与告警复核；见 [todo.md](todo.md)） |
-| 阶段状态 | M87 进行中（2026-12-21 立项；M86 已于 2026-12-21 归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 backlog / M87 跟踪残余；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open（2026-12-21 已研判并评论，n=1 待所有者）；**v2.0.0 已于 2026-12-19 由 schedule run `50512833975` 发布**（定时发布首窗口取证 AC2 已证实、AC1 待无变更窗口）；下一阶段候选见 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md)（A+C 已立项 M87，B 待确认、D 未授权） |
+| 阶段状态 | M87 进行中（2026-12-21 立项；M86 已于 2026-12-21 归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 backlog / M87 跟踪残余；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open（2026-12-22 用户裁定按 n=1 验收；夹具与自动化预检完成，待人工受试者）；**v2.0.0 已于 2026-12-19 由 schedule run `50512833975` 发布**（定时发布首窗口取证 AC2 已证实、AC1 待无变更窗口）；下一阶段候选见 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md)（A+C 已立项 M87，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M86 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M87 进行中；M0-M86 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

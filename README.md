@@ -64,7 +64,7 @@ dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN
 | 方式 | 说明 | 文档 |
 |:-----|:-----|:-----|
 | CLI | 命令行工具，支持 `report-only` / `fix` / `fix-and-pr` / `cleanup-branches` | [CLI 使用](docs/guide/cli.md) |
-| GitHub Action | 通过 `uses: dependfix/dependfix@v1.1.0` 一行接入 CI，支持定时与手动触发 | [GitHub Action](docs/guide/github-action.md) |
+| GitHub Action | 通过 `uses: dependfix/dependfix@v2.0.0` 一行接入 CI，支持定时与手动触发 | [GitHub Action](docs/guide/github-action.md) |
 | 管理平台 | 集中管理仓库、凭据、扫描与运行历史，支持简体中文 / English | [平台使用](docs/guide/platform.md) |
 | 沙箱执行 | rootless 容器内执行不可信依赖脚本，默认拒绝非白名单外联 | [沙箱执行](docs/guide/sandbox.md) |
 | MCP Server | 将扫描 / 修复能力暴露给 AI 编程助手（Claude / Copilot / Cursor 等） | [packages/mcp/README.md](packages/mcp/README.md) |

@@ -22,7 +22,7 @@ Expected: reports land in `./dependfix-reports/` (Markdown + JSON). Inside a git
 1. **Read-only scan**: `report-only` lists alerts filtered by severity and never modifies files.
 2. **Fix locally**: `dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --severity-threshold high` upgrades dependencies and runs install / lint / build / typecheck / test, rolling back on failure. Nothing is committed by default.
 3. **Fix and open a PR**: `dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN` creates a `dependfix/auto-fix-*` branch, commits, pushes and opens a PR. Re-running with the same fix content does not open a duplicate PR.
-4. **Wire into CI**: use `uses: dependfix/dependfix@v1.1.0` in GitHub Actions; inputs and outputs are listed under [Action inputs](#action-inputs).
+4. **Wire into CI**: use `uses: dependfix/dependfix@v2.0.0` in GitHub Actions; inputs and outputs are listed under [Action inputs](#action-inputs).
 5. **Scan many repositories**: `--owner your-org` discovers repositories; narrow the scope with `--repo-include` / `--repo-exclude` / `--repo-topics`.
 
 ## Verification
@@ -62,7 +62,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: dependfix/dependfix@v1.1.0
+      - uses: dependfix/dependfix@v2.0.0
         with:
           mode: fix-and-pr
           severity-threshold: high
@@ -372,7 +372,7 @@ Report files live in `./dependfix-reports/`.
 | Scenario | Recommendation |
 |------|------|
 | CLI quickstart (`npx dependfix`) | PAT |
-| GitHub Action (`uses: dependfix/dependfix@v1.1.0`) | PAT |
+| GitHub Action (`uses: dependfix/dependfix@v2.0.0`) | PAT |
 | Single-repository debugging | PAT (lowest friction) |
 | Self-hosted platform multi-repository org patrol | GitHub App (installation-scoped) |
 | Self-hosted platform needing short-lived token rotation + a real `[bot]` identity | GitHub App |

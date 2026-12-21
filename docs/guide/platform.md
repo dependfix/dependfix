@@ -66,7 +66,7 @@ docker compose up -d
 | 场景 | 推荐 |
 |:--|:--|
 | CLI 快速上手（`npx dependfix`） | PAT |
-| GitHub Action（`uses: dependfix/dependfix@v1.1.0`） | PAT |
+| GitHub Action（`uses: dependfix/dependfix@v2.0.0`） | PAT |
 | 单仓调试 | PAT（最低摩擦） |
 | 自部署平台多仓 org 巡检 | GitHub App（installation 范围限定） |
 | 需要短时 token 轮换 + 真实 `[bot]` 身份 + 审计日志 | GitHub App |

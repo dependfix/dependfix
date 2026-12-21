@@ -66,7 +66,7 @@ The platform supports GitHub App as an advanced alternative to PAT: installation
 | Scenario | Recommendation |
 |:--|:--|
 | CLI quick start (`npx dependfix`) | PAT |
-| GitHub Action (`uses: dependfix/dependfix@v1.1.0`) | PAT |
+| GitHub Action (`uses: dependfix/dependfix@v2.0.0`) | PAT |
 | Single-repo debugging | PAT (lowest friction) |
 | Self-hosted platform multi-repo org sweep | GitHub App (installation-scoped) |
 | Need short-lived token rotation + real `[bot]` identity + audit logs | GitHub App |

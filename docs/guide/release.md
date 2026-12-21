@@ -38,7 +38,7 @@
 - **0.x 即预览版**：当前处于开发阶段，`0.1.0` 及后续 `0.x` 版本直接作为 `latest` 发布，**不加 `beta` 等预发布后缀**。理由：
   - `0.x` 在 semver 中本身就是"初始开发、API 不稳定"语义，已充分表达预览状态；
   - npm 默认不安装带预发布后缀的版本（需显式 `dependfix@beta`），会给预览测试设置障碍。
-- **稳定信号来自 `1.0.0`**：`1.0.0` 已于 2026-11-07 发布。**Action 引用使用具体版本**（示例 `uses: dependfix/dependfix@v1.1.0`）；`v1` 滚动 tag 已于 2026-11-15 冻结在 `1.1.0`，**不再随发布移动**——版本更新由目标仓库的 Dependabot / Renovate 自动 bump 引用完成（详见「Action 引用策略」）。
+- **稳定信号来自 `1.0.0`**：`1.0.0` 已于 2026-11-07 发布。**Action 引用使用具体版本**（示例 `uses: dependfix/dependfix@v2.0.0`）；`v1` 滚动 tag 已于 2026-11-15 冻结在 `1.1.0`，**不再随发布移动**——版本更新由目标仓库的 Dependabot / Renovate 自动 bump 引用完成（详见「Action 引用策略」）。
 - **tag 推送纪律**：git 默认不推送 tag——本地开发建议 `git config --global push.followTags true`（日常 push 自动带 annotated tag）；补打 tag 后必须显式 `--tags` 推送并核验（教训见 [经验归档 §二十六](../design/governance/experience-archive.md)）。
 - 版本号由自研 release 脚本管理：`pnpm release:plan` 基于 git log 自动推导各包 bump 级别（见"release:plan 生成规则"），可人工修正；`pnpm release:version` 执行版本提升（含依赖传导）；CHANGELOG 由 `pnpm changelog` 基于 conventional commits 生成（见"CHANGELOG 策略"）。设计文档见 [release-pipeline.md](../design/governance/release-pipeline.md)。
 
@@ -321,9 +321,9 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 | 5 | 直推 master | 自动版本的 `chore(release): x.y.z [skip ci]` 提交需能直推 master（或改为 PR + 自动合并） | **已验证可行（2026-12-01）**：经典 protection API 对 ruleset 不可见（`/branches/master/protection` 返回 404），真实约束来自 active ruleset `19830813`「保护分支规则集」（`include: ~DEFAULT_BRANCH`，rules = `deletion` + `non_fast_forward`，`bypass_actors: []`，**无 PR / required status checks 要求**）→ 普通 fast-forward 直推可行；**force push 与删分支被禁止**（`auto-version` 只用普通 push，相容）。复核命令：`gh api repos/dependfix/dependfix/rulesets`。日后若加 required checks 需改 PR + 自动合并流程 |
 | 6 | 版本与日志一致 | `pnpm verify:changelog` 绿；`release:plan` 能推导计划（无变更时自动 no-op） | 已绿：1.2.0 发布 run 的 `Verify changelog is up to date --fresh` 通过；`release:plan --check` 只读探测（无变更时 `has_changes=false` 短路）已落地 |
 | 7 | 回滚预案 | 镜像 tag / npm 版本 / git tag 均可回退；发布后 3 天观察窗口 | **2026-12-01 复核**（证据 `artifacts/m71.1/rollback-check.md`，gitignored）：`npm deprecate --dry-run` 无副作用、git / 镜像 tag 回退命令与「注释 `schedule` 恢复手动」步骤成文；发布后 3 天观察窗口沿用 |
-| 8 | Action 引用 | 用户示例使用具体版本；滚动 tag 可选 | 示例已改 `@v1.1.0`（README / 首页 / quick-start 中英）；**`v1` 于 2026-11-15 补移到 `80883880`（1.1.0）后冻结，不再随发布漂移**（**2026-12-01 复核**：`git rev-parse v1^{commit}` = `80883880`，1.2.0 发布未漂移；决策：标签漂移不是好事，版本更新交给 Dependabot，见[发布记录](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) 与「Action 引用策略」） |
+| 8 | Action 引用 | 用户示例使用具体版本；滚动 tag 可选 | 示例已随 `v2.0.0` 更新为 `@v2.0.0`（README / quick-start 中英 / 指南 / 设计稿示例与 en-US 镜像；2026-12-21 复核）；**`v1` 于 2026-11-15 补移到 `80883880`（1.1.0）后冻结，不再随发布漂移**（**2026-12-01 复核**：`git rev-parse v1^{commit}` = `80883880`，1.2.0 发布未漂移；决策：标签漂移不是好事，版本更新交给 Dependabot，见[发布记录](release-records.md#_1-1-0-发布记录-2026-11-15-已执行) 与「Action 引用策略」） |
 
-> **示例版本同步**：用户可见入口（README / 首页 / quick-start 中英）与设计稿示例的 Action 版本号需随发布更新——发布流程里与 CHANGELOG 同批做（`rg -n "dependfix@v1\.[0-9]+\.[0-9]+" README.md docs/` 逐处核对）。
+> **示例版本同步**：用户可见入口（README / 首页 / quick-start 中英）与设计稿示例的 Action 版本号需随发布更新——发布流程里与 CHANGELOG 同批做（`rg -n "dependfix@v[0-9]+\.[0-9]+\.[0-9]+" README.md docs/` 逐处核对）。
 
 启用步骤（进度以标注为准）：
 
@@ -385,7 +385,7 @@ git status --porcelain           # 空（无版本 / 日志副作用）
 
 ### Action 引用策略
 
-- **推荐写法**：`uses: dependfix/dependfix@v1.1.0`（具体版本）或完整 commit SHA。**不推荐** `@v1` 作为长期引用——它已冻结，后续版本不会自动生效。
+- **推荐写法**：`uses: dependfix/dependfix@v2.0.0`（具体版本）或完整 commit SHA。**不推荐** `@v1` 作为长期引用——它已冻结，后续版本不会自动生效。
 - **为什么不用移动 tag**：GitHub 官方确实以「发布后把 `vN` 移到当前发布提交」为推荐流程（major 变更时新建 `vN+1`，见 [官方文档](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/manage-custom-actions#using-tags-for-release-management)），主流 action（`actions/checkout` / `actions/setup-node` / `docker/build-push-action` 等）也这样维护。官方同页还建议**使用方**指定 major 版本以持续获得补丁；本项目在**使用方体验**上刻意偏离该建议（优先可复现性与供应链可审计，升级靠依赖机器人 PR），并非认为官方做法有误。滚动 tag 是**可变引用**，且每次发布都要 force push。本项目用户面较小，采用「具体版本 + 依赖机器人 bump」：
   - 目标仓库启用 Dependabot 的 `github-actions` 生态后，`uses:` 引用会被自动提 PR 升级（与依赖升级同一机制，可审计、可回滚）；
   - 需要最大确定性时钉完整 SHA（Dependabot 也会为 SHA 引用保留可读注释并 bump）。

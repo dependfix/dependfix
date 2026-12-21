@@ -22,7 +22,7 @@ npx dependfix report-only --repo owner/repo --github-token $GITHUB_TOKEN
 1. **只读扫描**：上面命令即 `report-only`，按严重级别列出告警，不修改任何文件。
 2. **本地修复**：`dependfix fix --repo owner/repo --github-token $GITHUB_TOKEN --severity-threshold high` 升级依赖并执行安装 / lint / 构建 / 类型检查 / 测试，失败自动回滚；默认不提交。
 3. **修复并开 PR**：`dependfix fix-and-pr --repo owner/repo --github-token $GITHUB_TOKEN` 创建 `dependfix/auto-fix-*` 分支、提交、推送并开 PR；同一修复内容重复运行不会重复开 PR。
-4. **接进 CI**：用 `uses: dependfix/dependfix@v1.1.0` 配置 GitHub Actions，输入与输出见 [GitHub Action 使用](./github-action.md)。
+4. **接进 CI**：用 `uses: dependfix/dependfix@v2.0.0` 配置 GitHub Actions，输入与输出见 [GitHub Action 使用](./github-action.md)。
 5. **批量仓库**：`--owner your-org` 自动发现仓库，用 `--repo-include` / `--repo-exclude` / `--repo-topics` 限定范围。
 
 ## 验证

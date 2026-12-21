@@ -62,7 +62,7 @@
 | M87.2 目标仓库运行环境失败诊断与复验 | — | [ ] 待办 | — | — | 1-2 / 2-4 / 60-160 |
 | M87.3 真实 rootless / opt-in 沙箱环境取证（外部条件） | — | [ ] 待办（rootless 外部阻塞） | — | — | 1 / 2-3 / 40-100 |
 | M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [x] 完成 | `7a25f072` | quick Pass（0B/0W） | 1 / 1 / 5 |
-| M87.5 依赖安全豁免（picomatch stale）与告警零基线复核 | — | [ ] 待办（首切片） | — | — | 1-2 / 2-3 / 30-100 |
+| M87.5 依赖安全豁免（picomatch stale）与告警零基线复核 | — | [x] 完成 | `03c1b81b` | quick Pass（0B/1W 已收口） | 1 / 1 / 1 |
 
 > **规划记录（2026-12-21）**：用户裁定 A+C；M86 已归档；B 保留待确认候选、D 未授权；待办按盘点候选 A/C 登记 5 原子；执行记录与审计结果执行期回填。
 > **审计证据**：各原子独立 Review Gate 记录落 `artifacts/review-gate/`（gitignored）；M87 立项与 M86 归档记录 `artifacts/review-gate/2026-12-21-m86-archive-m87-planning.md`。
@@ -132,3 +132,4 @@
 - **依赖**：`pnpm-workspace.yaml:102-107`；`.github/release-security-exemptions.json`；`backlog.md`「依赖审计豁免复核」；npm registry / GitHub API 只读访问（已有）。Release run `50512833975` 注解提示 stale warning。
 - **交付物**：1-2 commits / 2-3 files / 30-100 行复核记录与状态同步。
 - **风险与缓解**：stale warning 被误读为可移除 → 复核记录显式写明 4.0.7 与 4.0.8 未发布；`check:release-security` 需要 `GH_PAT` / 网络 → 不可得时记录未运行原因并使用 gh api 只读告警计数 + `pnpm audit` 作为替代证据。
+- **执行记录（2026-12-21）**：`03c1b81b` 在 [backlog.md](backlog.md)「依赖审计豁免复核（picomatch，持续观察）」追加复核记录：`npm view picomatch version` = 4.0.7（4.0.8 未发布），`audit.ignore` 与 `.github/release-security-exemptions.json` 一致且未修改；Dependabot / Code Scanning / Secret Scanning open 均为 0；`pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org` 通过；`check:release-security` PASS（告警汇总全 0）并输出 stale warning，不据此移除豁免。审计 quick Pass（0 blocker / 1 warning：todo 状态回填已在本记录收口；`artifacts/review-gate/2026-12-21-m87-5-security-exemption-review.md`）。

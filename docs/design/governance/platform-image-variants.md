@@ -72,6 +72,7 @@ prebuild 已由 Nitro trace 打进 `.output`）。代价是：运行镜像的攻
 - **背景**：目标仓库 `package.json` scripts 常以 `npm run <script>` 组织子脚本；2026-10-22 起 runtime 移除 npm/npx 后，修复后终验在 `pnpm test` 处报 `sh: line 0: npm: not found`，`express-template` 与 `eslint-config-cmyr` 复现；后者 `alertsFound=1` 且 quick verify 通过，却因终验失败整仓回滚、`exitCode=2` 平台判 `failed`（非目标仓库自身测试红）。
 - **决定**：基座回归 `docker.io/caomeiyouren/alpine-nodejs:26.15.0-alpine3.23@sha256:4da10ccce52e4d165453d4366e957a512e292d3d55c81bcbe3c82de05c0440d7`（docker-builder 2026-12-14 构建：官方 musl tarball node 26.15.0 + npm 11.21.3 + git + pnpm；Alpine 3.23.8 / musl 1.2.5；多架构 manifest list）；runtime 保留 npm / npx，仅移除 corepack / yarn；pnpm 仍钉 11.18.0。构建期断言 `npm --version` / `npx --version` 可用，冒烟场景 0d 复核。
 - **风险与后续**：slim / full 均把 npm/npx 暴露给目标仓库脚本（container 执行器共享平台镜像）；仓库级隔离功能上已由 sandbox 执行器 + `Repository.sandboxImage` / `sandbox-full` 支撑，但默认部署未启用（compose 不内置 docker CLI / rootless daemon），部署路径、回退与安全护栏见 [platform-container-isolation.md](./platform-container-isolation.md)（2026-12-19 M85.6；默认部署仍保持 container-only，仓库级隔离需 rootless sandbox opt-in）。
+- **复核（2026-12-21）**：npm/npx 保留由两处构建不变量锁定——`apps/platform/Dockerfile` runtime 阶段构建期断言 `npm --version >/dev/null && npx --version >/dev/null`，以及 `apps/platform/docker/smoke-test.sh` 场景 0d（`command -v npm` / `command -v npx`）；`scripts/check-better-sqlite3-allow-builds.test.mjs` 同步静态锁定这两处与 `better-sqlite3` prebuild 存在性。实仓复验边界：2026-12-20 巡检 momei / rss-image-download 仍为 `better-sqlite3@13.2.0` slim 安装失败（不是 `npm: not found`）；express-template 的 `npm: not found` 样本（2026-12-18 run `68a1d3a26d8013d3`）早于 2026-12-18 基座回归，尚无该仓新 run 回执，npm 保留修复的实仓效果未获复验，按未证实登记，不伪造实仓结论。
 - **不做什么**：不加回 yarn / corepack；不改变 slim / full 编译链边界；不把 PATH 隐藏当作容器级安全隔离。
 
 ## 4. 断言与诊断
@@ -165,6 +166,26 @@ docker run --rm --entrypoint sh caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d
 
 **边界**：该修复只消除自带 prebuild 包的多余源码编译；目标仓库原生模块**确无 prebuild** 时仍按 §2/§3 走 full 变体。
 
+### 5.2 目标仓库原生模块安装失败：两类根因与区分（2026-12-21）
+
+目标仓库在平台容器内 `pnpm install` 出现 `gyp ERR! find Python` / `node-gyp rebuild` 时，先区分两类根因，避免把「目标仓库批准了自带 prebuild 的包」误判为「上游无 prebuild / 不兼容」：
+
+| 根因 | 典型日志与判据 | 处置 |
+|:--|:--|:--|
+| 目标仓库 `pnpm-workspace.yaml` 的 `allowBuilds` 批准了**自带 prebuild** 的包（如 `better-sqlite3: true`），pnpm 11.18 仍触发隐式 `node-gyp rebuild` | 日志停在 `gyp ERR! find Python`、尚未进入编译阶段；包 manifest `gypfile: false` 且 `prebuilds/linuxmusl-x64.node` 存在 | 将该包 `allowBuilds` 设为 `false`（或移除批准），直接使用包内 prebuild；无需 full 变体 |
+| 上游包确实没有当前平台 prebuild，或源码与当前 Node 不兼容 | `prebuild-install` 404 / 超时后进入 `node-gyp` 编译；或编译阶段报 V8 / Node 头文件错误；`prebuilds/` 缺目标平台文件 | 无 prebuild 且 Node 兼容 → 改用 full 变体（平台 `--build-arg PLATFORM_VARIANT=full` / 沙箱 `sandbox-full`）；源码不兼容（如旧版 better-sqlite3 在 Node 26 触发 V8 API 移除）→ 升级 / 替换依赖或等上游修复，full 变体不能解决上游源码不兼容 |
+
+可复制排查（在目标仓库或同一镜像容器内）：
+
+```bash
+node -e 'const p = require("better-sqlite3/package.json"); console.log(p.version, "gypfile=", p.gypfile)'
+ls node_modules/better-sqlite3/prebuilds
+grep -n -A3 'allowBuilds' pnpm-workspace.yaml
+pnpm why better-sqlite3
+```
+
+变体选择顺序：先排除 `allowBuilds` 误配 → 再确认目标平台 prebuild 是否缺失 → 仅在确需源码编译且 Node 版本兼容时启用 full 变体。不通过 `--ignore-scripts` 绕过构建授权检查；不改默认 slim、基底 digest 或目标仓库配置（目标仓库由使用者自行修改）。
+
 ## 6. 回退与边界
 
 - **回退路径**：① 部署侧 `docker compose pull` 拉回官方镜像；② 自建镜像改回 `PLATFORM_VARIANT=full`；
@@ -195,5 +216,6 @@ docker run --rm --entrypoint sh caomeiyouren/alpine-nodejs@sha256:4da10ccce52e4d
   端到端 fixture 运行留作后续 gated docker 批次（不改变本原子的判定）。
 - **AC4 的 configuration 指南**：`PLATFORM_VARIANT` 是**构建参数**而非运行时 env，`docs/guide/configuration.md`
   无运行时键变更；镜像变体的用户面只在部署指南承载。
+- **原生模块根因区分与 npm 保留回归（2026-12-21）**：§5.2 两类根因与可复制排查；`scripts/check-better-sqlite3-allow-builds.test.mjs` 锁定 `better-sqlite3` 的 `gypfile: false` / musl prebuild 存在，以及 Dockerfile runtime 的 npm/npx 断言与 smoke-test 场景 0d；`classifyInstallFailure` 既有原生构建提示单测（`packages/engine/src/fixers/dependency/overrides-io.test.ts`）继续覆盖指向 full 变体的诊断。
 - **文档预算**：部署指南新增变体小节后进入 `check:doc-size` warning 带（>500 行）。细节继续留本设计稿、指南只留
   指针式说明；该指南的「运维实测记录（2026-10-31）」历史证据已于 2026-12-01 迁出至 [deployment-ops-drills.md](./deployment-ops-drills.md)。

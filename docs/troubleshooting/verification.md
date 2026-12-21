@@ -65,6 +65,24 @@
 
 **验证**：重跑后命令在超时内完成、报告不再出现环境受限摘要；平台运行详情 `memory_max_bytes` / `peak_rss_bytes` / `oom_killed` 无异常。
 
+## 原生模块安装失败（`gyp ERR!` / `allowBuilds`）
+
+**症状**：安装阶段日志出现 `gyp ERR! find Python`、`native module build failed`，或包本身带 prebuild 却仍触发 `node-gyp rebuild`。
+
+**原因**：先区分两类根因（完整对照与命令见 [平台镜像工具链变体设计 §5.2](../design/governance/platform-image-variants.md)）：
+
+- **目标仓库 `allowBuilds` 误配**：`pnpm-workspace.yaml` 用 `allowBuilds` 批准了自带 prebuild 的包（如 `better-sqlite3: true`），pnpm 11.18 仍执行隐式 `node-gyp rebuild`，slim 镜像无 `python3` 即失败；日志停在 `find Python`，尚未进入编译。
+- **上游确实需要编译**：包没有当前平台 prebuild，或源码与当前 Node 不兼容（如旧版 better-sqlite3 在 Node 26 报 V8 API 错误），才会真正需要编译链或升级依赖。
+
+**修复**：
+
+1. 在目标仓库内确认包是否自带 prebuild 与 `allowBuilds` 配置：`gypfile: false` 且 `prebuilds/linuxmusl-x64.node` 存在时，将 `allowBuilds.better-sqlite3` 设为 `false` 使用包内 prebuild，无需 full 变体。
+2. 确认缺当前平台 prebuild 且 Node 兼容时，改用 full 变体（[Docker 部署 · 镜像变体](../guide/deployment.md#镜像变体-默认-slim-与-full-工具链)），或改用带 prebuilt 的依赖版本。
+3. 编译阶段报 Node / V8 API 错误时，升级或替换依赖（或等上游修复），full 变体不能解决上游源码不兼容。
+4. 不使用 `--ignore-scripts` 绕过构建授权检查；本平台不代改目标仓库配置。
+
+**验证**：重跑安装后不再出现 `find Python` / `node-gyp rebuild`；走包内 prebuild 时可在目标仓库执行 `node -e 'const D=require("better-sqlite3"); new D(":memory:").prepare("select 1").get()'` 确认可加载；仍失败时保留完整 `prebuild-install` / `node-gyp` 日志以区分是否进入了编译阶段。npm/npx 保留回归见 [平台镜像工具链变体设计 §3.3](../design/governance/platform-image-variants.md)（slim / full 均保留 npm/npx；未取得实仓新回执时不声称实仓复验）。
+
 ## 目标仓库 CI 口径不一致
 
 **症状**：PR 正文 / 报告出现「CI 口径：不一致（CI 运行、本次未执行：test）」或「未能读取 CI 配置」。

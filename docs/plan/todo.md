@@ -59,7 +59,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理 | — | [ ] 待办（平台 stderr 外部阻塞） | — | — | 2-3 / 3-6 / 100-250 |
-| M87.2 目标仓库运行环境失败诊断与复验 | — | [ ] 待办 | — | — | 1-2 / 2-4 / 60-160 |
+| M87.2 目标仓库运行环境失败诊断与复验 | — | [x] 完成 | `306464aa` | standard Pass（0B/0W） | 1 / 4 / +56−2 |
 | M87.3 真实 rootless / opt-in 沙箱环境取证（外部条件） | — | [ ] 待办（rootless 外部阻塞） | — | — | 1 / 2-3 / 40-100 |
 | M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [x] 完成 | `7a25f072` | quick Pass（0B/0W） | 1 / 1 / 5 |
 | M87.5 依赖安全豁免（picomatch stale）与告警零基线复核 | — | [x] 完成 | `03c1b81b` | quick Pass（0B/1W 已收口） | 1 / 1 / 1 |
@@ -92,6 +92,7 @@
 - **依赖**：`platform-image-variants.md` §3.3 / §5.1；`backlog.md` 目标仓库巡检 12-18 / 12-19；`scripts/check-better-sqlite3-allow-builds.test.mjs`；无外部阻塞（实仓回执为可选验证）。
 - **交付物**：1-2 commits / 2-4 files / 60-160 行（文档 + 测试 / 诊断）。
 - **风险与缓解**：把目标仓库配置与镜像能力混淆 → 在文档和测试中显式列两个根因与区分命令；镜像策略变更可能影响供应链 → 本原子不变更默认镜像。
+- **执行记录（2026-12-21）**：`306464aa` 在 [platform-image-variants.md](../design/governance/platform-image-variants.md) 新增 §5.2 两类根因对照与可复制排查、§3.3 npm 保留复核（含实仓未证实边界）、§7 验证证据，并在 [verification.md](../troubleshooting/verification.md) 新增「原生模块安装失败」节；`scripts/check-better-sqlite3-allow-builds.test.mjs` 新增 prebuild 存在与 Dockerfile / smoke-test npm/npx 断言锁定；backlog 巡检观察同步归因。定向测试 28 passed（含 classifyInstallFailure 既有用例），`gates:docs` 23 项、`lint:check` / `typecheck` / `pnpm --filter @dependfix/platform build` 通过；未改默认 slim / digest / 目标仓库。审计 standard Pass（0 blocker / 0 warning；`artifacts/review-gate/2026-12-21-m87-2-runtime-diagnosis.md`）。
 
 ### M87.3 真实 rootless / opt-in 沙箱环境取证（P2 🧪）
 

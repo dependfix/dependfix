@@ -58,7 +58,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理 | — | [ ] 待办（平台 stderr 外部阻塞） | — | — | 2-3 / 3-6 / 100-250 |
+| M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理 | — | [x] 完成（平台 self-scan 外部阻塞） | `ea546c16` | deep R1 Pass → quick R2 Pass（0B/0W） | 2 / 6 / +24−11 |
 | M87.2 目标仓库运行环境失败诊断与复验 | — | [x] 完成 | `306464aa` | standard Pass（0B/0W） | 1 / 4 / +56−2 |
 | M87.3 真实 rootless / opt-in 沙箱环境取证（外部条件） | — | [ ] 待办（rootless 外部阻塞） | — | — | 1 / 2-3 / 40-100 |
 | M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [x] 完成 | `7a25f072` | quick Pass（0B/0W） | 1 / 1 / 5 |
@@ -79,6 +79,7 @@
 - **依赖**：`package.json:61` / `apps/platform/package.json:41`；`backlog.md`「M83 平台权限与交付链路可信收口残余」；平台 self-scan 完整 stderr / 容器（外部）；Root lint 10 warnings 基线（2026-12-21）。
 - **交付物**：2-3 commits / 3-6 files / 100-250 行（warning 治理 + 验证记录 / 状态回填）。
 - **风险与缓解**：warning 收敛触及弃用 API 或超行文件 → 先选低风险项，逐条运行 lint / 定向测试；平台差异不可得 → 保持 blocked，不猜根因。
+- **执行记录（2026-12-21）**：`ea546c16` 将 Sentry `sourcemaps.disable` 迁移为 `sourcemaps: { upload: false, injectDebugIds: false }` 并关闭构建期 `release` 注入 / 创建（保持 release 由 runtimeConfig 构建版本戳提供，`_sentryRelease` 不再被覆盖为 commit SHA），同步 `sentry-config-guard.test.ts` 与可观测性设计稿；移除 OOM 接线测试未使用的 `makeCp` 参数；M86 验证记录 §2 与 backlog E2 段回填复核。根级 lint 存量 warning 10 → 8（platform 7 → 6，均 0 error），`pnpm run lint:check` / `typecheck` / 定向测试 / `pnpm --filter @dependfix/platform build` / `pnpm run build` / `gates:docs` / `check:docs` 通过；未降低 `--max-warnings`、未关闭规则、未加豁免。平台 self-scan 完整 `pnpm lint` stderr / 可复现容器仍不可得，登记 blocked（原因 / 所需材料 / 触发条件见 M86 验证记录 §2），不宣称 self-scan 通过。审计 deep Round 1 Pass（0 blocker / 3 warning / 1 suggest；RG-W1 / RG-W2 已修）→ quick Round 2 Pass（0 blocker / 0 warning；RG-W3 随本记录收口；`artifacts/review-gate/2026-12-21-m87-1-lint-warning-governance.md`）。
 
 ### M87.2 目标仓库运行环境失败诊断与复验（P2 🛠️🧪）
 

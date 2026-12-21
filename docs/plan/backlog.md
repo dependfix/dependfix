@@ -4,7 +4,7 @@
 >
 > **维护规则**（唯一权威声明见 [规划规范 §2.3](../standards/planning.md#_2-3-待办积压) + [§3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）：本文件只保留候选正文、状态与触发条件，不复制批次叙事；上收后从本文件移除，闭环记录由 `archive/` 分片与 `archive-log.md` 维护；长期主线卡在目标达成或被阶段闭环时整卡删除或改写状态。
 >
-> **最近规划盘点（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md)（候选 A-D 仅评估、未立项、未登记新阶段编号；候选池仍 3 项）。
+> **最近规划盘点与裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为下一阶段主组合并登记 [M87](todo.md)（M86 已归档）；候选 B 保留待确认候选（未纳入），候选 D 未授权；backlog 候选池仍 3 项。
 
 ## 长期主线任务（可跨阶段保留）
 
@@ -392,9 +392,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M86 收尾验证小阶段（2026-12-20 用户授权；4 原子：E1 搜索冒烟、E2 lint 差异、真实 rootless、Node engines；见 [todo.md](todo.md)） |
-| 阶段状态 | M86 进行中（4 原子已执行，待阶段归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 M86 收尾验证跟踪；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open 待项目所有者决定；**v2.0.0 已于 2026-12-19 由 schedule run `50512833975` 发布**（定时发布首窗口取证 AC2 已证实、AC1 待无变更窗口）；下一阶段候选见 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md) |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M85 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M86 进行中；M0-M85 已归档） |
+| 当前阶段活跃任务 | M87 平台运行环境与依赖供应链卫生收口（2026-12-21 用户裁定 A+C；5 原子：self-scan lint / 运行环境诊断 / rootless 取证 / 过期 exclude 清理 / 豁免与告警复核；见 [todo.md](todo.md)） |
+| 阶段状态 | M87 进行中（2026-12-21 立项；M86 已于 2026-12-21 归档）；候选池 3 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 backlog / M87 跟踪残余；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open（2026-12-21 已研判并评论，n=1 待所有者）；**v2.0.0 已于 2026-12-19 由 schedule run `50512833975` 发布**（定时发布首窗口取证 AC2 已证实、AC1 待无变更窗口）；下一阶段候选见 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md)（A+C 已立项 M87，B 待确认、D 未授权） |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M86 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M87 进行中；M0-M86 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

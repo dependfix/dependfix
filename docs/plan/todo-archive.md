@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M86 | 收尾验证小阶段（E1/E2/rootless/Node engines；外部项保留残余） | [M86](archive/todo-archive-phases-m86.md) | 2026-12-21 |
 | M85 | 人类文档 P2、平台隔离与回滚计数可信收口 | [M85](archive/todo-archive-phases-m85.md) | 2026-12-20 |
 | M84 | 依赖安全热修（Vite critical） | [M84](archive/todo-archive-phases-m84.md) | 2026-12-19 |
 | M83 | 平台权限与交付链路可信收口 | [M83](archive/todo-archive-phases-m83.md) | 2026-12-18 |

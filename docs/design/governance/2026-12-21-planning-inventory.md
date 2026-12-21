@@ -1,10 +1,12 @@
 # 规划盘点与下一阶段候选建议（2026-12-21）
 
-> **状态**：规划盘点与候选建议完成；**仅评估，不立项、不登记新阶段编号、不修改运行时代码、不安装或升级依赖、不 push**。下一阶段正式规划须先完成当前 M86 阶段归档（[规划规范 §1.1 阶段切换闸门](../../standards/planning.md#_1-1-硬性约束)），并由用户裁定候选组合。
+> **状态**：规划盘点与候选建议完成；用户 2026-12-21 已裁定 **D1 候选 A+C 为主组合、D2 安排 M86 归档、D3 推进 issue #331**（D4/D5 未授权）→ 已按裁定归档 M86 并立项 [M87](../../plan/todo.md)（候选 B 保留待确认、候选 D 未授权）。盘点时点仍仅评估：未修改运行时代码、未安装或升级依赖、未 push；详见 [§8 用户裁定与落档](#_8-用户裁定与落档-2026-12-21)。
 >
 > **落档说明**：[规划规范](../../standards/planning.md) 未定义 `docs/plan/drafts/` 目录；沿用 [2026-12-19 下一阶段候选规划](./2026-12-19-next-stage-candidates.md) 的既有先例，落档于 `docs/design/governance/`，并在 [backlog.md](../../plan/backlog.md) 顶部留一行指针（不改变候选池条目数）。
 >
 > **盘点时点**：2026-12-21；以下为**盘点改动前基线**（`master` 工作区当时干净，`HEAD = origin/master = beb88a65`）；本轮文档改动后工作区含 4 个规划文档变更，无运行时 / 依赖 / `todo.md` 阶段条目变更。
+>
+> **快照说明**：§1-§7 为 2026-12-21 盘点时点快照（当时 M86 尚未归档、M87 未立项）；用户裁定、M86 归档与 M87 立项结果见 [§8](#_8-用户裁定与落档-2026-12-21)。
 
 ## 1. 规划输入（2026-12-21 实测，盘点改动前基线）
 
@@ -147,3 +149,12 @@
 - 近期记录：[M86 收尾验证记录](./2026-12-20-m86-closing-verification.md)、[M85 并行验证与安全评估](./2026-12-20-m85-parallel-verification.md)、[人类文档 P2 评估](./2026-12-19-docs-p2-evaluation.md)、[2026-12-19 下一阶段候选](./2026-12-19-next-stage-candidates.md)、[删除确认设计](./delete-confirmation.md)。
 - issue / CI / 安全：`gh issue view 331`；`gh pr list --state open`（空）；`gh api repos/dependfix/dependfix/dependabot/alerts?state=open`（0）、`code-scanning/alerts?state=open`（0）、`secret-scanning/alerts?state=open`（0）；`gh run list --branch master`（beb88a65 6 runs success）；`gh run view 50512833975`（release schedule success）；`gh release list`（v2.0.0 latest）；`pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org`（No known vulnerabilities found）；`pnpm run check:audit-cadence`（lastAudit=2026-12-19 / nextAudit=2026-12-26）；`npm view picomatch version`（4.0.7）。
 - 文档门禁：`pnpm run check:doc-governance`（阻断 0 / warning 0，候选池双轴 3/3）。
+
+## 8. 用户裁定与落档（2026-12-21）
+
+- **D1 主组合**：用户 2026-12-21 裁定以候选 **A（平台运行环境与自扫描可信收口）+ C（依赖与供应链卫生收口）** 作为下一阶段主组合；已按规划规范登记为 [M87 平台运行环境与依赖供应链卫生收口](../../plan/todo.md)（5 原子：M87.1 A1 / M87.2 A2 / M87.3 A3 / M87.4 C1 / M87.5 C2+C3）。仅以 A+C 为范围，未擅自纳入候选 D；**候选 B（发布与验收残余证据收口）保留为待确认候选，未纳入 M87**（若需并行须用户另行确认）。
+- **D2 M86 归档**：M86 已按阶段归档流程归档（2026-12-21）：正文迁入 [todo 归档分片](../../plan/archive/todo-archive-phases-m86.md)，概览迁入 [roadmap 归档分片](../../plan/archive/roadmap-phases-m86.md)，`todo-archive.md` / `roadmap.md` / `archive/index.md` / `archive-log.md` / `backlog.md` 同步；E1 n=1 blocked、E2 deferred、真实 rootless blocked 保留残余，不写成完成。
+- **D3 issue #331**：已基于 issue 正文 / 评论与当前文档代码研判并推进（见 issue 最新进展评论与 M86 记录）；n=1 人工可用性测试仍需所有者协调 / 决策，issue 保持 open，不无证据关闭；同步修正用户可见 Action 示例版本漂移（`@v1.1.0` → 当前 `v2.0.0`）。
+- **D4 / D5 未授权**：本次不提供平台 self-scan / rootless 环境，不启动候选 D 设计评估；M87.1 平台 stderr 与 M87.3 rootless 环境作为阻塞项登记。
+- **首切片与阻塞**：M87 首切片为 M87.4（清理过期 exclude）→ M87.5（picomatch stale / 告警零基线复核）→ M87.2（运行环境失败诊断 / 复验，均可本地推进）；M87.1 本地 lint 余量治理可启动、平台 stderr 外部阻塞；M87.3 外部 rootless 环境阻塞。
+- **候选池**：backlog 候选池仍 3 项（en-US 设计镜像 / major tag / P1 英文翻译，均暂缓或倾向不实施）；待上收 0 项。

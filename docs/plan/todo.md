@@ -8,119 +8,126 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段任务 | M86 收尾验证小阶段（E1/E2/rootless/Node engines；4 原子，见下） |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M85 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M86 进行中） |
+| 当前阶段任务 | M87 平台运行环境与依赖供应链卫生收口（2026-12-21 用户裁定 A+C；5 原子，见下） |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M86 已归档；M86 归档分片见 [todo M86](archive/todo-archive-phases-m86.md) / [roadmap M86](archive/roadmap-phases-m86.md)） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M87 进行中；M0-M86 已归档） |
 | 未排期 / 延期 / 远期 / 长期主线 / 已知边界 | [backlog.md](backlog.md) |
 | 历史归档索引 | [archive/index.md](archive/index.md) |
 
 ---
 
-## 当前阶段：M86 收尾验证小阶段（2026-12-20 用户授权启动）
+## 当前阶段：M87 平台运行环境与依赖供应链卫生收口（2026-12-21 用户裁定 A+C 立项）
 
-> **口径说明**：用户 2026-12-20 裁定「批准 E3；处理 issue #331；可启动收尾验证小阶段」。本阶段仅承接 E1、E2、真实 rootless 环境验证与本机 / CI Node 版本及 `check-node-engines` 环境核验四项收尾事项，不纳入 backlog 其他候选或新功能；issue #331 作为 E1 相关入口独立跟踪，不在本阶段擅自关闭。
+> **口径说明**：用户 2026-12-21 对 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md) 裁定 **D1：以候选 A（平台运行环境与自扫描可信收口）+ C（依赖与供应链卫生收口）作为下一阶段主组合**；D2：安排 M86 归档（已完成，见 [M86 归档分片](archive/todo-archive-phases-m86.md)）；D3：对 issue #331 研判并推进；D4/D5 未授权（不提供 self-scan / rootless 环境、不启动候选 D 设计评估）。本阶段严格仅承接 A（A1 / A2 / A3）与 C（C1 / C2+C3 合并为 M87.5）；**候选 B 不纳入本阶段，保留为待确认候选（发布与验收残余证据收口，若需并行须用户另行确认）**，候选 D 未授权不启动。
 >
-> **阶段优先级**：P2-P3（M86.3 真实 rootless P2 / M86.4 Node engines 门禁 P2；M86.1 E1 P3 / M86.2 E2 P3）。
+> **阶段优先级**：P2-P3（A1 / A2 / A3 与 C1 为 P2；C2+C3 P3）。
 >
-> **目标**：把 M82 / M83 / M85 遗留的收尾验证转为可审计执行记录：当前环境可自动验证的项完成并留证；受试者、平台回执、rootless daemon 等外部 / 人工项明确阻塞条件与所需输入，不伪造通过。
+> **目标**：降低平台 self-scan lint 差异与目标仓库运行环境失败（slim 原生构建、npm 保留、lint 余量）带来的不确定性；清理已过期的依赖供应链临时放行并复核长期豁免 / 告警零基线；外部不可得项如实登记 blocked，不降低门禁或安全边界。
 >
-> **来源**：用户 2026-12-20 授权启动；`backlog.md`「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」「M83 平台权限与交付链路可信收口残余」「沙箱可用性自检与 opt-in 构建取证」；M85.5 / M85.6 / M85.7 归档残余；M83.6 `check-node-engines` 门禁与本机 Node 26.13.1 低于 engines 基线。
+> **来源**：用户 2026-12-21 裁定 D1 A+C；盘点候选 A（平台运行环境与自扫描可信收口）与 C（依赖与供应链卫生收口）；M86 归档残余（E2 deferred、rootless blocked、E1 n=1 blocked）；backlog 残余（M83 self-scan、目标仓库巡检 `better-sqlite3@13.2.0` / `npm: not found`、picomatch 豁免、`minimumReleaseAgeExclude` 两条过期放行）。
 >
-> **规划输入（2026-12-20）**：`master` 工作区基于 E3 闭环提交 `e0f7f6a4`；open PR 0 / open issue 1（#331）；M85 已于 2026-12-20 归档；backlog 候选池 3 项（本阶段不从候选池上收）。
+> **规划输入（2026-12-21）**：`master` 工作区干净；本地 HEAD `ee23f888`（M86 归档后规划盘点提交，基于 `origin/master=3c8b35ac` 的 Dependabot 批量升级）；open PR 0 / open issue 1（#331）；M86 已于 2026-12-21 归档；backlog 候选池 3 项（本阶段不上收候选池条目）。
 >
-> **§3.4 交叉核验（2026-12-20 实测）**：
-> ① 归档扫描：`rg -n "docs:dev 搜索冒烟|check-node-engines|真实 rootless|rootless Docker|self-scan" docs/plan/todo-archive.md docs/plan/archive/todo-archive-phases-*.md` → 50 行，均为 M82 / M83 / M85 的既有记录或残余说明，无收尾验证同题闭环。
-> ② git log 核验：`git log --all --oneline --grep='收尾验证\|rootless 环境\|check-node-engines'` → 仅 `85b4b98a`（M83.6 engines 门禁实现），无 rootless / E1 / E2 收尾验证实现提交。
-> ③ 代码 / 文档 anchor：`scripts/check-node-engines.test.mjs` 已断言当前 Node 满足根 engines（本机 26.13.1 按设计失败）；`apps/platform/tests/e2e/sandbox-report.e2e.test.ts:24-29` 依赖 `SANDBOX_E2E_TOKEN` 并按 env skip；`backlog.md:228-233` 记录 E1 待人工验收、`:237-239` 记录 E2 deferred、`:185-190` 记录 rootless / `WITH_DOCKER_CLI=true` 未证实。
-> ④ 决策前提一致：用户 2026-12-20 明确授权启动收尾验证小阶段；M85 已归档，E3 已闭环；无「参考 NNN 实施」类矛盾前提。
-> ⑤ backlog 同步：本阶段不上收候选池条目；E1 / E2 / rootless 条目保留在「待人工验收」并在执行后回填状态，Node engines 环境说明写入验证记录与必要指南。
-> ⑥ 规划前基线：`todo.md` 21 行 / 659 字符；`roadmap.md` 127 行 / 24,970 字符；`backlog.md` 395 行 / 34,167 字符 / 候选 3 项；`gates:docs` 23 项；`check:doc-governance` 阻断 0 / warning 0；open issue 1 / PR 0。
+> **§3.4 交叉核验（2026-12-21 实测）**：
+> ① 归档扫描：`rg -n "minimumReleaseAgeExclude|picomatch|self-scan|better-sqlite3@13\.2\.0" docs/plan/todo-archive.md docs/plan/archive/todo-archive-phases-*.md` → 52 行，均为 M83 / M85 / M86 等历史记录或残余说明，无 A/C 同题闭环。② git log 核验：`git log --all --oneline --grep='minimumReleaseAgeExclude\|picomatch\|self-scan\|better-sqlite3'` 命中历史升级 / 豁免 / 验证与规划记录（代表性：`fd45a274` picomatch 豁免、`05de4194` 本仓 better-sqlite3 构建授权关闭、`beb88a65` preset 升级、M85 / M86 记录），无本阶段目标实现提交。③ 代码 / 文档 anchor：`pnpm-workspace.yaml:5` `minimumReleaseAge: 60`、`:108-112` 两条 `minimumReleaseAgeExclude` 仍在；`:102-107` `audit.ignore` 含 `GHSA-fc5q-39xc-vjpf`；`.github/release-security-exemptions.json:6-13` 保留 no-fix 条目；`backlog.md:241-244` E2 deferred、`:387-389` 目标仓库巡检；`platform-image-variants.md` §3.3 / §5.1 记录 npm 保留与 better-sqlite3 归因；`package.json:61` 根 lint `--max-warnings 10`，`apps/platform/package.json:41` `--max-warnings 11`。④ 决策前提一致：用户 2026-12-21 明确 A+C 裁定；M86 已归档；无「参考 NNN 实施」类矛盾前提。⑤ backlog 同步：本阶段不改变候选池条目数（仍 3 项）；A/C 来自规划盘点而非候选池；B 保留待确认、D 未授权。⑥ 规划前基线：M86 归档后 `todo.md` 曾骨架化；`backlog.md` 400 行 / 候选 3 项 / 待上收 0；终态读数见 [archive/index.md](archive/index.md) §4；`gates:docs` 23 项；`check:doc-governance` 阻断 0 / warning 0；open issue 1 / PR 0。
 >
-> **容量基线（逐原子交付物求和，规划估算；行数口径 = 新增行 insertions；测量方 = 规划角色，执行期以 `git diff --shortstat` 校准）**：阶段合计 **4-7 commits / 10-15 files / 300-650 行**；逐原子 commits 1-2 + 1 + 1 + 1-2、files 3-5 + 2-3 + 3 + 3-5、行数 100-250 + 40-100 + 60-140 + 100-220。**类型**：🧪2（M86.1 / M86.2）+ 🛡️/🧪1（M86.3）+ 🛠️/🧪1（M86.4）。
+> **容量基线（逐原子交付物求和，规划估算；行数口径 = 新增行 insertions；测量方 = 规划角色，执行期以 `git diff --shortstat` 校准）**：阶段合计 **6-9 commits / 10-18 files / 240-640 行**；逐原子 commits 2-3 + 1-2 + 1 + 1 + 1-2、files 3-6 + 2-4 + 2-3 + 1-2 + 2-3、行数 100-250 + 60-160 + 40-100 + 10-30 + 30-100。**类型**：🛡️/🧪 M87.1 + 🛠️/🧪 M87.2 + 🧪 M87.3 + 🛠️ M87.4 + 🛡️/📚 M87.5（A + C 已由用户裁定；无新增平台 UI）。
 >
-> **用户可达性判定（规划规范 §2.6）**：M86.1 为文档站 UI 验证（本地搜索入口 + 正文搜索结果；验收为真实浏览器证据）；M86.2 / M86.3 / M86.4 为验证型 / **API-only ②**（平台回执与日志、环境探测命令、单元测试与文档说明，无新增平台 UI）。
+> **用户可达性判定（规划规范 §2.6）**：M87.1 / M87.2 / M87.3 / M87.4 为验证 / 工具链 / 镜像与依赖配置项，**API-only ②**（由 CI / 本地命令回执、脚本、测试与既有文档承载，无新增平台 Web UI）；M87.5 为 **API-only ②**（安全告警 API 只读核对、依赖审计与 backlog / 豁免记录，无平台界面）；不新增 UI。
 >
-> **执行顺序**：M86.1 与 M86.4 可并行；M86.2 与 M86.3 依赖外部回执 / 宿主条件，可先探测并记录阻塞，不阻塞其他原子。
+> **执行顺序与首切片**：首切片 = **M87.4（清理过期 exclude）→ M87.5（豁免与告警基线复核）→ M87.2（运行环境失败文档 / 诊断回归）**，可并行 / 无外部阻塞；**M87.1** 的本地对照与 warning 余量治理可启动，平台 self-scan 完整 stderr 为外部阻塞；**M87.3** 依赖外部 rootless 环境，先探测、不可得即登记 blocked。阻塞清单：① 平台 self-scan 完整 `pnpm lint` stderr / 可复现平台容器；② rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 镜像构建环境；其余原子无外部前置。
 >
-> **已决决策（用户 2026-12-20）**：
-> - 启动收尾验证小阶段，聚焦 E1、E2、真实 rootless、Node engines 四项；不扩展到 backlog 其他大项。
+> **已决决策（用户 2026-12-21）**：
+> - D1：A+C 主组合；D2：M86 归档；D3：#331 研判推进；D4/D5 未授权（不提供 self-scan / rootless 环境，不启动候选 D 设计评估）。
 >
 > **D 阶段默认决策点（执行时确认或调整并留痕）**：
-> - D16（M86.1）：`docs:dev` 搜索冒烟用现有 Playwright + Chromium 自动化补充取证；n=1 受试者缺位时只登记阻塞，不写通过、不关闭 issue #331。
-> - D17（M86.2）：无新平台 self-scan 完整 lint stderr 时维持 deferred；不改 `max-warnings` / 镜像口径 / 修复逻辑。
-> - D18（M86.3）：无可用 rootless daemon 或 `SANDBOX_E2E_TOKEN` 时只登记 blocked 与所需环境条件；不使用宿主 `/var/run/docker.sock` 冒充、不伪造 gated e2e 通过。
-> - D19（M86.4）：保持 `engines.node` 与 `check-node-engines` 门禁不弱化；本机 Node 26.13.1 失败按环境不满足记录，CI 26.15.0 为满足基线。
+> - D20（M87.1）：不降低根 `--max-warnings 10`，优先消除 / 修复可安全判定的存量 warning（至少收敛 2 条以留余量）；平台 stderr 未取得时按 blocked 记录，不猜测根因。
+> - D21（M87.2）：不改默认 slim / 基础镜像 digest / 目标仓库配置；以文档决策、诊断提示测试或等效回归锁定，不代改目标仓库。
+> - D22（M87.3）：无 rootless daemon / token 时只登记 blocked；不使用宿主 `/var/run/docker.sock` 冒充、不伪造 gated e2e 通过。
+> - D23（M87.4）：仅移除已过 60 分钟成熟窗口的精确版本 exclude；移除后先 `pnpm install --frozen-lockfile` 复验，不改全局 `minimumReleaseAge: 60`。
+> - D24（M87.5）：`picomatch` 4.0.8 未发布继续保留豁免并记录 stale 关系的依据；不新增 / 放宽其他豁免；告警基线只读复核，发现新 critical 立即按安全流程另行处理。
 >
 > **前置 / 风险**：
-> - M86.1：本地 dev server 端口占用与搜索索引异步加载 → 使用显式端口并等待结果可见；人工受试者不可得 → 明确登记阻塞。
-> - M86.2：平台完整 stderr 不可得 → 保留 M85.5 结论与所需材料，不把未证实写成绿。
-> - M86.3：当前容器以 root 运行且仅有 rootful socket → 按实测记录阻塞；不做宿主 socket 挂载或提权。
-> - M86.4：本地无 Node 26.15.0 二进制 → 以边界单测 + CI 工作流声明静态核验 + 文档说明收口，不伪造本地全绿。
+> - M87.1：根 lint 当前 10 warnings 恰达 `max-warnings 10` 上限；收敛 warning 可能触及文件拆分 / 弃用 API 迁移 → 逐条最小改动并跑 `lint:check` / `typecheck` / 相关测试；平台 stderr 缺失 → 记录 blocked 与所需材料。
+> - M87.2：目标仓库 `allowBuilds: true` 触发隐式 node-gyp 与 slim 无编译链、npm 保留回归可能混淆 → 以实测文档 / 现有测试 anchor 区分，避免大改镜像。
+> - M87.3：环境不可得 → 仅探测与登记，不阻塞其他原子。
+> - M87.4：移除 exclude 后若解析 / 冻结安装异常 → 还原条目并记录；lockfile 不应出现无关变更。
+> - M87.5：stale warning 与“无 open high 告警”易被误读为可移除 → 复核记录写明 4.0.7 / 4.0.8 未发布与解除条件；不得将 moderate / low 升格为阻断或豁免 critical。
 
 ### 进度总览
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M86.1 E1 收尾验证（docs:dev 搜索冒烟 + n=1 阻塞登记） | — | [x] 完成（搜索冒烟通过；n=1 blocked） | `5c49c5bf` | Pass（搜索修复） | 1 / 2 / +57−2 |
-| M86.2 E2 self-scan lint 差异复核（按既有结论收口） | — | [x] 完成（本地对照；平台 deferred） | `433de568` | Pass（M86 收口） | 1 / 2 / 40-100 |
-| M86.3 真实 rootless Docker 环境验证（探测 / 阻塞登记） | — | [x] 完成（探测 / 护栏；rootless blocked） | `433de568` | Pass（M86 收口） | 1 / 3 / 60-140 |
-| M86.4 本机 / CI Node 版本与 check-node-engines 门禁核验 | — | [x] 完成 | `433de568` | Pass（M86 收口） | 1 / 3 / 100-220 |
+| M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理 | — | [ ] 待办（平台 stderr 外部阻塞） | — | — | 2-3 / 3-6 / 100-250 |
+| M87.2 目标仓库运行环境失败诊断与复验 | — | [ ] 待办 | — | — | 1-2 / 2-4 / 60-160 |
+| M87.3 真实 rootless / opt-in 沙箱环境取证（外部条件） | — | [ ] 待办（rootless 外部阻塞） | — | — | 1 / 2-3 / 40-100 |
+| M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [ ] 待办（首切片） | — | — | 1 / 1-2 / 10-30 |
+| M87.5 依赖安全豁免（picomatch stale）与告警零基线复核 | — | [ ] 待办（首切片） | — | — | 1-2 / 2-3 / 30-100 |
 
-> **规划记录（2026-12-20）**：用户授权启动收尾验证小阶段；待办按四项既有残余登记；审计结果执行期回填。
-> **审计证据**：M86.1 搜索修复 `artifacts/review-gate/2026-12-20-issue-331-search.md`；M86 收尾验证 `artifacts/review-gate/2026-12-20-m86-closing-verification.md`（均 gitignored）。
+> **规划记录（2026-12-21）**：用户裁定 A+C；M86 已归档；B 保留待确认候选、D 未授权；待办按盘点候选 A/C 登记 5 原子；执行记录与审计结果执行期回填。
+> **审计证据**：各原子独立 Review Gate 记录落 `artifacts/review-gate/`（gitignored）；M87 立项与 M86 归档记录 `artifacts/review-gate/2026-12-21-m86-archive-m87-planning.md`。
 
-### M86.1 E1 收尾验证（docs:dev 搜索冒烟 + n=1 阻塞登记）（P3 🧪）
+### M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理（P2 🛡️🧪）
 
-- **目标**：在既有 E1 范围内完成当前环境下可执行的 `docs:dev` 搜索冒烟并留下可复现证据；n=1 人工可用性测试若无可执行受试者，如实登记阻塞条件与责任归属，不写通过。
-- **范围**：`docs/.vitepress/config.ts`（本地搜索启用与索引范围，若验证暴露缺陷）、`scripts/docs/check-local-search-config.test.mjs`（配置回归测试）、`docs/design/governance/2026-12-20-m86-closing-verification.md`（验证记录）、`docs/plan/backlog.md`（E1 状态回填）。
+- **目标**：推进 E2 平台 self-scan 与本地 `pnpm lint` 差异的可复现根因；在平台 stderr 不可得时，先收敛本地根级 lint 存量 warning 余量（当前 10 warnings 恰达 `max-warnings 10` 上限），不降低门禁。
+- **范围**：`package.json` / 相关源码或测试（仅收敛可通过现有规则判定的存量 warning）、必要诊断记录与 `docs/design/governance/2026-12-20-m86-closing-verification.md` 或后续验证记录、`docs/plan/backlog.md` E2 状态。不改平台 self-scan 修复逻辑 / 镜像口径 / `max-warnings`。
 - **验收标准**：
-  - AC1：`pnpm docs:dev`（或等价本地 dev server）+ 真实浏览器打开文档首页，存在本地搜索入口且可点击 / 键盘打开搜索框；控制台无 error。
-  - AC2：搜索 `403`、`OOM`、`lockfile`、`token` 各取前 3 条结果，均包含对应页面（分别 `/guide/token-configuration`、`/troubleshooting/verification`、`/guide/report-only`、`/guide/token-configuration`），结果记录写入验证文档 / 工件。
-  - AC3：n=1 人工受试者测试未执行时登记原因、责任人、触发条件，不宣称通过、不关闭 issue #331。
-- **不做什么**：不替代人工可用性测试；不改用户文档正文重写；不改平台运行时 / CLI / Action；不引入新依赖（浏览器验证使用现有 Playwright 安装）。
-- **依赖**：E1 既有定义（`backlog.md`「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」）；M85.5 记录；本机 Playwright / Chromium 与 docs dev server。
-- **交付物**：1-2 commits / 3-5 files / 100-250 行（配置修复 + 测试 + 验证记录）；验证记录路径 `docs/design/governance/2026-12-20-m86-closing-verification.md`（与 M86.4 共用）。
-- **风险与缓解**：本地 dev server 端口占用 / 启动慢 → 使用显式端口并等待就绪；搜索索引异步加载 → 等待结果可见后再采集；人工受试者不可得 → 明确登记阻塞，不以自动化替代。
-- **执行记录（2026-12-20）**：`5c49c5bf` 修复 VitePress 本地搜索顶层配置与索引范围（`docs/.vitepress/config.ts` + `scripts/docs/check-local-search-config.test.mjs`，旧配置导致搜索框不渲染）；Playwright 实测 `403` / `OOM` / `lockfile` / `token` 前 3 条均命中 `/guide/token-configuration`、`/troubleshooting/verification`、`/guide/report-only`、`/guide/token-configuration`，控制台 0 error；证据 `artifacts/docs-search-smoke-2026-12-20.json` 与 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。n=1 人工受试者仍 blocked（缺受试者、fixture URL、只读 token、人工浏览器），未写通过、未关闭 issue #331；AC1-AC2 达成、AC3 按阻塞登记。
+  - AC1：记录本地非修复 lint 对照命令、exit code 与 warnings 读数；根级 warning 由 10 收敛至少 2 条且 `pnpm run lint:check` exit 0（root 与 platform 均 0 error），不增加规则豁免。
+  - AC2：取得平台 self-scan 完整 `pnpm lint` stderr / 可复现容器时，记录根因与用户裁决建议并回填；未取得时登记 blocked（原因 / 所需材料 / 触发条件），不宣称 self-scan 通过。
+  - AC3：`pnpm run lint:check`、`pnpm run typecheck`、定向测试与 `pnpm run build` 通过（若触及构建面）；不把本机 Node 26.13.1 的 engines 失败计作本原子回归。
+- **不做什么**：不降低 `--max-warnings` / 关闭核心规则 / 全仓大拆分；不改平台镜像与 self-scan 命令语义；不伪造平台 stderr。
+- **依赖**：`package.json:61` / `apps/platform/package.json:41`；`backlog.md`「M83 平台权限与交付链路可信收口残余」；平台 self-scan 完整 stderr / 容器（外部）；Root lint 10 warnings 基线（2026-12-21）。
+- **交付物**：2-3 commits / 3-6 files / 100-250 行（warning 治理 + 验证记录 / 状态回填）。
+- **风险与缓解**：warning 收敛触及弃用 API 或超行文件 → 先选低风险项，逐条运行 lint / 定向测试；平台差异不可得 → 保持 blocked，不猜根因。
 
-### M86.2 E2 self-scan lint 差异复核（按既有结论收口）（P3 🧪）
+### M87.2 目标仓库运行环境失败诊断与复验（P2 🛠️🧪）
 
-- **目标**：按 M85.5 既有结论复核 E2（平台 self-scan `pnpm lint` 与本地 exit 0 差异）：重新核验本地非修复 lint 对照与平台回执可得性；无新平台完整 stderr 时保持 deferred 并明确条件，不把 self-scan 写成绿。
-- **范围**：`docs/design/governance/2026-12-20-m86-closing-verification.md`（E2 复核记录）、`docs/plan/backlog.md`（M83 残余状态同步）；必要时只读查询平台回执；不改平台代码 / 镜像 / `max-warnings`。
+- **目标**：对巡检暴露的目标仓库运行环境失败（`better-sqlite3@13.2.0` 在 slim 的 `gyp ERR!` 与 `npm: not found` 基座回归复验）形成可核对的归因、处置建议与最小回归，减少误判为 dependfix 修复失败。
+- **范围**：`docs/design/governance/platform-image-variants.md`（§3.3 / §5.1 补充 / 校正 `allowBuilds` 与变体指引）、`docs/troubleshooting/verification.md`（如适用）、必要的 `classifyInstallFailure` / 镜像构建断言 / 单测（`scripts/check-better-sqlite3-allow-builds.test.mjs` 或相关平台测试）、`docs/plan/backlog.md` 巡检观察同步。不改目标仓库、不代改 `npm` 保留决定、不改默认镜像 digest。
 - **验收标准**：
-  - AC1：本地对照命令 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --max-warnings 10`（或 `pnpm run lint:check` 等效）执行并记录 exit code / warnings 读数（预期 exit 0）。
-  - AC2：核对是否有新的平台 self-scan 完整 lint stderr / run 回执可读；若有则记录根因与用户裁决建议，若无则记录 deferred 原因与触发条件（保留 M85.5 结论）。
-  - AC3：不修改 `max-warnings` / 镜像口径 / 修复逻辑，不将未证实项写成通过。
-- **不做什么**：不猜测平台 stderr；不降低 lint 门禁；不改平台镜像 / 部署。
-- **依赖**：M85.5 的 E2 记录；平台 self-scan 回执（外部）；本地 Node 26.13.1 环境说明（M86.4）。
-- **交付物**：1 commit / 2-3 files / 40-100 行验证与状态记录。
-- **风险与缓解**：本地 Node 低于 engines 只产生 warning 不改变 lint exit；平台日志不可得 → 记录未证实与所需材料（完整 stderr / run id / 容器复现环境）。
-- **执行记录（2026-12-20）**：`NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --max-warnings 10` → exit 0 / 0 errors / 10 warnings（达到上限，未超限；日志 `artifacts/m86-e2-lint-2026-12-20.log`）；未取得新的平台 self-scan 完整 lint stderr / 新 run 回执，维持 deferred，所需材料与触发条件见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)；未改 `max-warnings` / 镜像口径。AC1-AC3 达成（按未证实口径）。
+  - AC1：文档区分「目标仓库 `allowBuilds.better-sqlite3: true` 触发隐式 node-gyp + slim 无编译链」与「上游原生模块无 prebuild / 真不兼容」并提供可复制排查 / 变体选择指引；`npm` 保留回归有复验说明或测试证据。
+  - AC2：必要诊断提示 / 构建不变量有单测或定向测试覆盖并通过；不改变默认 slim、基础镜像 tag / digest 与目标仓库。
+  - AC3：`pnpm run gates:docs` 与相关定向测试通过；不伪造 momei / rss-image-download 实仓复验结论（无真实运行回执时明确未证实）。
+- **不做什么**：不改目标仓库配置、不代跑外部仓库修复、不以 `--ignore-scripts` 绕过、不新增镜像变体或引入新依赖。
+- **依赖**：`platform-image-variants.md` §3.3 / §5.1；`backlog.md` 目标仓库巡检 12-18 / 12-19；`scripts/check-better-sqlite3-allow-builds.test.mjs`；无外部阻塞（实仓回执为可选验证）。
+- **交付物**：1-2 commits / 2-4 files / 60-160 行（文档 + 测试 / 诊断）。
+- **风险与缓解**：把目标仓库配置与镜像能力混淆 → 在文档和测试中显式列两个根因与区分命令；镜像策略变更可能影响供应链 → 本原子不变更默认镜像。
 
-### M86.3 真实 rootless Docker 环境验证（环境能力探测 / 阻塞登记）（P2 🧪）
+### M87.3 真实 rootless / opt-in 沙箱环境取证（P2 🧪）
 
-- **目标**：在当前宿主探测真实 rootless Docker / `SANDBOX_E2E_TOKEN` / `WITH_DOCKER_CLI=true` 镜像构建条件；若不可得，记录实际阻塞证据、所需环境条件与受影响的验证边界，不伪造通过。
-- **范围**：只读环境探测（当前用户、`docker context`、`/run/user/*/docker.sock`、`docker info`、rootless 启动器可执行性）、复跑 `apps/platform/docker/compose-isolation.test.mjs` 与 gated e2e skip 检查；`docs/design/governance/2026-12-20-m86-closing-verification.md`、`docs/plan/backlog.md`（沙箱待人工验收状态）。不改 Dockerfile / compose / 平台代码 / 外部配置。
+- **目标**：在外部环境条件可用时完成真实 rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 下的 gated report-only / self-check 取证；不可得时保持 blocked 并记录证据，不伪造通过。
+- **范围**：只读 / 受控环境探测（uid、`docker context`、`/run/user/*/docker.sock`、`docker info`、rootless 启动器、`SANDBOX_E2E_TOKEN`、`WITH_DOCKER_CLI`）、复跑 `apps/platform/docker/compose-isolation.test.mjs`、验证记录与 `docs/plan/backlog.md` 状态回填。不改 Dockerfile / compose / 平台默认安全边界。
 - **验收标准**：
-  - AC1：记录真实探测输出（当前 uid、rootful / rootless socket、daemon 可用性、rootless 启动器限制），明确是否存在可用的 rootless daemon + `SANDBOX_E2E_TOKEN`。
-  - AC2：若不可得，登记阻塞项（需要的宿主 / 用户 / socket / token / `WITH_DOCKER_CLI=true` 构建环境）与解除条件；若可得，执行 gated report-only 并记录 run / 自检证据。
-  - AC3：复跑 compose 静态安全护栏测试通过（默认 compose 不挂载 socket / 不 privileged / CLI=false；sandbox override rootless-only），确认 gated 用例按 env skip 而非伪造通过。
-- **不做什么**：不使用宿主 `/var/run/docker.sock` 冒充 rootless；不挂载 socket / 不提权 / 不修改 Dockerfile 默认；不在缺 token 时伪造 e2e 通过。
-- **依赖**：M85.6 / M85.7 设计与护栏；宿主 rootless daemon / 非 root 用户 / `SANDBOX_E2E_TOKEN`（外部）。
-- **交付物**：1 commit / 3 files / 60-140 行验证记录与状态回填；无运行时变更（若需修复则另立）。
-- **风险与缓解**：当前环境以 root 运行且仅有 rootful socket → 按证据登记 blocked；容器 / 嵌套 Docker 限制 → 记录限制来源与所需宿主条件，不改平台默认安全边界。
-- **执行记录（2026-12-20）**：探测确认 `uid=0`、仅 rootful `/var/run/docker.sock`、无 `/run/user/*/docker.sock`、Docker 29.7.2 非 rootless、`dockerd-rootless.sh` 作为 root 拒绝执行、`SANDBOX_E2E_TOKEN` 未设置、`WITH_DOCKER_CLI` 默认 false（证据 `artifacts/m86-rootless-probe-2026-12-20.txt`）；`pnpm exec vitest run apps/platform/docker/compose-isolation.test.mjs` → 6 passed；gated e2e 按 env skip。真实 rootless 验证 blocked（所需条件见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)），未伪造通过。AC1-AC3 达成（按 blocked 口径）。
+  - AC1：记录探测环境与结果；若可用，执行 `sandbox-report` gated report-only 并记录 self-check `available: true` 与运行证据（TOKEN 不落盘 / 不进入提交）。
+  - AC2：若不可得，明确登记 blocked 与解除条件（非 root + subuid/subgid、rootlesskit/slirp4netns 或 pasta、`WITH_DOCKER_CLI=true` 镜像 / sandbox profile、`SANDBOX_E2E` + token），不写通过。
+  - AC3：compose 静态安全护栏回归通过；gated 用例保持按 env skip，不挂载宿主 rootful socket、不提权。
+- **不做什么**：不使用宿主 `/var/run/docker.sock` 冒充 rootless；不修改 Dockerfile 默认 / compose 安全不变量；不在缺 token 时伪造 e2e。
+- **依赖**：M85.6 / M85.7 与 M86.3 探测结论；外部 rootless daemon / token / `WITH_DOCKER_CLI=true` 镜像（D4 本次未授权提供环境）。
+- **交付物**：1 commit / 2-3 files / 40-100 行验证记录与状态回填（无运行时变更）。
+- **风险与缓解**：外部环境长期不可得 → 保持 blocked，不阻塞首切片；误用 rootful socket → 以静态护栏与命令证据双重校验。
 
-### M86.4 本机 / CI Node 版本与 check-node-engines 门禁核验（P2 🧪）
+### M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验（P2 🛠️）
 
-- **目标**：核验本机与 CI 的 Node 版本相对 `engines.node`（`^22.24.0 || ^24.24.0 || ^26.15.0`）的满足关系，补齐 `scripts/check-node-engines.test.mjs` 边界用例与 CI 版本一致性校验 / 文档说明，使本机 26.13.1 失败可被明确归因为环境不满足而非代码回归。
-- **范围**：`scripts/check-node-engines.test.mjs`（边界版本用例 / 必要时新增 CI node-version 一致性断言）、`docs/design/governance/2026-12-20-m86-closing-verification.md`（环境矩阵与复现命令）、必要时 `docs/guide/tech-stack.md` / `docs/guide/real-env-matrix.md`（本机升级说明，如缺失）。不改 engines 声明、不弱化门禁、不改 CI Node 版本（如需变更另立用户决策）。
+- **目标**：移除已超过 60 分钟成熟窗口的临时放行条目，恢复 `minimumReleaseAgeExclude` 最小化并验证冻结安装不受影响。
+- **范围**：`pnpm-workspace.yaml`（移除 `eslint-config-cmyr@3.0.0-beta.4` 与 `conventional-changelog-cmyr-config@3.1.3` 两条及对应注释；若列表为空按既有格式清理键或保留空列表由检查结果决定）、`pnpm-lock.yaml`（预期无 diff）、必要时记录至 `docs/plan/backlog.md` / 验证记录。不改全局 `minimumReleaseAge: 60`，不改依赖版本。
 - **验收标准**：
-  - AC1：单测覆盖边界：`22.24.0` / `24.24.0` / `26.15.0` 通过，`22.23.x` / `24.23.x` / `26.13.1` 失败；6 个 package.json engines 一致断言保持。
-  - AC2：核对 `.github/workflows/*.yml`（与 `action.yml` 如适用）Node 版本声明均满足根 engines；若新增断言，其正负例在单测中可验证。
-  - AC3：环境说明记录本机 Node 26.13.1 不满足 engines（`check-node-engines` 按设计失败）与 CI Node 26.15.0 满足；给出本地升级 / 复验命令（如 `nvm install 26.15.0`）。
-- **不做什么**：不放宽或删除 `check-node-engines`；不把本机 Node 26.13.1 失败记作代码回归；不改 CI Node 版本或镜像底包（除非用户另行授权）。
-- **依赖**：M83.6 门禁（`scripts/check-node-engines.test.mjs`）；本机 Node 26.13.1 / CI 26.15.0；`package.json` engines 基线。
-- **交付物**：1-2 commits / 3-5 files / 100-220 行（测试 + 文档 + 状态记录）。
-- **风险与缓解**：本地无 Node 26.15.0 二进制 → 以边界单测 + CI 声明静态核验代替本机通过，不伪造本地绿；CI 版本漂移 → 单测静态校验 workflow 版本声明，发现漂移即失败并记录。
-- **执行记录（2026-12-20）**：`scripts/check-node-engines.test.mjs` 新增 `22.24.0` / `24.24.0` / `26.15.0` 通过与 `22.23.5` / `24.23.9` / `26.13.1` 失败边界用例，以及 `.github/workflows/*.yml` + `action.yml` 共 14 条 `node-version` 声明的根 engines 满足性静态校验（`-t "边界版本|CI"` 3 passed / 4 skipped）；本机 Node 26.13.1 下当前版本断言仍按设计失败（1 failed / 6 passed），CI 26.15.0 满足；`docs/guide/tech-stack.md` 补充本地校验与 CI 版本说明。未改 engines / CI Node 版本 / 镜像。AC1-AC3 达成。
+  - AC1：两条 exclude 移除后 `pnpm install --frozen-lockfile` 通过（registry 可达）且 `pnpm-lock.yaml` 无无关 diff；`git diff` 仅预期文件。
+  - AC2：`minimumReleaseAge: 60` 保持不变；无新增整包放行或放宽全局窗口。
+  - AC3：`pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org` 通过；`git diff --check` 通过（如涉及文档更新跑 `gates:docs` 对应子集）。
+- **不做什么**：不为通过安装放宽 `minimumReleaseAge`；不升级 / 降级依赖；不动 `overrides` 安全钉定。
+- **依赖**：`pnpm-workspace.yaml:108-112`；两条 release 发布均已超过 60 分钟窗口（2026-12-20 发布，2026-12-21 盘点时已成熟）；registry 可达（本机/CI 既有依赖安装条件）。
+- **交付物**：1 commit / 1-2 files / 10-30 行。
+- **风险与缓解**：移除后解析策略异常 → 回滚该两条并记录；lockfile 出现无关变化 → 停止并复核而非接受。
+
+### M87.5 依赖安全豁免（picomatch stale）与告警零基线复核（P3 🛡️📚）
+
+- **目标**：在维持安全门禁的前提下复核长期 `picomatch` 豁免（4.0.8 未发布、当前为 stale warning）与仓库安全告警零基线，更新可审计记录而不放宽策略。
+- **范围**：`docs/plan/backlog.md`（依赖审计豁免复核 / 已知边界更新）、必要时 `.github/release-security-exemptions.json` / `pnpm-workspace.yaml` 注释仅作复核说明（不改变有效豁免），只读核对 Dependabot / Code Scanning / Secret Scanning open alerts 与 `pnpm audit`、`check:release-security` / `check:audit-cadence` 输出。
+- **验收标准**：
+  - AC1：核对 `picomatch` 最新版本仍为 4.0.7 / 4.0.8 未发布，确认 `audit.ignore` 与 `.github/release-security-exemptions.json` 一致；在 backlog 记录 stale warning 事实、保留依据与解除条件（4.0.8 发布后加 override 并移除两处豁免）。
+  - AC2：记录 Dependabot / Code Scanning / Secret Scanning open 告警计数（预期均 0）与 `pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org` 结果；`pnpm run check:release-security` 通过（若可运行，stale warning 与结论分别记录）。
+  - AC3：不新增 / 放宽任何豁免，不修改 `audit.ignore` 生效条目；如发现新 critical / high 告警，记录并按安全规范另行上报，不擅自豁免；`pnpm run check:doc-governance` / `gates:docs` 对文档改动通过。
+- **不做什么**：不在 4.0.8 未发布时移除 `picomatch` 豁免；不为消除 stale warning 盲目删审计配置；不处理 normal PR / issue 状态。
+- **依赖**：`pnpm-workspace.yaml:102-107`；`.github/release-security-exemptions.json`；`backlog.md`「依赖审计豁免复核」；npm registry / GitHub API 只读访问（已有）。Release run `50512833975` 注解提示 stale warning。
+- **交付物**：1-2 commits / 2-3 files / 30-100 行复核记录与状态同步。
+- **风险与缓解**：stale warning 被误读为可移除 → 复核记录显式写明 4.0.7 与 4.0.8 未发布；`check:release-security` 需要 `GH_PAT` / 网络 → 不可得时记录未运行原因并使用 gh api 只读告警计数 + `pnpm audit` 作为替代证据。

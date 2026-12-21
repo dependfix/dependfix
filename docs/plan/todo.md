@@ -61,7 +61,7 @@
 | M87.1 平台 self-scan lint 差异定位与本地 lint 余量治理 | — | [ ] 待办（平台 stderr 外部阻塞） | — | — | 2-3 / 3-6 / 100-250 |
 | M87.2 目标仓库运行环境失败诊断与复验 | — | [ ] 待办 | — | — | 1-2 / 2-4 / 60-160 |
 | M87.3 真实 rootless / opt-in 沙箱环境取证（外部条件） | — | [ ] 待办（rootless 外部阻塞） | — | — | 1 / 2-3 / 40-100 |
-| M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [ ] 待办（首切片） | — | — | 1 / 1-2 / 10-30 |
+| M87.4 清理过期 minimumReleaseAgeExclude 并冻结安装复验 | — | [x] 完成 | `7a25f072` | quick Pass（0B/0W） | 1 / 1 / 5 |
 | M87.5 依赖安全豁免（picomatch stale）与告警零基线复核 | — | [ ] 待办（首切片） | — | — | 1-2 / 2-3 / 30-100 |
 
 > **规划记录（2026-12-21）**：用户裁定 A+C；M86 已归档；B 保留待确认候选、D 未授权；待办按盘点候选 A/C 登记 5 原子；执行记录与审计结果执行期回填。
@@ -118,6 +118,7 @@
 - **依赖**：`pnpm-workspace.yaml:108-112`；两条 release 发布均已超过 60 分钟窗口（2026-12-20 发布，2026-12-21 盘点时已成熟）；registry 可达（本机/CI 既有依赖安装条件）。
 - **交付物**：1 commit / 1-2 files / 10-30 行。
 - **风险与缓解**：移除后解析策略异常 → 回滚该两条并记录；lockfile 出现无关变化 → 停止并复核而非接受。
+- **执行记录（2026-12-21）**：`7a25f072` 删除 `minimumReleaseAgeExclude` 两条精确版本放行及注释（ESLint 配置包 2026-12-18 发布、changelog 配置包 2026-12-20 发布，均已超 60 分钟窗口）。`pnpm install --frozen-lockfile` 通过（Lockfile is up to date / 1641 条 supply-chain 策略通过），pnpm-lock.yaml 无 diff；`pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org` 通过（No known vulnerabilities found）；`git diff --check` 通过；`minimumReleaseAge: 60` 保持不变。审计 quick Pass（0 blocker / 0 warning；`artifacts/review-gate/2026-12-21-m87-4-minimum-release-age-exclude.md`）。
 
 ### M87.5 依赖安全豁免（picomatch stale）与告警零基线复核（P3 🛡️📚）
 

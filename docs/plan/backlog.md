@@ -243,6 +243,7 @@
   - **M85.5 复核（2026-12-20，deferred）**：仍缺平台完整 lint stderr；本地非修复对照 `NODE_ENV=production NODE_OPTIONS=--max-old-space-size=8192 pnpm exec eslint . --max-warnings 10` 实测 exit 0（0 errors / 10 warnings，达到根脚本上限），无法据此判定平台 exit 1 根因；保持未证实，待下一轮平台 self-scan 回执 / 完整 stderr 或容器复现环境，届时由用户裁决 `max-warnings` / 镜像口径。证据见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
   - **M86.2 复核（2026-12-20）**：同一本地对照命令复测 exit 0 / 0 errors / 10 warnings；本轮未取得新的平台 self-scan 完整 lint stderr 或新 run 回执，E2 维持 deferred，所需材料（完整 stderr、run id / buildCommit、或可复现容器）与触发条件不变。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
   - **2026-12-21 巡检回执**：self-scan run `68a55e01194011b3`（12-20，buildCommit `3c8b35ac`）与 `68a4146a0fc01db6`（12-19）仍为 `verificationsFailed=1` / `pnpm lint` pre-existing failure（exit code 1）；平台 stderr 仅留存 `@stylistic/eslint-plugin` 两条弃用规则提示（`array-bracket-spacing` / `object-curly-spacing`），仍无错误明细或 warnings 计数，维持 blocked（与 M87.1 外部阻塞一致，不猜测根因）。
+  - **M87.1 复核（2026-12-21）**：根级 lint 存量 warning 由 10 收敛为 8（Sentry `sourcemaps.disable` 迁移为 `upload: false` / `injectDebugIds: false` 并关闭构建期 release 注入 / 创建；移除 OOM 接线测试未使用的 `makeCp` 参数），`pnpm run lint:check` exit 0（root 与 platform 均 0 error）；平台 self-scan 完整 `pnpm lint` stderr / 可复现容器仍不可得，维持 blocked（所需材料与触发条件同 [M86 收尾验证记录 §2](../design/governance/2026-12-20-m86-closing-verification.md)），不宣称 self-scan 通过、不降低 `max-warnings`。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ## 已知边界与 known-issue

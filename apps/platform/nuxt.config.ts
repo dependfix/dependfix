@@ -46,8 +46,11 @@ export default defineNuxtConfig({
     ],
     sentry: {
         enabled: true,
-        // 不上传 source map（未提供 SENTRY_AUTH_TOKEN；同时避免构建期向 Sentry 出网）
-        sourcemaps: { disable: true },
+        // 不上传 source map（未提供 SENTRY_AUTH_TOKEN；同时避免构建期向 Sentry 出网）；
+        // 新版选项替代已弃用的 disable: true（upload:false 禁用上传，injectDebugIds:false 禁用 debug id 注入）
+        sourcemaps: { upload: false, injectDebugIds: false },
+        // 关闭构建期 release 注入 / 创建：release 仍由 runtimeConfig 构建版本戳提供，避免插件尝试向 Sentry 建 release
+        release: { inject: false, create: false, finalize: false, setCommits: false, deploy: false },
         // 构建插件默认会发送自身遥测事件；本项目的「未配置零出网」口径要求关闭
         telemetry: false,
         // 关闭构建期依赖注入（orchestrion）：它会在服务端启动时 eager import 被插桩的驱动

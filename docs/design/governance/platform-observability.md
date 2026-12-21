@@ -45,7 +45,7 @@ release / commit 不设独立 env：复用构建期版本戳 `NUXT_BUILD_VERSION
 - 初始化闸门在 `server/utils/observability.ts#initializeServerObservability`：DSN 为空时**不调用 `Sentry.init`**，并清空全局状态；采集入口（`captureLifecycleEvent` / `captureLifecycleError`）在未启用时直接返回 `false`。
 - 服务端关闭 SDK 自带 Nitro error handler（`enableNitroErrorHandler: false`）：API 5xx 由 `server/plugins/observability.ts` 统一上报，避免同一异常出现两条事件。
 - 脱敏接线两条：`beforeSend`（错误 / 消息事件）+ `beforeSendSpan`（事务 / span；SDK 默认 span streaming 下事务不再经 `beforeSend`）。
-- 构建期零出网：`sentry.sourcemaps.disable = true` + `sentry.telemetry = false`（后者默认开启会向 Sentry 发送构建插件自身遥测）。
+- 构建期零出网：`sentry.sourcemaps.upload = false` / `sentry.sourcemaps.injectDebugIds = false` + `sentry.release.inject / create / finalize / setCommits / deploy = false`（2026-12-21 由已弃用的 `sourcemaps.disable` 迁移，release 仍由 runtimeConfig 构建版本戳提供）+ `sentry.telemetry = false`（后者默认开启会向 Sentry 发送构建插件自身遥测）。
 - 关闭 `buildTimeInstrumentation`：Sentry 的构建期依赖插桩会在服务端启动时 eager import 被插桩的驱动（`pg` → `postgres-interval` 的 `require('xtend/mutable')` 被提升成无扩展名 ESM import，Node 无法解析），2026-11-22 E2E / 视觉回归实测启动失败；关闭后 HTTP / 错误面采集不受影响，DB 自动 span 不在本阶段范围。
 
 ### 3.3 采集字段与关闭项
@@ -147,7 +147,7 @@ release / commit 不设独立 env：复用构建期版本戳 `NUXT_BUILD_VERSION
 | 配置 DSN：init 选项含 release / commit / 采样率 / PII 关闭 | 同上（`buildServerSentryOptions` 断言） |
 | API 500 与 worker 异常各 1 条事件，含 release / commit（API 含 route） | 同上 + `server/plugins/observability.test.ts` |
 | 六类样例不出现在事件 payload | `tests/unit/sentry-sanitize.test.ts` |
-| `sourcemaps.disable = true` / `telemetry = false` | `tests/unit/sentry-config-guard.test.ts`（源码文本门禁） |
+| `sourcemaps.upload = false` / `sourcemaps.injectDebugIds = false` / `release.* = false` / `telemetry = false` | `tests/unit/sentry-config-guard.test.ts`（源码文本门禁） |
 | 入口初始化闸门 + beforeSend / beforeSendSpan 接线 | `tests/unit/sentry-server-config.test.ts`（stub Sentry，无网络） |
 | SDK 自动采集面关闭（dataCollection）| `server/utils/observability.test.ts`（`SENTRY_DATA_COLLECTION` 断言） |
 | 采样率由 env 控制（含非法值回退 + warn） | `shared/observability` 用例 + `readObservabilityEnv` 用例 |

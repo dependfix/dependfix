@@ -19,7 +19,7 @@ vi.mock('node:child_process', () => ({ spawn: mockSpawn, spawnSync: vi.fn() }))
 import { requestAbort, resetProcessControlState } from './process-control'
 import { runVerification } from './verification-runner'
 
-function makeCp(exit: { code: number | null, signal?: NodeJS.Signals | null }): MockChildProcess {
+function makeCp(): MockChildProcess {
     const cp = new EventEmitter() as MockChildProcess
     cp.stdout = new EventEmitter()
     cp.stderr = new EventEmitter()
@@ -47,7 +47,7 @@ describe('runVerification 命令级 OOM 接线', () => {
     })
 
     it('exit 携带 SIGKILL 时记 oomKilled（信号必须透传）', async () => {
-        const cp = makeCp({ code: null, signal: 'SIGKILL' })
+        const cp = makeCp()
         const pending = runOne(cp)
         cp.emit('exit', null, 'SIGKILL')
         cp.emit('close', null)
@@ -58,7 +58,7 @@ describe('runVerification 命令级 OOM 接线', () => {
     })
 
     it('退出码 137 时记 oomKilled', async () => {
-        const cp = makeCp({ code: 137 })
+        const cp = makeCp()
         const pending = runOne(cp)
         cp.emit('exit', 137, null)
         cp.emit('close', 137)
@@ -69,7 +69,7 @@ describe('runVerification 命令级 OOM 接线', () => {
     })
 
     it('长输出（>200 行）尾部的堆错误文本仍判 OOM（探针取原始尾部）', async () => {
-        const cp = makeCp({ code: 1 })
+        const cp = makeCp()
         const pending = runOne(cp)
         const long = Array.from({ length: 300 }, (_, i) => `line ${i}`).join('\n')
         cp.stdout.emit('data', Buffer.from(`${long}\nFATAL ERROR: Reached heap limit\n`))
@@ -82,7 +82,7 @@ describe('runVerification 命令级 OOM 接线', () => {
     })
 
     it('本次运行主动取消导致的 SIGKILL 不算 OOM', async () => {
-        const cp = makeCp({ code: null, signal: 'SIGKILL' })
+        const cp = makeCp()
         const pending = runOne(cp)
         requestAbort('test abort')
         cp.emit('exit', null, 'SIGKILL')

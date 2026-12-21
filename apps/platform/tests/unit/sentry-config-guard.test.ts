@@ -16,10 +16,14 @@ const platformRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), 
 const readConfig = (file: string): string => fs.readFileSync(path.join(platformRoot, file), 'utf8')
 
 describe('Sentry 构建配置门禁', () => {
-    it('nuxt.config.ts：模块启用、sourcemaps.disable 与 telemetry 关闭', () => {
+    it('nuxt.config.ts：模块启用、sourcemaps 与 release 注入关闭、telemetry 关闭', () => {
         const source = readConfig('nuxt.config.ts')
         expect(source).toMatch(/'@sentry\/nuxt\/module'/)
-        expect(source).toMatch(/sourcemaps:\s*\{\s*disable:\s*true\s*\}/)
+        expect(source).toMatch(/sourcemaps:\s*\{\s*upload:\s*false,\s*injectDebugIds:\s*false\s*\}/)
+        expect(source).not.toMatch(/sourcemaps:\s*\{\s*disable:/)
+        expect(source).toContain(
+            'release: { inject: false, create: false, finalize: false, setCommits: false, deploy: false }',
+        )
         expect(source).toMatch(/telemetry:\s*false/)
         // 构建期依赖插桩会把 pg 链的 CJS 子路径提升为无扩展名 ESM import，导致产物启动失败
         expect(source).toMatch(/buildTimeInstrumentation:\s*false/)

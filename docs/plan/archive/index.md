@@ -25,7 +25,7 @@
 
 ## 4. 当前基线
 
-> 测量时点：2026-12-21（M86 归档 / M87 立项后）；2026-12-22 仅重测 backlog 行（候选池 3 → 4、待上收 1 → 0 后），其余行为 2026-12-21 基线；字符数为 JS `length`（UTF-16 码元）。
+> 测量时点：2026-12-21（M86 归档 / M87 立项后）；2026-12-22 仅重测 backlog 行（候选池 3 → 4、待上收 1 → 0、平台侧反馈登记候选池 4 → 6 后），其余行为 2026-12-21 基线；字符数为 JS `length`（UTF-16 码元）。
 
 - `roadmap.md`：里程碑概览 + 当前阶段（**M87 进行中（M86 已于 2026-12-21 归档）；`wc -l` 实测 125 行 / 25,000 字符**）；M0-M38 详情见 [roadmap-phases-m0-m38.md](roadmap-phases-m0-m38.md)，M39-M48 见 [roadmap-phases-m39-m48.md](roadmap-phases-m39-m48.md)，
 M49-M60 依次见 [m49](roadmap-phases-m49.md) / [m50](roadmap-phases-m50.md) / [m51](roadmap-phases-m51.md) / [m52](roadmap-phases-m52.md) / [m53](roadmap-phases-m53.md) / [m54](roadmap-phases-m54.md) / [m55](roadmap-phases-m55.md) / [m56](roadmap-phases-m56.md) /
@@ -41,9 +41,9 @@ M84 见 [roadmap-phases-m84.md](roadmap-phases-m84.md)（2026-12-19 迁出），
 - `todo.md`：**M87 进行中（2026-12-21 用户裁定 A+C；5 原子：A1 self-scan lint / A2 运行环境诊断 / A3 rootless / C1 过期 exclude / C2+C3 豁免与告警复核；133 行 / 11,905 字符）**；
   M0-M86 已归档；1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
 - `todo-archive.md`：**只保留阶段索引**（75 个阶段索引行，文件 86 行 / 6,987 字符，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
-- `backlog.md`：长期主线 / 回归层 / 短期候选 / 待人工验收 / 已知边界活跃；候选条目数 **4**（`### 候选评估中` 段内 `^- \*\*` 机械复算，双轴标签 4/4）；待上收候选 **0**（2026-12-22 用户裁定上收巡检新增候选「长耗时仓库验证预算与超时披露」）；
+- `backlog.md`：长期主线 / 回归层 / 短期候选 / 待人工验收 / 已知边界活跃；候选条目数 **6**（`### 候选评估中` 段内 `^- \*\*` 机械复算，双轴标签 6/6）；待上收候选 **0**（2026-12-22 用户裁定上收巡检新增候选「长耗时仓库验证预算与超时披露」，同日平台侧反馈登记新增 2 项平台侧候选）；
   M75.5 定时发布首窗口取证 AC2 已由 v2.0.0（run `50512833975`）证实、AC1 待无变更窗口；M83 残余（self-scan / GitHub API 契约）待人工验收；E3 semver moderate 已由 overrides 闭环（2026-12-20）；
-  M86 归档残余（E1 n=1 / E2 deferred / rootless blocked）与 M87 A+C 跟踪；issue #331 保持 open；`wc -l` 418 行 / 43,532 字符（UTF-16，低于 45,000 上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
+  M86 归档残余（E1 n=1 / E2 deferred / rootless blocked）与 M87 A+C 跟踪；issue #331 保持 open；`wc -l` 430 行 / 44,963 字符（UTF-16，低于 45,000 上限；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
 - `archive-log.md`：追加型批次日志（258 行）；本文件与 `todo-archive.md` 不再承载批次流水账。
 
 ## 5. 批次记录

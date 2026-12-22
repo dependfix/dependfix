@@ -91,6 +91,11 @@ overrides:
   # patched 5.7.3 / 6.3.2 / 7.8.6。仅 dev 链 @intlify/eslint-plugin-vue-i18n 的 7.8.5 命中；
   # 6.3.2 链（@babel/core 等）已修复，故只钉 7.x，避免跨 major 覆盖既有 6.x 解析。
   semver@7: ^7.8.6
+  # 安全补丁（GHSA-wp8c-jm64-5g84 / CVE-2026-133245，high）：parse5 >=7.0.0 <8.1.1 遇到连续低代理项
+  # 抛出未捕获 RangeError（DoS）；修复版本仅 8.1.1（ESM-only，Node 22.12+ 支持 require(esm)）。
+  # 唯一消费者为 dev 链 @intlify/eslint-plugin-vue-i18n@4.5.1（no-html-messages 使用 parseFragment），
+  # 已实测 parse5 8.1.1 的 parseFragment/sourceCodeLocation 与插件兼容。
+  parse5: ^8.1.1
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

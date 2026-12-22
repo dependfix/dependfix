@@ -75,6 +75,7 @@
 | [issue #331 n=1 人工可用性验收准备（2026-12-22）](./2026-12-22-issue-331-n1-acceptance.md) | 验证准备（用户裁定按 n=1 验收；fixture `CaoMeiYouRen/caomei-auth`、token 边界、受试者步骤、Node 26.15.0 自动化预检与剩余人工步骤） | 🟡 准备完成（2026-12-22；待人工受试者，issue #331 保持 open） |
 | [parse5 high 安全告警修复（2026-12-22）](./2026-12-22-parse5-security-override.md) | 安全修复记录（`GHSA-wp8c-jm64-5g84` / CVE-2026-133245：dev 链 parse5 7.1.2 → override 8.1.1、兼容性与畸形输入回归） | ✅ 已修复（2026-12-22；待推送后 Dependabot 重扫） |
 | [平台 self-scan `pnpm lint` 预存失败根因复现与修复（2026-12-22）](./2026-12-22-self-scan-lint-root-cause.md) | 根因复现与修复记录（干净检出缺 workspace `dist` 致 lint 22 warnings exit 1；`prelint` / `prelint:check` 前置 `pnpm build`；backlog 候选事实核实） | 🟡 已本地修复（2026-12-22；待下一轮平台 self-scan 复验） |
+| [2026-12-22 巡检平台侧问题反馈接收与登记](./2026-12-22-platform-side-feedback.md) | 平台侧反馈登记（momei Node 运行时解析偏差、express-template npm/告警状态口径、rss-impact-server 超时预算联动、self-scan 归属澄清） | 🟡 已登记（2026-12-22；候选评估中，不进入实现阶段） |
 | [删除类操作统一二次确认（2026-12-20）](./delete-confirmation.md) | 交互设计（删除入口盘点 / confirm-delete-dialog + useDeleteConfirmation 合同 / a11y 与 i18n / 测试与浏览器验证口径） | ✅ 已落地（2026-12-20） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |

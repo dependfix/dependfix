@@ -173,6 +173,7 @@
 | `docs/design/governance/2026-12-21-planning-inventory.md` | 未重译（规划盘点与下一阶段候选建议；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-issue-331-n1-acceptance.md` | 未重译（issue #331 n=1 人工可用性验收准备记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-parse5-security-override.md` | 未重译（parse5 high 安全告警修复记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-22-self-scan-lint-root-cause.md` | 未重译（平台 self-scan lint 预存失败根因复现与修复记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

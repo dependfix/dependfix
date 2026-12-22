@@ -50,6 +50,7 @@
   - 本地 warning 收敛（2 条）：`apps/platform/nuxt.config.ts` 的 Sentry `sourcemaps.disable` 迁移为 `sourcemaps: { upload: false, injectDebugIds: false }` 并关闭构建期 `release` 注入 / 创建（保持 release 由 runtimeConfig 构建版本戳提供；消除 `@typescript-eslint/no-deprecated`，同步 `sentry-config-guard.test.ts` 与 [平台可观测性设计](./platform-observability.md)）；`packages/engine/src/runners/verification-runner.oom-wiring.test.ts` 移除未使用的 `makeCp` 参数（消除 `@typescript-eslint/no-unused-vars`）。
   - 收敛后复核：根级 `0 errors / 8 warnings`、平台 `0 errors / 6 warnings`，`pnpm run lint:check` exit 0；未降低 `--max-warnings`、未关闭规则、未新增豁免。`pnpm run typecheck` / 定向测试 / `pnpm --filter @dependfix/platform build` 通过（本机 Node 26.13.1 engines WARN 不计作本原子回归）。
   - 平台 self-scan 差异：本轮未取得完整 `pnpm lint` stderr / 可复现容器；2026-12-21 巡检回执仍为 `verificationsFailed=1` / `pnpm lint` 基线失败且平台日志仅留 `@stylistic/eslint-plugin` 弃用规则提示，无法判定根因。**维持 blocked**（所需材料：平台完整 lint stderr、run id / buildCommit、或可复现容器；触发条件：回执可得或复现环境就绪，届时由用户裁决 `max-warnings` / 镜像口径），不宣称 self-scan 通过。
+- **2026-12-22 后续（根因已复现）**：基于 `4a37b383` 干净检出克隆复现 `pnpm lint` exit 1 / 22 warnings（缺 workspace `dist`），`pnpm build` 后 exit 0 / 8 warnings；已在根 `package.json` 增加 `prelint` / `prelint:check` 前置 `pnpm build`，待下一轮平台 self-scan 复验。详见 [根因复现与修复记录](./2026-12-22-self-scan-lint-root-cause.md)。
 - **所需输入**：平台 self-scan 完整 lint stderr（含执行命令与退出码）、run id / buildCommit、或可复现平台环境的容器；若差异持续，由用户裁决 `max-warnings` / 镜像口径。
 - **边界**：不修改 `max-warnings` / 镜像口径 / 修复逻辑，不把 self-scan 写成绿；[backlog.md](../../plan/backlog.md)「M83 平台权限与交付链路可信收口残余」保持观察。
 

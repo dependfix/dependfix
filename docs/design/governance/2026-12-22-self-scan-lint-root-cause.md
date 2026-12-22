@@ -36,7 +36,7 @@
 
 - 针对本地未推提交 `3e6c3b32` 新增候选「长耗时仓库验证预算与超时披露」，对照平台 `history` / `get_run_logs`：
   - **准确**：`CaoMeiYouRen/rss-impact-server` 的 12-19（`68a4146a01001ce6`）与 12-20（`68a55e010640104b`）确有 alerts（css-what / glob 等）、进入修复/验证链，基线预检与终验 `pnpm test`（`$ jest --config jest.config.ts`）均超时（`timed out after 930936ms` / `981187ms`），并触发 30 分钟 `execution_timeout - operation timeout after 1800000ms`，失败无 result → `summary={}`；12-22（`68a6d771edc01f7f`）`alertsFound=0`、`verificationsPassed=4` / `verificationsFailed=1`、`durationMs=801502`（约 13.4 分钟）、`timed out after 699819ms`，走基线红通道（无写入、预存失败不归因本次、exitCode 0）。
-  - **最小修正**：12-22 的日志显示 `[baseline] Skipping pre-fix baseline ... no writable work → no writes` 且仅执行一次验证即超时；原候选「基线预检与终验连续超时」只严格适用于 12-19/12-20。已将候选现象句改为区分 12-19/12-20（基线+终验均超时）与 12-22（基线预检跳过、终验超时）；同时将「连续第 3 日复现」改为「第 3 次复现（12-19 / 12-20 / 12-22；12-21 无该仓新 run，不写作连续自然日）」，是否满足 12-21 登记的「连续第 3 日」条件留待用户裁定。其余归因、建议与验收草案与证据一致；按用户要求不自动上收候选。
+  - **最小修正**：12-22 的日志显示 `[baseline] Skipping pre-fix baseline ... no writable work → no writes` 且仅执行一次验证即超时；原候选「基线预检与终验连续超时」只严格适用于 12-19/12-20。已将候选现象句改为区分 12-19/12-20（基线+终验均超时）与 12-22（基线预检跳过、终验超时）；同时将「连续第 3 日复现」改为「第 3 次复现（12-19 / 12-20 / 12-22；12-21 无该仓新 run，不写作连续自然日）」，是否满足 12-21 登记的「连续第 3 日」条件留待用户裁定。其余归因、建议与验收草案与证据一致；用户 2026-12-22 后续裁定将候选上收为正式 backlog 候选（候选评估中、暂缓，不立项当前阶段），见 [backlog](../../plan/backlog.md)。
 
 ## 5. 残余风险与后续
 

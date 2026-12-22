@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest'
+import { describe, test } from 'vitest'
 
 /**
  * packages/engine/src/runners/verification-runner.bench.ts
@@ -72,47 +72,50 @@ const REAL_WORK_DIR = process.cwd()
  */
 
 describe('multi-cs-alerts lint baseline benchmark', () => {
-    bench(
-        'N=10 cs alerts (sequential runVerification)',
-        async () => {
-            for (let i = 0; i < 10; i++) {
-                await runVerification({
-                    workDir: REAL_WORK_DIR,
-                    commands: [PLACEHOLDER_LINT_COMMAND],
-                    networkAuditDisabled: true,
-                })
-            }
-        },
-        { iterations: 3, time: 30_000 },
-    )
+    test('N=10 cs alerts (sequential runVerification)', { timeout: 180_000 }, async ({ bench }) => {
+        await bench(
+            'N=10 cs alerts (sequential runVerification)',
+            async () => {
+                for (let i = 0; i < 10; i++) {
+                    await runVerification({
+                        workDir: REAL_WORK_DIR,
+                        commands: [PLACEHOLDER_LINT_COMMAND],
+                        networkAuditDisabled: true,
+                    })
+                }
+            },
+        ).run({ iterations: 3, time: 30_000 })
+    })
 
-    bench(
-        'N=50 cs alerts (sequential runVerification)',
-        async () => {
-            for (let i = 0; i < 50; i++) {
-                await runVerification({
-                    workDir: REAL_WORK_DIR,
-                    commands: [PLACEHOLDER_LINT_COMMAND],
-                    networkAuditDisabled: true,
-                })
-            }
-        },
-        { iterations: 3, time: 60_000 },
-    )
+    test('N=50 cs alerts (sequential runVerification)', { timeout: 240_000 }, async ({ bench }) => {
+        await bench(
+            'N=50 cs alerts (sequential runVerification)',
+            async () => {
+                for (let i = 0; i < 50; i++) {
+                    await runVerification({
+                        workDir: REAL_WORK_DIR,
+                        commands: [PLACEHOLDER_LINT_COMMAND],
+                        networkAuditDisabled: true,
+                    })
+                }
+            },
+        ).run({ iterations: 3, time: 60_000 })
+    })
 
-    bench(
-        'N=100 cs alerts (sequential runVerification)',
-        async () => {
-            for (let i = 0; i < 100; i++) {
-                await runVerification({
-                    workDir: REAL_WORK_DIR,
-                    commands: [PLACEHOLDER_LINT_COMMAND],
-                    networkAuditDisabled: true,
-                })
-            }
-        },
-        { iterations: 2, time: 120_000 },
-    )
+    test('N=100 cs alerts (sequential runVerification)', { timeout: 300_000 }, async ({ bench }) => {
+        await bench(
+            'N=100 cs alerts (sequential runVerification)',
+            async () => {
+                for (let i = 0; i < 100; i++) {
+                    await runVerification({
+                        workDir: REAL_WORK_DIR,
+                        commands: [PLACEHOLDER_LINT_COMMAND],
+                        networkAuditDisabled: true,
+                    })
+                }
+            },
+        ).run({ iterations: 2, time: 120_000 })
+    })
 })
 
 /**
@@ -123,15 +126,16 @@ describe('multi-cs-alerts lint baseline benchmark', () => {
  * 验证总耗时 ≈ N=1 耗时 × 1。
  */
 describe('control: single runVerification (optimization target)', () => {
-    bench(
-        'single runVerification (N=1 equivalent)',
-        async () => {
-            await runVerification({
-                workDir: REAL_WORK_DIR,
-                commands: [PLACEHOLDER_LINT_COMMAND],
-                networkAuditDisabled: true,
-            })
-        },
-        { iterations: 10, time: 10_000 },
-    )
+    test('single runVerification (N=1 equivalent)', { timeout: 120_000 }, async ({ bench }) => {
+        await bench(
+            'single runVerification (N=1 equivalent)',
+            async () => {
+                await runVerification({
+                    workDir: REAL_WORK_DIR,
+                    commands: [PLACEHOLDER_LINT_COMMAND],
+                    networkAuditDisabled: true,
+                })
+            },
+        ).run({ iterations: 10, time: 10_000 })
+    })
 })

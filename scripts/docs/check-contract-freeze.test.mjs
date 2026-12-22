@@ -27,8 +27,9 @@ import {
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), '../..')
 const SCRIPT = join(repoRoot, 'scripts/docs/check-contract-freeze.mjs')
 
-// 子进程用例会跑完整抽取链（读若干源文件 + 解析）；CI 并发 + coverage 插桩下实测超过
-// vitest 默认 5s 上限（run 41212333855 因此判红），单独放宽避免把慢环境误判成门禁失败。
+// 子进程 / 复制真实源码的夹具用例会跑完整抽取链（读若干源文件 + 解析）；CI 并发 +
+// coverage 插桩下实测超过 vitest 默认 5s 上限（run 41212333855 等因此判红），
+// 在 checkContractFreeze 套件层统一放宽，避免把慢环境误判成门禁失败。
 const SPAWN_TEST_TIMEOUT = 60_000
 
 const tempDirs = []
@@ -322,7 +323,7 @@ describe('CLI 参数表双路径（迁移前旧表 / 迁移后新表）', () => 
     }, SPAWN_TEST_TIMEOUT)
 })
 
-describe('checkContractFreeze', () => {
+describe('checkContractFreeze', { timeout: SPAWN_TEST_TIMEOUT }, () => {
     it('真实仓库清单与代码零差异（清单漂移即失败）', () => {
         const result = checkContractFreeze(repoRoot)
         for (const list of result.lists) {

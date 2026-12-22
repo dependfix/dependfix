@@ -21,9 +21,8 @@ const MAX_CURSOR_PAGES = 1000
 //   （与 code-scanning 同：CodeQL 类语义改写需词法/语法解析，超出 C 类兜底范围）
 // - 报告 §Code Quality Findings 段单独展示 + 通用建议（rule.description）
 //
-// Octokit 22 / plugin-rest-endpoint-methods 17 的类型表当前**未含**
-// `code-quality/findings` 端点（Octokit 类型更新滞后于新 API），使用
-// `client.request('GET ...', ...)` 走 raw 端点；响应类型本地声明。
+// Octokit 类型表（request 10 / openapi-types 29）已包含 `code-quality/findings` 端点，
+// 其 query.state 合法值为 `open` / `dismissed`；响应类型本地声明以保持标准化映射稳定。
 // ---------------------------------------------------------------------------
 
 export interface FetchCodeQualityFindingsParams {
@@ -33,7 +32,8 @@ export interface FetchCodeQualityFindingsParams {
     repo: string
     /**
      * 告警状态过滤。
-     * 默认 `open`；GitHub 合法值 `open` / `resolved` / `dismissed`。
+     * 默认 `open`；保留历史 `open` / `resolved` / `dismissed` 接受面，
+     * 当前 GitHub OpenAPI 类型声明仅列出 `open` / `dismissed`（兼容透传）。
      */
     state?: 'open' | 'resolved' | 'dismissed'
     /** 每页数量，默认 100（GitHub API 最大值） */
@@ -49,7 +49,7 @@ export interface FetchCodeQualityFindingsParams {
  */
 interface CodeQualityFindingRaw {
     number: number
-    state: 'open' | 'resolved' | 'dismissed'
+    state: 'open' | 'dismissed'
     url: string
     rule: {
         id: string
@@ -132,7 +132,8 @@ export async function fetchCodeQualityFindings(
                 {
                     owner,
                     repo,
-                    state,
+                    // 保留公开参数的历史类型面；Octokit 当前 route 类型仅声明 open / dismissed
+                    state: state as 'open' | 'dismissed',
                     per_page: perPage,
                     ...(cursor ? { after: cursor } : {}),
                 },

@@ -161,7 +161,7 @@ describe('Auth flow e2e 全链路', () => {
         })
 
         it('installation token 注入到 request header（401 重试由 @octokit/auth-app 内部管理）', async () => {
-            // 注：`@octokit/auth-app` v8.3.0 在 401 后的行为：
+            // 注：`@octokit/auth-app` v8.3.1 在 401 后的行为：
             // - token 创建后 < 5s：retry same token 最多 3 次（默认 retries=3）
             // - token 创建后 >= 5s：重新获取 installation token
             // 本测试验证 token 正确注入 + request 失败时 nock 命中（不验证 @octokit/auth-app retry 内部行为）

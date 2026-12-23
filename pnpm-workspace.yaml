@@ -93,6 +93,12 @@ overrides:
   # 唯一消费者为 dev 链 @intlify/eslint-plugin-vue-i18n@4.5.1（no-html-messages 使用 parseFragment），
   # 已实测 parse5 8.1.1 的 parseFragment/sourceCodeLocation 与插件兼容。
   parse5: ^8.1.1
+  # 安全补丁（GHSA-67qx-9g9r-35qr / CVE-2026-145164；GHSA-42h4-gpjh-8xhf / CVE-2026-145165，high）：
+  # domutils <=4.0.2 在 getFeed() / removeSubsets() 可被嵌套或深层文档放大资源消耗，4.1.0 修复
+  # （3.x 无补丁），最新 4.1.2 同时含 dom-serializer 3.2.0 安全修复；仅 dev 链
+  # stylelint-config-cmyr > postcss-html > htmlparser2@9.1.0 引入，其声明 ^3.1.0 故需定向 override。
+  # 已冒烟：stylelint / postcss-html 解析 Vue/SCSS、CJS/ESM 与 Node 22/24/26 通过（2026-12-23）。
+  domutils: ^4.1.2
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

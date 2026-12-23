@@ -99,6 +99,14 @@ overrides:
   # stylelint-config-cmyr > postcss-html > htmlparser2@9.1.0 引入，其声明 ^3.1.0 故需定向 override。
   # 已冒烟：stylelint / postcss-html 解析 Vue/SCSS、CJS/ESM 与 Node 22/24/26 通过（2026-12-23）。
   domutils: ^4.1.2
+  # 安全补丁（GHSA-mc5p-3gj7-h877 / CVE-2026-144776，high）：es-toolkit <1.53.1 的 compat.template
+  # 把攻击者可控 options 编译为可执行源码（三处注入）；仅 dev 链 cz-conventional-changelog-cmyr
+  # > @commitlint/load@20.5.3 / @commitlint/resolve-extends@20.5.3 声明 ^1.46.0 引入，钉补丁线 ^1.53.1。
+  es-toolkit: ^1.53.1
+  # 安全补丁（GHSA-67xj-gfww-g738 / CVE-2026-144684，medium）：postcss-selector-parser <7.1.8
+  # 选择器解析二次复杂度可致 CPU 耗尽；dev 链 stylelint-scss@7.4.0 声明 ^7.1.6 引入，
+  # 钉补丁线 ^7.1.8（同 major，与 stylelint@18.2.0 已用的 7.2.1 收敛）。
+  postcss-selector-parser: ^7.1.8
 
 # 依赖审计豁免：advisory 声明的 patched 版本尚未发布，overrides / pnpm update 无法修复。
 # 机制与复核条件见 docs/standards/security.md §5.7；修复版本发布后必须移除对应条目。

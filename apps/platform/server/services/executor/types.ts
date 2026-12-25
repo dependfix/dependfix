@@ -1,5 +1,6 @@
 import type { RunResult } from '@dependfix/core'
 import type { RuntimeConfig } from '@dependfix/engine'
+import type { RuntimeResolution } from '#server/utils/runtime-declaration'
 
 /** 执行器类型标识 */
 export type ExecutorKind = 'container' | 'sandbox' | 'github-action' | 'local'
@@ -69,6 +70,8 @@ export interface ScanExecutorResult {
     result?: RunResult
     /** 执行级失败（非业务失败：超时/环境缺失/触发失败等） */
     error?: { code: string, message: string }
+    /** 目标仓运行时声明解析 / 平台运行时偏差归因快照（容器执行器采集；缺省 = 未采集） */
+    runtime?: RuntimeResolution
     /** B 模式：action run 页面 URL（触发后轮询定位；容器执行无此字段） */
     runUrl?: string
     /** B 模式：GitHub Actions run id（结果回填时下载 artifact 用） */

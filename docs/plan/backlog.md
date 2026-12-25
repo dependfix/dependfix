@@ -13,6 +13,8 @@
 > **2026-12-25 告警忽略 / 豁免配置评估登记**：按用户指示完成可行性与方案评估并登记候选「告警忽略 / 豁免配置」（候选评估中，不立项当前阶段、不进入实现阶段）；候选池 6 → 7、待上收 0；详见 [告警忽略 / 豁免配置评估](../design/governance/2026-12-25-alert-waiver-config-evaluation.md)。
 >
 > **2026-12-25 通用依赖风险检查脚本评估登记**：按用户指示完成可行性评估并登记候选「通用依赖风险检查脚本 / 包 / Action（dependfix gate）」（候选评估中，不立项当前阶段、不进入实现阶段）；候选池 7 → 8、待上收 0；详见 [通用依赖风险检查脚本可行性评估](../design/governance/2026-12-25-generic-security-gate-feasibility.md)。
+>
+> **2026-12-25 下一阶段规划评估**：见 [规划评估](../design/governance/2026-12-25-next-stage-planning.md)（未改阶段 / 候选；待裁定）。
 
 ## 长期主线任务（可跨阶段保留）
 
@@ -278,9 +280,9 @@
 
 ### M87 归档残余（2026-12-25 登记）
 
-- **M87.3 真实 rootless / opt-in 沙箱取证（blocked）**：未执行；需非 root rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 镜像 / profile；M86.3 探测（root、仅 rootful socket、无 token、`WITH_DOCKER_CLI` 默认 false；compose 护栏 6 passed；gated 用例 env skip）仍适用。解除条件见 [M86 收尾验证记录 §3](../design/governance/2026-12-20-m86-closing-verification.md)；不写通过、不用宿主 rootful socket。
-- **M87.1 平台 self-scan 外部复验（blocked）**：本地 warning 10→8（`ea546c16`）；`4a37b383` 干净检出复现缺 workspace `dist` 根因，`1cb286ef` 加 `prelint` / `prelint:check` 前置 `pnpm build`（本地 exit 0）；平台 12-23/24/25 复验（`68a7f12f190019e2` / `68a93ac61cc01e0a` / `68aad6c2d98019fe`）仍 `pnpm lint` exit 1，缺完整 stderr / 容器，维持 blocked，不降低 `max-warnings`；详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
-- 归档见 [M87 分片](archive/todo-archive-phases-m87.md)；候选 B 待确认、候选 D 未授权；issue #331 既有跟踪不变。
+- **M87.3 真实 rootless / opt-in 沙箱取证（blocked）**：未执行；需非 root rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 镜像 / profile；M86.3 探测 blocked 结论仍适用（root/rootful/无 token/CLI false）。解除条件见 [M86 收尾验证记录 §3](../design/governance/2026-12-20-m86-closing-verification.md)；不写通过、不用宿主 rootful socket。
+- **M87.1 平台 self-scan 外部复验（blocked）**：本地 warning 10→8（`ea546c16`）；`4a37b383` 干净检出复现缺 workspace `dist` 根因，`1cb286ef` 加 `prelint` / `prelint:check` 前置 `pnpm build`；平台 12-23/24/25 复验仍 `pnpm lint` exit 1（12-25 run `68aad6c2d98019fe`），缺完整 stderr / 容器，维持 blocked，不降低 `max-warnings`；详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
+- 归档见 [M87 分片](archive/todo-archive-phases-m87.md)；B 待确认、D 未授权；#331 跟踪不变。
 
 ## 已知边界与 known-issue
 

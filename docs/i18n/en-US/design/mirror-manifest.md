@@ -179,6 +179,7 @@
 | `docs/design/governance/2026-12-25-alert-waiver-config-evaluation.md` | 未重译（告警忽略 / 豁免配置可行性与方案评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-25-dependfix-waivers-spec-v0.1.md` | 未重译（dependfix 告警豁免文件规范 v0.1；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-25-generic-security-gate-feasibility.md` | 未重译（dependfix 通用依赖风险检查脚本 / 包 / Action 可行性评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-25-next-stage-planning.md` | 未重译（2026-12-25 M87 归档后下一阶段规划评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

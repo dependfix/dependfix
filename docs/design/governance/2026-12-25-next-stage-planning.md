@@ -1,6 +1,6 @@
 # 下一阶段规划评估（2026-12-25，M87 归档后）
 
-> **状态**：规划评估草案（docs-only）；**未创建阶段编号、未改当前阶段待办/阶段状态、未实现功能、未改运行代码 / 依赖 / 其他仓库 / GitHub 告警 / `AGENTS.md`、未自动发布**。下一阶段方向、容量与授权项待用户裁定。
+> **状态**：规划评估草案（docs-only）；**已登记 2026-12-25 用户裁定：选择方案 I（平台反馈可信收口小阶段 → 后续安全治理阶段 0）**，详见 §6。本轮仅实施 F1 两原子（不创建阶段编号、未改当前阶段待办/阶段状态、未改 F2/F3 或 S1/S2 状态）；未改其他仓库 / GitHub 告警 / `AGENTS.md`、未自动发布。其余待裁定项维持原状态。
 >
 > **基线**：`master` `HEAD = origin/master = 7293f614`（2026-12-25，工作区干净）；M87 阶段已归档（见 [M87 roadmap 归档分片](../../plan/archive/roadmap-phases-m87.md) / [M87 todo 归档分片](../../plan/archive/todo-archive-phases-m87.md)）；当前无进行中阶段。
 >
@@ -89,3 +89,11 @@
 - **命令 / API 证据（2026-12-25 只读）**：`git status`/`git rev-parse HEAD @{u}`；`gh run list --branch master --limit 8`（4 success）；`gh release list --limit 3`（v2.0.0 latest）；`gh api repos/dependfix/dependfix/{dependabot,code-scanning,secret-scanning}/alerts?state=open&per_page=1`（均 0）；`pnpm audit --prod ...`（No known vulnerabilities found）；`pnpm run check:audit-cadence`（OK / lastAudit 2026-12-19 / nextAudit 2026-12-26 / 8 条）；`gh issue list --state open`（#331）；`gh pr list --state open`（#357）。
 - **未验证 / 边界**：momei / rss-image-download / express-template / rss-impact-server 的真实复验当前未在本任务重跑（沿用 2026-12-22 / 12-25 记录）；平台 `/api/sandbox/self-check` 真实取证 blocked；M87.1 平台 self-scan 缺完整 stderr / 可复现容器；#331 无人工受试者；本评估未实现任何候选、未改运行时代码 / 依赖 / 其他仓库 / GitHub 告警 / `AGENTS.md`、未创建阶段编号或修改阶段待办、未触发发布。
 - **去向**：保留为下一阶段决策依据；用户裁定后由正式规划流程上收候选并立项（本文件不产生阶段编号）。
+
+## 6. 用户裁定登记（2026-12-25）
+
+- **用户选择**：**方案 I** —— 先平台反馈可信收口小阶段（F1 拆 2 原子 + F2 + F3）→ 再安全治理阶段 0（S1 只读报告 → S2 report-only / legacy-release）。登记于决策卡 `dig_5b4d418b / dec_28f33fa0`（2026-12-25）。
+- **本轮范围（F1 两原子，仅平台侧）**：① 安全解析目标仓 `.nvmrc` / `engines.node` / `packageManager`（白名单、版本格式校验、优先级、缺失 / 无效 / 范围 / 未预装回退、来源披露）；② 运行时选择 / 日志 / 报告展示解析版本、来源与回退，并按安装 / 验证类失败信号区分「平台运行时偏差」与「目标仓失败（声明可核实且一致）」；不可核实时输出 `unknown`，不臆断。
+- **边界**：F1 只诊断与披露，不安装 / 不切换运行时、不改默认镜像 digest、不改目标仓配置（momei / rss-image-download）、不改 `max-warnings` / 安全边界；真实目标仓复验不可得时如实标未验证。测试使用合成 fixture（momei 声明 / rss-image-download 未核实形态）回放。
+- **未改变项**：未创建阶段编号、未改 `todo.md` / 阶段状态 / 候选池；F2、F3 与 S1、S2 及 §4 其余 5 项待裁定保持原状态；`security.md §5.9`、豁免规范 v0.1 边界未修订、未实现 S1/S2。
+- **实现与审查记录**：F1 设计及证据见 [F1 平台运行时声明解析与失败归因](./2026-12-25-platform-runtime-declaration-f1.md)；Review Gate 记录见 `artifacts/review-gate/`。

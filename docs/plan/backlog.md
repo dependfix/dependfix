@@ -9,6 +9,8 @@
 > **2026-12-22 用户裁定**：上收巡检新增候选「长耗时仓库验证预算与超时披露」为正式 backlog 候选（登记于「候选评估中」，暂缓；不立项当前阶段、不进入实现阶段）；候选池 3 → 4、待上收 1 → 0。
 >
 > **2026-12-22 平台侧巡检反馈登记**：接收并登记 momei Node 运行时偏差、express-template 工具链 / 告警状态口径、rss-impact-server 超时预算与 self-scan 归属核实；新增候选「平台运行时按仓库声明解析与安装失败归因」「平台告警状态探测与报告口径校正」，候选池 4 → 6、待上收 0；详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
+>
+> **2026-12-25 告警忽略 / 豁免配置评估登记**：按用户指示完成可行性与方案评估并登记候选「告警忽略 / 豁免配置」（候选评估中，不立项当前阶段、不进入实现阶段）；候选池 6 → 7、待上收 0；详见 [告警忽略 / 豁免配置评估](../design/governance/2026-12-25-alert-waiver-config-evaluation.md)。
 
 ## 长期主线任务（可跨阶段保留）
 
@@ -61,7 +63,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-22 平台侧反馈登记后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、长耗时仓库验证预算与超时披露（暂缓）、平台运行时按仓库声明解析与安装失败归因（计划）、平台告警状态探测与报告口径校正（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-25 告警豁免评估登记后复算）**：本区 **7 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 7/7）。本区七条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、长耗时仓库验证预算与超时披露（暂缓）、平台运行时按仓库声明解析与安装失败归因（计划）、平台告警状态探测与报告口径校正（暂缓）、告警忽略 / 豁免配置（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -92,6 +94,8 @@
 - **平台运行时按仓库声明解析与安装失败归因（P2 🛠️，2026-12-22 巡检平台侧反馈登记；重要 4 / 紧急 3 / 建议：计划——momei 第 5 次安装失败）** —— **平台侧**：momei run `68a6d771f98011b6`（12-22，第 4 次复现）与 `68a7f12f14c01094`（12-22T22:16Z，第 5 次复现，`environmentalFailures=1`、`[multi-version] ... skipped (pristine install baseline failed)`）在平台 `node v26.15.0` / `pnpm 11.18.0` 下 `pnpm install --frozen-lockfile` 报 `better-sqlite3@13.2.0` `gyp ERR! not ok`；momei 核实 `.nvmrc=26.13.1`、`engines.node=26.x`、`packageManager=pnpm@11.17.0`，better-sqlite3 13.2.0 自带预编译 N-API 二进制、本地 Node 26.13.1/26.x 正常 → 仓库侧无需改动，归因为平台未按声明解析 Node/pnpm 且安装失败归因偏差。**建议 / 验收方向**：安全解析 `.nvmrc` / `engines` / `packageManager`（白名单 / 来源披露），run 详情区分平台环境偏差与目标仓库失败，补正负例与 momei 复验；不代改目标仓库。**状态**：候选评估中。**2026-12-25 巡检补充**：rss-image-download run `68aad6c2cb001b2b` 出现同形 `pnpm install --frozen-lockfile` 预存失败（`better-sqlite3@13.2.0`、`gyp ERR! node -v v26.15.0` / `not ok`、`alertsFound=0`，4 条验证门未执行）；该仓 `.nvmrc` / `engines` / `packageManager` 声明未核实，仅登记同形证据、不据此追改。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
 
 - **平台告警状态探测与报告口径校正（P2 🛠️，2026-12-22 巡检平台侧反馈登记；重要 3 / 紧急 3 / 建议：暂缓）** —— **平台侧**：巡检报告仍将 express-template 标为「Dependabot alerts 未开启」（run `68a1d3a26d8013d3`），但项目确认 alerts / security updates 已开启、open 0，报告已过时；当前按 403 文案归 `ALERTS_DISABLED` 且提示「非 token 权限问题」，配置探测不等同实际启用状态。**建议 / 验收方向**：区分未配置 / token 权限 / 实际未开启 / 历史快照，报告展示探测时间与来源，express-template 不再误报，补状态矩阵单测与夹具 / 实仓验证。**状态**：候选评估中。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
+
+- **告警忽略 / 豁免配置（P2 🛡️，2026-12-25 用户指示评估登记；重要 4 / 紧急 3 / 建议：计划——多仓已登记豁免但 dependfix 仍全量按未修复告警通知）** —— **目标**：让 dependfix 识别仓库已登记的受控豁免，区分「原始 open / 已豁免 / 有效未修复 / 过期或无效」，减少误报与重复通知且不静默漏洞。**范围**：`packages/core` / `packages/engine` 的告警解析、匹配与报告口径；平台通知 / 持久化字段与 UI 展示（分阶段）；仓库级标准豁免文件与中心策略；不改 GitHub 告警状态。**现状与可复算依据**：dependfix 仅有 `severityThreshold` / `maxAlertsPerRepository` / `allowMajorUpgrade`，无按 GHSA / 包 / 路径的告警豁免（`packages/engine/src/config/index.ts:817`、`packages/core/src/filters/alert-filter.ts:72`）；2026-12-25 只读核查 `gh api repos/CaoMeiYouRen/<repo>/dependabot/alerts?state=open&per_page=100 --paginate` 与各仓豁免文件：5 仓 32 条 open High（caomei-auth 24、rss-impact-server 2、rss-to-memos-sync 2、stylelint-config-cmyr 2、momei 2）中 28 条属已登记豁免（caomei-auth 24 条对应 `.github/security-alert-exemptions.json` 的 alertNumber；momei 2 条对应 `.github/security/dependency-risk-allowlist.json`；rss-impact-server 2 条对应 `docs/security-waivers.md`），4 条未登记。**方案草案**：推荐混合方案 D——仓库级 `.github/dependfix-waivers.json` 作为豁免事实源，中心独立策略只设上限 / 禁止项（Critical 禁止、High 须到期 + ticket + runtime 补偿控制）；匹配维度 AND、过期自动重新暴露、无效配置 fail-closed；仅影响 dependfix 归类 / 修复规划 / 报告通知口径，不 dismiss GitHub 告警、不依赖 `audit.ignore`；默认关闭（`waiverMode=off`）。**验收标准（草案）**：① 只读解析 + 报告「原始 / 已豁免 / 有效未修复 / 已过期 / 无效配置」口径；② 豁免告警不进入修复 / PR、不占 `maxAlertsPerRepository` 配额、不直接修改 GitHub 告警；③ schema / 匹配 / 过期 / 冲突 / 误放行回归测试与 `waiverMode=off` 兼容快照通过；④ 中心策略禁止 Critical 豁免并约束 High 最长有效期。**交付物（草案）**：阶段 0 解析 + 报告字段 + 单测（约 1-2 commits）；阶段 1 通知 / 持久化口径迁移（2-3 commits，按用户裁定推进）。**不做**：不改 GitHub 告警状态、不复用 `audit.ignore` / `release-security-exemptions.json`、不在本轮实现读取逻辑或改扫描 / 通知 / 修复行为。**风险与缓解**：豁免长期静默 → 强制 expiresAt / reviewBy、过期自动复现、Critical 禁止、无效 fail-closed；配置漂移 / 多格式 → 固定单一路径 + 仅阶段 1 只读适配旧 JSON + unused / 过期盘点；误匹配范围过大 → 包 / advisory 精确匹配、禁止通配、scope 必填。**触发条件**：用户确认待裁定项（配置位置、High / Critical 允许范围、最长豁免期、是否读取旧格式）并上收阶段后实施。详见 [告警忽略 / 豁免配置评估](../design/governance/2026-12-25-alert-waiver-config-evaluation.md)。
 
 ### 待上收候选（评估完成，等待用户决策）
 

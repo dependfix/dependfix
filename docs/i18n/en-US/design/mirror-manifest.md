@@ -176,6 +176,7 @@
 | `docs/design/governance/2026-12-22-self-scan-lint-root-cause.md` | 未重译（平台 self-scan lint 预存失败根因复现与修复记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-platform-side-feedback.md` | 未重译（2026-12-22 巡检平台侧问题反馈接收与登记；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-23-node-baseline-policy-confirmation.md` | 未重译（Node 运行时安全基线策略确认记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-25-alert-waiver-config-evaluation.md` | 未重译（告警忽略 / 豁免配置可行性与方案评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

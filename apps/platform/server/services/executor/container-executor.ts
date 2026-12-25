@@ -38,6 +38,18 @@ import { MemoryLogger } from '#server/utils/memory-logger'
 import { logger as platformLogger, type PlatformLogger } from '#server/utils/logger'
 import { detectSigkill, startResourceMonitor } from '#server/utils/resource-usage'
 import { sanitizeString } from '#server/utils/sanitize'
+import {
+    formatRuntimeResolutionLog,
+    resolveRuntimeResolution,
+    type PlatformRuntimeVersions,
+    type RawRuntimeDeclarationSources,
+    type RuntimeResolution,
+} from '#server/utils/runtime-declaration'
+import {
+    attachRuntimeToResult,
+    readLocalRuntimeDeclarationSources,
+    type RemoteRuntimeDeclarationReader,
+} from '#server/services/runtime-declaration-probe'
 
 const execFileAsync = promisify(execFile)
 
@@ -323,6 +335,10 @@ export class ContainerExecutor implements ScanExecutor {
     private readonly cloneMaxRetries: number
     /** 超时取消后等待引擎落定的宽限期（见 `engine-run.ts` 的 `ABORT_GRACE_MS`）。 */
     private readonly abortGraceMs: number
+    /** 平台实际运行时版本（编排层探测传入；单测缺省时 pnpm 为 null，不触子进程探测） */
+    private readonly platformRuntime: PlatformRuntimeVersions
+    /** report-only 无本地 clone 时的只读声明读取器（编排层注入；缺省视为未读取） */
+    private readonly readRemoteRuntimeDeclarations?: RemoteRuntimeDeclarationReader
 
     constructor(options: {
         workRoot: string
@@ -334,6 +350,8 @@ export class ContainerExecutor implements ScanExecutor {
         verifyCommandTimeoutMs?: number
         /** 仓库级安装类命令超时（毫秒；缺省走引擎 env / 内置默认） */
         installTimeoutMs?: number
+        platformRuntime?: PlatformRuntimeVersions
+        readRemoteRuntimeDeclarations?: RemoteRuntimeDeclarationReader
     } = { workRoot: process.env.DATABASE_PATH ? join(process.env.DATABASE_PATH, '..', 'runs') : 'data/runs' }) {
         this.workRoot = options.workRoot
         this.timeoutMs = options.timeoutMs ?? resolveExecutionTimeoutMs()
@@ -346,6 +364,11 @@ export class ContainerExecutor implements ScanExecutor {
         this.cloneMaxRetries = options.cloneMaxRetries
             ?? parsePositiveInt(process.env.CLONE_MAX_RETRIES, DEFAULT_CLONE_MAX_RETRIES)
         this.abortGraceMs = options.abortGraceMs ?? ABORT_GRACE_MS
+        this.platformRuntime = options.platformRuntime ?? {
+            nodeVersion: process.versions.node || null,
+            pnpmVersion: null,
+        }
+        this.readRemoteRuntimeDeclarations = options.readRemoteRuntimeDeclarations
     }
 
     async isAvailable(): Promise<boolean> {
@@ -362,8 +385,25 @@ export class ContainerExecutor implements ScanExecutor {
         const startedAt = new Date().toISOString()
         const monitor = startResourceMonitor()
         const runLogger = platformLogger.child({ runId: ctx.runId })
+        // 创建 MemoryLogger 捕获执行日志（同时输出到控制台）；在 runtime 解析 / 归因日志之后重新序列化
+        const memLogger = new MemoryLogger({
+            name: 'dependfix',
+            console: true,
+            maxEntries: 1000,
+        })
+        const runtimeRef: { current?: RuntimeResolution } = {}
+        const finalizeRuntime = (result: ScanExecutorResult): ScanExecutorResult => {
+            if (!runtimeRef.current) {
+                return result
+            }
+            attachRuntimeToResult(result, runtimeRef.current, {
+                error: result.error ?? null,
+                engineErrors: result.result?.errors ?? null,
+            }, memLogger)
+            return result
+        }
         try {
-            const result = await this.executeRun(ctx, runLogger)
+            const result = finalizeRuntime(await this.executeRun(ctx, runLogger, memLogger, runtimeRef))
             const resource = monitor.stop()
             resource.sigkillDetected = detectSigkill([
                 ...(result.result?.errors ?? []).map((item) => item.message),
@@ -378,20 +418,59 @@ export class ContainerExecutor implements ScanExecutor {
             runLogger.error('[container-executor] unexpected failure during execute', { error })
             const resource = monitor.stop()
             resource.sigkillDetected = detectSigkill([message])
-            return {
+            return finalizeRuntime({
                 exitCode: 2,
                 error: { code: 'execution_failed', message },
                 resource,
                 startedAt,
                 finishedAt: new Date().toISOString(),
-            }
+            })
         } finally {
             // 异常路径也停止采样；stop 幂等，不覆盖已生成的快照
             monitor.stop()
         }
     }
 
-    private async executeRun(ctx: ScanExecutorContext, runLogger: PlatformLogger = platformLogger): Promise<ScanExecutorResult> {
+    /** 解析目标仓声明并对照平台运行时（失败不阻断扫描；只记 unavailable 回退） */
+    private async resolveRuntime(
+        ctx: ScanExecutorContext,
+        workDir: string,
+        isReportOnly: boolean,
+        memLogger: MemoryLogger,
+        runtimeRef: { current?: RuntimeResolution },
+    ): Promise<void> {
+        let resolution: RuntimeResolution
+        try {
+            let sources: RawRuntimeDeclarationSources
+            if (isReportOnly) {
+                sources = this.readRemoteRuntimeDeclarations
+                    ? await this.readRemoteRuntimeDeclarations({
+                        token: ctx.credential?.token,
+                        owner: ctx.repository.owner,
+                        repo: ctx.repository.name,
+                        ref: ctx.repository.defaultBranch,
+                    })
+                    : { status: 'unavailable', unavailableReason: 'remote-reader-not-configured' }
+            } else {
+                sources = await readLocalRuntimeDeclarationSources(workDir)
+            }
+            resolution = resolveRuntimeResolution(sources, this.platformRuntime)
+        } catch {
+            resolution = resolveRuntimeResolution(
+                { status: 'unavailable', unavailableReason: 'runtime-resolution-failed' },
+                this.platformRuntime,
+            )
+        }
+        runtimeRef.current = resolution
+        memLogger.info(formatRuntimeResolutionLog(resolution))
+    }
+
+    private async executeRun(
+        ctx: ScanExecutorContext,
+        runLogger: PlatformLogger = platformLogger,
+        memLogger: MemoryLogger = new MemoryLogger({ name: 'dependfix', console: true, maxEntries: 1000 }),
+        runtimeRef: { current?: RuntimeResolution } = {},
+    ): Promise<ScanExecutorResult> {
         const startedAt = new Date().toISOString()
         // 活动句柄基线（运行起点，引擎启动前）：未落定时以「运行期净增」判读「未 settle 句柄」，
         // 常驻句柄不计入；采集不可用由诊断侧写明，不当作零基线
@@ -413,14 +492,6 @@ export class ContainerExecutor implements ScanExecutor {
         // fix-and-pr 模式：push 成功后再创建 PR
         const needsPr = ctx.config.mode === 'fix-and-pr'
 
-        // 创建 MemoryLogger 捕获执行日志（同时输出到控制台）
-        // 作用域提升到 try 外部，确保 catch 块也能访问
-        const memLogger = new MemoryLogger({
-            name: 'dependfix',
-            console: true,
-            maxEntries: 1000,
-        })
-
         // 引擎运行 promise 提升到 try 外：超时路径需要据它等待宽限期（避免与引擎落盘互相踩）
         let engineRun: Promise<DependfixRunResult> | undefined
         // 取消未落定：finally 不直接删工作目录，改为移入 _pending 延迟清理并保留诊断
@@ -433,6 +504,9 @@ export class ContainerExecutor implements ScanExecutor {
             if (needsClone) {
                 await this.cloneRepository(owner, name, defaultBranch, workDir, { token: ctx.credential?.token, logger: memLogger })
             }
+
+            // 运行时声明解析：fix 类读 clone 后工作树；report-only 走编排层注入的只读 GitHub 读取器
+            await this.resolveRuntime(ctx, workDir, isReportOnly, memLogger, runtimeRef)
 
             // 记录修复前 HEAD — 用于修复后 hasNewCommit 判定（no-op 扫描不产生空 push）
             const preRunHead = needsPush ? await readHeadSha(workDir).catch(() => null) : null

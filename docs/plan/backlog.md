@@ -4,7 +4,7 @@
 >
 > **维护规则**（唯一权威声明见 [规划规范 §2.3](../standards/planning.md#_2-3-待办积压) + [§3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）：本文件只保留候选正文、状态与触发条件，不复制批次叙事；上收后从本文件移除，闭环记录由 `archive/` 分片与 `archive-log.md` 维护；长期主线卡在目标达成或被阶段闭环时整卡删除或改写状态。
 >
-> **最近规划盘点与裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为下一阶段主组合并登记 [M87](todo.md)（M86 已归档）；候选 B 保留待确认候选（未纳入），候选 D 未授权；backlog 候选池仍 3 项。
+> **历史规划裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为主组合并登记 M87（已归档，见 [M87 归档分片](archive/todo-archive-phases-m87.md)）；候选 B 待确认、候选 D 未授权；当时 3 项（现 8 项）。
 >
 > **2026-12-22 用户裁定**：上收巡检新增候选「长耗时仓库验证预算与超时披露」为正式 backlog 候选（登记于「候选评估中」，暂缓；不立项当前阶段、不进入实现阶段）；候选池 3 → 4、待上收 1 → 0。
 >
@@ -276,6 +276,12 @@
   - **2026-12-25 巡检回执**：self-scan run `68aad6c2d98019fe`（12-25T04:40Z，平台 buildCommit `064f295d`，仓库 HEAD `00f890ee`，已含 `1cb286ef` prelint）仍为 `verificationsFailed=1` / `pnpm lint` exit code 1（`pre-existing failure (no alerts or pending fixes ...)`，`alertsFound=0`，`verificationsPassed=1` / `verificationsFailed=1`，`durationMs=588075`）；日志显示 `prelint` 已执行（`$ pnpm build`），stderr 仍只有 `@stylistic/eslint-plugin` 两条弃用规则提示，无错误明细或 warnings 计数；本地 `00f890ee` 相对平台构建仅文档 / 工作流提交，无 lint 相关改动。维持 blocked / 外部环境差异观察，待完整 stderr 或可复现容器，不猜测根因、不降低 `max-warnings`。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
+### M87 归档残余（2026-12-25 登记）
+
+- **M87.3 真实 rootless / opt-in 沙箱取证（blocked）**：未执行；需非 root rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 镜像 / profile；M86.3 探测（root、仅 rootful socket、无 token、`WITH_DOCKER_CLI` 默认 false；compose 护栏 6 passed；gated 用例 env skip）仍适用。解除条件见 [M86 收尾验证记录 §3](../design/governance/2026-12-20-m86-closing-verification.md)；不写通过、不用宿主 rootful socket。
+- **M87.1 平台 self-scan 外部复验（blocked）**：本地 warning 10→8（`ea546c16`）；`4a37b383` 干净检出复现缺 workspace `dist` 根因，`1cb286ef` 加 `prelint` / `prelint:check` 前置 `pnpm build`（本地 exit 0）；平台 12-23/24/25 复验（`68a7f12f190019e2` / `68a93ac61cc01e0a` / `68aad6c2d98019fe`）仍 `pnpm lint` exit 1，缺完整 stderr / 容器，维持 blocked，不降低 `max-warnings`；详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
+- 归档见 [M87 分片](archive/todo-archive-phases-m87.md)；候选 B 待确认、候选 D 未授权；issue #331 既有跟踪不变。
+
 ## 已知边界与 known-issue
 
 ### 出站审计代理的明文代理路径未纳入隧道登记集（2026-11-19 登记，持续观察）
@@ -445,9 +451,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | M87 平台运行环境与依赖供应链卫生收口（2026-12-21 用户裁定 A+C；5 原子：self-scan lint / 运行环境诊断 / rootless 取证 / 过期 exclude 清理 / 豁免与告警复核；见 [todo.md](todo.md)） |
-| 阶段状态 | M87 进行中（2026-12-21 立项；M86 已于 2026-12-21 归档）；候选池 8 条 + 待上收 0 条；M59 / M60 / M63 / M65 / M67 / M68 / M70 / M72 / M73 残余留在本文件；E1/E2、真实 rootless Docker / `WITH_DOCKER_CLI=true` 镜像构建由 backlog / M87 跟踪残余；M84 残余（semver moderate）已由 overrides `semver@7: ^7.8.6` 闭环（2026-12-20）；issue #331 保持 open（2026-12-22 用户裁定按 n=1 验收；夹具与自动化预检完成，待人工受试者）；**v2.0.0 已于 2026-12-19 由 schedule run `50512833975` 发布**（定时发布首窗口取证 AC2 已证实、AC1 待无变更窗口）；下一阶段候选见 [2026-12-21 规划盘点](../design/governance/2026-12-21-planning-inventory.md)（A+C 已立项 M87，B 待确认、D 未授权） |
-| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M86 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M87 进行中；M0-M86 已归档） |
+| 当前阶段活跃任务 | 无进行中阶段（M87 已于 2026-12-25 归档；见 [todo-archive.md](todo-archive.md) / [M87 分片](archive/todo-archive-phases-m87.md)） |
+| 阶段状态 | 无进行中阶段（M87 已归档；候选池 8 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M87 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M87 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

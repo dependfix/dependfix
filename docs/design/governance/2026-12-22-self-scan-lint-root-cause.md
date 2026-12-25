@@ -2,7 +2,7 @@
 
 > **状态**：已在干净检出克隆中复现根因并完成本地最小修复；待下一轮平台 self-scan 复验，不宣称 run `68a6d771fc001b38` 已转绿。
 >
-> **范围**：根 `package.json`（`lint` / `lint:check` 前置构建钩子）、本记录、[backlog](../../plan/backlog.md)、[todo](../../plan/todo.md) 与 [M86 收尾验证记录](./2026-12-20-m86-closing-verification.md) 回填，以及索引（[governance/index.md](./index.md)）与镜像登记（[mirror-manifest.md](../../i18n/en-US/design/mirror-manifest.md)）；不改平台执行器 / 镜像 / `max-warnings` / 引擎默认验证链顺序 / 其他项目。
+> **范围**：根 `package.json`（`lint` / `lint:check` 前置构建钩子）、本记录、[backlog](../../plan/backlog.md)、阶段待办文件（现见 [M87 归档分片](../../plan/archive/todo-archive-phases-m87.md)）与 [M86 收尾验证记录](./2026-12-20-m86-closing-verification.md) 回填，以及索引（[governance/index.md](./index.md)）与镜像登记（[mirror-manifest.md](../../i18n/en-US/design/mirror-manifest.md)）；不改平台执行器 / 镜像 / `max-warnings` / 引擎默认验证链顺序 / 其他项目。
 
 ## 1. 现象与对照
 

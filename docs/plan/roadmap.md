@@ -95,8 +95,9 @@
 | M84: 依赖安全热修（Vite critical） | 修复 Dependabot #140（vite 6.x）→ override 6.4.6 | P0 | 已归档（2026-12-19） |
 | M85: 人类文档 P2、平台隔离与回滚计数可信收口 | 文档 P2 / 平台隔离 / 回滚计数 / E1/E2/E3 | P2-P3 | 已归档（2026-12-20；见 [roadmap](archive/roadmap-phases-m85.md) / [todo](archive/todo-archive-phases-m85.md)） |
 | M86: 收尾验证小阶段 | E1/E2 / rootless / engines | P2-P3 | 已归档（2026-12-21；[详情](archive/roadmap-phases-m86.md)） |
-| M87: 平台运行环境与依赖供应链卫生收口 | A 自扫描/C 依赖卫生 | P2-P3 | 进行中（[todo](todo.md)） |
-> **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
+| M87: 平台运行环境与依赖供应链卫生收口 | A 自扫描/C 依赖卫生 | P2-P3 | 已归档（2026-12-25；4/5 完成，M87.3 blocked；[详情](archive/roadmap-phases-m87.md)） |
+> **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。
+> 详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
 > **M0-M38 阶段详情**：见 [archive/roadmap-phases-m0-m38.md](archive/roadmap-phases-m0-m38.md)。
 
@@ -106,17 +107,16 @@
 > [M61](archive/roadmap-phases-m61.md) / [M62](archive/roadmap-phases-m62.md) / [M63](archive/roadmap-phases-m63.md) / [M64](archive/roadmap-phases-m64.md) / [M65](archive/roadmap-phases-m65.md) / [M66](archive/roadmap-phases-m66.md) / [M67](archive/roadmap-phases-m67.md) / [M68](archive/roadmap-phases-m68.md) / [M69](archive/roadmap-phases-m69.md) / [M70](archive/roadmap-phases-m70.md)；
 > [M71](archive/roadmap-phases-m71.md) / [M72](archive/roadmap-phases-m72.md) / [M73](archive/roadmap-phases-m73.md) / [M74](archive/roadmap-phases-m74.md) / [M75](archive/roadmap-phases-m75.md)；
 > [M76](archive/roadmap-phases-m76.md) / [M77](archive/roadmap-phases-m77.md) / [M78](archive/roadmap-phases-m78.md) / [M79](archive/roadmap-phases-m79.md) / [M80](archive/roadmap-phases-m80.md) / [M81](archive/roadmap-phases-m81.md) / [M82](archive/roadmap-phases-m82.md) / [M83](archive/roadmap-phases-m83.md) / [M84](archive/roadmap-phases-m84.md) / [M85](archive/roadmap-phases-m85.md) / [M86](archive/roadmap-phases-m86.md)。
-> 主文档仅保留概览；当前阶段 M87。
 
 ## 当前阶段
 
-**M87 平台运行环境与依赖供应链卫生收口**（见 [todo.md](todo.md)；M86 已归档）。
+**无进行中阶段**（M87 已归档；B 待确认、D 未授权）。
 
 ---
 
 ## 详细任务
 
-- 当前阶段：M87；归档 [todo-archive.md](todo-archive.md) / [archive/index.md](archive/index.md)；候选 [backlog.md](backlog.md)。
+- 当前无进行中阶段（M87 已归档）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
 
 ## 交付原则
 

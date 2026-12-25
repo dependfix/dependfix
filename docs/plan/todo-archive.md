@@ -9,6 +9,7 @@
 
 | 阶段 | 主题 | 归档文件 | 归档日期 |
 |:--|:--|:--|:--|
+| M87 | 平台运行环境与依赖供应链卫生收口（4 原子完成；M87.3 rootless blocked、M87.1 self-scan 外部复验 blocked） | [M87](archive/todo-archive-phases-m87.md) | 2026-12-25 |
 | M86 | 收尾验证小阶段（E1/E2/rootless/Node engines；外部项保留残余） | [M86](archive/todo-archive-phases-m86.md) | 2026-12-21 |
 | M85 | 人类文档 P2、平台隔离与回滚计数可信收口 | [M85](archive/todo-archive-phases-m85.md) | 2026-12-20 |
 | M84 | 依赖安全热修（Vite critical） | [M84](archive/todo-archive-phases-m84.md) | 2026-12-19 |

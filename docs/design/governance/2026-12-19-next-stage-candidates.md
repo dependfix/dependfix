@@ -6,7 +6,7 @@
 ## 1. 规划输入（2026-12-19 实测；规划时点为 M84 归档后、M85 立项前）
 
 - **仓库状态（改动前基线）**：`master`；`HEAD = origin/master = e5409d20`（`git rev-list --left-right --count HEAD...origin/master` = `0 0`）；`git status --porcelain` 为空；无未推送提交。
-- **当前阶段（规划时点）**：无活跃阶段；M84（2026-12-18 安全插队，1 原子）已完成并归档，M84.1 `d532ab2d`（standard R1 Pass），Dependabot #140 `state=fixed`（M84 归档后 `todo.md` 曾骨架化；用户裁定后已立项 M85，见 [M85 归档分片](../../plan/archive/todo-archive-phases-m85.md)）。
+- **当前阶段（规划时点）**：无活跃阶段；M84（2026-12-18 安全插队，1 原子）已完成并归档，M84.1 `d532ab2d`（standard R1 Pass），Dependabot #140 `state=fixed`（M84 归档后阶段待办文件曾骨架化；用户裁定后已立项 M85，见 [M85 归档分片](../../plan/archive/todo-archive-phases-m85.md)）。
 - **最近发布 / 升级 / 提交**：最新发布 tag 为 `v1.3.1` / `@dependfix/platform@1.4.0` 等（2026-12-12 UTC / 2026-12-13 Asia/Shanghai 创建；`git for-each-ref --sort=-creatordate refs/tags`）；M84 后阶段外提交包括 `f773b1f1` 运行镜像基底回归（保留 npm/npx）、`0f72d834` engine 版本化 overrides 结论修复、`97698919`/`9cade614`/`e5409d20` caomei-ui 1.8.0 升级与基线 / 实证、`478d8374` 巡检观察与回滚计数候选。
 - **待办 / 风险面**：open PR 0；open issue 仅 #331（人类可读文档分层提案，评论已接受方向，但 M82 P1 人工验收与 `docs:dev` 搜索冒烟仍在 `backlog.md`「待人工验收（真实环境，随可用性推进）」/「M82 P1 人工可用性测试与 docs:dev 搜索冒烟」 待执行）；backlog 候选评估 **6 项**（规划时；M85 上收 A/B/C 后 3 项，`backlog.md` 「候选评估中（待评估 / 本阶段延后项）」），待上收候选 0；M83.5 self-scan 2026-12-19 回执 `verificationsFailed=1`（`backlog.md`「M83 平台权限与交付链路可信收口残余」）；M84 残余 `semver` moderate `GHSA-rfgr-cjwv-66j6` 待另案评估（`backlog.md` 已知边界新增段）。
 - **规划约束**：遵守 [规划规范 §1.1](../../standards/planning.md#_1-1-硬性约束)（阶段核心条目默认 4-6、上限 8；类型平衡）与 [§2.5](../../standards/planning.md#_2-5-任务详细度要求)；候选池双轴评分（重要度 × 紧急度）仅作排序输入、不替代用户阶段准入（[§2.5 候选池双轴评分](../../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)）；本文件不改代码、不发布、不合并 PR、不关闭 issue、不创建新阶段编号。
@@ -157,7 +157,7 @@
 
 ## 6. 规划边界与下一步
 
-- 本候选规划交付时仅规划，未创建阶段编号、未写 `todo.md` 当前阶段条目、未改代码、未 push、未合并 PR、未关闭 issue；用户 2026-12-19 裁定推荐组合后已按规划规范立项 [M85](../../plan/archive/todo-archive-phases-m85.md)（已进入执行并归档，进度与提交记录见归档分片）。
+- 本候选规划交付时仅规划，未创建阶段编号、未写阶段待办文件当前阶段条目、未改代码、未 push、未合并 PR、未关闭 issue；用户 2026-12-19 裁定推荐组合后已按规划规范立项 [M85](../../plan/archive/todo-archive-phases-m85.md)（已进入执行并归档，进度与提交记录见归档分片）。
 - M85 已按 [规划规范 §3.1 / §3.4](../../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement) 完成交叉核验并把选中方向拆成 7 个八要素原子立项（含 M85.6 / M85.7 B 平台隔离，现见 [M85 归档分片](../../plan/archive/todo-archive-phases-m85.md)）；候选 A P2、B、C 已从 backlog 候选池上收移除，P1 翻译 / D 保留 backlog，E1/E2/E3 纳入 M85.5 并行验证；本文件保留为候选评估与用户裁定依据。
 - 当前 backlog 候选未被删除或合并（除上收项）；A / B / C 上收后候选池 6 → 3（双轴 3/3），剩余条目的触发条件与双轴标签保持不变。
 

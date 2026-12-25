@@ -1,6 +1,6 @@
 # M86 收尾验证记录（E1 / E2 / rootless / Node engines，2026-12-20）
 
-> **状态**：M86 小阶段执行与归档记录（2026-12-21 归档）；M86.1 自动化搜索冒烟完成、n=1 人工测试 blocked；M86.2 本地 lint 对照完成、平台回执 deferred；M86.3 真实 rootless 验证 blocked（环境不具备）；M86.4 Node engines 边界与 CI 声明核验完成（本机 Node 26.13.1 按设计失败）。未闭环外部项按 blocked / deferred 保留，不写成完成；后续归属见 [M86 归档分片](../../plan/archive/todo-archive-phases-m86.md) 与 [M87 待办](../../plan/todo.md)。
+> **状态**：M86 小阶段执行与归档记录（2026-12-21 归档）；M86.1 自动化搜索冒烟完成、n=1 人工测试 blocked；M86.2 本地 lint 对照完成、平台回执 deferred；M86.3 真实 rootless 验证 blocked（环境不具备）；M86.4 Node engines 边界与 CI 声明核验完成（本机 Node 26.13.1 按设计失败）。未闭环外部项按 blocked / deferred 保留，不写成完成；后续归属见 [M86 归档分片](../../plan/archive/todo-archive-phases-m86.md) 与 [M87 归档分片](../../plan/archive/todo-archive-phases-m87.md)。
 >
 > **范围**：按 [M86 归档分片](../../plan/archive/todo-archive-phases-m86.md) 与用户 2026-12-20 授权，仅收口 E1 / E2 / 真实 rootless / 本机与 CI Node 版本及 `check-node-engines` 环境核验；不扩展 backlog 其他候选、不改平台运行时 / 镜像 / 外部配置、不关闭 issue #331。
 
@@ -110,4 +110,4 @@
 
 - 本阶段按 [规划规范](../../standards/planning.md) 完成归档：阶段正文见 [todo 归档分片](../../plan/archive/todo-archive-phases-m86.md)、概览见 [roadmap 归档分片](../../plan/archive/roadmap-phases-m86.md)；M86 三个提交均已包含于 `origin/master`。
 - 未闭环项随归档保留：E1 n=1 人工测试 blocked、E2 平台 self-scan lint 差异 deferred、真实 rootless / opt-in 镜像 blocked；issue #331 保持 open 并更新 2026-12-21 研判进展。
-- 后续阶段：用户 2026-12-21 裁定候选 **A（平台运行环境与自扫描可信收口）+ C（依赖与供应链卫生收口）**，登记为 [M87](../../plan/todo.md)；候选 B 保留待确认、候选 D 未授权。
+- 后续阶段：用户 2026-12-21 裁定候选 **A（平台运行环境与自扫描可信收口）+ C（依赖与供应链卫生收口）**，登记为 M87（已归档，见 [M87 归档分片](../../plan/archive/todo-archive-phases-m87.md)）；候选 B 保留待确认、候选 D 未授权。

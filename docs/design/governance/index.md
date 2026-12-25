@@ -78,6 +78,7 @@
 | [2026-12-22 巡检平台侧问题反馈接收与登记](./2026-12-22-platform-side-feedback.md) | 平台侧反馈登记（momei Node 运行时解析偏差、express-template npm/告警状态口径、rss-impact-server 超时预算联动、self-scan 归属澄清） | 🟡 已登记（2026-12-22；候选评估中，不进入实现阶段） |
 | [Node 运行时安全基线策略确认（2026-12-23）](./2026-12-23-node-baseline-policy-confirmation.md) | 决策记录（现代化审计 P1：用户 2026-12-23 确认保留现行 26.15 Node 安全基线；不改变 engines/CI/Docker/依赖） | ✅ 已确认（2026-12-23；无运行配置改动） |
 | [告警忽略 / 豁免配置可行性与方案评估（2026-12-25）](./2026-12-25-alert-waiver-config-evaluation.md) | 规划评估（仓库级标准豁免 + 中心策略；schema、匹配优先级、到期复现、报告口径、分阶段路线与测试计划；未实现读取） | 🟡 评估完成（2026-12-25；已登记 backlog 候选，待用户裁定） |
+| [dependfix 告警豁免文件规范 v0.1（2026-12-25）](./2026-12-25-dependfix-waivers-spec-v0.1.md) | 安全治理规范草案（固定路径 `.github/dependfix-waivers.json`、schema/枚举、Critical 永不豁免、安全读取与 fail-closed、报告口径、借鉴来源、现有台账迁移路线；附非运行时草案 schema / 示例） | 🟡 v0.1 初稿（2026-12-25；未实现读取，迁移待逐仓授权） |
 | [删除类操作统一二次确认（2026-12-20）](./delete-confirmation.md) | 交互设计（删除入口盘点 / confirm-delete-dialog + useDeleteConfirmation 合同 / a11y 与 i18n / 测试与浏览器验证口径） | ✅ 已落地（2026-12-20） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |
 | [审计台账](./audit-ledger.md) | 审计证据（周期审计与发版审计的精简摘要） | ✅ 持续追加 |

@@ -1,0 +1,202 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/dependfix/dependfix/blob/master/docs/design/governance/dependfix-waivers.schema.v0.1.json",
+  "title": "dependfix repository waiver file (draft v0.1)",
+  "$comment": "非运行时草案 schema（结构/语法校验）；以下策略级约束由规范正文与实现校验共同执行，本文件不表达：真实日历日期、approvedAt < expiresAt <= approvedAt + 180 天、approvedAt <= reviewBy <= expiresAt、仅 severity=high 可匹配、Critical 永不豁免、secret/HTML 模式扫描、占位 ticket、目录/文件安全读取、根级原型键 fail-closed等。",
+  "type": "object",
+  "required": [
+    "schemaVersion",
+    "waivers"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "waivers": {
+      "type": "array",
+      "maxItems": 200,
+      "items": {
+        "$ref": "#/$defs/waiver"
+      }
+    }
+  },
+  "$defs": {
+    "date": {
+      "type": "string",
+      "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+      "$comment": "仅格式校验；真实日历合法性与相对顺序/天数由实现校验。"
+    },
+    "forbiddenRiskValue": {
+      "not": {
+        "enum": [
+          "__proto__",
+          "constructor",
+          "prototype"
+        ]
+      }
+    },
+    "waiver": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "ecosystem",
+        "package",
+        "advisory",
+        "scope",
+        "category",
+        "reason",
+        "owner",
+        "ticket",
+        "approvedBy",
+        "approvedAt",
+        "reviewBy",
+        "expiresAt"
+      ],
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._-]{0,99}$",
+          "allOf": [
+            {
+              "$ref": "#/$defs/forbiddenRiskValue"
+            }
+          ]
+        },
+        "ecosystem": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,31}$",
+          "allOf": [
+            {
+              "$ref": "#/$defs/forbiddenRiskValue"
+            }
+          ]
+        },
+        "package": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 214,
+          "pattern": "^[A-Za-z0-9@][A-Za-z0-9@/_.+-]{0,213}$",
+          "allOf": [
+            {
+              "$ref": "#/$defs/forbiddenRiskValue"
+            }
+          ]
+        },
+        "advisory": {
+          "type": "object",
+          "additionalProperties": false,
+          "minProperties": 1,
+          "properties": {
+            "ghsa": {
+              "type": "string",
+              "pattern": "^GHSA-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}$"
+            },
+            "cve": {
+              "type": "string",
+              "pattern": "^CVE-[0-9]{4}-[0-9]{4,}$"
+            }
+          }
+        },
+        "scope": {
+          "enum": [
+            "runtime",
+            "development"
+          ]
+        },
+        "manifestPath": {
+          "type": "string",
+          "maxLength": 255,
+          "pattern": "^(?!/)(?!.*\\.\\.)(?!.*//)(?!.*\\*)[A-Za-z0-9._/-]+$"
+        },
+        "installedVersion": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64,
+          "pattern": "^[A-Za-z0-9v][A-Za-z0-9.+_-]{0,63}$",
+          "$comment": "精确版本字符串（按数据源返回原文逐字比较，不做 semver 解析）；范围/通配表达式非法。"
+        },
+        "dependencyPath": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 20,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512,
+            "pattern": "^[^>\\s]+(?:>[^>\\s]+)*$"
+          },
+          "$comment": "v0.1 保留字段但无同时具备 scope 与依赖链的数据源；带该字段的条目在 v0.1 一律不命中（fail-closed），阶段 0 不实现链匹配。"
+        },
+        "category": {
+          "enum": [
+            "false-positive",
+            "no-fix",
+            "mitigated",
+            "hard-fix",
+            "accepted-risk"
+          ]
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 500,
+          "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F<>]{10,500}$"
+        },
+        "compensatingControls": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 8,
+          "items": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300,
+            "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F<>]{1,300}$"
+          }
+        },
+        "owner": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F<>]{1,100}$"
+        },
+        "ticket": {
+          "type": "string",
+          "maxLength": 500,
+          "pattern": "^(?!(?:.*\\.\\.))(https://(?:[A-Za-z0-9-]+\\.)+[A-Za-z]{2,}(?:/[A-Za-z0-9._/-]+)?|(?:docs|\\.github)/[A-Za-z0-9._/-]+\\.md)(?:#[A-Za-z0-9._-]+)?$"
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "^(?=.*\\S)[^\\u0000-\\u001F\\u007F-\\u009F<>]{1,100}$"
+        },
+        "approvedAt": {
+          "$ref": "#/$defs/date"
+        },
+        "reviewBy": {
+          "$ref": "#/$defs/date"
+        },
+        "expiresAt": {
+          "$ref": "#/$defs/date"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "scope": {
+                "const": "runtime"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "compensatingControls"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

@@ -2,6 +2,8 @@
 
 > **状态**：评估完成、仅规划草案；**未实现读取逻辑、未改扫描 / 通知 / 修复行为、未改任何 GitHub 告警或仓库配置**。已登记 [backlog 候选](../../plan/backlog.md)；阶段上收与实现需用户另行决策。
 >
+> **后续（2026-12-25）**：规范 v0.1 已落档于 [dependfix 告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)。两者不一致时以规范 v0.1 为准（`category` 最终枚举 `false-positive / no-fix / mitigated / hard-fix / accepted-risk`，旧 `upstream-no-fix` 映射为 `no-fix`；`.github/dependfix.yml` 不承载 waivers / 路径 / `waiverMode`；固定文件 `.github/dependfix-waivers.json` 增加普通文件 / 256 KiB / 原型链风险键预筛要求）。本评估保留为背景与方案比较记录。
+>
 > **代码基线**：`master`（`cacc856e`，2026-12-25，工作区干净，与 `origin/master` 同步）；代码事实以本仓当前源码为准。
 >
 > **动因**：2026-12-25 告警批次只读核查发现 5 仓 32 条 open High 中 28 条为仓库已登记的受控豁免 / 上游无修复阻塞，但 dependfix 拉取后仍全部按「未修复高危」进入报告、通知与平台统计；各仓豁免载体已出现至少 3 种形态（`.github/security-alert-exemptions.json`、`.github/security/dependency-risk-allowlist.json`、`docs/security-waivers.md`）。

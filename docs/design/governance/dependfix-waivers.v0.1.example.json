@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "waivers": [
+    {
+      "id": "domutils-momei-removesubsets-2026-12-25",
+      "ecosystem": "npm",
+      "package": "domutils",
+      "advisory": { "ghsa": "GHSA-42h4-gpjh-8xhf", "cve": "CVE-2026-145165" },
+      "scope": "runtime",
+      "manifestPath": "pnpm-lock.yaml",
+      "category": "mitigated",
+      "reason": "mjml/cheerio 链仍依赖 domutils 2.8.0/3.2.2，上游无补丁且 4.x 与 cheerio 不兼容",
+      "compensatingControls": [
+        "removeSubsets 仅由 css-select 多根查询经受控 mjml/juice 邮件模板触达，不接受不可信外部 HTML"
+      ],
+      "owner": "CaoMeiYouRen",
+      "ticket": "https://github.com/CaoMeiYouRen/momei/blob/master/docs/design/governance/2026-12-23-domutils-allowlist-exception.md",
+      "approvedBy": "CaoMeiYouRen",
+      "approvedAt": "2026-12-25",
+      "reviewBy": "2027-03-31",
+      "expiresAt": "2027-03-31"
+    }
+  ]
+}

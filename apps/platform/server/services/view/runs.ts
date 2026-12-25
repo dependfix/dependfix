@@ -2,6 +2,7 @@ import { sanitizeV1Payload, sanitizeV1Text } from './text'
 import type { ScanResult } from '#server/entities/scan-result'
 import type { ScanRun } from '#server/entities/scan-run'
 import type { LogEntry } from '#server/utils/memory-logger'
+import { parseRuntimeResolution } from '#server/utils/runtime-declaration'
 import { parseRunResource } from '#server/utils/run-resource'
 
 /**
@@ -56,6 +57,8 @@ export const toRunDetailView = (input: {
         buildVersion: run.buildVersion ?? null,
         buildCommit: run.buildCommit ?? null,
         retriedFromRunId: run.retriedFromRunId ?? null,
+        // 运行时声明解析 / 平台偏差归因快照（旧数据 / action / sandbox 为 null → UI 未记录）
+        runtime: parseRuntimeResolution(run.runtimeJson),
         results: results.map((result) => ({
             id: result.id,
             source: result.source,

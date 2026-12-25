@@ -54,6 +54,34 @@ describe('GET /api/runs/[id]', () => {
             peakRssBytes: 6 * 1024 ** 3,
             oomKilled: true,
             resourceJson: JSON.stringify({ source: 'cgroup-v2', samples: 4 }),
+            runtimeJson: JSON.stringify({
+                schemaVersion: 1,
+                declarationStatus: 'ok',
+                node: {
+                    tool: 'node',
+                    runtimeVersion: '26.15.0',
+                    declaredVersion: '26.13.1',
+                    declaredRange: null,
+                    source: 'nvmrc',
+                    declarationKind: 'exact',
+                    fallback: true,
+                    fallbackReason: 'not-preinstalled',
+                    deviation: true,
+                },
+                pnpm: {
+                    tool: 'pnpm',
+                    runtimeVersion: '11.18.0',
+                    declaredVersion: '11.17.0',
+                    declaredRange: null,
+                    source: 'packageManager',
+                    declarationKind: 'exact',
+                    fallback: true,
+                    fallbackReason: 'not-preinstalled',
+                    deviation: true,
+                },
+                attribution: null,
+                warnings: [],
+            }),
         }))
         runId = run.id
 
@@ -128,6 +156,12 @@ describe('GET /api/runs/[id]', () => {
             peakRssBytes: 6 * 1024 ** 3,
             oomKilled: true,
             resource: { source: 'cgroup-v2', samples: 4 },
+            runtime: {
+                declarationStatus: 'ok',
+                node: { declaredVersion: '26.13.1', source: 'nvmrc', deviation: true },
+                pnpm: { declaredVersion: '11.17.0', source: 'packageManager', deviation: true },
+                attribution: null,
+            },
         })
         expect(detail.results as Record<string, unknown>[]).toHaveLength(1)
         expect((detail.results as Record<string, unknown>[])[0]).toMatchObject({

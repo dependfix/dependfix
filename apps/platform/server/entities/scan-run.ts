@@ -133,6 +133,14 @@ export class ScanRun extends BaseEntity {
     @Column({ type: 'text', nullable: true })
     resourceJson!: string | null
 
+    /**
+     * 目标仓运行时声明解析 / 平台运行时偏差归因快照（JSON，schemaVersion=1）。
+     * 仅容器执行器采集；旧数据 / action / sandbox 为 null（UI 按「未记录」降级）。
+     * 口径见 [平台运行时声明解析与失败归因](../../../../docs/design/governance/2026-12-25-platform-runtime-declaration-f1.md)。
+     */
+    @Column({ type: 'text', nullable: true, name: 'runtime_json' })
+    runtimeJson!: string | null
+
     /** 执行级错误（executor error.code/message，非业务失败） */
     @Column({ type: 'text', nullable: true })
     errorJson!: string | null

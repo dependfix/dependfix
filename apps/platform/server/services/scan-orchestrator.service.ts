@@ -18,6 +18,10 @@ import { cleanupFailedSandboxDelivery } from './sandbox-delivery-cleanup'
 import { recordEnvAuditEvent } from './env-audit-event'
 import { beginScanRunExecution } from './scan-run-start'
 import { resolveAiConfig } from './ai-config-resolver'
+import {
+    fetchRemoteRuntimeDeclarationSources,
+    probePlatformRuntimeVersions,
+} from './runtime-declaration-probe'
 import { resolveExecutionLimits } from '#server/utils/execution-limits'
 import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { buildRunSummarySnapshot } from '#server/utils/run-summary-snapshot'
@@ -29,6 +33,7 @@ import { ensureDatabaseInitialized } from '#server/database'
 import { detectSigkill, unavailableResourceUsage } from '#server/utils/resource-usage'
 import { resolveRunBuildStamp } from '#server/utils/run-build-info'
 import { logger } from '#server/utils/logger'
+import type { RuntimeResolution } from '#server/utils/runtime-declaration'
 import { captureLifecycleError, captureLifecycleEvent } from '#server/utils/observability'
 
 /**
@@ -128,6 +133,7 @@ export const createPendingScanRun = async (
         executorKind: resolveExecutorKind(repository, request),
         status: 'pending',
         startedAt: null,
+        runtimeJson: null,
         batchRunId: options?.batchRunId ?? null,
         retriedFromRunId: options?.retriedFromRunId ?? null,
         triggeredByUserId: options?.triggeredByUserId ?? null,
@@ -186,6 +192,7 @@ const persistRunTerminalState = async (
             peakRssBytes: run.peakRssBytes ?? null,
             oomKilled: run.oomKilled ?? null,
             resourceJson: run.resourceJson ?? null,
+            runtimeJson: run.runtimeJson ?? null,
             failureCode: run.failureCode ?? null,
             failureStage: run.failureStage ?? null,
             failureKind: run.failureKind ?? null,
@@ -350,6 +357,7 @@ const runScanInternal = async (
                 peakRssBytes: null,
                 oomKilled: null,
                 resourceJson: null,
+                runtimeJson: null,
                 mode: request.mode,
                 severityThreshold: request.severityThreshold,
                 executorKind,
@@ -381,6 +389,7 @@ const runScanInternal = async (
             status: 'running',
             startedAt: new Date(),
             executionTimeoutMs: executionLimits.executionTimeoutMs,
+            runtimeJson: null,
             batchRunId: options?.batchRunId ?? null,
             retriedFromRunId: options?.retriedFromRunId ?? null,
             triggeredByUserId: options?.triggeredByUserId ?? null,
@@ -456,12 +465,12 @@ const runScanInternal = async (
         ...(commitAuthor ? { commitAuthor } : {}),
         workDir: savedRun.id,
     }
-
     // 执行窗口资源快照：catch-all 也需保留已采集的真实值（不因后续落库失败清空审计事实）
     let resource: ExecutorResourceUsage | undefined
     // 执行日志（container 由 MemoryLogger 输出 / sandbox 由 stdout+stderr 尾部回传）：声明在 try 外，
     // 使 catch-all（reconcile / 落库抛错）也能把已采集的日志落库
     let logsJson: string | undefined | null
+    let runtimeResolution: RuntimeResolution | undefined
     // 采集侧日志丢弃数（三态：undefined = 未采集 → 落库 NULL；0 = 确认未丢；>0 = 丢弃 N 条）
     let logsDropped: number | undefined
     let decision: ReturnType<typeof resolveScanRunState> | undefined
@@ -522,6 +531,7 @@ const runScanInternal = async (
                     exitCode = execResult.exitCode
                     logsJson = execResult.logsJson ?? null
                     logsDropped = execResult.logsDropped
+                    runtimeResolution = execResult.runtime
                     // 沙箱内自包含交付：runUrl / PR 编号来自结果契约（fix 直推为分支页，fix-and-pr 为 PR 地址）
                     runUrl = execResult.runUrl ?? null
                     savedRun.prNumber = execResult.prNumber ?? null
@@ -546,6 +556,8 @@ const runScanInternal = async (
                     verifyCommandTimeoutMs: executionLimits.verifyCommandTimeoutMs,
                     installTimeoutMs: executionLimits.installTimeoutMs,
                     cloneTimeoutMs: executionLimits.cloneTimeoutMs,
+                    platformRuntime: await probePlatformRuntimeVersions(),
+                    readRemoteRuntimeDeclarations: fetchRemoteRuntimeDeclarationSources,
                 })
                 // 执行环境健康探测：container 无更底层回退，工作根不可写（磁盘满 / 只读 FS）
                 // 属「环境不可用」而非单次运行结果 → 记 container_unavailable 环境事件（recordEnvAuditEvent）
@@ -563,9 +575,9 @@ const runScanInternal = async (
                 // 捕获执行日志（MemoryLogger 输出）与采集侧丢弃数
                 logsJson = execResult.logsJson
                 logsDropped = execResult.logsDropped
+                runtimeResolution = execResult.runtime
             }
         }
-
         // 落库（状态机决策见 scan-run-state.ts 纯函数）：
         // - A 模式（container）：成功 → completed + results；执行级失败 → failed（不写半截结果）
         // - B 模式（github-action）：结果已拉取 → completed + results；触发已受理但结果未就绪
@@ -599,6 +611,7 @@ const runScanInternal = async (
         savedRun.peakRssBytes = resourceSnapshot.peakRssBytes
         savedRun.oomKilled = resourceSnapshot.oomKilled
         savedRun.resourceJson = JSON.stringify(resourceSnapshot)
+        setRuntimeSnapshot(savedRun, runtimeResolution)
         // 失败分类落库（单一事实源 run-failure-classify）：failed / dispatched 写三列，其余清空。
         // errorJson 口径与下方落库一致（优先状态机决策的 errorJson，回退执行器 error）；
         // engineCategories 供「errorJson 缺失但引擎已产出 result.errors」时回退细分。
@@ -730,6 +743,7 @@ const runScanInternal = async (
         savedRun.peakRssBytes = resourceSnapshot.peakRssBytes
         savedRun.oomKilled = resourceSnapshot.oomKilled
         savedRun.resourceJson = JSON.stringify(resourceSnapshot)
+        setRuntimeSnapshot(savedRun, runtimeResolution)
         // 编排 catch-all 也要保留执行日志（logsJson 在 try 外声明并已赋值）：
         // 否则 reconcile / 落库抛错时日志全丢，运行详情只剩「（无执行日志）」
         if (logsJson) {
@@ -756,6 +770,13 @@ const runScanInternal = async (
     }
 }
 
+/** 写入运行时声明解析快照；无产出（action / sandbox / 未采集）保持既有 NULL / 复用清空值。 */
+const setRuntimeSnapshot = (run: ScanRun, runtime: RuntimeResolution | undefined): void => {
+    if (runtime) {
+        run.runtimeJson = JSON.stringify(runtime)
+    }
+}
+
 /**
  * 探测 container 执行器环境可用性并执行。
  *
@@ -775,6 +796,7 @@ async function runContainerExecutor(
     logsJson: string | null
     logsDropped: number | undefined
     resource: ExecutorResourceUsage | undefined
+    runtime?: RuntimeResolution
 }> {
     if (!(await executor.isAvailable())) {
         return {
@@ -801,6 +823,7 @@ async function runContainerExecutor(
         logsJson: execResult.logsJson ?? null,
         logsDropped: execResult.logsDropped,
         resource: execResult.resource,
+        runtime: execResult.runtime,
     }
 }
 

@@ -65,6 +65,31 @@ interface RunDetailView {
      */
     buildVersion: string | null
     buildCommit: string | null
+    /** 运行时声明解析 / 平台运行时偏差归因快照（容器执行器采集；旧数据 / action / sandbox 为 null） */
+    runtime: {
+        declarationStatus: string
+        node: {
+            runtimeVersion: string | null
+            declaredVersion: string | null
+            declaredRange: string | null
+            source: string | null
+            declarationKind: string
+            fallback: boolean
+            fallbackReason: string | null
+            deviation: boolean
+        }
+        pnpm: {
+            runtimeVersion: string | null
+            declaredVersion: string | null
+            declaredRange: string | null
+            source: string | null
+            declarationKind: string
+            fallback: boolean
+            fallbackReason: string | null
+            deviation: boolean
+        }
+        attribution: { kind: string, tools: string[], reason: string } | null
+    } | null
     /** 执行资源 / OOM 归因：null = 不可采集（原因在 resource.degradedReason） */
     memoryMaxBytes: number | null
     peakRssBytes: number | null
@@ -538,6 +563,7 @@ watch(() => props.runId, (runId) => {
                     </CaomeiTag>
                 </div>
             </div>
+            <run-runtime-summary :runtime="detail.runtime" />
             <run-outcome-breakdown v-if="!isRunResultMissing(detail)" :summary="detail.summary" />
             <div v-if="detail.axiomQuery" class="run-detail__axiom-query">
                 <CaomeiButton

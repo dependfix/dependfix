@@ -120,6 +120,35 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
             environmentalFailureCount: 1,
             buildVersion: '2026.10.23',
             buildCommit: 'deadbeefcafe',
+            runtime: {
+                declarationStatus: 'ok',
+                node: {
+                    runtimeVersion: '26.15.0',
+                    declaredVersion: '26.13.1',
+                    declaredRange: null,
+                    source: 'nvmrc',
+                    declarationKind: 'exact',
+                    fallback: true,
+                    fallbackReason: 'not-preinstalled',
+                    deviation: true,
+                },
+                pnpm: {
+                    runtimeVersion: '11.18.0',
+                    declaredVersion: '11.17.0',
+                    declaredRange: null,
+                    source: 'packageManager',
+                    declarationKind: 'exact',
+                    fallback: true,
+                    fallbackReason: 'not-preinstalled',
+                    deviation: true,
+                },
+                attribution: {
+                    kind: 'platform-runtime-deviation',
+                    tools: ['node', 'pnpm'],
+                    reason: 'declared-version-differs',
+                },
+                warnings: [],
+            },
         })
         await installRoutes(page, [run])
 
@@ -151,6 +180,13 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
         // 构建版本回执：本次 run 由哪个部署产物执行（版本 · 短 commit）
         const buildMeta = detail.locator('.run-detail__meta-item').filter({ hasText: '构建版本' })
         await expect(buildMeta).toContainText('2026.10.23 · deadbeef')
+        const runtimeSection = detail.locator('.run-runtime')
+        await expect(runtimeSection).toContainText('运行时解析')
+        await expect(runtimeSection).toContainText('26.15.0 · 声明 26.13.1（.nvmrc）')
+        await expect(runtimeSection).toContainText('11.18.0 · 声明 11.17.0（packageManager）')
+        await expect(runtimeSection).toContainText('平台偏差')
+        await expect(runtimeSection).toContainText('失败归因')
+        await expect(runtimeSection).toContainText('平台运行时偏差')
         const breakdown = detail.locator('.run-outcome-breakdown')
         await expect(breakdown).toContainText('未修复 20 / 26')
         await expect(breakdown).toContainText('跨大版本 / 人工复核 4')

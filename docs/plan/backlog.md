@@ -4,7 +4,7 @@
 >
 > **维护规则**（唯一权威声明见 [规划规范 §2.3](../standards/planning.md#_2-3-待办积压) + [§3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）：本文件只保留候选正文、状态与触发条件，不复制批次叙事；上收后从本文件移除，闭环记录由 `archive/` 分片与 `archive-log.md` 维护；长期主线卡在目标达成或被阶段闭环时整卡删除或改写状态。
 >
-> **历史规划裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为主组合并登记 M87（已归档，见 [M87 归档分片](archive/todo-archive-phases-m87.md)）；候选 B 待确认、候选 D 未授权；当时 3 项（现 8 项）。
+> **历史规划裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为主组合并登记 M87（已归档，见 [M87 归档分片](archive/todo-archive-phases-m87.md)）；候选 B 待确认、候选 D 未授权；当时 3 项（现 6 项）。
 >
 > **2026-12-22 用户裁定**：上收巡检新增候选「长耗时仓库验证预算与超时披露」为正式 backlog 候选（登记于「候选评估中」，暂缓；不立项当前阶段、不进入实现阶段）；候选池 3 → 4、待上收 1 → 0。
 >
@@ -13,6 +13,8 @@
 > **2026-12-25 告警忽略 / 豁免配置评估登记**：按用户指示完成可行性与方案评估并登记候选「告警忽略 / 豁免配置」（候选评估中，不立项当前阶段、不进入实现阶段）；候选池 6 → 7、待上收 0；详见 [告警忽略 / 豁免配置评估](../design/governance/2026-12-25-alert-waiver-config-evaluation.md)。
 >
 > **2026-12-25 通用依赖风险检查脚本评估登记**：按用户指示完成可行性评估并登记候选「通用依赖风险检查脚本 / 包 / Action（dependfix gate）」（候选评估中，不立项当前阶段、不进入实现阶段）；候选池 7 → 8、待上收 0；详见 [通用依赖风险检查脚本可行性评估](../design/governance/2026-12-25-generic-security-gate-feasibility.md)。
+>
+> **2026-12-26 方案 A 立项同步**：用户选择方案 A（F2+F3 → S1/S2）并立项 **M88 平台反馈可信收口（F2 + F3）**；F2「平台告警状态探测与报告口径校正」与 F3「长耗时仓库验证预算与超时披露」从候选池上收（8 → 6）；S1/S2 保留后续候选；详见 [2026-12-26 规划评估](../design/governance/2026-12-26-next-stage-planning.md) §6 与 [todo.md §M88](todo.md)。
 >
 > **2026-12-25 下一阶段规划评估**：见 [规划评估](../design/governance/2026-12-25-next-stage-planning.md)（未改阶段 / 候选；待裁定）。
 
@@ -67,7 +69,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-25 通用门禁评估登记后复算）**：本区 **8 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 8/8）。本区八条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、长耗时仓库验证预算与超时披露（暂缓）、平台运行时按仓库声明解析与安装失败归因（计划）、平台告警状态探测与报告口径校正（暂缓）、告警忽略 / 豁免配置（计划）、通用依赖风险检查脚本 / 包 / Action（计划）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-26 方案 A 立项上收后复算）**：本区 **6 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 6/6）。本区六条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、平台运行时按仓库声明解析与安装失败归因（计划；F1 本地已实现待推送/验收）、告警忽略 / 豁免配置（计划；S1 后续阶段）、通用依赖风险检查脚本 / 包 / Action（计划；S2 受政策前置）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -88,16 +90,7 @@
   - **触发条件**：英文站需求增强或下一轮文档规划立项时。
   - **不做**：不重译 P2 入口页 / 模板 / 全量 frontmatter；不改运行时。
 
-- **长耗时仓库验证预算与超时披露（P2 🛠️，2026-12-22 巡检触发登记；重要 3 / 紧急 3 / 建议：暂缓——已观测第 3 次复现，待触发条件复评）** —— **2026-12-22 用户裁定**：上收为正式 backlog 候选（候选评估中，暂缓；不立项当前阶段、不进入实现阶段）。**来源 / 证据**：`CaoMeiYouRen/rss-impact-server` run `68a6d771edc01f7f`（12-22）/ `68a55e010640104b`（12-20）/ `68a4146a01001ce6`（12-19），平台 `history` / `get_run_logs`（复核记录 `artifacts/self-scan-lint-diff/candidate-evidence.md`，gitignored）。**现象**：目标仓库 `pnpm test`（`jest --config jest.config.ts`）连续超时——12-19 / 12-20 基线预检与终验均超时（930936ms / 981187ms）、`alertsFound>0` 进入写入链后触发 30 分钟运行上限 `execution_timeout - operation timeout after 1800000ms`、失败无 result → summary 为空；12-22 `alertsFound=0` 无写入（基线预检跳过），终验仍超时 699819ms（vp=4 / vf=1 / durationMs=801502，约 13.4 分钟，走基线红通道）。**影响**：三次扫描单仓累计约 75.5 分钟（durationMs 1,807,246 + 1,922,536 + 801,502），两次占满 30 分钟预算且无 summary 输出，降低巡检时效与结果可观测性。**归因（待项目侧核实）**：暂按目标仓库测试套件超出单命令超时与运行预算（非 dependfix 修复逻辑缺陷；不代改目标仓库）。**建议动作**：评估仓库级验证命令超时 / 预算配置面（含 `verifyCommands` 精简）、报告中「长耗时 / 超时验证」显式披露耗时与预算缺口，保持「环境受限超时不得并入预存豁免」。
-  - **触发条件**：同仓超时第 3 次复现（已观测 12-19 / 12-20 / 12-22；12-21 无该仓新 run，不写作连续自然日）；后续按触发条件复评或同类长耗时仓库增多时再评估。**状态**：候选评估中 / 暂缓（2026-12-22 用户裁定上收，待阶段选题）。
-  - **验收草案**：① 长耗时 / 超时验证命令在报告与 run 详情显式披露耗时与预算缺口；② 可选仓库级超时 / 跳过配置有正负例测试且默认行为不变；③ 超时不并入 `pre-existing` 豁免（保持 12-20 日志口径）。
-  - **不做**：不代改 rss-impact-server 测试套件或 `verifyCommands`；不提高全局默认超时 / 预算；不把环境受限超时并入既有失败。
-  - **风险与缓解**：配置放宽增加资源占用 → 仅可选仓库级配置且默认不变；超时与既有失败混淆 → 保留 environment-limited 不豁免 + 报告显式披露。
-  - **平台侧反馈联动（2026-12-22）**：平台侧验证超时预算 / 分段超时 / summary 披露纳入本候选；rss-impact-server 项目侧根因核实进行中，后续结论另行补充。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
-
-- **平台运行时按仓库声明解析与安装失败归因（P2 🛠️，2026-12-22 巡检平台侧反馈登记；重要 4 / 紧急 3 / 建议：计划——momei 第 5 次安装失败）** —— **平台侧**：momei run `68a6d771f98011b6`（12-22，第 4 次复现）与 `68a7f12f14c01094`（12-22T22:16Z，第 5 次复现，`environmentalFailures=1`、`[multi-version] ... skipped (pristine install baseline failed)`）在平台 `node v26.15.0` / `pnpm 11.18.0` 下 `pnpm install --frozen-lockfile` 报 `better-sqlite3@13.2.0` `gyp ERR! not ok`；momei 核实 `.nvmrc=26.13.1`、`engines.node=26.x`、`packageManager=pnpm@11.17.0`，better-sqlite3 13.2.0 自带预编译 N-API 二进制、本地 Node 26.13.1/26.x 正常 → 仓库侧无需改动，归因为平台未按声明解析 Node/pnpm 且安装失败归因偏差。**建议 / 验收方向**：安全解析 `.nvmrc` / `engines` / `packageManager`（白名单 / 来源披露），run 详情区分平台环境偏差与目标仓库失败，补正负例与 momei 复验；不代改目标仓库。**状态**：候选评估中。**2026-12-25 巡检补充**：rss-image-download run `68aad6c2cb001b2b` 出现同形 `pnpm install --frozen-lockfile` 预存失败（`better-sqlite3@13.2.0`、`gyp ERR! node -v v26.15.0` / `not ok`、`alertsFound=0`，4 条验证门未执行）；该仓 `.nvmrc` / `engines` / `packageManager` 声明未核实，仅登记同形证据、不据此追改。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
-
-- **平台告警状态探测与报告口径校正（P2 🛠️，2026-12-22 巡检平台侧反馈登记；重要 3 / 紧急 3 / 建议：暂缓）** —— **平台侧**：巡检报告仍将 express-template 标为「Dependabot alerts 未开启」（run `68a1d3a26d8013d3`），但项目确认 alerts / security updates 已开启、open 0，报告已过时；当前按 403 文案归 `ALERTS_DISABLED` 且提示「非 token 权限问题」，配置探测不等同实际启用状态。**建议 / 验收方向**：区分未配置 / token 权限 / 实际未开启 / 历史快照，报告展示探测时间与来源，express-template 不再误报，补状态矩阵单测与夹具 / 实仓验证。**状态**：候选评估中。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
+- **平台运行时按仓库声明解析与安装失败归因（P2 🛠️，2026-12-22 巡检平台侧反馈登记；重要 4 / 紧急 3 / 建议：计划——momei 第 5 次安装失败）** —— **平台侧**：momei run `68a6d771f98011b6`（12-22，第 4 次复现）与 `68a7f12f14c01094`（12-22T22:16Z，第 5 次复现，`environmentalFailures=1`、`[multi-version] ... skipped (pristine install baseline failed)`）在平台 `node v26.15.0` / `pnpm 11.18.0` 下 `pnpm install --frozen-lockfile` 报 `better-sqlite3@13.2.0` `gyp ERR! not ok`；momei 核实 `.nvmrc=26.13.1`、`engines.node=26.x`、`packageManager=pnpm@11.17.0`，better-sqlite3 13.2.0 自带预编译 N-API 二进制、本地 Node 26.13.1/26.x 正常 → 仓库侧无需改动，归因为平台未按声明解析 Node/pnpm 且安装失败归因偏差。**建议 / 验收方向**：安全解析 `.nvmrc` / `engines` / `packageManager`（白名单 / 来源披露），run 详情区分平台环境偏差与目标仓库失败，补正负例与 momei 复验；不代改目标仓库。**状态**：候选评估中；2026-12-25/26 F1 已在本地实现 7 提交（`65849458..3dfd111f`，未 push），候选保留待推送 / 验收闭环。**2026-12-25 巡检补充**：rss-image-download run `68aad6c2cb001b2b` 出现同形 `pnpm install --frozen-lockfile` 预存失败（`better-sqlite3@13.2.0`、`gyp ERR! node -v v26.15.0` / `not ok`、`alertsFound=0`，4 条验证门未执行）；该仓 `.nvmrc` / `engines` / `packageManager` 声明未核实，仅登记同形证据、不据此追改。详见 [平台侧反馈记录](../design/governance/2026-12-22-platform-side-feedback.md)。
 
 - **告警忽略 / 豁免配置（P2 🛡️，2026-12-25 用户指示评估登记；重要 4 / 紧急 3 / 建议：计划——多仓已登记豁免但 dependfix 仍全量按未修复告警通知）** —— **目标**：让 dependfix 识别仓库已登记的受控豁免，区分「原始 open / 已豁免 / 有效未修复 / 过期或无效」，减少误报与重复通知且不静默漏洞。**范围**：`packages/core` / `packages/engine` 的告警解析、匹配与报告口径；平台通知 / 持久化字段与 UI 展示（分阶段）；仓库级标准豁免文件与中心策略；不改 GitHub 告警状态。**现状与可复算依据**：dependfix 仅有 `severityThreshold` / `maxAlertsPerRepository` / `allowMajorUpgrade`，无按 GHSA / 包 / 路径的告警豁免（`packages/engine/src/config/index.ts:817`、`packages/core/src/filters/alert-filter.ts:72`）；2026-12-25 只读核查 `gh api repos/CaoMeiYouRen/<repo>/dependabot/alerts?state=open&per_page=100 --paginate` 与各仓豁免文件：5 仓 32 条 open High（caomei-auth 24、rss-impact-server 2、rss-to-memos-sync 2、stylelint-config-cmyr 2、momei 2）中 28 条属已登记豁免（caomei-auth 24 条对应 `.github/security-alert-exemptions.json` 的 alertNumber；momei 2 条对应 `.github/security/dependency-risk-allowlist.json`；rss-impact-server 2 条对应 `docs/security-waivers.md`），4 条未登记。**方案草案**：推荐混合方案 D——仓库级 `.github/dependfix-waivers.json` 作为豁免事实源，中心独立策略只设上限 / 禁止项（Critical 禁止、High 须到期 + ticket + runtime 补偿控制）；匹配维度 AND、过期自动重新暴露、无效配置 fail-closed；仅影响 dependfix 归类 / 修复规划 / 报告通知口径，不 dismiss GitHub 告警、不依赖 `audit.ignore`；默认关闭（`waiverMode=off`）。**验收标准（草案）**：① 只读解析 + 报告「原始 / 已豁免 / 有效未修复 / 已过期 / 无效配置」口径；② 豁免告警不进入修复 / PR、不占 `maxAlertsPerRepository` 配额、不直接修改 GitHub 告警；③ schema / 匹配 / 过期 / 冲突 / 误放行回归测试与 `waiverMode=off` 兼容快照通过；④ 中心策略禁止 Critical 豁免并约束 High 最长有效期。**交付物（草案）**：阶段 0 解析 + 报告字段 + 单测（约 1-2 commits）；阶段 1 通知 / 持久化口径迁移（2-3 commits，按用户裁定推进）。**不做**：不改 GitHub 告警状态、不复用 `audit.ignore` / `release-security-exemptions.json`、不在本轮实现读取逻辑或改扫描 / 通知 / 修复行为。**风险与缓解**：豁免长期静默 → 强制 expiresAt / reviewBy、过期自动复现、Critical 禁止、无效 fail-closed；配置漂移 / 多格式 → 固定单一路径 + 仅阶段 1 只读适配旧 JSON + unused / 过期盘点；误匹配范围过大 → 包 / advisory 精确匹配、禁止通配、scope 必填。**触发条件**：规范 v0.1 已初定路径 / 枚举 / 180 天上限与 Critical 禁止；待用户确认剩余政策项（中心策略载体、迁移审批日期、旧格式只读适配、试点仓）并上收阶段后实施。详见 [告警忽略 / 豁免配置评估](../design/governance/2026-12-25-alert-waiver-config-evaluation.md)；规范 v0.1 已落档 [dependfix 告警豁免文件规范 v0.1](../design/governance/2026-12-25-dependfix-waivers-spec-v0.1.md)（仅文档，未实现，迁移待逐仓授权）。
 
@@ -107,7 +100,7 @@
 
 > 本节为「评估完成、等待用户决策」候选的暂存区；候选**不含 `M\d+` 阶段编号**（[规划规范 §3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）。
 >
-> 当前无待上收候选（2026-12-22 用户裁定上收「长耗时仓库验证预算与超时披露」后转入「候选评估中」）。
+> 当前无待上收候选（2026-12-26 方案 A 上收 F2/F3 至 M88；其余候选仍在「候选评估中」）。
 
 ### 延期 / 暂缓项
 
@@ -276,7 +269,7 @@
   - **2026-12-23 巡检回执**：self-scan run `68a7f12f190019e2`（12-22T22:20Z，buildCommit `a7195d65`，已含 `1cb286ef` prelint 修复）仍为 `verificationsFailed=1` / `pnpm lint` exit code 1；日志显示 `prelint` 已执行（`$ pnpm build`），stderr 仍只有 `@stylistic/eslint-plugin` 两条弃用规则提示（`array-bracket-spacing` / `object-curly-spacing`）、无错误明细或 warnings 计数；本地 `064f295d` 实测 `pnpm run lint:check` exit 0（root 8 / platform 6 warnings）。维持 blocked / 外部环境差异观察，待完整 stderr 或可复现容器，不猜测根因、不降低 `max-warnings`。
   - **2026-12-24 巡检回执**：self-scan run `68a93ac61cc01e0a`（12-23T22:15Z，平台 buildCommit `064f295d`，仓库 HEAD `21b1bdfa`，已含 `1cb286ef` prelint）仍为 `verificationsFailed=1` / `pnpm lint` exit code 1（`pre-existing failure (no alerts or pending fixes ...)`，`alertsFound=0`）；日志显示 `prelint` 已执行（`$ pnpm build`），stderr 仍只有 `@stylistic/eslint-plugin` 两条弃用规则提示，无错误明细或 warnings 计数；本地 `21b1bdfa` 实测 `pnpm run lint:check` exit 0（0 errors / 6 warnings）。维持 blocked / 外部环境差异观察，待完整 stderr 或可复现容器，不猜测根因、不降低 `max-warnings`。
   - **2026-12-25 巡检回执**：self-scan run `68aad6c2d98019fe`（12-25T04:40Z，平台 buildCommit `064f295d`，仓库 HEAD `00f890ee`，已含 `1cb286ef` prelint）仍为 `verificationsFailed=1` / `pnpm lint` exit code 1（`pre-existing failure (no alerts or pending fixes ...)`，`alertsFound=0`，`verificationsPassed=1` / `verificationsFailed=1`，`durationMs=588075`）；日志显示 `prelint` 已执行（`$ pnpm build`），stderr 仍只有 `@stylistic/eslint-plugin` 两条弃用规则提示，无错误明细或 warnings 计数；本地 `00f890ee` 相对平台构建仅文档 / 工作流提交，无 lint 相关改动。维持 blocked / 外部环境差异观察，待完整 stderr 或可复现容器，不猜测根因、不降低 `max-warnings`。
-  - **2026-12-26 巡检回执**：self-scan run `68abcdf3fdc01646`（12-25T22:15Z，平台 buildCommit `064f295d`，仓库 HEAD `65849458`，已含 `1cb286ef` prelint）仍为 `verificationsFailed=1`（`pre-existing failure (no alerts or pending fixes ...)`，`alertsFound=0`，`verificationsPassed=1` / `verificationsFailed=1`，`durationMs=863949`）；失败形态由历次 `pnpm lint` exit code 1 变为 `timed out after 831091ms`（约 13.9 分钟），raw 日志显示 `[baseline] Skipping pre-fix baseline ... no writable work`、`[ci-alignment] ... differs`，无 stderr 错误明细；本地 `65849458` 相对平台构建仅文档 / 工作流提交，无 lint 相关改动。与候选「长耗时仓库验证预算与超时披露」同类长耗时验证样本，归因为平台 self-scan 外部阻塞持续（不排除容器资源 / 验证命令超时预算），维持 blocked，不降低 `max-warnings`、不改修复逻辑。
+  - **2026-12-26 巡检回执**：self-scan run `68abcdf3fdc01646`（12-25T22:15Z，平台 buildCommit `064f295d`，仓库 HEAD `65849458`，已含 `1cb286ef` prelint）仍为 `verificationsFailed=1`（`pre-existing failure (no alerts or pending fixes ...)`，`alertsFound=0`，`verificationsPassed=1` / `verificationsFailed=1`，`durationMs=863949`）；失败形态由历次 `pnpm lint` exit code 1 变为 `timed out after 831091ms`（约 13.9 分钟），raw 日志显示 `[baseline] Skipping pre-fix baseline ... no writable work`、`[ci-alignment] ... differs`，无 stderr 错误明细；本地 `65849458` 相对平台构建仅文档 / 工作流提交，无 lint 相关改动。与已上收 M88.2（F3 长耗时验证预算与超时披露）同类长耗时验证样本，归因为平台 self-scan 外部阻塞持续（不排除容器资源 / 验证命令超时预算），维持 blocked，不降低 `max-warnings`、不改修复逻辑。
 - **真实 GitHub API 契约**：M83.3 / M83.4 固定分支 update、关闭 PR 与尝试标记往返仅 mock 单测覆盖，发布前手工核验（不阻断归档）。
 
 ### M87 归档残余（2026-12-25 登记）
@@ -439,7 +432,7 @@
 
 ### 平台侧巡检反馈观察（2026-12-22 登记，持续观察）
 
-- **express-template 工具链与告警状态**：run `68a1d3a26d8013d3`（2026-12-18）`pnpm test` 报 `npm: not found`（当时脚本 `npm run test:e2e`）；仓库侧已改用 `pnpm run test:e2e`（`6843f16`），平台侧 12-18 基座回归已保留 `npm/npx`（[platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)）。**2026-12-25 新 run `68aad6c2dac013c6`** 已推进到 `pnpm test`（不再出现 `npm: not found`，但仓库脚本已改用 pnpm，不能单独作为 npm 保留的实仓证明）；新失败为 `EADDRINUSE :::3000`，归平台共享容器端口冲突（见下「容器执行器共享端口命名空间」）；该 run `reposWithAlertsDisabled=0`，未再出现「Dependabot alerts disabled」日志，告警状态误报样本暂未复现，候选口径校正保留。平台仍需明确标准 npm/pnpm/corepack 可用性或 pnpm-only 支持契约，环境缺失不得归因为目标仓库失败（详见 [平台侧反馈记录 §2.2](../design/governance/2026-12-22-platform-side-feedback.md)）。巡检「Dependabot alerts 未开启」已过时（项目确认已开启、open 0），校正见候选「平台告警状态探测与报告口径校正」。
+- **express-template 工具链与告警状态**：run `68a1d3a26d8013d3`（2026-12-18）`pnpm test` 报 `npm: not found`（当时脚本 `npm run test:e2e`）；仓库侧已改用 `pnpm run test:e2e`（`6843f16`），平台侧 12-18 基座回归已保留 `npm/npx`（[platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)）。**2026-12-25 新 run `68aad6c2dac013c6`** 已推进到 `pnpm test`（不再出现 `npm: not found`，但仓库脚本已改用 pnpm，不能单独作为 npm 保留的实仓证明）；新失败为 `EADDRINUSE :::3000`，归平台共享容器端口冲突（见下「容器执行器共享端口命名空间」）；该 run `reposWithAlertsDisabled=0`，未再出现「Dependabot alerts disabled」日志，告警状态误报样本暂未复现；原候选口径校正已上收 M88.1（F2）。平台仍需明确标准 npm/pnpm/corepack 可用性或 pnpm-only 支持契约，环境缺失不得归因为目标仓库失败（详见 [平台侧反馈记录 §2.2](../design/governance/2026-12-22-platform-side-feedback.md)）。巡检「Dependabot alerts 未开启」已过时（项目确认已开启、open 0），校正已上收 M88.1（F2）。
 - **self-scan lint 差异（仓库侧根因已修复，平台复验未收敛）**：run `68a6d771fc001b38`（12-22）`pnpm lint` exit 1 vs 本地 `lint:check` exit 0，已复现为仓库侧 `dist` 构建前置缺口（非平台配置差异），已在 `1cb286ef` 修复；不并入平台侧改进项。**2026-12-23 平台复验**：run `68a7f12f190019e2`（buildCommit `a7195d65`，已含 `1cb286ef`）仍 `pnpm lint` exit 1、stderr 仅两条弃用规则提示，本地 `064f295d` `lint:check` exit 0 → 复验未收敛，维持观察待完整 stderr 或可复现容器。**2026-12-24 平台复验**：run `68a93ac61cc01e0a`（buildCommit `064f295d`，仓库 HEAD `21b1bdfa`）仍 `pnpm lint` exit 1、stderr 同形，本地 `21b1bdfa` `lint:check` exit 0 → 维持观察。**2026-12-25 平台复验**：run `68aad6c2d98019fe`（buildCommit `064f295d`，仓库 HEAD `00f890ee`）仍 `pnpm lint` exit 1、stderr 同形，本地无 lint 相关改动 → 维持观察。**2026-12-26 平台复验**：run `68abcdf3fdc01646`（buildCommit `064f295d`，仓库 HEAD `65849458`）`pnpm lint` 由 exit 1 变为 `timed out after 831091ms`，仍无 stderr 明细，本地无 lint 相关改动 → 维持观察。详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
 
 ### 容器执行器共享端口命名空间（2026-12-25 登记，持续观察）
@@ -455,9 +448,9 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无进行中阶段（M87 已于 2026-12-25 归档；见 [todo-archive.md](todo-archive.md) / [M87 分片](archive/todo-archive-phases-m87.md)） |
-| 阶段状态 | 无进行中阶段（M87 已归档；候选池 8 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 当前阶段活跃任务 | M88 平台反馈可信收口（F2 + F3）进行中（[todo.md](todo.md)）；M87 已归档 |
+| 阶段状态 | M88 进行中（2026-12-26 方案 A 立项：F2 + F3）；候选池 6 + 待上收 0；M87 已归档；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M87 已归档） |
-| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M87 已归档） |
+| 里程碑与阶段交付 | [roadmap.md](roadmap.md)（M88 进行中；M0-M87 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |
 | 历史归档索引 | [archive/index.md](archive/index.md) |

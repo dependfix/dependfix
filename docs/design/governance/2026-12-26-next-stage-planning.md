@@ -78,5 +78,12 @@
 
 - **只读命令 / API 证据（2026-12-26）**：`git status --porcelain`（空）；`git rev-list --left-right --count origin/master...HEAD` = `0 8`；`git log --oneline -9`；`gh run list --branch master --limit 15 --json ...`；`gh release list --limit 5`；`gh api repos/dependfix/dependfix/{dependabot,code-scanning,secret-scanning}/alerts?state=open&per_page=1`（均 0）；`gh issue list --state open`（#331）；`gh pr list --state open`（#357）；`pnpm audit --prod --audit-level=moderate --ignore-registry-errors --registry=https://registry.npmjs.org`（No known vulnerabilities found）；`pnpm run check:audit-cadence`（nextAudit=2026-12-26 / 台账 8 条）；`pnpm run check:doc-governance`（候选池 8/8、双轴 8/8、backlog 59,951 字符 warning 0 阻断）。
 - **文档 / 实现依据**：F1 [设计稿 §1–§7](./2026-12-25-platform-runtime-declaration-f1.md)；[2026-12-25 规划评估 §6](./2026-12-25-next-stage-planning.md) 用户裁定；[平台侧反馈登记](./2026-12-22-platform-side-feedback.md)；[豁免规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[gate 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)；[M87 归档分片](../../plan/archive/todo-archive-phases-m87.md)；`backlog.md` 巡检记录与 M87 残余；F1 本地 Review Gate 记录 `artifacts/review-gate/2026-12-25-platform-runtime-f1.md`（gitignored）。
-- **未验证 / 未覆盖**：F1 本地 8 提交尚未 push、未经远端 CI；真实 momei / rss-image-download 平台复验未执行；2026-12-26 周期审计尚未执行；M87.3 rootless / M87.1 self-scan 外部复验 blocked；#331 n=1 缺受试者；S1/S2 未实现；本文件未创建阶段 / 未改 `todo.md` / 未改 backlog 候选状态 / 未改代码 / 依赖 / 告警 / `AGENTS.md`、未 push / 发布 / 触发 release / 打 tag。
+- **未验证 / 未覆盖**：F1 本地 7 提交（另有巡检 / 规划 / 审计本地提交，当前本地共 11 提交）尚未 push、未经远端 CI；真实 momei / rss-image-download 平台复验未执行；2026-12-26 周期审计尚未执行；M87.3 rootless / M87.1 self-scan 外部复验 blocked；#331 n=1 缺受试者；S1/S2 未实现；本文件未创建阶段 / 未改 `todo.md` / 未改 backlog 候选状态 / 未改代码 / 依赖 / 告警 / `AGENTS.md`、未 push / 发布 / 触发 release / 打 tag。
 - **去向**：保留为下一阶段用户决策输入；用户裁定后按规划流程上收候选并正式立项（本文件不产生阶段编号）。
+
+## 6. 用户裁定登记（2026-12-26）
+
+- **用户选择**：2026-12-26 决策卡 `dec_b7636f08` 选择 **方案 A：F2+F3 → S1/S2**（见 §3 推荐组合）。已按规划规范立项 **M88 平台反馈可信收口（F2 + F3）**，当前阶段任务与切片见 [todo.md](../../plan/todo.md)；F2/F3 从 backlog 候选上收（候选池 8 → 6）。
+- **本轮范围**：先 F2（告警状态探测与报告口径校正）、F3（长耗时验证预算与超时披露）按预算推进；**S1 只读豁免报告与 S2 只读 gate 留待后续阶段另立项**；**本轮不实施 S2**，不改 `security.md §5.9` / 豁免 v0.1 政策边界，不改告警处置 / 不 dismiss / 不忽略告警。
+- **保留项**：F1 本地 7 提交（`65849458..3dfd111f`）未 push 保留；M87 残余（M87.3 rootless、M87.1 self-scan）、#331 n=1、§5.9 / v0.1 边界、旧格式/发布路径与外部复验等待裁定项保持原状态；不 push / 不发布 / 不触发 release / 不打 tag。
+- **去向**：方案 A 已登记 M88 当前阶段；待用户对 F1 推送 / 后续 S1/S2 与残余项继续裁定。

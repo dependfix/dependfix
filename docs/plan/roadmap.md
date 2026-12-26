@@ -76,7 +76,7 @@
 | M65: 平台可观测性与健康 | Sentry 错误 / 性能 / 日志接入 + 健康检查与外部 uptime 接入 + 邮件传输超时与周报节拍约束 + PR Check provider 原生日志富化 + 可观测性门禁与脱敏矩阵（用户 2026-11-21 选主题 B） | P1-P2 | 已归档（2026-11-21 规划 / 2026-11-23 归档；5 原子，容器健康探针已实测，见 [M65 详情分片](archive/roadmap-phases-m65.md) + [M65 归档分片](archive/todo-archive-phases-m65.md)） |
 | M66: 执行结果可信与失败归因 | peer-only 同 major 回退 + checkpoint `unknown` 重试 + PR 分支清理与 `push_failed` 细分 + 验证跳过交付可观测性 + 门户亚像素 + API 密钥管理入口 + pnpm store 治理与 API 安全审计临时批（插队；原「无补丁版本告警的稳定结论」已于 2026-11-24 再平衡移出 backlog）（用户 2026-11-23 选主题 A） | P2-P3 | 已归档（2026-11-23 规划 / 2026-11-25 归档；6 原子 + 2 临时批，见 [详情](archive/roadmap-phases-m66.md) + [归档](archive/todo-archive-phases-m66.md)） |
 | M67: 交付与发布链可信残余 | 无补丁版本告警稳定结论 + 平台基线红交付载体与仓库级配置 + 发布工作流无变更周空跑短路 + 破坏性提交机检 + 备份 `.tmp` 清扫年龄门槛（用户 2026-11-25 选主题 A） | P2-P3 | 已归档（2026-11-25 规划 / 2026-11-26 归档；5 原子，见 [M67 详情分片](archive/roadmap-phases-m67.md) + [M67 归档分片](archive/todo-archive-phases-m67.md)） |
-| M68: 运行面安全与镜像供应链 | 独立 installer 容器与 runtime 工具链移出 + 运行面漏洞检测最小周检 + 沙箱镜像双架构自包含冒烟与安全姿态 + 镜像构建去重与发布构建复用 + 发布安全输出采集时点（用户 2026-11-26 选主题 A） | P2-P3 | 已归档（2026-11-26 规划 / 2026-11-28 归档；M68.1 / M68.2 / M68.3 / M68.5 四原子 + M68.4 第一期 AC1 闭环 + 1 临时批（批次通知死链 / 孤儿运行可观测性）；AC2 / AC3 已于 2026-11-30 上收、2026-12-03 移出至 backlog 延期项（等发布窗口），PR #279（typescript-eslint）已事实闭环，见 [M68 详情分片](archive/roadmap-phases-m68.md) + [M68 归档分片](archive/todo-archive-phases-m68.md)） |
+| M68: 运行面安全与镜像供应链 | 独立 installer 容器与 runtime 工具链移出 + 运行面漏洞检测最小周检 + 沙箱镜像双架构自包含冒烟与安全姿态 + 镜像构建去重与发布构建复用 + 发布安全输出采集时点（用户 2026-11-26 选主题 A） | P2-P3 | 已归档（2026-11-26 规划 / 2026-11-28 归档；M68.1-M68.5 + 1 临时批；AC2/AC3 移出 backlog 等发布窗口；见 [M68 详情分片](archive/roadmap-phases-m68.md) + [M68 归档分片](archive/todo-archive-phases-m68.md)） |
 | M69: 执行链与并发正确性收口 | `pnpm_audit` 无 token 回退恢复 + Nuxt / 框架类默认验证链 `prepare` 前置 + 批次续跑并发原子性 + 契约抽取器嵌入列与 env 解构覆盖（2026-11-28 从 backlog 按 P2 / P3 优先级上收，用户指令立项） | P2-P3 | 已归档（2026-11-28 规划 / 同日归档；4 原子闭环，见 [M69 详情分片](archive/roadmap-phases-m69.md) + [M69 归档分片](archive/todo-archive-phases-m69.md)） |
 | M70: 交付回环与候选池治理 | 升级探针合批与门禁回滚粒度联动 + PR 回环有界重试 + backlog 候选池双轴评分 + backlog 容量治理（2026-11-28 从 backlog 按 P2 / P2 / P2 / P3 优先级上收，用户指令立项） | P2-P3 | 已归档（2026-11-28 规划 / 2026-11-30 归档；4 原子闭环，见 [M70 详情分片](archive/roadmap-phases-m70.md) + [M70 归档分片](archive/todo-archive-phases-m70.md)） |
 | M71: 发布窗口启用与文档债收口 | 定时发布启用 + 发布构建复用取证 + 企业私服 CDN 域补录 + 扫描偏好跨设备默认 + 文档体量治理 + `git-signing` 更名 | P2-P3 | 已归档（2026-12-03；4 原子闭环，2 原子移出至 backlog 延期项；见 [roadmap 分片](archive/roadmap-phases-m71.md) / [todo 分片](archive/todo-archive-phases-m71.md)） |
@@ -96,6 +96,7 @@
 | M85: 人类文档 P2、平台隔离与回滚计数可信收口 | 文档 P2 / 平台隔离 / 回滚计数 / E1/E2/E3 | P2-P3 | 已归档（2026-12-20；见 [roadmap](archive/roadmap-phases-m85.md) / [todo](archive/todo-archive-phases-m85.md)） |
 | M86: 收尾验证小阶段 | E1/E2 / rootless / engines | P2-P3 | 已归档（2026-12-21；[详情](archive/roadmap-phases-m86.md)） |
 | M87: 平台运行环境与依赖供应链卫生收口 | A 自扫描/C 依赖卫生 | P2-P3 | 已归档（2026-12-25；4/5 完成，M87.3 blocked；[详情](archive/roadmap-phases-m87.md)） |
+| M88: 平台反馈可信收口（F2 + F3） | F2 告警状态探测与报告口径 + F3 长耗时验证预算与超时披露 | P2 | 进行中（2026-12-26 方案 A） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。
 > 详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
@@ -110,13 +111,13 @@
 
 ## 当前阶段
 
-**无进行中阶段**（M87 已归档；B 待确认、D 未授权）。
+**M88 平台反馈可信收口（F2 + F3）** 进行中（[todo.md](todo.md)）。
 
 ---
 
 ## 详细任务
 
-- 当前无进行中阶段（M87 已归档）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
+- 当前阶段 [todo.md](todo.md)（M88）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
 
 ## 交付原则
 

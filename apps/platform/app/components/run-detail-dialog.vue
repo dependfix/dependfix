@@ -565,6 +565,7 @@ watch(() => props.runId, (runId) => {
             </div>
             <run-runtime-summary :runtime="detail.runtime" />
             <run-alert-status :summary="detail.summary" />
+            <run-long-running :summary="detail.summary" :error-code="detail.error?.code ?? null" />
             <run-outcome-breakdown v-if="!isRunResultMissing(detail)" :summary="detail.summary" />
             <div v-if="detail.axiomQuery" class="run-detail__axiom-query">
                 <CaomeiButton

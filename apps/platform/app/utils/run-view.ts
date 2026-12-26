@@ -566,3 +566,89 @@ export const formatRunDuration = (
     const formattedSeconds = new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(seconds)
     return t('alerts.runDurationSeconds', { seconds: formattedSeconds })
 }
+
+/** 单条验证超时披露（`summary.verificationTimeoutRecords`）。 */
+export interface VerificationTimeoutView {
+    repository: string
+    command: string
+    durationMs: number
+    timeoutMs: number | null
+    gapMs: number | null
+}
+
+/** 运行级执行超时披露（`summary.executionTimeout`；合成快照）。 */
+export interface ExecutionTimeoutView {
+    limitMs: number | null
+    durationMs: number | null
+    gapMs: number | null
+    command: string | null
+    commandTimeoutMs: number | null
+    phase: string | null
+}
+
+const nonNegativeNumber = (value: unknown): number | null =>
+    typeof value === 'number' && Number.isFinite(value) && value >= 0 ? value : null
+
+const nonEmptyString = (value: unknown): string | null =>
+    typeof value === 'string' && value.trim().length > 0 ? value : null
+
+/** 验证命令超时次数（`summary.verificationTimeouts`；旧 summary 缺失 → 0）。 */
+export const verificationTimeouts = (summary: Record<string, unknown> | null) =>
+    summaryNumber(summary, 'verificationTimeouts')
+
+/** 验证超时逐条记录（`summary.verificationTimeoutRecords`，最多 10 条；脏数据忽略）。 */
+export const verificationTimeoutRecords = (
+    summary: Record<string, unknown> | null,
+): VerificationTimeoutView[] => {
+    const raw = summary?.verificationTimeoutRecords
+    if (!Array.isArray(raw)) {
+        return []
+    }
+    return raw
+        .filter((item): item is Record<string, unknown> => typeof item === 'object' && item !== null)
+        .flatMap((record) => {
+            const repository = nonEmptyString(record.repository)
+            const command = nonEmptyString(record.command)
+            const durationMs = nonNegativeNumber(record.durationMs)
+            if (!repository || !command || durationMs === null) {
+                return []
+            }
+            const timeoutMs = nonNegativeNumber(record.timeoutMs)
+            const gapRaw = nonNegativeNumber(record.gapMs)
+            return [{
+                repository,
+                command,
+                durationMs,
+                timeoutMs,
+                gapMs: gapRaw ?? (timeoutMs !== null ? Math.max(0, durationMs - timeoutMs) : null),
+            }]
+        })
+        .slice(0, 10)
+}
+
+/**
+ * 运行级执行超时披露（`summary.executionTimeout`；旧 run 无该字段 → null）。
+ *
+ * 只接受 `code === 'execution_timeout'` 的对象；缺字段 / 脏数据逐项降级为 null
+ * （UI 显示「未记录」而不是编造数值）。
+ */
+export const executionTimeoutDisclosure = (
+    summary: Record<string, unknown> | null,
+): ExecutionTimeoutView | null => {
+    const raw = summary?.executionTimeout
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return null
+    }
+    const record = raw as Record<string, unknown>
+    if (record.code !== 'execution_timeout') {
+        return null
+    }
+    return {
+        limitMs: nonNegativeNumber(record.limitMs),
+        durationMs: nonNegativeNumber(record.durationMs),
+        gapMs: nonNegativeNumber(record.gapMs),
+        command: nonEmptyString(record.command),
+        commandTimeoutMs: nonNegativeNumber(record.commandTimeoutMs),
+        phase: nonEmptyString(record.phase),
+    }
+}

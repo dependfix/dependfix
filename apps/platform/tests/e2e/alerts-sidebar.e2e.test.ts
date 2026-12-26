@@ -122,6 +122,14 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
                     probedAt: '2026-12-26T00:00:00.000Z',
                     probeSource: 'probe-error',
                 }],
+                verificationTimeouts: 1,
+                verificationTimeoutRecords: [{
+                    repository: 'foo/bar',
+                    command: 'pnpm test',
+                    durationMs: 699819,
+                    timeoutMs: 600000,
+                    gapMs: 99819,
+                }],
             },
             exitCode: 1,
             environmentalFailureCount: 1,
@@ -199,6 +207,11 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
         await expect(alertStatus).toContainText('foo/bar')
         await expect(alertStatus).toContainText('Token 权限 / 无法确认')
         await expect(alertStatus).toContainText('probe-error')
+        const longRunning = detail.locator('.run-long-running')
+        await expect(longRunning).toContainText('验证超时 1 次')
+        await expect(longRunning).toContainText('pnpm test')
+        await expect(longRunning).toContainText('耗时 699819ms')
+        await expect(longRunning).toContainText('预算缺口 99819ms')
         const breakdown = detail.locator('.run-outcome-breakdown')
         await expect(breakdown).toContainText('未修复 20 / 26')
         await expect(breakdown).toContainText('跨大版本 / 人工复核 4')

@@ -10,6 +10,7 @@ import {
     deliverySkipIssues,
     deliverySkipped,
     environmentalFailureCount,
+    executionTimeoutDisclosure,
     formatBuildLabel,
     prNumberFromUrl,
     runDelivery,
@@ -28,6 +29,8 @@ import {
     unfixedAlerts,
     verificationSkipBreakdown,
     verificationSkipReasonLabel,
+    verificationTimeoutRecords,
+    verificationTimeouts,
     verificationSkipImpactLabel,
     verificationSkipSummary,
     verificationsSkipped,
@@ -376,5 +379,52 @@ describe('prNumberFromUrl', () => {
         expect(prNumberFromUrl('https://github.com/o/r/tree/dependfix/auto-fix-x')).toBeNull()
         expect(prNumberFromUrl(null)).toBeNull()
         expect(prNumberFromUrl('https://github.com/o/r/pull/abc')).toBeNull()
+    })
+})
+
+describe('verification timeouts / execution timeout disclosure', () => {
+    it('reads verification timeout count and sanitized records', () => {
+        const summary = {
+            verificationTimeouts: 2,
+            verificationTimeoutRecords: [
+                { repository: 'o/r', command: 'pnpm test', durationMs: 699_819, timeoutMs: 600_000, gapMs: 99_819 },
+                { repository: 'o/r', command: 'pnpm lint', durationMs: 831_091 },
+                { repository: 'o/r', command: 'pnpm build', durationMs: 500_000, timeoutMs: 600_000 },
+                { repository: '', command: 'pnpm noop', durationMs: 1 },
+                'bad',
+            ],
+        }
+        expect(verificationTimeouts(summary)).toBe(2)
+        expect(verificationTimeoutRecords(summary)).toEqual([
+            { repository: 'o/r', command: 'pnpm test', durationMs: 699_819, timeoutMs: 600_000, gapMs: 99_819 },
+            { repository: 'o/r', command: 'pnpm lint', durationMs: 831_091, timeoutMs: null, gapMs: null },
+            { repository: 'o/r', command: 'pnpm build', durationMs: 500_000, timeoutMs: 600_000, gapMs: 0 },
+        ])
+        expect(verificationTimeouts(null)).toBe(0)
+        expect(verificationTimeoutRecords(null)).toEqual([])
+    })
+
+    it('reads execution timeout disclosure and rejects malformed / wrong code', () => {
+        expect(executionTimeoutDisclosure({
+            executionTimeout: {
+                code: 'execution_timeout',
+                limitMs: 1_800_000,
+                durationMs: 1_800_600,
+                gapMs: 600,
+                command: 'pnpm test',
+                commandTimeoutMs: 600_000,
+                phase: 'verify',
+            },
+        })).toEqual({
+            limitMs: 1_800_000,
+            durationMs: 1_800_600,
+            gapMs: 600,
+            command: 'pnpm test',
+            commandTimeoutMs: 600_000,
+            phase: 'verify',
+        })
+        expect(executionTimeoutDisclosure({ executionTimeout: { code: 'other', limitMs: 1 } })).toBeNull()
+        expect(executionTimeoutDisclosure({ executionTimeout: 'bad' })).toBeNull()
+        expect(executionTimeoutDisclosure(null)).toBeNull()
     })
 })

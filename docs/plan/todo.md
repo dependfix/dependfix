@@ -45,7 +45,7 @@
 
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
-| M88.1 F2 告警状态探测与报告口径校正 | — | [ ] 待办 | — | — | 2-3 / 4-7 / 150-350 |
+| M88.1 F2 告警状态探测与报告口径校正 | — | [x] 完成 | `a60cae74` + `32a77a15` | code-reviewer + security-guardian Pass（R1→R2，0 blocker） | 2 code commits / 18 files / +637−65（+ docs） |
 | M88.2 F3 长耗时验证预算与超时披露 | — | [ ] 待办 | — | — | 2-3 / 4-6 / 150-300 |
 
 > **规划记录（2026-12-26）**：用户裁定方案 A；上收 F2 / F3 为 M88；S1/S2 留待后续阶段，不改 §5.9 / 豁免 v0.1 与告警处置边界；执行记录与审计结果执行期回填。
@@ -63,6 +63,7 @@
 - **依赖**：`packages/engine/src/github/errors.ts`、`repo-alerts.ts`、`token-hints.ts`；`packages/core/src/report/types.ts`；平台 run summary / run detail / i18n；[平台侧反馈 §2.3](../design/governance/2026-12-22-platform-side-feedback.md)；express-template 旧 run `68a1d3a26d8013d3` 与 12-25 新 run `68aad6c2dac013c6` 证据；GitHub API 只读复核可选。
 - **交付物**：2-3 commits / 4-7 files / 150-350 行；commit 1 语义 / 探测 + 报告字段 / Markdown（`packages/core/src/report/*`、`packages/engine/src/github/alerts-status.ts` / `app/repo-alerts.ts` / `app/result-assembly.ts` + 单测）；commit 2 平台快照 / 运行详情 UI / i18n / e2e（`apps/platform/server/utils/run-summary-snapshot.ts`、`run-detail-dialog.vue` 或新组件、locale、e2e）+ 文档同步（`docs/design/governance/2026-12-26-f2-alert-status.md` 或平台侧反馈登记）。
 - **风险与缓解措施**：403 文案可能掩盖 token 权限问题 → 只读探测结果 + 状态矩阵 + 未知 / 权限显式标识，不猜；旧 run 状态覆盖新结论 → 探测时间 / 来源与历史快照标签；需大改 UI / 持久化 → 先收口结构化摘要与只读展示，不引入越权写操作。
+- **执行记录（2026-12-26）**：`a60cae74`（core/engine 只读探测与报告状态字段）+ `32a77a15`（platform summary / 运行详情与仓库历史 UI / i18n / e2e）；全量 `vitest run` 535 passed files / 7567 passed / 11 skipped，`test:coverage` exit 0（Statements 89.96% / Branches 83.94% / Functions 90.63% / Lines 90.11%），定向 5 files 103 passed，Chromium e2e `alerts-sidebar` 8 passed，`typecheck` / root `lint:check` / platform `lint:check` / platform `build` / `gates:docs` 23 项通过。独立 code-reviewer + security-guardian R1 Reject（仅缺全量/覆盖率证据）→ R2 Pass（0 blocker），安全结论通过；review 记录 `artifacts/review-gate/2026-12-26-f2-alert-status.md`。**规模校准**：代码/UI 实际 2 commits / 18 files / +637−65（超出规划 4-7 files / 150-350 行估算），因跨 core+engine+platform、报告/平台双入口与测试/样式必要范围；文档另计（见本提交批次）。**
 
 ### M88.2 F3 长耗时验证预算与超时披露（P2 🛠️📚）
 

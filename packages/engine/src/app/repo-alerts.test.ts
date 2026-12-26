@@ -191,6 +191,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
             .get('/repos/foo/bar/dependabot/alerts')
             .query(true)
             .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE).get('/repos/foo/bar/vulnerability-alerts').reply(404)
 
         const deps = makeDep()
         const alerts = await fetchRepoAlerts(deps, REPO)
@@ -199,10 +200,57 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
         expect(alerts).toHaveLength(0)
         // 不计入 allErrors
         expect(deps.allErrors).toHaveLength(0)
-        // 计入 alertsDisabled
+        // 计入 alertsDisabled（含只读探测状态 / 时间 / 来源）
         expect(deps.alertsDisabled).toHaveLength(1)
-        expect(deps.alertsDisabled[0].repository).toBe(REPO)
-        expect(deps.alertsDisabled[0].source).toBe('dependabot')
+        expect(deps.alertsDisabled[0]).toMatchObject({
+            repository: REPO,
+            source: 'dependabot',
+            status: 'disabled',
+            probeSource: 'vulnerability-alerts',
+        })
+        expect(deps.alertsDisabled[0].probedAt).toEqual(expect.any(String))
+    })
+
+    it('probe enabled (204) does not report disabled when initial 403 says disabled', async () => {
+        nock(API_BASE)
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query(true)
+            .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE)
+            .get('/repos/foo/bar/vulnerability-alerts')
+            .reply(204)
+
+        const deps = makeDep()
+        const alerts = await fetchRepoAlerts(deps, REPO)
+
+        expect(alerts).toHaveLength(0)
+        expect(deps.allErrors).toHaveLength(0)
+        expect(deps.alertsDisabled[0]).toMatchObject({
+            status: 'enabled',
+            probeSource: 'vulnerability-alerts',
+        })
+        const warnMessages = (deps.logger as unknown as { warn: ReturnType<typeof vi.fn> }).warn
+            .mock.calls.map((call) => String(call[0]))
+        expect(warnMessages.some((m) => m.includes('status=enabled') && m.includes('不按未开启处理'))).toBe(true)
+        expect(warnMessages.some((m) => m.includes('Dependabot alerts disabled for foo/bar'))).toBe(false)
+    })
+
+    it('probe permission-denied (403) records permission-denied rather than disabled', async () => {
+        nock(API_BASE)
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query(true)
+            .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE)
+            .get('/repos/foo/bar/vulnerability-alerts')
+            .reply(403, { message: 'Resource not accessible' })
+
+        const deps = makeDep()
+        await fetchRepoAlerts(deps, REPO)
+
+        expect(deps.alertsDisabled[0]).toMatchObject({
+            status: 'permission-denied',
+            probeSource: 'vulnerability-alerts',
+        })
     })
 
     it('throws when a disabled source coexists with failing sources (no successful source)', async () => {
@@ -210,6 +258,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
             .get('/repos/foo/bar/dependabot/alerts')
             .query(true)
             .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE).get('/repos/foo/bar/vulnerability-alerts').reply(404)
         nock(API_BASE)
             .get('/repos/foo/bar/code-quality/findings')
             .query(true)
@@ -233,6 +282,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
             .get('/repos/foo/bar/dependabot/alerts')
             .query(true)
             .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE).get('/repos/foo/bar/vulnerability-alerts').reply(404)
         nock(API_BASE)
             .get('/repos/foo/bar/code-scanning/alerts')
             .query(true)
@@ -257,6 +307,7 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
             .get('/repos/foo/bar/dependabot/alerts')
             .query(true)
             .reply(403, { message: 'Dependabot alerts are disabled for this repository.' })
+        nock(API_BASE).get('/repos/foo/bar/vulnerability-alerts').reply(404)
         nock(API_BASE)
             .get('/repos/foo/bar/code-scanning/alerts')
             .query(true)

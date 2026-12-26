@@ -523,11 +523,14 @@ export interface PrCheckWatchReport {
     runBudgetExhausted: boolean
 }
 
+/** 告警源状态探测结果（只读探测；旧记录缺省按历史快照展示，不当作当前未开启） */
+export type AlertStatusState = 'enabled' | 'disabled' | 'permission-denied' | 'not-configured' | 'unknown'
+
 /**
- * alerts 功能未启用记录。
+ * 告警源状态记录（沿用 alertsDisabled 字段名兼容既有消费者）。
  *
- * 与 FixError 的区别：未启用是**预期状态**（仓库设置未开启 Dependabot alerts），
- * 不是获取失败；不计入 errors / 不触发 exitCode 非 0，仅在报告单列展示。
+ * 与 FixError 的区别：非 enabled / 状态未确认是**预期/诊断状态**，不是获取失败；
+ * 不计入 errors / 不触发 exitCode 非 0；旧记录缺 status 按 historical 展示，不当作当前未开启。
  */
 export interface AlertsDisabledRecord {
     /** 目标仓库（owner/repo） */
@@ -536,6 +539,12 @@ export interface AlertsDisabledRecord {
     source: string
     /** 原始提示文案（GitHub API 返回的 message，如 "Dependabot alerts are disabled for this repository."） */
     message: string
+    /** 安全探测状态；缺省 = 历史记录 / 未探测（平台按历史快照展示，不臆断当前状态） */
+    status?: AlertStatusState
+    /** 只读探测时间（ISO 8601；无探测为缺省） */
+    probedAt?: string
+    /** 探测来源（`vulnerability-alerts` / `github-403-message` / `config` / `probe-error`） */
+    probeSource?: string
 }
 
 /** 按严重级别聚合的统计。 */

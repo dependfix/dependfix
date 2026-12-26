@@ -11,6 +11,7 @@ import {
     fetchDependabotAlerts,
     filterExplicitRepositories,
     mergeRepositories,
+    probeAlertStatus,
     type RepoPolicy,
 } from '../github'
 import { resolveAlertRepositories, type AppContext } from './helpers'
@@ -50,6 +51,7 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
         return fetchPnpmAuditAlerts({ workDir, repository: repo })
     }
     const alertsClient = createAlertsClientFromConfig(config)
+    const tokenConfigured = Boolean((config.alertsToken || config.githubToken || '').trim())
     const [owner, name] = repo.split('/')
 
     const [dependabotResult, codeScanningResult, codeQualityResult] = await Promise.allSettled([
@@ -69,8 +71,8 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
     if (dependabotResult.status === 'fulfilled') {
         alerts.push(...dependabotResult.value)
         successfulSources++
-    } else if (!recordAlertSourceError(deps, repo, 'dependabot', dependabotResult.reason)) {
-        // 未启用（ALERTS_DISABLED）不算失败源；真实失败才推入
+    } else if (!await recordAlertSourceError(deps, repo, 'dependabot', dependabotResult.reason, { client: alertsClient, tokenConfigured })) {
+        // 未启用 / 状态无法确认（不再写成定论）不算失败源；真实失败才推入
         failedSources.push('dependabot')
     }
 
@@ -79,7 +81,7 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
             alerts.push(...codeScanningResult.value)
             successfulSources++
             deps.logger.info(`Fetched ${codeScanningResult.value.length} code scanning alerts for ${repo}`)
-        } else if (!recordAlertSourceError(deps, repo, 'code-scanning', codeScanningResult.reason)) {
+        } else if (!await recordAlertSourceError(deps, repo, 'code-scanning', codeScanningResult.reason, { client: alertsClient, tokenConfigured })) {
             failedSources.push('code-scanning')
         }
     }
@@ -89,7 +91,7 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
             alerts.push(...codeQualityResult.value)
             successfulSources++
             deps.logger.info(`Fetched ${codeQualityResult.value.length} code quality findings for ${repo}`)
-        } else if (!recordAlertSourceError(deps, repo, 'code-quality', codeQualityResult.reason)) {
+        } else if (!await recordAlertSourceError(deps, repo, 'code-quality', codeQualityResult.reason, { client: alertsClient, tokenConfigured })) {
             failedSources.push('code-quality')
         }
     }
@@ -149,18 +151,54 @@ export function hasSourceScopedFetchFailure(errors: readonly FixError[], repo: s
 /**
  * 记录单个告警源的拉取结果（不中断另一源的处理）。
  *
- * 方案 A：`ALERTS_DISABLED`（alerts 功能未启用）≠ 获取失败——
- * 不计入 `allErrors` / 不触发 exitCode 非 0，改记 `alertsDisabled` + 准确日志文案。
+ * `ALERTS_DISABLED` 不再直接写成「未开启」定论：对 Dependabot 403 以只读
+ * `GET /repos/{owner}/{repo}/vulnerability-alerts` 复核并记录 status /
+ * probedAt / probeSource；未配置 token / 权限 / 端点错误分别归类，
+ * 未知或历史记录不伪装成「未开启」。不计入 allErrors / 不触发 exitCode 非 0。
  *
- * @returns `true` = 未启用（预期状态，不算失败源）；`false` = 真实失败
+ * @returns `true` = 非失败状态（已登记状态记录）；`false` = 真实失败
  */
-function recordAlertSourceError(deps: FetchAlertsDeps, repo: string, source: string, error: unknown): boolean {
-    // 未启用 ≠ 失败：独立记录，不入 allErrors（方案 A）；提示文案按告警源给出对应开启路径
+async function recordAlertSourceError(
+    deps: FetchAlertsDeps,
+    repo: string,
+    source: string,
+    error: unknown,
+    context: { client: Octokit, tokenConfigured: boolean },
+): Promise<boolean> {
     if (isAlertsDisabledError(error)) {
         const message = toErrorMessage(error)
-        const hint = alertsDisabledHint(source)
-        deps.logger.warn(`${alertSourceLabel(source)} disabled for ${repo}: ${message} — ${hint}`)
-        deps.alertsDisabled.push({ repository: repo, source, message })
+        const [owner, name] = repo.split('/')
+        const probe = await probeAlertStatus({
+            client: context.client,
+            owner: owner ?? '',
+            repo: name ?? '',
+            source,
+            tokenConfigured: context.tokenConfigured,
+        })
+        deps.alertsDisabled.push({
+            repository: repo,
+            source,
+            message,
+            status: probe.status,
+            probedAt: probe.probedAt,
+            probeSource: probe.probeSource,
+        })
+        if (probe.status === 'disabled') {
+            const hint = alertsDisabledHint(source)
+            const inferred = probe.probeSource === 'github-403-message' ? '；403 文案推断（无独立只读探测端点）' : ''
+            deps.logger.warn(`${alertSourceLabel(source)} disabled for ${repo} (probedAt=${probe.probedAt}, probeSource=${probe.probeSource}${inferred}): ${message} — ${hint}`)
+        } else {
+            const guidance: Record<string, string> = {
+                enabled: '探测显示已开启，不按未开启处理；原 403 可能为 token 权限或 API 行为差异，请核对 token 权限后重试',
+                'permission-denied': '探测端点返回 401/403，无法确认真实启用状态（非「未开启」定论）；请检查 token 是否具备 security_events / Dependabot alerts: read 权限',
+                'not-configured': '未配置告警 token，无法探测启用状态（非「未开启」定论）',
+                unknown: '探测失败或返回未知结果，无法确认真实启用状态（非「未开启」定论）',
+            }
+            deps.logger.warn(
+                `${alertSourceLabel(source)} status=${probe.status} for ${repo} `
+                + `(probedAt=${probe.probedAt}, probeSource=${probe.probeSource}); initial 403: ${message} — ${guidance[probe.status] ?? guidance.unknown}`,
+            )
+        }
         return true
     }
 

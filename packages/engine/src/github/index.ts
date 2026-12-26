@@ -1,4 +1,5 @@
 export * from './client'
+export * from './alerts-status'
 export * from './attempt-history'
 export * from './ci-alignment'
 export * from './ci-mirror'

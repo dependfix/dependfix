@@ -768,59 +768,60 @@ describe('generateMarkdownReport supply chain warnings', () => {
         expect(json.supplyChainWarnings?.[0]).toMatchObject({ packageName: 'esbuild', scriptTypes: ['postinstall'] })
     })
 
-    it('renders Alerts Disabled section with repository/source/message when alertsDisabled present', () => {
-        const result = {
-            ...EMPTY_RUN_RESULT,
-            alertsDisabled: [
-                { repository: 'owner/repo', source: 'dependabot', message: 'Dependabot alerts are disabled for this repository.' },
-            ],
-        }
-        const md = generateMarkdownReport(result)
-        expect(md).toContain('## Alerts Disabled')
-        expect(md).toContain('owner/repo')
-        expect(md).toContain('dependabot')
-        expect(md).toContain('Dependabot alerts are disabled for this repository.')
-    })
-
-    it('renders code-scanning disabled record with source-agnostic enablement guidance', () => {
+    it('renders Alert Status section with status / probe metadata and message', () => {
         const result = {
             ...EMPTY_RUN_RESULT,
             alertsDisabled: [
                 {
                     repository: 'owner/repo',
-                    source: 'code-scanning',
-                    message: 'Advanced Security must be enabled for this repository to use code scanning.',
+                    source: 'dependabot',
+                    message: 'Dependabot alerts are disabled for this repository.',
+                    status: 'disabled' as const,
+                    probedAt: '2026-12-26T00:00:00.000Z',
+                    probeSource: 'vulnerability-alerts',
+                },
+                {
+                    repository: 'owner/repo',
+                    source: 'dependabot',
+                    message: 'Dependabot alerts are disabled for this repository.',
                 },
             ],
         }
         const md = generateMarkdownReport(result)
-        expect(md).toContain('## Alerts Disabled')
+        expect(md).toContain('## Alert Status')
+        expect(md).toContain('owner/repo')
+        expect(md).toContain('| dependabot | disabled | 2026-12-26T00:00:00.000Z | vulnerability-alerts |')
+        expect(md).toContain('| dependabot | historical | — | — |')
+        expect(md).toContain('Dependabot alerts are disabled for this repository.')
+    })
+
+    it('renders code-scanning record with source-agnostic enablement guidance', () => {
+        const md = generateMarkdownReport({
+            ...EMPTY_RUN_RESULT,
+            alertsDisabled: [{
+                repository: 'owner/repo',
+                source: 'code-scanning',
+                message: 'Advanced Security must be enabled for this repository to use code scanning.',
+                status: 'disabled' as const,
+                probedAt: '2026-12-26T00:00:00.000Z',
+                probeSource: 'github-403-message',
+            }],
+        })
+        expect(md).toContain('## Alert Status')
         expect(md).toContain('code-scanning')
-        // 正向锁定指引句本身（不依赖 message 列，避免被 fixture 字符串「顺带命中」）
         expect(md).toContain('开启方式：仓库 Settings → Code security 中启用对应功能')
-        // 反向：指引不得只写 Dependabot（否则 code-scanning 记录被误导）
         expect(md).not.toContain('开启方式：仓库 Settings → Code security → Dependabot alerts。')
     })
 
-    it('renders Alerts disabled count in summary table', () => {
-        const result = {
+    it('renders Alerts disabled count in summary table and omits empty Alert Status', () => {
+        const md = generateMarkdownReport({
             ...EMPTY_RUN_RESULT,
             summary: { ...EMPTY_RUN_RESULT.summary, reposWithAlertsDisabled: 3 },
-        }
-        const md = generateMarkdownReport(result)
-        // 精确断言行内容（避免 toContain('3') 被日期字符污染恒真）
+        })
         expect(md).toContain('| Alerts disabled (repos) | 3 |')
-    })
-
-    it('omits Alerts Disabled section when no alertsDisabled records', () => {
-        const md = generateMarkdownReport(EMPTY_RUN_RESULT)
-        expect(md).not.toContain('## Alerts Disabled')
-    })
-
-    it('omits Alerts Disabled section when alertsDisabled is empty array', () => {
-        const result = { ...EMPTY_RUN_RESULT, alertsDisabled: [] }
-        const md = generateMarkdownReport(result)
-        expect(md).not.toContain('## Alerts Disabled')
+        expect(md).not.toContain('## Alert Status')
+        const emptyMd = generateMarkdownReport({ ...EMPTY_RUN_RESULT, alertsDisabled: [] })
+        expect(emptyMd).not.toContain('## Alert Status')
     })
 })
 

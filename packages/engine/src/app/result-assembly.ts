@@ -98,7 +98,11 @@ export function computeSummary(
     summary.environmentalFailures = allErrors.filter((error) => error.category === 'ENVIRONMENT_ERROR').length
     // 方案 A：未启用 ≠ 失败，单列计数（不计入 alertsFailed / errors）。
     // 按仓库去重（而非源级记录数）：同仓库多源未启用只计 1 次，与表头「(repos)」口径一致
-    summary.reposWithAlertsDisabled = new Set(alertsDisabled.map((r) => r.repository)).size
+    summary.reposWithAlertsDisabled = new Set(
+        alertsDisabled
+            .filter((r) => r.status === undefined || r.status === 'disabled')
+            .map((r) => r.repository),
+    ).size
     summary.lockfileRepairs = lockfileRepairs
     summary.verificationsPassed = verificationsPassed
     summary.verificationsFailed = verificationsFailed

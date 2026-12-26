@@ -45,7 +45,7 @@ import { redactNetworkTarget } from './network-audit-target'
  * 2.8. Verification Skipped（有终验跳过记录时才渲染）
  * 2.9. Baseline Skipped（有基线未采样记录时才渲染）
  * 2.10. Command OOM（有命令级 OOM 时才渲染）
- * 3.6. Alerts Disabled（有未启用记录时才渲染）
+ * 3.6. Alert Status（有告警源状态记录时才渲染）
  * 6. Fix Actions 表
  * 7. Errors 节（有错误时才渲染）
  */
@@ -443,19 +443,19 @@ export function generateMarkdownReport(result: RunResult): string {
         sections.push('')
     }
 
-    // ---- 3.6 Alerts Disabled（方案 A：未启用 ≠ 失败，单列展示）----
+    // ---- 3.6 Alert Status（只读探测状态；历史 / 权限 / 未配置不写成「未开启」定论）----
     if (result.alertsDisabled && result.alertsDisabled.length > 0) {
         sections.push(
-            '## Alerts Disabled',
-            '',
-            '> 以下仓库**未启用**对应 alerts 功能（预期状态，非获取失败；不影响退出码）。',
-            '> 开启方式：仓库 Settings → Code security 中启用对应功能（Dependabot alerts / GitHub Advanced Security 下的 Code Scanning、Code Quality）。',
-            '',
-            '| Repository | Source | Message |',
-            '|------------|--------|---------|',
+            '## Alert Status', '',
+            '> 告警源只读探测状态（enabled / disabled / permission-denied / not-configured / unknown）；`historical` 表示旧记录未探测，不代表当前未开启。',
+            '> 开启方式：仓库 Settings → Code security 中启用对应功能（Dependabot alerts / GitHub Advanced Security 下的 Code Scanning、Code Quality）。', '',
+            '| Repository | Source | Status | Probed At | Probe Source | Message |',
+            '|------------|--------|--------|-----------|--------------|---------|',
         )
         for (const d of result.alertsDisabled) {
-            sections.push(`| ${escapeMd(d.repository)} | ${escapeMd(d.source)} | ${escapeMd(d.message)} |`)
+            sections.push(
+                `| ${escapeMd(d.repository)} | ${escapeMd(d.source)} | ${escapeMd(d.status ?? 'historical')} | ${escapeMd(d.probedAt ?? '—')} | ${escapeMd(d.probeSource ?? '—')} | ${escapeMd(d.message)} |`,
+            )
         }
         sections.push('')
     }

@@ -35,6 +35,20 @@ describe('computeSummary', () => {
         expect(ctx.summary.reposWithAlertsDisabled).toBe(0)
     })
 
+    it('counts only confirmed disabled / legacy records (enabled / permission / unknown excluded)', () => {
+        const ctx = makeCtx({
+            alertsDisabled: [
+                { repository: 'foo/a', source: 'dependabot', message: 'x', status: 'disabled' },
+                { repository: 'foo/b', source: 'dependabot', message: 'x', status: 'enabled' },
+                { repository: 'foo/c', source: 'dependabot', message: 'x', status: 'permission-denied' },
+                { repository: 'foo/d', source: 'dependabot', message: 'x', status: 'unknown' },
+                { repository: 'foo/e', source: 'dependabot', message: 'x' },
+            ],
+        })
+        computeSummary(ctx)
+        expect(ctx.summary.reposWithAlertsDisabled).toBe(2)
+    })
+
     it('counts verification-skipped repos by reason', () => {
         const ctx = makeCtx({
             repoResults: [

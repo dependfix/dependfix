@@ -2,6 +2,8 @@
 
 > **状态**：规划评估草案（docs-only）；**已登记 2026-12-25 用户裁定：选择方案 I（平台反馈可信收口小阶段 → 后续安全治理阶段 0）**，详见 §6。本轮仅实施 F1 两原子（不创建阶段编号、未改当前阶段待办/阶段状态、未改 F2/F3 或 S1/S2 状态）；未改其他仓库 / GitHub 告警 / `AGENTS.md`、未自动发布。其余待裁定项维持原状态。
 >
+> **后续**：F1 已于 2026-12-25/26 本地交付（未 push）；F1 后下一阶段规划评估见 [2026-12-26 评估](./2026-12-26-next-stage-planning.md)。
+>
 > **基线**：`master` `HEAD = origin/master = 7293f614`（2026-12-25，工作区干净）；M87 阶段已归档（见 [M87 roadmap 归档分片](../../plan/archive/roadmap-phases-m87.md) / [M87 todo 归档分片](../../plan/archive/todo-archive-phases-m87.md)）；当前无进行中阶段。
 >
 > **推荐摘要**：推荐 **方案 I（平台反馈可信收口小阶段优先 → 后续依赖安全治理阶段 0 + gate report-only / legacy-release）**。平台反馈 3 项已有可复算记录（部分真实仓复验仍待外部回执），范围可自动推进；豁免规范 v0.1 与 `dependfix gate` 的价值已评估，但 release 使用新台账涉及 `security.md §5.9` + v0.1 边界修订授权、Code Scanning 静态分析缺口、发布授权/审计与旧格式过渡，需先裁定政策前置，不建议作为无授权前提下的首个阶段。MCP 远程写、大规模英文翻译、major tag 滚动、rootless/opt-in 沙箱主阶段均不推荐作为下一阶段主线（分别未授权、成本高、已有偏好、外部 blocked）。

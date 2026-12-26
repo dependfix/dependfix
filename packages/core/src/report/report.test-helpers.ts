@@ -36,6 +36,7 @@ export const EMPTY_RUN_RESULT: RunResult = {
         environmentalFailures: 0,
         alertsTruncated: 0,
         alertsTruncatedBySeverity: {},
+        verificationTimeouts: 0,
         reposWithAlertsDisabled: 0,
         lockfileRepairs: 0,
         verificationsPassed: 0,

@@ -56,6 +56,13 @@ export interface RunSummary {
      */
     alertsTruncatedBySeverity: AlertsTruncatedBySeverity
     /**
+     * 验证命令超时次数（按命令实例计；environment-limited，不构成既有失败豁免证据）。
+     *
+     * 逐条命令 / 耗时 / 上限 / 缺口见 `RunResult.verificationTimeouts` 与平台
+     * `summary.verificationTimeoutRecords`；旧 summaryJson 缺失时展示层按 0 / 空处理。
+     */
+    verificationTimeouts: number
+    /**
      * 未启用 alerts 功能的仓库数（如 Dependabot alerts 未开启）。
      * 语义：预期状态而非失败，不计入 allErrors / 不影响 exitCode。
      */
@@ -139,6 +146,7 @@ export function createEmptyRunSummary(): RunSummary {
         environmentalFailures: 0,
         alertsTruncated: 0,
         alertsTruncatedBySeverity: {},
+        verificationTimeouts: 0,
         reposWithAlertsDisabled: 0,
         lockfileRepairs: 0,
         verificationsPassed: 0,

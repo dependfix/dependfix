@@ -6,6 +6,7 @@ import type { NetworkAuditEntry, NetworkAuditInjectionRecord } from './network-a
 import type { RunDelivery } from './run-delivery'
 import type { BaselineSkippedCommand } from './baseline-skip'
 import type { RunSummary } from './run-summary'
+import type { VerificationTimeoutRecord } from './verification-timeouts'
 
 /**
  * 跳过原因枚举（`alertsSkippedByReason` 的 key）。
@@ -213,6 +214,14 @@ export interface FixAction {
      */
     oomKilled?: boolean
     /**
+     * 仅 `type === 'verification'` 的失败动作有意义：该命令因**单命令超时**被终止
+     * （environment-limited；不构成既有失败豁免证据）。与 `durationMs` / `timeoutMs`
+     * 一起用于报告与运行详情的超时披露（见 `verification-timeouts.ts`）。
+     */
+    timedOut?: boolean
+    /** 仅 `type === 'verification'` 的失败动作有意义：该命令实际生效的单命令超时上限（毫秒） */
+    timeoutMs?: number
+    /**
      * 仅失败动作有意义：该失败为**环境性安装失败**
      * （信号终止 / 超时 / 无 stderr 诊断：无法归因目标仓库）→ 不计入「本次改动引入的失败」
      * （与 `preExisting` 验证失败同族的非归因口径）。`type === 'lockfile-repair'` 与
@@ -324,6 +333,13 @@ export interface RunResult {
     errors: FixError[]
     /** AI 研判用量聚合（仅 --ai 开启且实际调用时存在） */
     aiUsage?: AiUsageAggregate
+    /**
+     * 验证超时披露（按超时命令逐条；仅存在超时命令时出现）。
+     *
+     * 与 `summary.verificationTimeouts`（计数）同源；报告 `## Verification Timeouts`
+     * 与平台运行详情据此展示命令 / 耗时 / 上限 / 预算缺口。
+     */
+    verificationTimeouts?: VerificationTimeoutRecord[]
     /** 供应链信号警示区（本次升级包带脚本且被批准；空 = 不渲染） */
     supplyChainWarnings?: SupplyChainWarning[]
     /**

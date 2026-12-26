@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import type { RunResult } from '@dependfix/core'
-import { buildRunSummarySnapshot } from './run-summary-snapshot'
+import {
+    buildExecutionTimeoutSummary,
+    buildRunSummarySnapshot,
+    extractLastRunningVerificationCommand,
+} from './run-summary-snapshot'
 
 const summary = {
     repositoriesScanned: 1,
@@ -158,5 +162,223 @@ describe('buildRunSummarySnapshot', () => {
             commitSha: 'deadbeefcafe',
         })
         expect(JSON.stringify(snapshot)).not.toContain('pull/7')
+    })
+
+    it('ignores malformed verificationTimeout records instead of throwing', () => {
+        const snapshot = buildRunSummarySnapshot({
+            summary: { ...summary, verificationTimeouts: 1 },
+            networkViolations: [],
+            verificationTimeouts: [
+                { repository: 'o/r', command: null, durationMs: 1 },
+                null,
+                { repository: 'o/r', command: 'pnpm test', durationMs: 'bad' },
+            ] as never,
+        })
+        expect(snapshot.verificationTimeoutRecords).toEqual([{
+            repository: 'o/r',
+            command: 'pnpm test',
+            durationMs: 0,
+        }])
+    })
+
+    it('caps the timed-out command text in executionTimeout at 500 chars', () => {
+        const longCommand = `pnpm test ${'x'.repeat(600)}`
+        const snapshot = buildExecutionTimeoutSummary({
+            executionTimeoutMs: 1_800_000,
+            startedAt: '2026-12-26T00:00:00.000Z',
+            finishedAt: '2026-12-26T00:30:00.000Z',
+            logsJson: JSON.stringify([{
+                timestamp: '2026-12-26T00:00:00.000Z',
+                level: 'info',
+                message: `[verify] o/r: running "${longCommand}" (timeout 600000ms, phase=verify)`,
+            }]),
+        })
+        expect(snapshot.executionTimeout.command).toHaveLength(500)
+        expect(snapshot.executionTimeout.command?.endsWith('…')).toBe(true)
+    })
+
+    it('copies verification timeout records with derived budget gap', () => {
+        const snapshot = buildRunSummarySnapshot({
+            summary: { ...summary, verificationTimeouts: 1 },
+            networkViolations: [],
+            verificationTimeouts: [{
+                repository: 'CaoMeiYouRen/rss-impact-server',
+                command: 'pnpm test',
+                durationMs: 699_819,
+                timeoutMs: 600_000,
+            }],
+        })
+        expect(snapshot.verificationTimeouts).toBe(1)
+        expect(snapshot.verificationTimeoutRecords).toEqual([{
+            repository: 'CaoMeiYouRen/rss-impact-server',
+            command: 'pnpm test',
+            durationMs: 699_819,
+            timeoutMs: 600_000,
+            gapMs: 99_819,
+        }])
+    })
+})
+
+describe('extractLastRunningVerificationCommand', () => {
+    const logs = (messages: string[]) => JSON.stringify(messages.map((message, index) => ({
+        timestamp: `2026-12-26T00:00:0${index}.000Z`,
+        level: 'info',
+        message,
+    })))
+
+    it('returns the last unfinished running command with its applied timeout', () => {
+        const logsJson = logs([
+            '[verify] CaoMeiYouRen/rss-impact-server: running "pnpm test" (timeout 600000ms, phase=baseline)',
+            '[verify] CaoMeiYouRen/rss-impact-server: finished "pnpm test" (exit 1, timed out, phase=baseline)',
+            '[verify] CaoMeiYouRen/rss-impact-server: running "pnpm test" (timeout 600000ms, phase=verify)',
+        ])
+        expect(extractLastRunningVerificationCommand(logsJson)).toEqual({
+            command: 'pnpm test',
+            timeoutMs: 600_000,
+            phase: 'verify',
+        })
+    })
+
+    it('unwraps sandbox JSON log lines (buildLogsJson keeps raw stdout lines as message)', () => {
+        const logsJson = JSON.stringify([{
+            timestamp: '2026-12-26T00:00:00.000Z',
+            level: 'info',
+            message: JSON.stringify({
+                ts: '2026-12-26T00:00:00.000Z',
+                level: 'info',
+                logger: 'dependfix',
+                message: '[verify] CaoMeiYouRen/dependfix: running "pnpm lint" (timeout 900000ms, phase=verify)',
+            }),
+        }])
+        expect(extractLastRunningVerificationCommand(logsJson)).toEqual({
+            command: 'pnpm lint',
+            timeoutMs: 900_000,
+            phase: 'verify',
+        })
+    })
+
+    it('returns null when the last verification command already finished (no stale attribution)', () => {
+        const logsJson = logs([
+            '[verify] foo/bar: running "pnpm lint" (timeout 600000ms, phase=verify)',
+            '[verify] foo/bar: finished "pnpm lint" (exit 0, phase=verify)',
+        ])
+        expect(extractLastRunningVerificationCommand(logsJson)).toBeNull()
+    })
+
+    it('returns null for missing / malformed logs', () => {
+        expect(extractLastRunningVerificationCommand(null)).toBeNull()
+        expect(extractLastRunningVerificationCommand('not-json')).toBeNull()
+        expect(extractLastRunningVerificationCommand('[{"message":"hello"}]')).toBeNull()
+    })
+})
+
+describe('buildExecutionTimeoutSummary — 合成样本回放', () => {
+    const running = (repo: string, command: string, timeoutMs: number, phase: string) =>
+        `[verify] ${repo}: running "${command}" (timeout ${timeoutMs}ms, phase=${phase})`
+    const logs = (messages: string[]) => JSON.stringify(messages.map((message, index) => ({
+        timestamp: `2026-12-26T00:00:0${index}.000Z`,
+        level: 'info',
+        message,
+    })))
+
+    it('rss-impact-server 12-19 / 12-20：execution_timeout 合成摘要含超时命令、30 分钟上限与缺口', () => {
+        const startedAt = '2026-12-19T00:00:00.000Z'
+        const finishedAt = '2026-12-19T00:30:00.600Z'
+        for (const sample of [
+            { repo: 'CaoMeiYouRen/rss-impact-server', runId: '68a4146a01001ce6', logsJson: logs([running('CaoMeiYouRen/rss-impact-server', 'pnpm test', 600_000, 'verify')]) },
+            { repo: 'CaoMeiYouRen/rss-impact-server', runId: '68a55e010640104b', logsJson: logs([running('CaoMeiYouRen/rss-impact-server', 'pnpm test', 600_000, 'verify')]) },
+        ]) {
+            const snapshot = buildExecutionTimeoutSummary({
+                executionTimeoutMs: 1_800_000,
+                startedAt,
+                finishedAt,
+                logsJson: sample.logsJson,
+            })
+            expect(snapshot.executionTimeout).toEqual({
+                code: 'execution_timeout',
+                limitMs: 1_800_000,
+                durationMs: 1_800_600,
+                gapMs: 600,
+                command: 'pnpm test',
+                commandTimeoutMs: 600_000,
+                phase: 'verify',
+            })
+            // 不静默空 summary：至少带执行超时披露
+            expect(JSON.stringify(snapshot)).toContain('executionTimeout')
+        }
+    })
+
+    it('rss-impact-server 12-22：已完成 run 的记录回放展示 699819ms 超时、上限与缺口', () => {
+        const snapshot = buildRunSummarySnapshot({
+            summary: {
+                ...summary,
+                alertsFound: 0,
+                alertsFixed: 0,
+                verificationsPassed: 4,
+                verificationsFailed: 1,
+                verificationTimeouts: 1,
+            },
+            networkViolations: [],
+            verificationTimeouts: [{
+                repository: 'CaoMeiYouRen/rss-impact-server',
+                command: 'pnpm test',
+                durationMs: 699_819,
+                timeoutMs: 600_000,
+            }],
+        })
+        expect(snapshot.verificationTimeouts).toBe(1)
+        expect(snapshot.verificationTimeoutRecords).toEqual([{
+            repository: 'CaoMeiYouRen/rss-impact-server',
+            command: 'pnpm test',
+            durationMs: 699_819,
+            timeoutMs: 600_000,
+            gapMs: 99_819,
+        }])
+    })
+
+    it('dependfix self-scan 12-26：已完成 run 的记录回放展示 831091ms 超时、上限与缺口', () => {
+        const snapshot = buildRunSummarySnapshot({
+            summary: {
+                ...summary,
+                alertsFound: 0,
+                alertsFixed: 0,
+                verificationsPassed: 1,
+                verificationsFailed: 1,
+                verificationTimeouts: 1,
+            },
+            networkViolations: [],
+            verificationTimeouts: [{
+                repository: 'CaoMeiYouRen/dependfix',
+                command: 'pnpm lint',
+                durationMs: 831_091,
+                timeoutMs: 600_000,
+            }],
+        })
+        expect(snapshot.verificationTimeouts).toBe(1)
+        expect(snapshot.verificationTimeoutRecords).toEqual([{
+            repository: 'CaoMeiYouRen/dependfix',
+            command: 'pnpm lint',
+            durationMs: 831_091,
+            timeoutMs: 600_000,
+            gapMs: 231_091,
+        }])
+    })
+
+    it('falls back to the 30-minute default limit and keeps unknown fields as null', () => {
+        const snapshot = buildExecutionTimeoutSummary({
+            executionTimeoutMs: null,
+            startedAt: null,
+            finishedAt: null,
+            logsJson: null,
+        })
+        expect(snapshot.executionTimeout).toEqual({
+            code: 'execution_timeout',
+            limitMs: 1_800_000,
+            durationMs: null,
+            gapMs: null,
+            command: null,
+            commandTimeoutMs: null,
+            phase: null,
+        })
     })
 })

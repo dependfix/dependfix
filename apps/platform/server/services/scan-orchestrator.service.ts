@@ -24,7 +24,7 @@ import {
 } from './runtime-declaration-probe'
 import { resolveExecutionLimits } from '#server/utils/execution-limits'
 import { CredentialConfigurationError } from '#server/utils/credential-error'
-import { buildRunSummarySnapshot } from '#server/utils/run-summary-snapshot'
+import { buildExecutionTimeoutSummary, buildRunSummarySnapshot } from '#server/utils/run-summary-snapshot'
 import { Repository, parseSandboxLimits, parseVerifyCommands } from '#server/entities/repository'
 import { Credential } from '#server/entities/credential'
 import { ScanRun } from '#server/entities/scan-run'
@@ -473,6 +473,9 @@ const runScanInternal = async (
     let runtimeResolution: RuntimeResolution | undefined
     // 采集侧日志丢弃数（三态：undefined = 未采集 → 落库 NULL；0 = 确认未丢；>0 = 丢弃 N 条）
     let logsDropped: number | undefined
+    // 执行器实际起止时间（复用 run 的 savedRun.startedAt 可能是旧值；超时耗时优先取本次执行窗口）
+    let execStartedAt: string | undefined
+    let execFinishedAt: string | undefined
     let decision: ReturnType<typeof resolveScanRunState> | undefined
     let decidedResult: RunResult | undefined
     let decidedRunUrl: string | null = null
@@ -493,6 +496,8 @@ const runScanInternal = async (
             error = execResult.error
             runUrl = execResult.runUrl ?? null
             resource = execResult.resource
+            execStartedAt = execResult.startedAt
+            execFinishedAt = execResult.finishedAt
 
             // 触发成功且定位到 run → 等待 action 完成并拉取报告回填（结果回填见 docs/design/governance/executor-sandbox.md §4）
             if (!error && execResult.runId) {
@@ -532,6 +537,8 @@ const runScanInternal = async (
                     logsJson = execResult.logsJson ?? null
                     logsDropped = execResult.logsDropped
                     runtimeResolution = execResult.runtime
+                    execStartedAt = execResult.startedAt
+                    execFinishedAt = execResult.finishedAt
                     // 沙箱内自包含交付：runUrl / PR 编号来自结果契约（fix 直推为分支页，fix-and-pr 为 PR 地址）
                     runUrl = execResult.runUrl ?? null
                     savedRun.prNumber = execResult.prNumber ?? null
@@ -567,6 +574,8 @@ const runScanInternal = async (
                 error = execResult.error
                 exitCode = execResult.exitCode
                 resource = execResult.resource
+                execStartedAt = execResult.startedAt
+                execFinishedAt = execResult.finishedAt
                 // A 模式（container）：fix / fix-and-pr 完成后 executor 端推送修复分支，
                 // runUrl 指向 GitHub branch tree 页（参见 container-executor.pushFixBranch 后置）
                 runUrl = execResult.runUrl
@@ -640,24 +649,14 @@ const runScanInternal = async (
             } else {
                 savedRun.errorJson = null
             }
-            // 失败前引擎已扫到的告警快照：failed 且引擎已产出 result（engine_delivery_failed / exitCode=2）
-            // 时落 summaryJson，供运行列表「告警数」展示，避免恒显 0 掩盖失败前扫描结果。
-            // alertsFixed 归零：失败 run 未交付，且状态机契约声明 rollback / verification 失败后
-            // fixStatus 不可信，避免「已修复 N」误导；alertsFound 如实。仅写快照，不 reconcile 告警明细。
-            // 边界：其余字段（alertsFailed / verificationsPassed 等）沿用引擎值——当前消费方仅
-            // `/api/scan-history/summary`（alertsFound / alertsFixed 两键）与运行列表（同两键），无暴露；
-            // 未来若新增消费者，需复检 rollback / verification 场景下这些字段的可信度。
-            if (result) {
-                // 失败未交付：已修复数归零，未修复数同步按「发现 − 已收敛」重算；
-                // 不能保留引擎在内存中算出的 alertsUnfixed（否则出现「已修复 0 / 未修复 6 / 总数 10」自相矛盾）
-                const found = typeof result.summary.alertsFound === 'number' ? result.summary.alertsFound : 0
-                const converged = typeof result.summary.alertsConverged === 'number' ? result.summary.alertsConverged : 0
-                savedRun.summaryJson = JSON.stringify({
-                    ...buildRunSummarySnapshot(result),
-                    alertsFixed: 0,
-                    alertsUnfixed: Math.max(0, found - converged),
-                })
-            }
+            setFailedRunSummary({
+                savedRun,
+                result,
+                timeoutCode: decision.errorJson?.code ?? error?.code,
+                logsJson,
+                execStartedAt,
+                execFinishedAt,
+            })
             // 可观测性通道：执行失败上报一条生命周期事件（只带分类字段，不带上报错误正文；
             // DSN 未配置时为 no-op，不改变既有失败通知与落库语义）
             captureLifecycleEvent('scan_run_failed', 'warning', {
@@ -770,6 +769,44 @@ const runScanInternal = async (
     }
 }
 
+/**
+ * 失败 run 的 summaryJson 写入（抽为模块级函数：保持 executeScanRun 函数体量在
+ * max-lines-per-function 限制内）。
+ *
+ * - 有 result（engine_delivery_failed / exitCode=2）：失败未交付 → alertsFixed 归零、
+ *   alertsUnfixed 按「发现 − 已收敛」重算；其余字段沿用引擎值（仅写快照，不 reconcile）
+ * - 无 result + `execution_timeout`：合成最小超时披露摘要（命令 / 耗时 / 上限 / 缺口），
+ *   不再留空 summaryJson；结果缺失仍按 error.code 判定，不伪造告警计数
+ */
+function setFailedRunSummary(input: {
+    savedRun: ScanRun
+    result: RunResult | undefined
+    timeoutCode: string | undefined
+    logsJson: string | null | undefined
+    execStartedAt?: string
+    execFinishedAt?: string
+}): void {
+    const { savedRun, result, timeoutCode, logsJson, execStartedAt, execFinishedAt } = input
+    if (result) {
+        const found = typeof result.summary.alertsFound === 'number' ? result.summary.alertsFound : 0
+        const converged = typeof result.summary.alertsConverged === 'number' ? result.summary.alertsConverged : 0
+        savedRun.summaryJson = JSON.stringify({
+            ...buildRunSummarySnapshot(result),
+            alertsFixed: 0,
+            alertsUnfixed: Math.max(0, found - converged),
+        })
+        return
+    }
+    if (timeoutCode === 'execution_timeout') {
+        savedRun.summaryJson = JSON.stringify(buildExecutionTimeoutSummary({
+            executionTimeoutMs: savedRun.executionTimeoutMs,
+            startedAt: execStartedAt ?? savedRun.startedAt,
+            finishedAt: execFinishedAt ?? savedRun.finishedAt,
+            logsJson,
+        }))
+    }
+}
+
 /** 写入运行时声明解析快照；无产出（action / sandbox / 未采集）保持既有 NULL / 复用清空值。 */
 const setRuntimeSnapshot = (run: ScanRun, runtime: RuntimeResolution | undefined): void => {
     if (runtime) {
@@ -797,6 +834,8 @@ async function runContainerExecutor(
     logsDropped: number | undefined
     resource: ExecutorResourceUsage | undefined
     runtime?: RuntimeResolution
+    startedAt?: string
+    finishedAt?: string
 }> {
     if (!(await executor.isAvailable())) {
         return {
@@ -824,6 +863,8 @@ async function runContainerExecutor(
         logsDropped: execResult.logsDropped,
         resource: execResult.resource,
         runtime: execResult.runtime,
+        startedAt: execResult.startedAt,
+        finishedAt: execResult.finishedAt,
     }
 }
 

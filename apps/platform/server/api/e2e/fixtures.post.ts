@@ -108,8 +108,8 @@ const scanRunSchema = z.object({
     status: z.enum(SCAN_RUN_STATUSES).default('completed'),
     /** 汇总统计（JSON；与 ScanRun.summaryJson 字段对齐） */
     summary: z.object({
-        alertsFound: z.number().int().min(0),
-        alertsFixed: z.number().int().min(0),
+        alertsFound: z.number().int().min(0).optional(),
+        alertsFixed: z.number().int().min(0).optional(),
         /** 告警级未修复数（旧数据可缺省，UI 回退近似公式） */
         alertsUnfixed: z.number().int().min(0).optional(),
         /** 已收敛（未修复口径排除项） */
@@ -131,6 +131,25 @@ const scanRunSchema = z.object({
         /** 命令级 OOM 次数与命令名（与运行级 oomKilled 分层） */
         commandOomKills: z.number().int().min(0).optional(),
         commandOomCommands: z.array(z.string()).max(10).optional(),
+        /** 验证命令超时次数与逐条披露（命令 / 耗时 / 上限 / 预算缺口） */
+        verificationTimeouts: z.number().int().min(0).optional(),
+        verificationTimeoutRecords: z.array(z.object({
+            repository: z.string().min(1),
+            command: z.string().min(1),
+            durationMs: z.number().int().min(0),
+            timeoutMs: z.number().int().min(0).optional(),
+            gapMs: z.number().int().min(0).optional(),
+        })).max(10).optional(),
+        /** 运行级执行超时披露（execution_timeout 合成摘要） */
+        executionTimeout: z.object({
+            code: z.literal('execution_timeout').optional(),
+            limitMs: z.number().int().min(0).nullable().optional(),
+            durationMs: z.number().int().min(0).nullable().optional(),
+            gapMs: z.number().int().min(0).nullable().optional(),
+            command: z.string().max(500).nullable().optional(),
+            commandTimeoutMs: z.number().int().min(0).nullable().optional(),
+            phase: z.string().max(32).nullable().optional(),
+        }).optional(),
         /** 跳过总数与按原因分组（结果披露） */
         alertsSkipped: z.number().int().min(0).optional(),
         alertsSkippedByReason: z.object({
@@ -154,6 +173,17 @@ const scanRunSchema = z.object({
             low: z.number().int().min(0).optional(),
             unknown: z.number().int().min(0).optional(),
         }).optional(),
+    }).superRefine((summary, ctx) => {
+        // 执行超时合成摘要允许只带 executionTimeout（无业务计数）；其余摘要沿用原契约要求告警计数
+        if (summary.executionTimeout) {
+            return
+        }
+        if (summary.alertsFound === undefined) {
+            ctx.addIssue({ code: 'custom', path: ['alertsFound'], message: 'alertsFound is required unless executionTimeout is provided' })
+        }
+        if (summary.alertsFixed === undefined) {
+            ctx.addIssue({ code: 'custom', path: ['alertsFixed'], message: 'alertsFixed is required unless executionTimeout is provided' })
+        }
     }).optional(),
     /** 执行日志（JSON 数组；日志聚合视图的 e2e 用例用，最多 1000 条） */
     logs: z.array(z.object({

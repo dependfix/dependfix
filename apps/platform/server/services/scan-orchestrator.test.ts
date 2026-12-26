@@ -314,6 +314,42 @@ describe('scan-orchestrator.service', () => {
             expect(run.failureStage).toBe('runtime')
         })
 
+        it('synthesizes an execution timeout summary with command / duration / limit when no result exists', async () => {
+            containerExecute.mockResolvedValue({
+                result: undefined,
+                error: { code: 'execution_timeout', message: '执行超时（30 分钟上限）' },
+                exitCode: 2,
+                logsJson: JSON.stringify([
+                    {
+                        timestamp: '2026-12-26T00:00:00.000Z',
+                        level: 'info',
+                        message: '[verify] demo/app-x: running "pnpm test" (timeout 600000ms, phase=verify)',
+                    },
+                ]),
+            })
+
+            const run = await runScanForRepository(repositoryId, { mode: 'fix', severityThreshold: 'high' })
+
+            expect(run.status).toBe('failed')
+            expect(run.failureCode).toBe('execution_timeout')
+            expect(run.summaryJson).toBeTruthy()
+            const summary = JSON.parse(run.summaryJson ?? '{}') as {
+                executionTimeout?: Record<string, unknown>
+                alertsFound?: unknown
+            }
+            expect(summary.executionTimeout).toMatchObject({
+                code: 'execution_timeout',
+                limitMs: 1_800_000,
+                command: 'pnpm test',
+                commandTimeoutMs: 600_000,
+                phase: 'verify',
+            })
+            expect(typeof summary.executionTimeout?.durationMs).toBe('number')
+            expect(typeof summary.executionTimeout?.gapMs).toBe('number')
+            // 不伪造业务计数：只披露超时事实
+            expect(summary.alertsFound).toBeUndefined()
+        })
+
         it('clears outcome columns when reusing a terminal run for a new execution', async () => {
             containerExecute.mockResolvedValue({
                 result: makeResult({ summary: { alertsFound: 1, environmentalFailures: 4 } }),

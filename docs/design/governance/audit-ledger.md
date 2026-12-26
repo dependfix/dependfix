@@ -19,6 +19,7 @@
 | 2026-12-19 | ui | standard | pass | 0 | [caomei 1.8 升级实证 §15.21](./caomei-ui-migration-upgrades.md#_15-21-caomei-ui-1-8-0-升级实证-2026-12-19) | caomei-ui 1.8 升级：按影响面抽样（非完整笛卡尔积）浮层堆叠 7 组、焦点 1440 light/dark zh、响应式 390/1440、Toast 基础态 1100，共 4 passed（控制台 0 error）；视觉 38×2、e2e 295 passed/2 skipped、单测 3274；`run-detail` 2 张基线因 Dialog 自动分层压暗 Drawer 重建；残余 DatePicker hover / Message 条件态 / TimeInput 段位 / Toast 模态动态层级无实测，真机未验 |
 | 2026-12-26 | security | standard | pass | 0 | [2026-12-26 周期审计记录](./2026-12-26-weekly-audit.md) | 告警 open 0（Dependabot / Code Scanning / Secret Scanning）；`pnpm audit` prod + full 无已知漏洞；`check:release-security` PASS（既有 stale picomatch `GHSA-fc5q-39xc-vjpf`，4.0.7 仍 latest）；审计节奏到期本次完成；权限 / 脱敏 / F1 安全面抽检无 blocker；未 push / 发布 / release |
 | 2026-12-26 | ui | standard | pass | 0 | [2026-12-26 周期审计记录](./2026-12-26-weekly-audit.md) | F1 运行详情运行时解析区块 + 页面矩阵：light/dark zh、light en、390 mobile 临时浏览器 5 passed（对比度 5.7–13.4、overflow 0），截图 `artifacts/audits/2026-12-26/`；视觉回归 38 passed；无障碍/主题/响应式 e2e 45 passed；`axe-core` 未安装与 dark+en/全 15 视口边界如实记录 |
+| 2026-12-26 | ui | standard | pass | 0 | [caomei 1.9.1 升级实证 §15.22](./caomei-ui-migration-upgrades.md#_15-22-caomei-ui-1-9-1-升级实证-2026-12-26) | caomei-ui 1.8.0 → 1.9.1：移除平台 reduced-motion 旧脉冲覆盖，改用 1.9.1 内建静态虚线环 + 中心点（新 e2e 1 passed：`animationName: none` / 虚线边框 / `::after` 中心点 / `aria-busy`）；视觉 38 passed ×2 无基线改动；全量 e2e 303 passed / 2 skipped；单测 3333 passed / 10 skipped；残余真机 / 非 Chromium 未验证。证据 `artifacts/review-gate/2026-12-26-caomei-1.9.1.md` |
 
 ## 维护规则
 

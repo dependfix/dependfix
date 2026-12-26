@@ -1,4 +1,4 @@
-# caomei-ui 迁移：版本升级实证（§15.14-§15.21）+ 上游问题归因（§17）
+# caomei-ui 迁移：版本升级实证（§15.14-§15.22）+ 上游问题归因（§17）
 
 ## 15.14 caomei-ui 0.5.0 升级实证（M34.2，2026-10-01）
 
@@ -554,6 +554,53 @@
 - **全量 e2e 的 `loading-skeleton` CLS 抖动**：仅在满负载并行时出现一次（0.1217），隔离 3/3 通过且 Skeleton 源文件两版无差异；后续若 CI 复现，可改为单 worker 或对 CLS 断言加稳定等待，不作为 1.8.0 阻断。
 - **未覆盖边界**：真机移动端 `dvh` / 触摸惯性 / 双指捏合未验证；`Message` 条件错误态、DatePicker / Calendar hover 与禁用态未进入像素基线（仅代码与 e2e 覆盖）；`DatePicker show-time` 展开态 `TimeInput` 在空值时为 disabled、段位中性焦点未做可交互实测；Toast 在模态打开时的 `useTopOverlayZ` 动态提升（`1200+`）未实测；焦点态仅做计算样式与截图取证，未新增永久视觉基线；390 永久基线仍仅 header / alerts / repos / settings 四页，768 无永久基线；en-US 长文案仅覆盖本批审计三类页面。
 - **无平台源码适配**：本轮不需要 `fix(platform)` 提交；仅依赖声明 / lockfile、两张视觉基线、文档与审计台账更新。
+
+## 15.22 caomei-ui 1.9.1 升级实证（2026-12-26）
+
+> **背景**：用户 2026-12-26 指示 caomei-ui 1.9.1 发布成功后派发下游升级。1.9.1 已确认发布（tag `v1.9.1` → `e21a866a`、GitHub Release 非 draft/非 prerelease、npm `latest=1.9.1`；`downstream-compat` run `51958375593` 通过）。本批从 `1.8.0` 直接升级至 `1.9.1`（跨越 1.9.0），仅本仓本地提交与验证，不 push / 不发布 / 不触发 release / `workflow_dispatch` / 打 tag。
+
+**1）版本与差异口径**
+
+- `apps/platform/package.json`：`caomei-ui` `1.8.0` → `1.9.1`（精确锁定，沿用仓库策略）。
+- `pnpm-lock.yaml`：29 insertions / 43 deletions（72 行）= caomei-ui 解析切换 + `@tanstack/vue-table` `9.3.1 → 9.3.4`（连带 `@tanstack/table-core` `9.3.1 → 9.3.4`、`@tanstack/store` `0.11.2 → 0.11.3`）+ pnpm 锁文件刷新副作用（`minimatch 11.0.12 → 11.0.15`、清除 `brace-expansion@5.1.4`、`fast-deep-equal 3.1.3 → 3.1.5`、`vitest` peer `sass 1.109.0 → 2.1.0` 与 optional 标记清理）；无新增包名 / 运行时依赖；`pnpm install --frozen-lockfile` 通过（15:03:29Z 成熟后移除临时放行并复验 exit 0，6.3s，`Already up to date`）。
+- `minimumReleaseAge: 60`：1.9.1 于 `2026-12-26T14:03:29Z` 发布，首次直接安装命中 `ERR_PNPM_NO_MATURE_MATCHING_VERSION`。为按用户「发布后立即派发升级」执行本地验证，临时使用 `minimumReleaseAgeExclude` 精确放行 `caomei-ui@1.9.1`（仅本地、不进入提交）；待 `15:03:29Z` 满 60 分钟后移除并复验 `frozen-lockfile`，不保留任何策略例外。
+- Node engines：caomei-ui 1.9.1 为 `^22.13.0 || >=24`；平台 `^22.24.0 || ^24.24.0 || ^26.15.0` 更严格且满足，无需调整。
+
+**2）1.9.0 / 1.9.1 消费方命中与 workaround 处置**
+
+| 上游变更 | 平台命中点 | 处置 |
+| :--- | :--- | :--- |
+| 1.9.1 Button reduced-motion 加载指示：`prefers-reduced-motion: reduce` 下改为静态虚线环 + 中心点，保留 `aria-busy` | `apps/platform/app/assets/styles/_caomei-tokens.scss` 的 `dependfix-button-spinner-pulse` 覆盖与 keyframes（M33.9 兜底） | **移除平台脉冲 workaround**：上游已提供不依赖旋转的加载反馈，避免双层动画叠加；`button-reduced-motion` e2e 断言 `animationName: none` / 虚线环 / `::after` 中心点 / `aria-busy` |
+| 1.9.0 MultiSelect 宽度上限修复：移除 `--caomei-multi-select-max-width` 根 / touch 派生声明 | `_caomei-tokens.scss:36` 的 `--caomei-select-max-width: none` | **无需改动**：仓库仅覆盖 select 单变量（未使用双变量 workaround），1.9 起 MultiSelect 直接回退 select 变量；`:44` 为独立 `--caomei-date-picker-max-width`，继续保留 |
+| 1.9.0 Dialog 头部新增 `.caomei-dialog__actions` 包裹层 | 弹窗 e2e 使用 `.caomei-dialog__header .caomei-dialog__close` 后代选择器；无直接子选择器样式 | **无需改动**；相关 `scans` / `i18n` / `repos-crud` e2e 回归通过 |
+| 1.9.0 DataTable `tableStyle` prop | `_caomei-tokens.scss` 全局单元格密度、`pr-checks.vue` 单元格 padding `:deep` | **保留**：`tableStyle` 仅绑定内层 `<table>`，不能替代 `th` / `td` 单元格规则 |
+| 1.9.0 Select / AutoComplete `required` 附加能力、`registerLocale` 运行期响应、`--caomei-z-global` | 平台无 `CaomeiFormItem` / `registerLocale` 用法，未命中 `Rating`、`LanguageSwitcher` | 未命中，无需改动；默认行为不变 |
+| 1.9.1 DataTable `setPageSize` 非受控分页回写去重修复 | 仓库分页表全部走受控 `:page` / `:rows` + `@update:*` | **无需改动**：非受控路径修复与现有受控用法兼容 |
+| 1.9.0 / 1.9.1 其余（Rating 半星、文档 / 迁移 recipe、Compat、供应链接口） | 平台未使用 Rating；文档非运行时 | 未命中 |
+
+- **保留的业务性覆盖（不随升级移除）**：`pr-checks.vue:644-645` 单元格密度例外（DataTable 无 cellStyle API）；`alerts.vue:638-654` Tag 内容截断（Tag 无内容宽度 API）；`pages/index.vue:58` `--caomei-progress-spinner-size: 40px` 与 `pages/repos/index.vue:100` `remapSelectionById`（caomei-ui Phase 68 M2-1 N4 / N9 均继续留 Backlog，不新增 API）。
+
+**3）验证矩阵与视觉**
+
+| 检查 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 依赖解析 | `pnpm --filter @dependfix/platform add caomei-ui@1.9.1 --save-exact` / `pnpm install --frozen-lockfile` | add 通过（lockfile 29 增 / 43 删）；frozen-lockfile 通过（成熟后复验 exit 0） |
+| 构建 | `pnpm --filter @dependfix/platform build` | 通过（47.4s；Nitro 41.32 MB） |
+| 视觉 | `test:visual`（无 update 连跑两遍） | 38 passed ×2（1.4m / 1.2m）；无基线改动 |
+| reduced-motion e2e | `button-reduced-motion.e2e.test.ts` | 1 passed（7.8s） |
+| E2E 全量 | `pnpm --filter @dependfix/platform test:e2e` | 303 passed / 2 skipped（2.4m） |
+| 单元 / 集成 | `pnpm --filter @dependfix/platform test` | 271 passed files / 3 skipped；3333 passed / 10 skipped |
+| Typecheck | `pnpm typecheck` | 7 个项目 Done，exit 0 |
+| Lint / CSS Lint | `pnpm run lint:check` / `pnpm run lint:css:check` | root/platform 0 error（10 / 8 warnings）；CSS 0 error |
+| 文档门禁 | `pnpm run lint:md:check` / `pnpm run gates:docs` | lint-md 通过；gates:docs 23 项通过（最终复跑） |
+
+- 视觉基线：1.9.0 / 1.9.1 无默认态可见变更；全量视觉 38 passed ×2 且无基线文件改动（reduced-motion 属媒体条件态，不在默认截图内）。
+
+**4）观察与遗留**
+
+- `minimumReleaseAge: 60` 导致发布后约 1 小时才能安装；本地以精确版本临时放行完成验证，成熟后已移除并复验 frozen-lockfile；属于仓库既有供应链策略。
+- 本批仅本地提交，不 push / 不发布 / 不触发 release / `workflow_dispatch` / 打 tag；push 与发布待用户另行确认。
+- 未覆盖：真机移动端、`prefers-reduced-motion` 下真实移动触摸反馈、非 Chromium 内核未验证（与 1.9.1 上游已知限制一致）。
 
 ## 17. 上游组件问题归因与 issue 上报流程
 

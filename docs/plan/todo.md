@@ -46,7 +46,7 @@
 | 大条目 | 小条目 | 状态 | 提交 | 审计 | 容量 |
 |:--|:--|:--|:--|:--|:--|
 | M88.1 F2 告警状态探测与报告口径校正 | — | [x] 完成 | `a60cae74` + `32a77a15` | code-reviewer + security-guardian Pass（R1→R2，0 blocker） | 2 code commits / 18 files / +637−65（+ docs） |
-| M88.2 F3 长耗时验证预算与超时披露 | — | [ ] 待办 | — | — | 2-3 / 4-6 / 150-300 |
+| M88.2 F3 长耗时验证预算与超时披露 | — | [x] 完成 | `38a175fa` + `2c066bbd` + `399678b9` + `85ea6108` | code-reviewer 三路并发 Pass（R1→R2，0 blocker；docs R1 Pass） | 4 code commits / 33 files / +1718−78（+ docs） |
 
 > **规划记录（2026-12-26）**：用户裁定方案 A；上收 F2 / F3 为 M88；S1/S2 留待后续阶段，不改 §5.9 / 豁免 v0.1 与告警处置边界；执行记录与审计结果执行期回填。
 
@@ -78,6 +78,7 @@
 - **依赖**：平台报告 / run 详情 / 执行器超时配置；rss-impact-server 三次超时证据与 self-scan 12-26 超时样本；目标仓库项目侧根因核实不阻塞（不得编造）。
 - **交付物**：2-3 commits / 4-6 files / 150-300 行；commit 1 引擎摘要 / 报告超时披露（`packages/core/src/report/*`、验证结果 / summary 字段 + 单测）；commit 2 平台快照 / 运行详情 UI / i18n / e2e + 文档同步（`docs/design/governance/2026-12-26-f3-long-running.md` 或平台侧反馈登记）。
 - **风险与缓解措施**：放宽预算增加资源占用 → 默认不变、只做披露 / 显式 opt-in；与既有失败归因混淆 → 保留 `environment-limited` 不豁免；命令文本过长或含敏感路径 → 截断 / 脱敏并保留最大长度限制。
+- **执行记录（2026-12-26）**：`38a175fa`（core 报告契约与段落）+ `2c066bbd`（engine 超时采集 / `[verify]` 日志 / 环境受限不豁免）+ `399678b9`（platform 摘要合成 / 编排执行窗口时间 / fixtures）+ `85ea6108`（platform UI / i18n / e2e）。审计按模块三路并发（core+engine / platform / docs，standard）：R1 core+engine Reject（RG-B01 install-probe 日志误把命令文本当 repo，平台解析失配）→ 修复 + 回归用例 → R2 Pass（0 blocker）；R1 platform Reject（RG-B01 运行级取消后仍写 finished 行 / sandbox JSON 日志行未被解析致真实 execution_timeout 无法定位命令，另 RG-W01~W05）→ 修复（引擎 abort 不写 finished、JSON 日志解包、`[verify]` 正则兼容 repo 空白、命令 500 字符截断、执行窗口 startedAt / finishedAt、malformed 记录过滤、viewer e2e、fixtures `superRefine`、`<h5>` 标题）→ R2 Pass（0 blocker / 0 warning）；docs R1 Pass（W01~W04 已修）→ R2 Pass。review 记录 `artifacts/review-gate/2026-12-26-f3-long-running-{core-engine,platform,docs}.md`。验证：`lint:check` root / platform exit 0（0 error / 8 warnings）、`lint:css:check` exit 0、`typecheck` 7 项目 Done、`pnpm -r build` exit 0、`gates:docs` 23 项通过、`i18n:audit:missing` 0、定向 26 files 480 passed、Chromium e2e 3 passed（run-long-running case 13 / viewer + alerts-sidebar 详情）、全量 `pnpm test` 7595 passed / 11 skipped（唯一失败 `check-node-engines.test.mjs` 为本机 Node 26.13.1 不满足 engines ^26.15.0 的环境既有问题，非本次改动）、coverage（排除该环境用例）exit 0（Statements 89.98% / Branches 84% / Functions 90.67% / Lines 90.13%）。**规模校准**：代码 4 commits / 33 files / +1718−78（超出规划 2-3 commits / 4-6 files / 150-300 行），因跨 core+engine+platform 三模块、报告与平台双入口、执行日志契约、UI 与 e2e 测试面；审计 R1 阻塞修复后按「core / engine / platform server / platform UI」拆 4 个可独立编译代码提交，文档另计（见本提交批次）。残余：真实 rss-impact-server / self-scan 平台 run 未复验（合成样本回放；历史样本无 timeoutMs / `[verify]` 日志按建模值）；历史 run 不回填；quick-verify / 安装复检超时仅日志不进 summary records；logs-export 归因摘要暂不带超时明细（审计建议留后续）。
 
 ---
 

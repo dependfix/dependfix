@@ -221,6 +221,7 @@
   展示口径：命令级存在且运行 `completed` 时，详情显示「命令级 OOM：N 次 · 命令名」且不再单列运行级标记（cgroup 计数增加可由这些命令解释）；`failed` 运行两类并列（不掩盖另有进程被 OOM 杀）；其余按运行级三态显示。导出 `describeRunAttribution` 同源，并把「超时终止」与两类 OOM 并列（`execution_timeout` / `clone_timeout`，`failure_code` 未回填时回退 `errorJson.code`）；详情侧超时经失败横幅错误码 + `failureCode` 区分，不单列。
   失败率口径：平台**没有独立失败率指标**——状态分布（`/api/scan-history/summary` 的 `byStatus`）与批次计数（`batch-aggregate` 的 `completedCount/failedCount`）只读 `run.status`，命令级 OOM 不进入（有单测锁定）；阻断交付仍走 `verificationBlocking`（命令级 OOM 的命令按验证失败处理，沿用既有 pre-existing 豁免判定）。
   已知边界：命令级归因只覆盖验证链命令（`CommandResult`）；fixer 侧安装命令的 OOM 不产生 `FixAction.oomKilled`，仍可能表现为「completed + 运行级 OOM：是」。
+- **验证超时披露（M88.2，2026-12-26）**：单命令超时经 `CommandResult.timeoutMs` → `FixAction.timedOut / timeoutMs` 进入 `RunSummary.verificationTimeouts`（计数）与 `RunResult.verificationTimeouts[]`（命令 / 耗时 / 上限 / 缺口 `max(0, durationMs - timeoutMs)`，最多 10 条），报告输出 `## Verification Timeouts`，平台快照输出 `verificationTimeoutRecords`；运行级 `execution_timeout`（引擎无 result）由平台用 `executionTimeoutMs` + `startedAt/finishedAt` + 日志最后一条 `[verify] ... running` 合成 `summary.executionTimeout`（不伪造业务计数，`isRunResultMissing` 仍为真）。超时属 environment-limited，不构成既有失败豁免证据（含 `noChanges` 分支）；全局 30 分钟默认上限与 M55 仓库级配置不变。详见 [F3 设计](./2026-12-26-f3-long-running.md)。
 
 ### 5.11 构建版本回执（M47.2）
 

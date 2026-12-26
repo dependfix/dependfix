@@ -258,6 +258,8 @@ DEPENDFIX_WAIT_PR_CHECKS
 ## 5. 报告 JSON 字段
 
 > 运行级报告 JSON（`RunResult`）与其中的单仓结果（`RepositoryResult`，位于 `repositories[]`）的顶层字段。新增字段一律可选，读方对缺失字段必须按「该能力未发生」处理。完整类型定义见 [data-model.md](../design/modules/data-model.md)。
+>
+> 嵌套 `summary.verificationTimeouts` 在 TS 类型中为必填计数，但旧 `summaryJson` / 旧 JSON 报告可能缺该键：读方按 0 处理，不因缺键报错（与 `verificationTimeouts` 顶层可选记录数组并存）。
 
 ### RunResult 字段
 
@@ -285,6 +287,7 @@ networkAuditInjection
 networkAuditExemptHosts
 envHardening
 delivery
+verificationTimeouts
 ```
 
 ### RepositoryResult 字段

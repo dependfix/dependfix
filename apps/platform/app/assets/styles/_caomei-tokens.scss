@@ -110,23 +110,6 @@
     --caomei-button-fg: var(--caomei-color-on-solid);
 }
 
-// loading 态在 reduced-motion 下的可感知兜底：库内 `@media (prefers-reduced-motion: reduce)`
-// 把 spinner 旋转动画置为 `none`（静态圆环 → 用户读成"loading 没有动画"）。此处改为不依赖
-// 位移 / 旋转的透明度脉冲：既尊重 reduced-motion，又保留"正在处理"的反馈。
-// 特异性 (0,3,0) 高于库内 `.caomei-button__spinner[data-v-*]`（0,2,0）。
-@media (prefers-reduced-motion: reduce) {
-    :root:root .caomei-button__spinner {
-        animation: dependfix-button-spinner-pulse 1.2s ease-in-out infinite;
-    }
-}
-
-@keyframes dependfix-button-spinner-pulse {
-    0%,
-    100% {
-        opacity: 1;
-    }
-
-    50% {
-        opacity: 0.25;
-    }
-}
+// loading 态在 reduced-motion 下的可感知反馈由 caomei-ui 1.9.1 内建提供（静态虚线环 + 中心点，
+// animation: none）；平台不再覆盖 `.caomei-button__spinner`。此前 1.8.0 的透明度脉冲兜底
+// 已随 1.9.1 升级移除，避免与库内减动效形态叠加。

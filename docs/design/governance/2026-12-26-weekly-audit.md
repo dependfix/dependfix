@@ -4,7 +4,7 @@
 >
 > **参数**：`tier=important`、`externalExposure=public-web`；周周期（`securityCadence=weekly` / `uiCadence=weekly + release`）；本次安全审计 `standard`、UI 审计 `standard`、周回归 `weekly` profile。
 >
-> **基线**：`HEAD = 28cc5e41`（`origin/master = 65849458`，本地领先 9 提交，未 push）；工作区除本审计记录 / 台账更新外无改动。
+> **基线**：`HEAD = 28cc5e41`（`origin/master = 65849458`，本地领先 9 提交，未 push）；工作区除本审计记录 / 台账 / 治理索引 / 镜像清单更新外无改动。
 
 ## 1. 周级周期性回归（`pnpm run regression:weekly`）
 
@@ -15,9 +15,9 @@
 | 尝试 2（Node 26.15.0，与 UI 浏览器套件并行） | **Reject**：3 个 5s 用例超时（`scripts/docs/check-contract-freeze.test.mjs` ×1、`packages/engine/src/app/git-exclude.test.ts` ×2），7561 passed；并发争用下瞬态，未改测试超时 |
 | 尝试 3（Node 26.15.0，独立执行） | **Reject（1 项未过）**：`test:coverage` **PASS**（534 passed files / 7561 passed / 11 skipped，244.0s）；`security:audit-deps` PASS；20 项文档门禁全部 PASS（含 `docs:build` 41.0s）；`lint:check` 在根 ESLint 通过（0 error / 10 warnings）后于平台子命令处 exit 1 且无诊断输出 → 脚本按门禁记 blocker / Reject。随后独立复跑 `pnpm --filter @dependfix/platform lint:check` **PASS**（8 warnings）、`lint:css:check` PASS、`typecheck` PASS、`build` PASS，未放宽任何阈值 |
 | 结论 | **周回归脚本未全绿：Reject（1 项非确定性 lint 步骤 + 2 项环境/瞬态已说明）**；全部等价单步已独立通过。Blocker 登记：`lint:check` 复合步骤在 Node 26.15.0 下出现一次无诊断 exit 1（独立复跑通过），需在 CI/下一次 Node 26.15.0 回归复验；本次不放宽门禁、不改超时阈值 |
-| 证据 | `artifacts/review-gate/2026-12-26-weekly-regression.md` / `.json`（最新尝试 3）；`artifacts/regression/current.md`（回归日志窗口，含历次条目）；独立复跑日志 `/tmp/opencode/audit-2615-*.log` |
+| 证据 | `artifacts/review-gate/2026-12-26-weekly-regression.md` / `.json`（最新尝试 3）；`artifacts/regression/current.md`（回归日志窗口，含历次条目）；`artifacts/audits/2026-12-26/regression-weekly-attempt{1,2,3}.log` 与独立复跑日志 `artifacts/audits/2026-12-26/{platform-lint-check,lint-css-check,typecheck,build}.log` |
 
-**未覆盖 / 边界**：本机默认 Node 26.13.1 与仓库 engines 不一致（CI / 镜像使用 26.15.0）；本地 F1 本地提交 `65849458..3dfd111f` 未 push，远端 CI 不覆盖这 8 个本地提交；`regression:weekly` 不包含 e2e / 视觉套件（另由 UI 审计执行）。
+**未覆盖 / 边界**：本机默认 Node 26.13.1 与仓库 engines 不一致（CI / 镜像使用 26.15.0）；本地共 9 个提交未 push（F1 7 个 `65849458..3dfd111f` + 巡检 `bd396d06` + 规划 `28cc5e41`），远端 CI 不覆盖这些本地提交；`regression:weekly` 不包含 e2e / 视觉套件（另由 UI 审计执行）。
 
 ## 2. 安全审计（2026-12-26，standard）
 
@@ -48,7 +48,7 @@
     - light en 1280：`Runtime resolution` / `Platform runtime deviation` 文案正确、无横向溢出；截图 `ui-runtime-light-en-1280.png`；
     - mobile 390×844 zh：`docOverflow=0`、`sectionOverflow=0`、弹窗在 390 视口内；截图 `ui-runtime-mobile-390-zh.png`；
     - unknown attribution 状态：显示 `声明未读取（回退平台默认）` / `未知（声明未核实）`。
-  - 对比度实测（正文 / 标签，按实际 surface）：light zh label 7.24 / value 9.90 / hint 7.24 / tag 6.78；dark zh label 5.71 / value 13.35 / hint 5.71 / tag 8.76（均 ≥4.5，见临时审计日志 `artifacts` 外 `/tmp/opencode/ui-runtime-audit.log` 摘要）。
+  - 对比度实测（正文 / 标签，按实际 surface）：light zh label 7.24 / value 9.90 / hint 7.24 / tag 6.78；dark zh label 5.71 / value 13.35 / hint 5.71 / tag 8.76（均 ≥4.5，见 `artifacts/audits/2026-12-26/ui-runtime-audit.log`）。
   - 视觉回归：`pnpm exec playwright test --config=playwright.visual.config.ts` → **38 passed（1.4m）**（1440 light/dark 主页面 / 浮层 / 运行详情 + 390 移动视觉基线；纯视觉回归只作漂移证据，不替代本审计）。
   - 既有无障碍 / 主题 / 响应式 e2e（Chromium）：`alerts-sidebar`、`dark-mode`、`contrast-tokens`、`theme-tokens`、`accessibility-details`、`auth-a11y`、`dialog-responsive`、`i18n`、`mobile-nav`、`viewport-units` 合计 **45 passed（1.0m）**；包含 320 / 390 / 768 无横向滚动、键盘 Esc 焦点归还、主题 token 对比度、i18n 切换。
   - 静态 UI 守卫：`pnpm --filter @dependfix/platform check:ui-guards` OK（无 inline width / `.dark :scope`）；`lint:css:check` 通过（见 §1 门禁）。
@@ -63,5 +63,5 @@
 ## 4. 落档与残余
 
 - 本记录作为 `audit-ledger.md` 2026-12-26 `security` 与 `ui` 两条 standard pass 的精简摘要证据；原始截图 / 回归 artifact 在 gitignored `artifacts/`。
-- **未覆盖 / 残余**：**周回归脚本 `regression:weekly` 最新尝试仍为 Reject（`lint:check` 复合步骤一次无诊断 exit 1，独立复跑通过；Node 26.13.1 环境限制与并发超时均已如实记录）**；真实 momei / rss-image-download 平台 run 复验未执行；F1 本地 9 提交未 push / 未过远端 CI；M87.3 rootless / M87.1 self-scan 外部复验仍 blocked；#331 n=1 缺受试者；§5.9 / 豁免 v0.1 边界与旧格式发布路径待用户裁定；S1/S2 未实现；Secret Scanning 未接入。未放宽任何门禁、未改超时阈值。
+- **未覆盖 / 残余**：**周回归脚本 `regression:weekly` 最新尝试仍为 Reject（`lint:check` 复合步骤一次无诊断 exit 1，独立复跑通过；Node 26.13.1 环境限制与并发超时均已如实记录），已在本审计记录登记 blocker / 跟踪**（`backlog.md` 当前 59,951 字符，避免越过 60,000 字符阻断线未追加；待 M88 上收 F2/F3 释放字符后回填 backlog 已知边界）；真实 momei / rss-image-download 平台 run 复验未执行；本地共 9 个提交未 push（F1 7 个 + 巡检 1 + 规划 1，不含本次审计提交）/ 未过远端 CI；M87.3 rootless / M87.1 self-scan 外部复验仍 blocked；#331 n=1 缺受试者；§5.9 / 豁免 v0.1 边界与旧格式发布路径待用户裁定；S1/S2 未实现；Secret Scanning 未接入。未放宽任何门禁、未改超时阈值。
 - **发布 / 推送状态**：本地 commit 记录审计结果；**未 push、未发布、未触发 release、未打 tag**；任何推送 / release 仍需用户按 2026-12-26 git 规则单独确认。

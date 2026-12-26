@@ -1,5 +1,13 @@
 # @dependfix/core
 
+# [1.5.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.4.0...@dependfix/core@1.5.0) (2026-12-26)
+
+
+### ✨ 新功能
+
+* **core:** 新增验证超时披露字段与报告段落 ([38a175f](https://github.com/dependfix/dependfix/commit/38a175f))
+* **engine:** 只读探测告警源状态并输出报告状态字段 ([a60cae7](https://github.com/dependfix/dependfix/commit/a60cae7))
+
 # [1.4.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.3.0...@dependfix/core@1.4.0) (2026-12-12)
 
 

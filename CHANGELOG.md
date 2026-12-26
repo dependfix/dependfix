@@ -1,5 +1,41 @@
 # dependfix
 
+# [2.1.0](https://github.com/dependfix/dependfix/compare/dependfix@2.0.0...dependfix@2.1.0) (2026-12-26)
+
+
+### ✨ 新功能
+
+* **core:** 新增验证超时披露字段与报告段落 ([38a175f](https://github.com/dependfix/dependfix/commit/38a175f))
+* **engine:** 只读探测告警源状态并输出报告状态字段 ([a60cae7](https://github.com/dependfix/dependfix/commit/a60cae7))
+* **engine:** 记录验证命令超时与命令留痕日志 ([2c066bb](https://github.com/dependfix/dependfix/commit/2c066bb))
+* **platform:** 合成执行超时摘要并存储验证超时记录 ([399678b](https://github.com/dependfix/dependfix/commit/399678b))
+* **platform:** 安全解析目标仓运行时声明核心 ([d4d55f7](https://github.com/dependfix/dependfix/commit/d4d55f7))
+* **platform:** 容器执行器输出运行时解析与安装失败归因日志 ([9549be7](https://github.com/dependfix/dependfix/commit/9549be7))
+* **platform:** 持久化运行时声明快照到扫描运行 ([af3eaa6](https://github.com/dependfix/dependfix/commit/af3eaa6))
+* **platform:** 新增目标仓运行时声明只读探测 ([8886445](https://github.com/dependfix/dependfix/commit/8886445))
+* **platform:** 统一删除操作二次确认对话框 ([4728052](https://github.com/dependfix/dependfix/commit/4728052))
+* **platform:** 运行详情展示告警状态探测与历史快照 ([32a77a1](https://github.com/dependfix/dependfix/commit/32a77a1))
+* **platform:** 运行详情展示运行时解析与失败归因 ([254ea94](https://github.com/dependfix/dependfix/commit/254ea94))
+* **platform:** 运行详情展示长耗时与超时披露 ([85ea610](https://github.com/dependfix/dependfix/commit/85ea610))
+* **release:** 为定时发布增加 major 人工确认门禁 ([796db63](https://github.com/dependfix/dependfix/commit/796db63))
+* **scripts:** 增加破坏性变更 Review Gate 机检 ([4eed851](https://github.com/dependfix/dependfix/commit/4eed851))
+
+
+### 🐛 Bug 修复
+
+* **deps:** 修复 parse5 high 安全告警并升级至 8.1.1 ([4a37b38](https://github.com/dependfix/dependfix/commit/4a37b38))
+* **deps:** 升级 conventional-changelog-cmyr-config 至 3.1.3 ([beb88a6](https://github.com/dependfix/dependfix/commit/beb88a6))
+* **deps:** 收敛 semver 7.x 安全补丁 override ([e0f7f6a](https://github.com/dependfix/dependfix/commit/e0f7f6a))
+* **docs:** 启用文档站本地搜索并收敛索引范围 ([5c49c5b](https://github.com/dependfix/dependfix/commit/5c49c5b)), closes [#331](https://github.com/dependfix/dependfix/issues/331)
+* **engine:** 修复选择性回滚恢复 alertOutcomes 计数一致性 ([257cf08](https://github.com/dependfix/dependfix/commit/257cf08))
+* **platform:** 移除 reduced-motion 加载指示的旧脉冲覆盖 ([1b896f9](https://github.com/dependfix/dependfix/commit/1b896f9))
+* **scripts:** 修复干净检出下 lint 缺少 workspace 构建前置 ([1cb286e](https://github.com/dependfix/dependfix/commit/1cb286e))
+
+
+### 📦 代码重构
+
+* **platform:** 迁移 Sentry sourcemap 配置并清理 lint 存量告警 ([ea546c1](https://github.com/dependfix/dependfix/commit/ea546c1))
+
 # [2.0.0](https://github.com/dependfix/dependfix/compare/dependfix@1.3.1...dependfix@2.0.0) (2026-12-19)
 
 

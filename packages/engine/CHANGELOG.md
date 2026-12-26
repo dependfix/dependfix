@@ -1,5 +1,23 @@
 # @dependfix/engine
 
+# [2.1.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@2.0.0...@dependfix/engine@2.1.0) (2026-12-26)
+
+
+### ✨ 新功能
+
+* **engine:** 只读探测告警源状态并输出报告状态字段 ([a60cae7](https://github.com/dependfix/dependfix/commit/a60cae7))
+* **engine:** 记录验证命令超时与命令留痕日志 ([2c066bb](https://github.com/dependfix/dependfix/commit/2c066bb))
+
+
+### 🐛 Bug 修复
+
+* **engine:** 修复选择性回滚恢复 alertOutcomes 计数一致性 ([257cf08](https://github.com/dependfix/dependfix/commit/257cf08))
+
+
+### 📦 代码重构
+
+* **platform:** 迁移 Sentry sourcemap 配置并清理 lint 存量告警 ([ea546c1](https://github.com/dependfix/dependfix/commit/ea546c1))
+
 # [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@1.4.0...@dependfix/engine@2.0.0) (2026-12-19)
 
 

@@ -1,5 +1,12 @@
 # dependfix
 
+## [2.1.0](https://github.com/dependfix/dependfix/compare/dependfix@2.0.0...dependfix@2.1.0) (2026-12-26)
+
+### ⚙️ 依赖更新
+
+* bump `@dependfix/core` to 1.5.0 (was 1.4.0)
+* bump `@dependfix/engine` to 2.1.0 (was 2.0.0)
+
 ## [2.0.0](https://github.com/dependfix/dependfix/compare/dependfix@1.3.1...dependfix@2.0.0) (2026-12-19)
 
 ### ⚙️ 依赖更新

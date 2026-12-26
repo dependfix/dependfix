@@ -1,5 +1,30 @@
 # @dependfix/platform
 
+# [2.1.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@2.0.0...@dependfix/platform@2.1.0) (2026-12-26)
+
+
+### ✨ 新功能
+
+* **platform:** 合成执行超时摘要并存储验证超时记录 ([399678b](https://github.com/dependfix/dependfix/commit/399678b))
+* **platform:** 安全解析目标仓运行时声明核心 ([d4d55f7](https://github.com/dependfix/dependfix/commit/d4d55f7))
+* **platform:** 容器执行器输出运行时解析与安装失败归因日志 ([9549be7](https://github.com/dependfix/dependfix/commit/9549be7))
+* **platform:** 持久化运行时声明快照到扫描运行 ([af3eaa6](https://github.com/dependfix/dependfix/commit/af3eaa6))
+* **platform:** 新增目标仓运行时声明只读探测 ([8886445](https://github.com/dependfix/dependfix/commit/8886445))
+* **platform:** 统一删除操作二次确认对话框 ([4728052](https://github.com/dependfix/dependfix/commit/4728052))
+* **platform:** 运行详情展示告警状态探测与历史快照 ([32a77a1](https://github.com/dependfix/dependfix/commit/32a77a1))
+* **platform:** 运行详情展示运行时解析与失败归因 ([254ea94](https://github.com/dependfix/dependfix/commit/254ea94))
+* **platform:** 运行详情展示长耗时与超时披露 ([85ea610](https://github.com/dependfix/dependfix/commit/85ea610))
+
+
+### 🐛 Bug 修复
+
+* **platform:** 移除 reduced-motion 加载指示的旧脉冲覆盖 ([1b896f9](https://github.com/dependfix/dependfix/commit/1b896f9))
+
+
+### 📦 代码重构
+
+* **platform:** 迁移 Sentry sourcemap 配置并清理 lint 存量告警 ([ea546c1](https://github.com/dependfix/dependfix/commit/ea546c1))
+
 # [2.0.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@1.4.0...@dependfix/platform@2.0.0) (2026-12-19)
 
 

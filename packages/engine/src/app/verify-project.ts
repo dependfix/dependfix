@@ -40,6 +40,7 @@ import { expandLintCommandAliases, readPackageScripts, validateVerifyCommands } 
 import { isInstallCommand } from './delivery'
 import { budgetAllows, MIN_STEP_BUDGET_MS, remainingBudgetMs } from './budget'
 import type { AppContext } from './helpers'
+import { createVerificationCommandLog, type VerificationCommandLog } from './verification-command-log'
 
 /**
  * 本次运行的验证命令计划。
@@ -171,6 +172,8 @@ function resolveVerifyCommands(
 
 /** `sampleVerificationBaseline` 可选参数。 */
 export interface SampleBaselineOptions {
+    /** 基线阶段验证命令是否已开始 / 结束的日志回调（运行级超时定位在跑命令用） */
+    onCommandLog?: VerificationCommandLog
     /**
      * 基线链被短路的命令回调（安装命令已判红 → 后续命令未采样）。
      *
@@ -260,6 +263,7 @@ export async function sampleVerificationBaseline(
             // 继续跑只烧预算且不产生新读数；非安装命令失败仍继续（独立结论不受遮蔽）。
             stopOnFailureWhen: isInstallCommand,
             ...(commandTimeoutMs !== undefined ? { commandTimeoutMs } : {}),
+            ...(options.onCommandLog ?? {}),
         })
         // 基线同样走 deny-by-default 外联审计代理：拦截记录必须留痕（只 warn、不入报告错误区），
         // 否则既有状态下的越权外联会成为审计盲区
@@ -331,11 +335,12 @@ export interface VerifyProjectOptions {
     baseline?: CommandResult[]
     /**
      * 本次运行对该仓库**无任何写操作**（无告警 / 待修复项 → 调用方未采样基线）：
-     * 修复后失败一律标记 `preExisting`（不归因本次改动）。
+     * 非环境受限的修复后失败标记 `preExisting`（不归因本次改动）；
+     * **环境受限（超时 / OOM / 终止未确认）一律不豁免**（`resolvePreExistingReason` 先行返回 undefined）。
      *
      * 与 `baseline` 的关系：该场景下工作区仍是 pristine，修复后验证与「若采样的基线」跑的是
      * **同一命令、同一工作区**，故「失败 ⇒ 基线中亦失败」——两者对归因等价，因此可省去一条基线链成本。
-     * 与 `baseline` 同时提供时以「任一命中即豁免」处理（`noChanges` 语义不依赖基线）。
+     * 与 `baseline` 同时提供时以「任一命中即豁免」处理（`noChanges` 语义不依赖基线；环境受限仍不豁免）。
      */
     noChanges?: boolean
     /**
@@ -526,9 +531,10 @@ function resolveCiHealthEvidence(
 /**
  * 解析「失败不可归因本次改动」的原因文案（返回 `undefined` ⇒ 归因本次改动）。
  *
- * 来源与优先级：① 同一命令在修复前基线中也失败（且非环境受限、仓库侧 CI 不矛盾）；
+ * 来源与优先级：① 同一命令在修复前基线中也失败（且仓库侧 CI 不矛盾）；
  * ② 本次运行对该仓库无任何写操作（未采样基线）。`noChanges` 语义是「没有可归因对象」，
- * 因此不受环境受限 / CI 证据影响（零告警仓库的出口码不变量由它承载）。
+ * 因此不受 CI 证据影响（零告警仓库的出口码不变量由它承载）；但**环境受限**（超时 / OOM /
+ * 终止未确认）一律不豁免——它不能证明目标仓库本就红，所有分支统一先行返回 undefined。
  */
 function resolvePreExistingReason(
     command: string,
@@ -536,7 +542,12 @@ function resolvePreExistingReason(
     baselineFailedCommands: Set<string>,
     context: { environmental: boolean, ciHealth: CiHealthEvidence | undefined },
 ): string | undefined {
-    if (baselineFailedCommands.has(command) && !context.environmental) {
+    // 环境受限（超时 / OOM / 终止未确认）从不构成既有失败豁免证据——包括 noChanges（零告警）
+    // 分支：这类结果只说明执行环境没跑完，不能证明目标仓库本就红（否则超时会被渲染成「预存失败可豁免」）。
+    if (context.environmental) {
+        return undefined
+    }
+    if (baselineFailedCommands.has(command)) {
         // 安装命令走专属交付通道（`on-baseline-red`: skip / issue / draft），CI 证据不参与其归因
         if (!isInstallCommand(command)) {
             // 仓库侧证据否决沙箱假红：CI 全绿 ⇒ 沙箱红不成立；有证据源但取不到 ⇒ 未知不算既有
@@ -602,6 +613,7 @@ export async function verifyProject(
             workDir,
             commands: plan.commands,
             ...(ctx.verifyCommandTimeoutMs !== undefined ? { commandTimeoutMs: ctx.verifyCommandTimeoutMs } : {}),
+            ...createVerificationCommandLog(logger, repo, 'verify'),
         })
 
         // 执行期网络外联审计（备查：恶意脚本外联事故溯源；总数 info、明细 debug）
@@ -690,6 +702,9 @@ export async function verifyProject(
                 ...(plan.sources.get(cr.command) ? { commandSource: plan.sources.get(cr.command) } : {}),
                 // 命令级 OOM（非运行级）：报告与平台按层级披露，不写成「运行 OOM 终止」
                 ...(cr.oomKilled ? { oomKilled: true } : {}),
+                // 单命令超时（environment-limited；不构成既有失败豁免证据）：报告 / 平台据此披露命令、耗时与上限
+                ...(cr.timedOut === true ? { timedOut: true } : {}),
+                ...(failed && cr.timeoutMs !== undefined ? { timeoutMs: cr.timeoutMs } : {}),
                 durationMs: cr.durationMs,
             }
         })

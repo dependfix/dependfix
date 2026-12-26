@@ -11,6 +11,7 @@ import { formatVerificationError, runVerification, type CommandResult } from '..
 import { validateVerifyCommands, expandLintCommandAliases } from '../verification/validate-commands'
 import { hasBudgetForNextStep, recordBudgetExhausted } from '../app/budget'
 import type { AppContext } from '../app/helpers'
+import { createVerificationCommandLog } from '../app/verification-command-log'
 
 /**
  * 对可修复告警按包名去重（同包收敛）。
@@ -146,6 +147,7 @@ export async function quickVerifyProject(
         workDir,
         commands: commandsToRun,
         ...(ctx.verifyCommandTimeoutMs !== undefined ? { commandTimeoutMs: ctx.verifyCommandTimeoutMs } : {}),
+        ...createVerificationCommandLog(logger, repo, 'quick-verify'),
     })
     if (!result.success) {
         // 留痕必须带「失败在哪一段 + 为什么」：有自定义链时 `valid` 是**整链**

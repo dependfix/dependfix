@@ -274,6 +274,27 @@ describe('runVerification', () => {
         expect(mockSpawn).toHaveBeenCalledTimes(1)
     })
 
+    it('does not emit onCommandEnd when abort cancels the running command (last log stays running)', async () => {
+        mockSpawn.mockImplementation(() => {
+            const cp = createMockCp({ exitCode: 0, delay: 10_000 })
+            setImmediate(() => {
+                requestAbort('execution timeout')
+                cp.emit('close', null)
+            })
+            return cp
+        })
+        const endEvents: unknown[] = []
+
+        const result = await runVerification({
+            workDir: '/tmp/aborted-mid-command',
+            commands: ['pnpm test'],
+            onCommandEnd: (event) => endEvents.push(event),
+        })
+
+        expect(result.commandResults).toHaveLength(1)
+        expect(endEvents).toEqual([])
+    })
+
     it('passes workDir to registry discovery and surfaces degraded-discovery warning', async () => {
         const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => { /* 静音 */ })
         mockDiscoverRegistryHosts.mockReturnValue({
@@ -321,20 +342,45 @@ describe('runVerification', () => {
         const cp = createMockCp({ exitCode: 0, delay: 10_000 })
         mockSpawn.mockImplementation(() => cp)
 
+        const endEvents: Array<{ command: string, timeoutMs: number, exitCode: number, timedOut: boolean }> = []
         const result = await runVerification({
             workDir: '/tmp/test',
             commands: ['while true; do :; done'],
             commandTimeoutMs: 30,
+            onCommandEnd: (event) => endEvents.push(event),
         })
 
         expect(result.success).toBe(false)
+        expect(endEvents).toEqual([{ command: 'while true; do :; done', timeoutMs: 30, exitCode: -1, timedOut: true }])
         expect(result.failedCommand).toContain('while true')
         expect(result.failure).toContain('timed out after')
         expect(result.commandResults[0].timedOut).toBe(true)
+        // 生效上限随结果记录（平台 / 报告据此计算预算缺口）
+        expect(result.commandResults[0].timeoutMs).toBe(30)
         // 被 kill 后 exitCode 非 0（POSIX 信号杀为 -1、Windows 强杀可能为 1），timedOut 是主判别
         expect(result.commandResults[0].exitCode).not.toBe(0)
         // 超时中止时进程树终止被触发
         expect(cp.kill).toHaveBeenCalled()
+    })
+
+    it('invokes onCommandStart / onCommandEnd around each command with the applied timeout', async () => {
+        mockSpawn.mockImplementation(() => createMockCp({ stdout: 'ok', exitCode: 0, delay: 5 }))
+        const events: string[] = []
+
+        const result = await runVerification({
+            workDir: '/tmp/test',
+            commands: ['pnpm lint'],
+            commandTimeoutMs: 1234,
+            networkAuditDisabled: true,
+            onCommandStart: (command, timeoutMs) => events.push(`start:${command}:${timeoutMs}`),
+            onCommandEnd: ({ command, timeoutMs, exitCode, timedOut }) => {
+                events.push(`end:${command}:${timeoutMs}:${exitCode}:${timedOut}`)
+            },
+        })
+
+        expect(result.success).toBe(true)
+        expect(result.commandResults[0]?.timeoutMs).toBe(1234)
+        expect(events).toEqual(['start:pnpm lint:1234', 'end:pnpm lint:1234:0:false'])
     })
 
     it('settles after exit when a descendant keeps the stdio pipes open', async () => {

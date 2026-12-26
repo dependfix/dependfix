@@ -230,7 +230,7 @@ export async function processRepoFix(
         await finalizeRepoFix(ctx, repo, progress, {
             exemptAttribution,
             client,
-            ...(installBaselineFailure ? installBaselineFinalizeOptions(ctx, installBaselineFailure, runUpgradeChain) : {}),
+            ...(installBaselineFailure ? installBaselineFinalizeOptions(ctx, repo, installBaselineFailure, runUpgradeChain) : {}),
         })
     } catch (error: unknown) {
         const message = toErrorMessage(error)

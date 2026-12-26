@@ -12,6 +12,7 @@ import { tryLockfileRepair } from './helpers'
 import type { RepoFixCtx, RepoFixProgress } from './repo-fix'
 import { budgetAllows, hasBudgetForNextStep, MIN_STEP_BUDGET_MS, remainingBudgetMs } from './budget'
 import { findInstallBaselineFailure, sampleVerificationBaseline, verifyProject } from './verify-project'
+import { createVerificationCommandLog } from './verification-command-log'
 import { attemptSelectiveUnitRollback } from './verification-checkpoint'
 
 /**
@@ -22,7 +23,8 @@ import { attemptSelectiveUnitRollback } from './verification-checkpoint'
  * - 已有基线（本次运行内任一仓库采样过）→ 复用，运行级「首采一次 + 跨仓库复用」语义不变
  * - 本仓库有可写工作（可修复的依赖 / 成员清单 / 自动修复模板告警 → 会有写操作）→ 采样
  * - 本仓库无工作且尚无基线 → 不采样，返回 `exemptAttribution: true`：pristine 工作区下修复后验证失败
- *   必然也会在基线中失败（同命令同工作区），故「无改动即豁免」与采样等价，省一次完整验证链成本
+ *   必然也会在基线中失败（同命令同工作区），故「无改动即豁免」与采样等价，省一次完整验证链成本；
+ *   环境受限（超时 / OOM / 终止未确认）除外——不得豁免（不构成既有失败证据）
  */
 export async function ensureVerificationBaseline(
     ctx: RepoFixCtx,
@@ -52,7 +54,7 @@ export async function ensureVerificationBaseline(
     if (!options.hasWork) {
         ctx.logger.info(
             `[baseline] Skipping pre-fix baseline for ${repo}: no writable work → no writes in this run `
-            + '(verification failures of this repository are not attributed to this change)',
+            + '(non-environment-limited verification failures are not attributed to this change; timeouts / OOM remain blocking)',
         )
         return { exemptAttribution: true }
     }
@@ -61,6 +63,7 @@ export async function ensureVerificationBaseline(
         onSkipped: (skipped) => {
             baselineSkipped = skipped
         },
+        onCommandLog: createVerificationCommandLog(ctx.logger, repo, 'baseline'),
     })
     if (value) {
         ctx.verificationBaseline.value = value
@@ -144,7 +147,8 @@ export function collectInstallSkippedAlerts(planned: {
  * （目标仓库仍缺网络 / 工具链时，重试只会把「跳过」变成一串失败动作）。
  */
 export function installBaselineFinalizeOptions(
-    ctx: Pick<RepoFixCtx, 'workDir' | 'verifyCommandTimeoutMs' | 'deadlineAt'>,
+    ctx: Pick<RepoFixCtx, 'workDir' | 'verifyCommandTimeoutMs' | 'deadlineAt'> & { logger?: Pick<RepoFixCtx['logger'], 'info'> },
+    repo: string,
     failure: CommandResult,
     retry: () => Promise<void>,
 ): {
@@ -166,6 +170,7 @@ export function installBaselineFinalizeOptions(
                 workDir: ctx.workDir,
                 commands: [failure.command],
                 ...(commandTimeoutMs !== undefined ? { commandTimeoutMs } : {}),
+                ...(ctx.logger ? createVerificationCommandLog(ctx.logger, repo, 'install-probe') : {}),
             })
             return result.success
         },

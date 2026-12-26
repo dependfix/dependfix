@@ -189,7 +189,12 @@ describe('quickVerifyProject', () => {
         mockRunVerification.mockResolvedValue({ success: true, commandResults: [{ command: 'pnpm lint', exitCode: 0 }] })
 
         await expect(quickVerifyProject({ logger, workDir } as never, 'foo/bar')).resolves.toBe(true)
-        expect(mockRunVerification).toHaveBeenCalledWith({ workDir, commands: ['pnpm lint'] })
+        expect(mockRunVerification).toHaveBeenCalledWith(expect.objectContaining({
+            workDir,
+            commands: ['pnpm lint'],
+            onCommandStart: expect.any(Function),
+            onCommandEnd: expect.any(Function),
+        }))
     })
 
     it('fails when lint script fails', async () => {
@@ -217,7 +222,12 @@ describe('quickVerifyProject', () => {
         mockRunVerification.mockResolvedValue({ success: true, commandResults: [] })
 
         await expect(quickVerifyProject({ logger, workDir, customCommands } as never, 'foo/bar')).resolves.toBe(true)
-        expect(mockRunVerification).toHaveBeenCalledWith({ workDir, commands: customCommands })
+        expect(mockRunVerification).toHaveBeenCalledWith(expect.objectContaining({
+            workDir,
+            commands: customCommands,
+            onCommandStart: expect.any(Function),
+            onCommandEnd: expect.any(Function),
+        }))
     })
 
     it('reports the failing command and its reason instead of a generic lint message', async () => {

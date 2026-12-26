@@ -132,7 +132,7 @@ describe('installBaselineFinalizeOptions 安装复检', () => {
     it('复检用基线失败的那条命令原样再跑一次，并按剩余预算夹取超时', async () => {
         mockRunVerification.mockResolvedValueOnce({ success: true, commandResults: [] })
 
-        const ok = await installBaselineFinalizeOptions(ctx, failure, async () => undefined).probeInstallOk()
+        const ok = await installBaselineFinalizeOptions(ctx, 'foo/bar', failure, async () => undefined).probeInstallOk()
 
         expect(ok).toBe(true)
         const params = mockRunVerification.mock.calls[0]?.[0] as { commands: string[], commandTimeoutMs?: number }
@@ -142,10 +142,32 @@ describe('installBaselineFinalizeOptions 安装复检', () => {
         expect(params.commandTimeoutMs).toBeLessThanOrEqual(5 * 60_000)
     })
 
+    it('复检日志使用真实 repo，供平台运行级超时定位在跑命令', async () => {
+        const info = vi.fn()
+        mockRunVerification.mockImplementationOnce(async (params: {
+            onCommandStart?: (command: string, timeoutMs: number) => void
+            onCommandEnd?: (event: { command: string, timeoutMs: number, exitCode: number, timedOut: boolean }) => void
+        }) => {
+            params.onCommandStart?.(failure.command, 60_000)
+            params.onCommandEnd?.({ command: failure.command, timeoutMs: 60_000, exitCode: 0, timedOut: false })
+            return { success: true, commandResults: [] }
+        })
+
+        await installBaselineFinalizeOptions(
+            { ...ctx, logger: { info } },
+            'owner/repo',
+            failure,
+            async () => undefined,
+        ).probeInstallOk()
+
+        expect(info).toHaveBeenCalledWith('[verify] owner/repo: running "pnpm install --frozen-lockfile" (timeout 60000ms, phase=install-probe)')
+        expect(info).toHaveBeenCalledWith('[verify] owner/repo: finished "pnpm install --frozen-lockfile" (exit 0, phase=install-probe)')
+    })
+
     it('复检失败 → false（不重试）', async () => {
         mockRunVerification.mockResolvedValueOnce({ success: false, commandResults: [] })
 
-        const ok = await installBaselineFinalizeOptions(ctx, failure, async () => undefined).probeInstallOk()
+        const ok = await installBaselineFinalizeOptions(ctx, 'foo/bar', failure, async () => undefined).probeInstallOk()
 
         expect(ok).toBe(false)
     })

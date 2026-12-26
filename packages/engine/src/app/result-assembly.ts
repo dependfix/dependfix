@@ -3,6 +3,7 @@
 // re-export 透出以下函数，内部消费者无需调整 import。
 import {
     buildAlertOutcomes,
+    buildVerificationTimeoutRecord,
     isAlertFixedByActions,
     summarizeSkippedByPackage,
     type RunReportConfig,
@@ -10,6 +11,7 @@ import {
     type AiUsageAggregate,
     type SupplyChainWarning,
     type VerificationsSkippedByReason,
+    type VerificationTimeoutRecord,
     type Logger,
 } from '@dependfix/core'
 import type { AiUsage } from '../ai/usage'
@@ -106,6 +108,10 @@ export function computeSummary(
     summary.lockfileRepairs = lockfileRepairs
     summary.verificationsPassed = verificationsPassed
     summary.verificationsFailed = verificationsFailed
+    // 验证命令超时次数（按命令实例计；environment-limited，不构成既有失败豁免证据）
+    summary.verificationTimeouts = ctx.allActions.filter((action) => (
+        action.type === 'verification' && action.timedOut === true
+    )).length
     // 主动跳过验证（预算 / 0 写入）：按仓库计数 + 按原因分组；不交付、不回滚，供报告 / 平台披露
     const skippedByReason: VerificationsSkippedByReason = {}
     for (const result of repoResults) {
@@ -180,6 +186,16 @@ export function buildRunResult(
     }
 
     const alertOutcomes = buildAlertOutcomes(ctx.allAlerts, ctx.allActions, ctx.alertOutcomes)
+    // 验证超时披露记录：按命令实例逐条（最多 10 条），与 summary.verificationTimeouts 同源
+    const verificationTimeouts: VerificationTimeoutRecord[] = ctx.allActions
+        .filter((action) => action.type === 'verification' && action.timedOut === true)
+        .slice(0, 10)
+        .map((action) => buildVerificationTimeoutRecord({
+            repository: action.repository,
+            command: action.target,
+            durationMs: action.durationMs,
+            timeoutMs: action.timeoutMs,
+        }))
     // 运行级环境硬化计数（只记个数）：取「当前快照 − 运行起点基线」的增量，避免同进程内
     // 前一次运行（或并发运行）的计数串入本次。基线缺省（测试直接构造 ctx）⇒ 不披露。
     const envHardening = resolveEnvHardeningDelta(ctx.envHardeningBaseline)
@@ -200,6 +216,7 @@ export function buildRunResult(
         actions: ctx.allActions,
         errors: ctx.allErrors,
         aiUsage: aiUsage && aiUsage.calls > 0 ? aiUsage : undefined,
+        verificationTimeouts: verificationTimeouts.length > 0 ? verificationTimeouts : undefined,
         supplyChainWarnings: supplyChainWarnings && supplyChainWarnings.length > 0 ? supplyChainWarnings : undefined,
         alertsDisabled: ctx.alertsDisabled.length > 0 ? ctx.alertsDisabled : undefined,
         ciAlignment: ctx.ciAlignment && ctx.ciAlignment.length > 0 ? ctx.ciAlignment : undefined,

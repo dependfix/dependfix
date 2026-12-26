@@ -38,6 +38,8 @@ export interface CommandResult {
     timedOut?: boolean
     /** 超时兜底落定时是否未能确认直接子进程已退出 */
     terminationUnconfirmed?: boolean
+    /** 本次实际生效的单命令超时上限（毫秒；超时披露与预算缺口计算用） */
+    timeoutMs?: number
     /**
      * 该命令是否被 **OOM 杀死**（命令级；与运行级 cgroup `oomKilled` 分层）。
      *
@@ -128,6 +130,12 @@ export interface VerificationParams {
      * 保留「install 红不遮蔽 test 红」的独立结论。
      */
     stopOnFailureWhen?: (command: string) => boolean
+    /**
+     * 每条命令启动前回调（用于日志留痕：[verify] running ...；运行级超时后可据此定位在跑命令）。
+     */
+    onCommandStart?: (command: string, timeoutMs: number) => void
+    /** 每条命令结束后回调（含失败 / 超时；与 onCommandStart 配对，避免把已完成命令误读为在跑） */
+    onCommandEnd?: (event: { command: string, timeoutMs: number, exitCode: number, timedOut: boolean }) => void
 }
 
 /**
@@ -435,9 +443,12 @@ function summarizeVerificationOutputToBytes(output: string, maxBytes: number): s
  */
 export function formatVerificationError(cr: CommandResult): string {
     if (cr.timedOut) {
-        return cr.terminationUnconfirmed
+        const base = cr.terminationUnconfirmed
             ? `timed out after ${cr.durationMs}ms (termination unconfirmed)`
             : `timed out after ${cr.durationMs}ms`
+        return typeof cr.timeoutMs === 'number' && Number.isFinite(cr.timeoutMs)
+            ? `${base} (limit ${cr.timeoutMs}ms)`
+            : base
     }
     const detail = [cr.stdout, cr.stderr].filter(Boolean).join('\n--- stderr ---\n').trim()
     if (!detail) {
@@ -506,6 +517,8 @@ export async function runVerification(params: VerificationParams): Promise<Verif
     )
     const proxyUrl = getEgressProxyUrl() ?? (audit && !hasExistingProxy ? audit.proxyUrl : undefined)
 
+    const commandTimeoutMs = params.commandTimeoutMs ?? resolveCommandTimeoutMs()
+
     try {
         for (const command of commands) {
             // 运行级取消（平台执行超时 / 运维中止）后不再启动新命令：链的余下命令一律不 spawn，
@@ -519,8 +532,19 @@ export async function runVerification(params: VerificationParams): Promise<Verif
                     ...(audit ? { networkAudit: audit.entries, networkViolations: audit.violations } : {}),
                 }
             }
-            const result = await execCommand(command, params.workDir, params.commandTimeoutMs, proxyUrl)
+            params.onCommandStart?.(command, commandTimeoutMs)
+            const result = await execCommand(command, params.workDir, commandTimeoutMs, proxyUrl)
             commandResults.push(result)
+            // 运行级取消（平台执行超时）杀死的命令不算正常结束：不写 finished 行，
+            // 保留最后一条 running 供平台还原「被中断时正在执行的命令」。
+            if (!isAbortRequested()) {
+                params.onCommandEnd?.({
+                    command,
+                    timeoutMs: commandTimeoutMs,
+                    exitCode: result.exitCode,
+                    timedOut: result.timedOut === true,
+                })
+            }
 
             // 命令输出 URL 提取（确定性捕获 pnpm/npm registry 外联；仅入 entries，**不阻断 verification**）。
             // 治本（候选方向 3）实证 2026-08-25 run `dependfix-mt8nasq2-0iiiry` —— pnpm 11.x warnings
@@ -678,6 +702,7 @@ function execCommand(
                 exitCode,
                 durationMs: Date.now() - startTime,
                 timedOut,
+                timeoutMs,
                 terminationUnconfirmed: timedOut && !exited ? true : undefined,
                 ...(oomKilled ? { oomKilled: true } : {}),
                 stdout: sanitizeOutput(stdout),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyRunSummary } from '@dependfix/core'
-import { computeSummary, formatSkippedByPackageSummary } from './result-assembly'
+import { buildRunResult, computeSummary, formatSkippedByPackageSummary } from './result-assembly'
 import type { AppContext } from './helpers'
 
 function makeCtx(overrides: Partial<Pick<AppContext, 'allActions' | 'allAlerts' | 'allErrors' | 'alertsDisabled' | 'repoResults' | 'deliverySkips'>> = {}): Pick<AppContext, 'allActions' | 'allAlerts' | 'allErrors' | 'alertsDisabled' | 'repoResults' | 'summary'> & Pick<AppContext, 'deliverySkips'> {
@@ -80,6 +80,67 @@ describe('computeSummary', () => {
         expect(ctx.summary.baselineSkippedCommands).toBe(2)
         // 未采样不等于「验证跳过」：终验照常执行，不计入该家族
         expect(ctx.summary.verificationsSkipped).toBe(0)
+    })
+
+    it('验证命令超时按命令实例计数，并输出逐条披露记录（耗时 / 上限 / 缺口）', () => {
+        const ctx = makeCtx({
+            allActions: [
+                {
+                    type: 'verification',
+                    repository: 'foo/a',
+                    target: 'pnpm test',
+                    success: false,
+                    timedOut: true,
+                    timeoutMs: 600_000,
+                    durationMs: 699_819,
+                },
+                {
+                    type: 'verification',
+                    repository: 'foo/a',
+                    target: 'pnpm lint',
+                    success: false,
+                    timedOut: true,
+                    durationMs: 831_091,
+                },
+                {
+                    type: 'verification',
+                    repository: 'foo/a',
+                    target: 'pnpm build',
+                    success: true,
+                    durationMs: 120,
+                },
+            ] as never,
+        })
+        computeSummary(ctx)
+        expect(ctx.summary.verificationTimeouts).toBe(2)
+
+        const result = buildRunResult({
+            ...ctx,
+            config: { mode: 'fix', severityThreshold: 'high', repositories: ['foo/a'], dryRun: false, createPullRequest: false, maxAlertsPerRepository: 10, alertSource: 'github-dependabot' },
+            runId: 'run-1',
+            startedAt: '2026-12-26T00:00:00.000Z',
+            finishedAt: '2026-12-26T00:01:00.000Z',
+            repoResults: [],
+            ciAlignment: [],
+            attemptTracking: [],
+            prCheckWatch: { attempts: [], runBudgetExhausted: false },
+            alertOutcomes: new Map(),
+            deliverySkips: [],
+        } as never)
+        expect(result.verificationTimeouts).toEqual([
+            {
+                repository: 'foo/a',
+                command: 'pnpm test',
+                durationMs: 699_819,
+                timeoutMs: 600_000,
+                gapMs: 99_819,
+            },
+            {
+                repository: 'foo/a',
+                command: 'pnpm lint',
+                durationMs: 831_091,
+            },
+        ])
     })
 
     it('命令级 OOM 按命令计数并去重，不改变失败计数', () => {

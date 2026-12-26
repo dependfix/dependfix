@@ -36,6 +36,17 @@ export type RunSummarySnapshot = RunSummary & {
     networkViolationTargets?: RunSummaryNetworkTarget[]
     delivery?: RunSummaryDelivery
     deliverySkipCarriers?: RunSummaryDeliverySkipCarrier[]
+    /** 告警源只读探测状态（F2）：旧 run 无此字段，按历史快照展示而非当前「未开启」 */
+    alertsStatus?: RunSummaryAlertStatus[]
+}
+
+/** 平台运行详情展示的告警源状态（不含原始 message / token / 路径细节） */
+export interface RunSummaryAlertStatus {
+    repository: string
+    source: string
+    status: string
+    probedAt: string | null
+    probeSource: string | null
 }
 
 /** 单次运行最多落库的外联目标条数（详情 / 导出的展示上限，完整列表仍在报告 JSON）。 */
@@ -47,9 +58,16 @@ const MAX_TARGETS = 20
  * 无违规时原样返回引擎摘要；有违规时补齐计数与最小化目标列表。
  */
 export function buildRunSummarySnapshot(
-    result: Pick<RunResult, 'summary' | 'networkViolations' | 'delivery' | 'deliverySkips'>,
+    result: Pick<RunResult, 'summary' | 'networkViolations' | 'delivery' | 'deliverySkips' | 'alertsDisabled'>,
 ): RunSummarySnapshot {
     const violations = result.networkViolations ?? []
+    const alertsStatus: RunSummaryAlertStatus[] = (result.alertsDisabled ?? []).slice(0, 20).map((record) => ({
+        repository: record.repository,
+        source: record.source,
+        status: record.status ?? 'historical',
+        probedAt: record.probedAt ?? null,
+        probeSource: record.probeSource ?? null,
+    }))
     const delivery = result.delivery
         ? {
             status: result.delivery.status,
@@ -77,11 +95,12 @@ export function buildRunSummarySnapshot(
             })
         }
     }
-    if (violations.length === 0 && !delivery && deliverySkipCarriers.length === 0) {
+    if (violations.length === 0 && !delivery && deliverySkipCarriers.length === 0 && alertsStatus.length === 0) {
         return result.summary
     }
     return {
         ...result.summary,
+        ...(alertsStatus.length > 0 && { alertsStatus }),
         ...(violations.length > 0 && {
             networkViolations: violations.length,
             networkViolationTargets: violations.slice(0, MAX_TARGETS).map((entry) => ({

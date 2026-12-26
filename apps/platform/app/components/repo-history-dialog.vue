@@ -520,6 +520,7 @@ watch(() => route.query[props.queryKey], async (newVal) => {
                     </CaomeiTag>
                 </span>
             </div>
+            <run-alert-status :summary="detail.summary ?? null" />
             <run-outcome-breakdown v-if="!isRunResultMissing(detail)" :summary="detail.summary ?? null" />
             <!-- 日志区域（原生滚动容器 + CSS） -->
             <div v-if="detail.logs && detail.logs.length > 0" class="repo-history__logs">

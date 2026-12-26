@@ -103,6 +103,41 @@ describe('buildRunSummarySnapshot', () => {
         ])
     })
 
+    it('adds alert status probes with probe metadata and no raw message', () => {
+        const snapshot = buildRunSummarySnapshot({
+            summary,
+            networkViolations: [],
+            alertsDisabled: [
+                {
+                    repository: 'foo/bar',
+                    source: 'dependabot',
+                    message: 'Dependabot alerts are disabled for this repository.',
+                    status: 'permission-denied',
+                    probedAt: '2026-12-26T00:00:00.000Z',
+                    probeSource: 'probe-error',
+                },
+                { repository: 'foo/baz', source: 'dependabot', message: 'legacy' },
+            ],
+        })
+        expect(snapshot.alertsStatus).toEqual([
+            {
+                repository: 'foo/bar',
+                source: 'dependabot',
+                status: 'permission-denied',
+                probedAt: '2026-12-26T00:00:00.000Z',
+                probeSource: 'probe-error',
+            },
+            {
+                repository: 'foo/baz',
+                source: 'dependabot',
+                status: 'historical',
+                probedAt: null,
+                probeSource: null,
+            },
+        ])
+        expect(JSON.stringify(snapshot)).not.toContain('Dependabot alerts are disabled')
+    })
+
     it('keeps pr-created delivery minimal (no prUrl in the snapshot)', () => {
         const snapshot = buildRunSummarySnapshot({
             summary,

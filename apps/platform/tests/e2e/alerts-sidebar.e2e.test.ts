@@ -115,6 +115,13 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
                     url: 'https://github.com/foo/bar/issues/7',
                     repositories: ['foo/bar'],
                 }],
+                alertsStatus: [{
+                    repository: 'foo/bar',
+                    source: 'dependabot',
+                    status: 'permission-denied',
+                    probedAt: '2026-12-26T00:00:00.000Z',
+                    probeSource: 'probe-error',
+                }],
             },
             exitCode: 1,
             environmentalFailureCount: 1,
@@ -187,6 +194,11 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
         await expect(runtimeSection).toContainText('平台偏差')
         await expect(runtimeSection).toContainText('失败归因')
         await expect(runtimeSection).toContainText('平台运行时偏差')
+        const alertStatus = detail.locator('.run-alert-status')
+        await expect(alertStatus).toContainText('告警状态探测')
+        await expect(alertStatus).toContainText('foo/bar')
+        await expect(alertStatus).toContainText('Token 权限 / 无法确认')
+        await expect(alertStatus).toContainText('probe-error')
         const breakdown = detail.locator('.run-outcome-breakdown')
         await expect(breakdown).toContainText('未修复 20 / 26')
         await expect(breakdown).toContainText('跨大版本 / 人工复核 4')
@@ -379,5 +391,26 @@ test.describe('alerts 去重视图受影响运行 Sidebar', () => {
         await expect(logsHeader.getByRole('button', { name: '聚合' })).toBeVisible()
         await expect(logsHeader.getByRole('button', { name: '原始' })).toBeVisible()
         await expect(dialog.locator('.run-detail__logs-dropped')).toContainText('4')
+    })
+    test('旧 run 仅有 reposWithAlertsDisabled 时告警状态按历史快照展示', async ({ page }) => {
+        const run = makeRun({
+            summary: { alertsFound: 0, alertsFixed: 0, reposWithAlertsDisabled: 1 },
+        })
+        await installRoutes(page, [run])
+
+        await page.goto('/alerts')
+        await waitForHydration(page)
+        await page.locator('#view-mode').click()
+        await page.locator('.caomei-select__content .caomei-select__item').filter({ hasText: '原始列表' }).click()
+        const row = page.locator('.caomei-data-table__row').filter({ hasText: 'lodash' }).first()
+        await expect(row).toBeVisible()
+        await row.locator('button[aria-label="详情"]').click()
+        await page.locator('.caomei-drawer__content').locator('button[aria-label="详情"]').click()
+
+        const alertStatus = page.locator('.caomei-dialog__content .run-alert-status')
+        await expect(alertStatus).toContainText('告警状态探测')
+        await expect(alertStatus).toContainText('历史快照')
+        await expect(alertStatus).toContainText('不代表当前状态')
+        await expect(alertStatus).not.toContainText('未开启（探测确认）')
     })
 })

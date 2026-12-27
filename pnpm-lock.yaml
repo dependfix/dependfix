@@ -132,8 +132,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/engine
       '@lucide/vue':
-        specifier: ^1.94.0
-        version: 1.94.0(vue@3.5.47(typescript@6.0.3))
+        specifier: ^1.96.0
+        version: 1.96.0(vue@3.5.47(typescript@6.0.3))
       '@nuxtjs/i18n':
         specifier: ^10.8.0
         version: 10.8.0(@nuxt/schema@4.7.1)(@oxc-project/types@0.160.0)(@vue/compiler-dom@3.5.47)(dotenv@18.0.10)(esbuild@0.25.12)(giget@3.3.1)(jiti@2.7.0)(rolldown@1.5.1)(rollup@4.69.3)(supports-color@10.2.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))(vue@3.5.47(typescript@6.0.3))
@@ -1437,8 +1437,8 @@ packages:
     resolution: {integrity: sha512-vZd/jc89J4tvnHWr37w7YcU58ZdseCnyAwY6qKuD8cEZEmjrVdVUMlchtrGAcmsd0Cv1gOdBTAIWyVHuTJSEqw==}
     engines: {node: '>=22'}
 
-  '@lucide/vue@1.94.0':
-    resolution: {integrity: sha512-p5Zn9teNLyrZqF3hC5ZnynqXqOOmw+Ax5d1aZ8QgqvkU1tQ9sI+m2M3AQdz4q2JwGWnkY6sz1q0CpD2jsGIfZQ==}
+  '@lucide/vue@1.96.0':
+    resolution: {integrity: sha512-d7vCKQX8XcYbZHMWEn26w2hkc4uWuqKypY7ig8lt7TSixmMhM0itGukE7M7MM00Jq6ImmwsZozTzpAPRy7vjYg==}
     peerDependencies:
       vue: '>=3.0.1'
 
@@ -9475,7 +9475,7 @@ snapshots:
       '@types/estree-jsx': 1.0.5
       '@types/mdast': 3.0.15
 
-  '@lucide/vue@1.94.0(vue@3.5.47(typescript@6.0.3))':
+  '@lucide/vue@1.96.0(vue@3.5.47(typescript@6.0.3))':
     dependencies:
       vue: 3.5.47(typescript@6.0.3)
 
@@ -11759,7 +11759,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11784,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -12438,7 +12439,7 @@ snapshots:
     dependencies:
       '@formkit/drag-and-drop': 0.9.0
       '@internationalized/date': 3.12.4
-      '@lucide/vue': 1.94.0(vue@3.5.47(typescript@6.0.3))
+      '@lucide/vue': 1.96.0(vue@3.5.47(typescript@6.0.3))
       '@tanstack/vue-table': 9.3.4(vue@3.5.47(typescript@6.0.3))
       '@vavt/cm-extension': 2.0.0
       embla-carousel-vue: 8.6.0(vue@3.5.47(typescript@6.0.3))
@@ -16847,6 +16848,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

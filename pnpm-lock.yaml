@@ -153,8 +153,8 @@ importers:
         specifier: ^13.2.0
         version: 13.2.0
       bullmq:
-        specifier: ^6.7.15
-        version: 6.7.15(ioredis@6.2.0(supports-color@10.2.2))(pg@8.23.1)
+        specifier: ^6.9.1
+        version: 6.9.1(ioredis@6.2.0(supports-color@10.2.2))(pg@8.23.1)
       caomei-ui:
         specifier: 1.9.1
         version: 1.9.1(@nuxt/kit@4.7.1(@nuxt/schema@4.7.1)(confbox@0.3.2)(dotenv@18.0.10)(giget@3.3.1)(jiti@2.7.0)(magic-string@1.4.5)(mlly@1.8.2)(oxc-parser@0.159.0)(rolldown@1.5.0)(unplugin@3.7.0(esbuild@0.25.12)(rolldown@1.5.0)(rollup@4.69.3)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))))(vue@3.5.47(typescript@6.0.3))
@@ -4301,8 +4301,8 @@ packages:
   buffer@6.0.3:
     resolution: {integrity: sha512-FTiCpNxtwiZZHEZbcbTIcZjERVICn9yq/pDFkTl95/AxzD1naBctN7YO68riM/gLSDY7sdrMby8hofADYuuqOA==}
 
-  bullmq@6.7.15:
-    resolution: {integrity: sha512-fWNR5ilCKdapBifrHtg8VjtBqNW01XrayUcBCtaTF12PmDHm0oaPN2SjaHoseBSaJdgVAJbhdnbuydipppM6UQ==}
+  bullmq@6.9.1:
+    resolution: {integrity: sha512-ns6HMRJWsoioGb+MAZ3B8HXxZSv1jpHhmf4fHIyIfFPoshk2bo36qs6UqIM7JKK+yyscjHRxROL5KiP5VGWYCw==}
     engines: {node: '>=14.18.0'}
     peerDependencies:
       bullmq-otel: '>=2.0.0'
@@ -11759,7 +11759,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11784,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -12359,7 +12360,7 @@ snapshots:
       base64-js: 1.5.1
       ieee754: 1.2.1
 
-  bullmq@6.7.15(ioredis@6.2.0(supports-color@10.2.2))(pg@8.23.1):
+  bullmq@6.9.1(ioredis@6.2.0(supports-color@10.2.2))(pg@8.23.1):
     dependencies:
       cron-parser: 5.10.7
       msgpackr: 2.1.4
@@ -16847,6 +16848,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

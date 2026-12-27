@@ -329,8 +329,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.3(typescript@6.0.3))
@@ -354,8 +354,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.3(typescript@6.0.3))
@@ -403,8 +403,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.3(typescript@6.0.3))
@@ -431,8 +431,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.34(typescript@6.0.3))(@vue/language-core@3.4.3)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.3(typescript@6.0.3))
@@ -6927,8 +6927,8 @@ packages:
   rfdc@1.4.1:
     resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
 
-  rimraf@6.1.5:
-    resolution: {integrity: sha512-gcNfGUwu0LdM82sEP6J43BqBEtmPXbUEFRqLx44N5QuWI/juZWh78V6op/0LAO0oEZF11+4niWgJqpzKdmpQVw==}
+  rimraf@6.1.6:
+    resolution: {integrity: sha512-pM3zwgzD1R0teSBwc/fPtyCmfdrU/xz6eS/3zK0obbTmDV1Pg50ep2qnSiXO4On71AMBgsSSrnET5U12OtYdlw==}
     engines: {node: 20 || >=22}
     hasBin: true
 
@@ -11759,7 +11759,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11784,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -15386,7 +15387,7 @@ snapshots:
 
   rfdc@1.4.1: {}
 
-  rimraf@6.1.5:
+  rimraf@6.1.6:
     dependencies:
       glob: 14.0.9
       package-json-from-dist: 1.0.1
@@ -16847,6 +16848,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

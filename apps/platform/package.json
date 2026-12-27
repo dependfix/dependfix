@@ -52,7 +52,7 @@
     "better-sqlite3": "^13.2.0",
     "bullmq": "^6.9.1",
     "caomei-ui": "1.9.1",
-    "chart.js": "^4.6.3",
+    "chart.js": "^4.6.4",
     "cron-parser": "^5.12.0",
     "h3": "^1.15.11",
     "ioredis": "^6.2.0",

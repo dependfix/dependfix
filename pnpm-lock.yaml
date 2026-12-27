@@ -329,8 +329,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.4(typescript@6.0.3))
@@ -354,8 +354,8 @@ importers:
         specifier: ^2.1.0
         version: 2.1.0
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.4(typescript@6.0.3))
@@ -403,8 +403,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.4(typescript@6.0.3))
@@ -431,8 +431,8 @@ importers:
         specifier: ^15.0.7
         version: 15.0.7(supports-color@10.2.2)
       rimraf:
-        specifier: ^6.1.5
-        version: 6.1.5
+        specifier: ^6.1.6
+        version: 6.1.6
       tsdown:
         specifier: ^0.23.10
         version: 0.23.10(@volar/typescript@2.4.35(typescript@6.0.3))(@vue/language-core@3.4.4)(tsx@4.23.16)(typescript@6.0.3)(unrun@0.2.33(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)(synckit@0.11.13))(vue-tsc@3.4.4(typescript@6.0.3))
@@ -6901,8 +6901,8 @@ packages:
   rfdc@1.4.1:
     resolution: {integrity: sha512-q1b3N5QkRUWUl7iyylaaj3kOpIT0N2i9MqIEQXP73GVsN9cw3fdx8X63cEmWhJGi2PPCF23Ijp7ktmd39rawIA==}
 
-  rimraf@6.1.5:
-    resolution: {integrity: sha512-gcNfGUwu0LdM82sEP6J43BqBEtmPXbUEFRqLx44N5QuWI/juZWh78V6op/0LAO0oEZF11+4niWgJqpzKdmpQVw==}
+  rimraf@6.1.6:
+    resolution: {integrity: sha512-pM3zwgzD1R0teSBwc/fPtyCmfdrU/xz6eS/3zK0obbTmDV1Pg50ep2qnSiXO4On71AMBgsSSrnET5U12OtYdlw==}
     engines: {node: 20 || >=22}
     hasBin: true
 
@@ -15333,7 +15333,7 @@ snapshots:
 
   rfdc@1.4.1: {}
 
-  rimraf@6.1.5:
+  rimraf@6.1.6:
     dependencies:
       glob: 14.0.9
       package-json-from-dist: 1.0.1

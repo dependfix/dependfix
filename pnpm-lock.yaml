@@ -223,8 +223,8 @@ importers:
         specifier: ^1.66.0
         version: 1.66.0
       '@sentry/core':
-        specifier: ^11.28.0
-        version: 11.28.0
+        specifier: ^11.29.0
+        version: 11.29.0
       '@types/better-sqlite3':
         specifier: ^9.6.0
         version: 9.6.0
@@ -3210,6 +3210,10 @@ packages:
 
   '@sentry/core@11.28.0':
     resolution: {integrity: sha512-IebFgw19/TPNorKvUY9GFjwTnKt5nSbgoc9qJLmsKIBMwMpQrCCN4JTjA/lG0hGCZarNPDrtRiqxBH/uxVsUUg==}
+    engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
+
+  '@sentry/core@11.29.0':
+    resolution: {integrity: sha512-+jenCtqbdbBlX8Zhb9TF4ysq3nfUoSj8+afgK3SNqkUY5rlrQcPAHFYlwNCy6+mrheIIlbwMgDa0G3zoQ7xAhQ==}
     engines: {node: '>=20.19.0 <22.0.0 || >=22.12.0 <23.0.0 || >=23.2.0'}
 
   '@sentry/feedback@11.28.0':
@@ -11126,6 +11130,10 @@ snapshots:
     dependencies:
       '@sentry/conventions': 0.38.0
 
+  '@sentry/core@11.29.0':
+    dependencies:
+      '@sentry/conventions': 0.38.0
+
   '@sentry/feedback@11.28.0':
     dependencies:
       '@sentry/core': 11.28.0
@@ -11759,7 +11767,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11792,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -16847,6 +16856,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

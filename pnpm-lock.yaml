@@ -162,8 +162,8 @@ importers:
         specifier: ^4.6.3
         version: 4.6.3
       cron-parser:
-        specifier: ^5.10.7
-        version: 5.10.7
+        specifier: ^5.12.0
+        version: 5.12.0
       h3:
         specifier: ^1.15.11
         version: 1.15.11
@@ -4676,6 +4676,10 @@ packages:
 
   cron-parser@5.10.7:
     resolution: {integrity: sha512-ST6Y7vq40qyah/5sGTKpj2DpABiRL9khy8xC+amICUXbwAWXzzzWs11wxyV/hG+SVQHMLyUKRxBZpqElsJo8+Q==}
+    engines: {node: '>=18'}
+
+  cron-parser@5.12.0:
+    resolution: {integrity: sha512-yDoIDkBWB+pzzd556dl91UxHK+nTZN5HU7a6IONqIP9Ai3YiOuP/FshROunHxE1ty3T4lbFY4Twewr2wANi4xQ==}
     engines: {node: '>=18'}
 
   croner@11.0.1:
@@ -11759,7 +11763,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11788,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -12718,6 +12723,10 @@ snapshots:
       readable-stream: 4.8.0
 
   cron-parser@5.10.7:
+    dependencies:
+      luxon: 3.7.2
+
+  cron-parser@5.12.0:
     dependencies:
       luxon: 3.7.2
 
@@ -16847,6 +16856,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

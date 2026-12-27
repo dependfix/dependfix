@@ -183,8 +183,8 @@ importers:
         specifier: ^3.27.0
         version: 3.27.0(@types/node@26.6.12)
       node-cron:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7
@@ -6293,8 +6293,8 @@ packages:
     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
     engines: {node: ^18 || ^20 || >= 21}
 
-  node-cron@4.6.0:
-    resolution: {integrity: sha512-Si/bzYiKRHOB8/a99T2+SDGN582ONDMSTlJr5oCkT6GtnqPjZ2s10eoQRYkW9ZHwjVxONL+W8Fb+qR0AHMQsdg==}
+  node-cron@4.6.1:
+    resolution: {integrity: sha512-Q2YQCvPYsvK8MknAx51WqAJudh+/Ndae/E+LY/CADlsxRdFYc3Vl4/osaRTKEL3pbDLYoiBTkW6/llIN/sRsKg==}
     engines: {node: '>=20'}
 
   node-domexception@1.0.0:
@@ -14517,7 +14517,7 @@ snapshots:
 
   node-addon-api@8.9.2: {}
 
-  node-cron@4.6.0: {}
+  node-cron@4.6.1: {}
 
   node-domexception@1.0.0: {}
 

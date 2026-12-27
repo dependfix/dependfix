@@ -186,8 +186,8 @@ importers:
         specifier: ^4.6.1
         version: 4.6.1
       nodemailer:
-        specifier: ^10.6.7
-        version: 10.6.7
+        specifier: ^11.1.0
+        version: 11.1.0
       nuxt:
         specifier: ^4.7.1
         version: 4.7.1(af0ad1fa515e0115846d2a30deee31d6)
@@ -6357,8 +6357,8 @@ packages:
     resolution: {integrity: sha512-qgSZT38oj+YV4qyFmdPQEGRFQRP1l8a0wccOECrcrdGl9KldZlCXrEz7uOviThiOWR1KyqiQYeLrf7M9xRi1bg==}
     engines: {node: '>=18'}
 
-  nodemailer@10.6.7:
-    resolution: {integrity: sha512-oM3qCUHeOdWD7Y88IymeI/zl33dbg585hKl49e1inGhb5Z9fSOGSdrXXTCkbw6389t6Dhwf369nyF1z2tGnvLQ==}
+  nodemailer@11.1.0:
+    resolution: {integrity: sha512-Bg69Z1Pb+k6fYoeoyJsNLmRWflW+sINpDq8+Ad5QDyEOT32qk/NpH6elDIqkrcEe7PHLrlRN+RJZp6z0nDFN0w==}
     engines: {node: '>=20.0.0'}
 
   nopt@8.1.0:
@@ -14590,7 +14590,7 @@ snapshots:
 
   node-releases@2.0.67: {}
 
-  nodemailer@10.6.7: {}
+  nodemailer@11.1.0: {}
 
   nopt@8.1.0:
     dependencies:

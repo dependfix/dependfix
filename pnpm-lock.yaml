@@ -183,8 +183,8 @@ importers:
         specifier: ^3.27.0
         version: 3.27.0(@types/node@26.6.12)
       node-cron:
-        specifier: ^4.6.0
-        version: 4.6.0
+        specifier: ^4.6.1
+        version: 4.6.1
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7
@@ -6331,8 +6331,8 @@ packages:
     resolution: {integrity: sha512-VijLXbi3UACN69I0JVXJsX4tjACjNoQDgv2gTF6sx2wWEi8tkSg2eX8p5gSIFi8z2+DL3oHmY6OyKce38SDolg==}
     engines: {node: ^18 || ^20 || >= 21}
 
-  node-cron@4.6.0:
-    resolution: {integrity: sha512-Si/bzYiKRHOB8/a99T2+SDGN582ONDMSTlJr5oCkT6GtnqPjZ2s10eoQRYkW9ZHwjVxONL+W8Fb+qR0AHMQsdg==}
+  node-cron@4.6.1:
+    resolution: {integrity: sha512-Q2YQCvPYsvK8MknAx51WqAJudh+/Ndae/E+LY/CADlsxRdFYc3Vl4/osaRTKEL3pbDLYoiBTkW6/llIN/sRsKg==}
     engines: {node: '>=20'}
 
   node-domexception@1.0.0:
@@ -11759,7 +11759,7 @@ snapshots:
       obug: 3.0.0
       std-env: 4.3.0
       tinyrainbow: 3.2.1
-      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
+      vitest: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/coverage-v8@5.1.2)(vite@8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@1.109.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1))
 
   '@vitest/istanbul-lib-coverage@2.2.0': {}
 
@@ -11784,6 +11784,7 @@ snapshots:
       magic-string: 1.5.1
     optionalDependencies:
       vite: 8.4.4(@types/node@26.6.12)(esbuild@0.25.12)(jiti@2.7.0)(sass@2.1.0)(terser@5.51.4)(tsx@4.23.16)(yaml@2.9.1)
+    optional: true
 
   '@vitest/spy@5.1.2': {}
 
@@ -14598,7 +14599,7 @@ snapshots:
 
   node-addon-api@8.9.2: {}
 
-  node-cron@4.6.0: {}
+  node-cron@4.6.1: {}
 
   node-domexception@1.0.0: {}
 
@@ -16847,6 +16848,7 @@ snapshots:
       '@vitest/coverage-v8': 5.1.2(vitest@5.1.2)
     transitivePeerDependencies:
       - msw
+    optional: true
 
   vscode-jsonrpc@10.0.0: {}
 

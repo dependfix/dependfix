@@ -96,7 +96,7 @@
 | M85: 人类文档 P2、平台隔离与回滚计数可信收口 | 文档 P2 / 平台隔离 / 回滚计数 / E1/E2/E3 | P2-P3 | 已归档（2026-12-20；见 [roadmap](archive/roadmap-phases-m85.md) / [todo](archive/todo-archive-phases-m85.md)） |
 | M86: 收尾验证小阶段 | E1/E2 / rootless / engines | P2-P3 | 已归档（2026-12-21；[详情](archive/roadmap-phases-m86.md)） |
 | M87: 平台运行环境与依赖供应链卫生收口 | A 自扫描/C 依赖卫生 | P2-P3 | 已归档（2026-12-25；4/5 完成，M87.3 blocked；[详情](archive/roadmap-phases-m87.md)） |
-| M88: 平台反馈可信收口（F2 + F3） | F2 告警状态探测与报告口径 + F3 长耗时验证预算与超时披露 | P2 | 进行中（2026-12-26 方案 A） |
+| M88: 平台反馈收口 | F2+F3 | P2 | 已归档（[详情](archive/roadmap-phases-m88.md)） |
 > **本路线图定位**：按 [规划规范 §2.1](../standards/planning.md) 仅维护阶段概览（目标 / 优先级 / 状态）。
 > 详细实施记录 / commit 引用 / 关键决策 / 经验教训见对应归档段（详见下方"## 详细任务"索引）。
 
@@ -107,17 +107,17 @@
 > [M55](archive/roadmap-phases-m55.md) / [M56](archive/roadmap-phases-m56.md) / [M57](archive/roadmap-phases-m57.md) / [M58](archive/roadmap-phases-m58.md) / [M59](archive/roadmap-phases-m59.md) / [M60](archive/roadmap-phases-m60.md)；
 > [M61](archive/roadmap-phases-m61.md) / [M62](archive/roadmap-phases-m62.md) / [M63](archive/roadmap-phases-m63.md) / [M64](archive/roadmap-phases-m64.md) / [M65](archive/roadmap-phases-m65.md) / [M66](archive/roadmap-phases-m66.md) / [M67](archive/roadmap-phases-m67.md) / [M68](archive/roadmap-phases-m68.md) / [M69](archive/roadmap-phases-m69.md) / [M70](archive/roadmap-phases-m70.md)；
 > [M71](archive/roadmap-phases-m71.md) / [M72](archive/roadmap-phases-m72.md) / [M73](archive/roadmap-phases-m73.md) / [M74](archive/roadmap-phases-m74.md) / [M75](archive/roadmap-phases-m75.md)；
-> [M76](archive/roadmap-phases-m76.md) / [M77](archive/roadmap-phases-m77.md) / [M78](archive/roadmap-phases-m78.md) / [M79](archive/roadmap-phases-m79.md) / [M80](archive/roadmap-phases-m80.md) / [M81](archive/roadmap-phases-m81.md) / [M82](archive/roadmap-phases-m82.md) / [M83](archive/roadmap-phases-m83.md) / [M84](archive/roadmap-phases-m84.md) / [M85](archive/roadmap-phases-m85.md) / [M86](archive/roadmap-phases-m86.md)。
+> [M76](archive/roadmap-phases-m76.md) / [M77](archive/roadmap-phases-m77.md) / [M78](archive/roadmap-phases-m78.md) / [M79](archive/roadmap-phases-m79.md) / [M80](archive/roadmap-phases-m80.md) / [M81](archive/roadmap-phases-m81.md) / [M82](archive/roadmap-phases-m82.md) / [M83](archive/roadmap-phases-m83.md) / [M84](archive/roadmap-phases-m84.md) / [M85](archive/roadmap-phases-m85.md) / [M86](archive/roadmap-phases-m86.md) / [M87](archive/roadmap-phases-m87.md) / [M88](archive/roadmap-phases-m88.md)。
 
 ## 当前阶段
 
-**M88 平台反馈可信收口（F2 + F3）** 进行中（[todo.md](todo.md)）。
+**无进行中阶段**（M88 已归档；S1 已实现）。
 
 ---
 
 ## 详细任务
 
-- 当前阶段 [todo.md](todo.md)（M88）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
+- 当前无进行中阶段（M88 已归档）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
 
 ## 交付原则
 

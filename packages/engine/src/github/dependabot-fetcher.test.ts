@@ -211,6 +211,57 @@ describe('fetchDependabotAlerts', () => {
         expect(alert.manifestPath).toBe('')
     })
 
+    it('maps dependency scope and exact installedVersion from Dependabot response', async () => {
+        const withScope = {
+            ...fixtureAlerts[0],
+            dependency: {
+                ...fixtureAlerts[0].dependency,
+                scope: 'development',
+                version_requirement: '1.2.3',
+            },
+        }
+        nock(API_BASE).get(GET_ALERTS_PATH).query(true).reply(200, [withScope])
+        const [alert] = await fetchDependabotAlerts(setupClient(), { owner: 'foo', repo: 'bar' })
+        expect(alert.scope).toBe('development')
+        expect(alert.installedVersion).toBe('1.2.3')
+    })
+
+    it('rejects x-range and dist-tag version_requirement as non-exact installedVersion', async () => {
+        const variants = ['1.2.x', '1.x', 'x', 'latest', '*', '~1.2.3'].map((versionRequirement, i) => ({
+            ...fixtureAlerts[0],
+            number: 900 + i,
+            dependency: { ...fixtureAlerts[0].dependency, version_requirement: versionRequirement },
+        }))
+        nock(API_BASE).get(GET_ALERTS_PATH).query(true).reply(200, variants)
+        const alerts = await fetchDependabotAlerts(setupClient(), { owner: 'foo', repo: 'bar' })
+        expect(alerts.every((a) => a.installedVersion === undefined)).toBe(true)
+    })
+
+    it('keeps exact semver and prerelease version_requirement as installedVersion', async () => {
+        const variants = ['v1.2.3', '1.2.3-beta.1+build.2'].map((versionRequirement, i) => ({
+            ...fixtureAlerts[0],
+            number: 950 + i,
+            dependency: { ...fixtureAlerts[0].dependency, version_requirement: versionRequirement },
+        }))
+        nock(API_BASE).get(GET_ALERTS_PATH).query(true).reply(200, variants)
+        const alerts = await fetchDependabotAlerts(setupClient(), { owner: 'foo', repo: 'bar' })
+        expect(alerts.map((a) => a.installedVersion)).toEqual(['v1.2.3', '1.2.3-beta.1+build.2'])
+    })
+
+    it('does not guess scope or installedVersion for missing/range/unknown values', async () => {
+        const variants = [
+            { ...fixtureAlerts[0], dependency: { ...fixtureAlerts[0].dependency, scope: 'unknown', version_requirement: '>= 1.0.0, < 2.0.0' } },
+            { ...fixtureAlerts[0], dependency: { ...fixtureAlerts[0].dependency, scope: undefined, version_requirement: '^1.2.3' } },
+            { ...fixtureAlerts[0], dependency: { ...fixtureAlerts[0].dependency, scope: null, version_requirement: null } },
+        ]
+        nock(API_BASE).get(GET_ALERTS_PATH).query(true).reply(200, variants)
+        const alerts = await fetchDependabotAlerts(setupClient(), { owner: 'foo', repo: 'bar' })
+        for (const alert of alerts) {
+            expect(alert.scope).toBeUndefined()
+            expect(alert.installedVersion).toBeUndefined()
+        }
+    })
+
     // -----------------------------------------------------------------------
     // Error scenarios
     // -----------------------------------------------------------------------

@@ -1,5 +1,5 @@
 import type { Octokit, RestEndpointMethodTypes } from '@octokit/rest'
-import { normalizeUpstreamId, type NormalizedSecurityAlert, type DependencyType } from '@dependfix/core'
+import { normalizeUpstreamId, type NormalizedSecurityAlert, type DependencyType, type DependencyScope } from '@dependfix/core'
 import { mapGitHubError } from './errors'
 
 // ---------------------------------------------------------------------------
@@ -114,6 +114,7 @@ function normalizeAlert(
         recommendedVersion: firstPatched?.identifier ?? '',
         ...(vulnerableRange ? { vulnerableRange } : {}),
         dependencyType: normalizeDependencyRelationship(alert.dependency.relationship),
+        ...normalizeDependencyScopeAndVersion(alert.dependency),
         upstreamId: normalizeUpstreamId('dependabot', { alertNumber: alert.number }),
         // 透传 GHSA + CVE ID 列表
         ghsaId: alert.security_advisory.ghsa_id,
@@ -125,6 +126,27 @@ function normalizeAlert(
 ** 从 dependabot alert.security_advisory.identifiers[] 提取 CVE 列表（type === 'CVE'）。
 ** 兼容 identifiers 缺省为 undefined / 空数组场景。
 */
+const EXACT_VERSION_PATTERN = /^[vV]?\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.+-]+)?$/
+
+/**
+ * 从 Dependabot `dependency` 提取 `scope` 与精确 `installedVersion`。
+ *
+ * - scope 只接受 `runtime` / `development`；未知值留空（消费方 fail-closed）。
+ * - `version_requirement` 仅在是精确版本字符串时写入；范围/通配/缺失均不猜测。
+ */
+function normalizeDependencyScopeAndVersion(
+    dependency: DependabotAlertItem['dependency'],
+): { scope?: DependencyScope, installedVersion?: string } {
+    const raw = dependency as DependabotAlertItem['dependency'] & { scope?: unknown, version_requirement?: unknown }
+    const scope = raw.scope === 'runtime' || raw.scope === 'development' ? raw.scope : undefined
+    const requirement = typeof raw.version_requirement === 'string' ? raw.version_requirement.trim() : ''
+    const installedVersion = requirement && EXACT_VERSION_PATTERN.test(requirement) ? requirement : undefined
+    return {
+        ...(scope ? { scope } : {}),
+        ...(installedVersion ? { installedVersion } : {}),
+    }
+}
+
 function extractCveIds(identifiers: ReadonlyArray<{ type?: string, value?: string }> | undefined): string[] | undefined {
     if (!Array.isArray(identifiers) || identifiers.length === 0) {
         return undefined

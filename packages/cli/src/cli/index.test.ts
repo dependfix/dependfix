@@ -89,6 +89,7 @@ describe('parseCliArgs', () => {
             alertSource: 'github-dependabot',
             codeScanningEnabled: false,
             codeQualityEnabled: false,
+            waiverMode: 'off',
             allowMajorUpgrade: false,
             rollbackGranularity: 'unit',
             mirrorCiScripts: false,

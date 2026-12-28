@@ -31,7 +31,7 @@
 - 全量 `pnpm test`（Node 26.15.0）：542 passed files / 3 skipped；7648 passed / 11 skipped，exit 0。
 - 其它门禁：`pnpm typecheck` 7 个项目 Done；`pnpm run build` exit 0；`pnpm run lint:check` 0 error（root 10 warnings / platform 8 warnings，均既有）；`pnpm run lint:css:check` exit 0；`pnpm run lint:md:check` exit 0；`check:docs` / `check:orphan-ids` / `gates:docs` 最终通过（见归档/回执证据）。
 - 独立 Review Gate（code-reviewer + security 视角）：`artifacts/review-gate/2026-12-29-s1-waiver-report.md` R1 **Reject**（2 blocker：JSON 深嵌套栈溢出 / 精确版本正则过宽）→ 修复（迭代深度 64 限制 + 深度 fail-closed + 精确版本正则收紧 + 多仓汇总 / 转义 / 负例补强）→ R2 **Pass**（0 blocker）。
-- 提交记录（本地 6 个代码提交）：`4ed6b80b`（core 报告契约与 Summary/Markdown 字段）、`f10b4b6c`（Dependabot scope/精确版本映射）、`e051ff71`（读取与校验）、`b8e8581a`（匹配/过期复审统计 + 读取校验测试）、`6fbd8131`（waiverMode=off|report 配置与禁用键防护）、`1e71d35c`（report 模式摘要与报告接入）、`4a3b4f19`（CLI 默认配置测试断言对齐）。
+- 提交记录（本地 7 个代码提交）：`4ed6b80b`（core 报告契约与 Summary/Markdown 字段）、`f10b4b6c`（Dependabot scope/精确版本映射）、`e051ff71`（读取与校验）、`b8e8581a`（匹配/过期复审统计 + 读取校验测试）、`6fbd8131`（waiverMode=off|report 配置与禁用键防护）、`1e71d35c`（report 模式摘要与报告接入）、`4a3b4f19`（CLI 默认配置测试断言对齐）。
 
 ## 4. 后续阶段（未授权）
 

@@ -45,6 +45,7 @@ import type { RuntimeConfig } from '../config'
 import { enforceVerificationGate } from '../runners/verification-gate'
 import { getEnvHardeningSnapshot, resetProcessControlState } from '../runners/process-control'
 import { collectSupplyChainWarnings } from '../supply-chain'
+import type { WaiverEvaluationResult } from '../waivers'
 import { loadRulesConfigFromEnv, resetActiveRulesConfig, setActiveRulesConfig } from '../code-scanning/rule-config'
 import type { CommandResult } from '../runners/verification-runner'
 import { setRunInstallTimeoutMs } from '../fixers/install-timeouts'
@@ -187,6 +188,7 @@ export class DependfixApp {
     /** `draft` 档的跳过记录（sanity: PR 创建后回填载体编号） */
     private baselineRedDraft?: DeliverySkipRecord
     private readonly alertOutcomes: NonNullable<AppContext['alertOutcomes']> = new Map()
+    private readonly waiverResults: WaiverEvaluationResult[] = []
 
     constructor(options: DependfixAppOptions) {
         this.workDir = options.workDir ?? process.cwd()
@@ -275,6 +277,7 @@ export class DependfixApp {
             deadlineAt: this.config.deadlineAt,
             budgetSkips: this.budgetSkips,
             envHardeningBaseline: this.envHardeningBaseline,
+            waiverResults: this.waiverResults,
             preExistingChanges: this.runStart.changes,
             preExistingSnapshotUnknown: this.runStart.snapshotFailed,
         }

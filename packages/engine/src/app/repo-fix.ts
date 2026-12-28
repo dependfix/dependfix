@@ -30,6 +30,7 @@ import {
 } from '../helpers'
 import type { CommandResult } from '../runners/verification-runner'
 import { isAbortRequested } from '../runners/process-control'
+import { collectRepoWaivers } from '../waivers/app'
 import { handleOverrideProtection } from './override-protect'
 import {
     buildVersionedOverrides,
@@ -278,6 +279,7 @@ async function fetchRepoFixInputs(
     // 1. Fetch alerts（双源：github-dependabot 走 alertsToken / pnpm-audit 本地回退）
     const rawAlerts = await fetchRepoAlerts(ctx, repo)
     const { filtered } = filterAlerts(rawAlerts, { severityThreshold: ctx.config.severityThreshold })
+    collectRepoWaivers(ctx, repo, rawAlerts, filtered)
     const prioritized = prioritizeAlerts(filtered)
     const { limited, truncated } = limitAlerts(prioritized, ctx.config.maxAlertsPerRepository)
     if (truncated.length > 0) {

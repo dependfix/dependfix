@@ -32,6 +32,7 @@ import {
 import { applyCodeScanningFix, restoreSourceFile, snapshotSourceFile } from '../fixers/code-scanning'
 import { isVersionAffected } from '../fixers/dependency/vulnerable-range'
 import { inferRepoFromGitRemote, type RuntimeConfig } from '../config'
+import type { WaiverEvaluationResult } from '../waivers'
 import { sanitizeCommandEnv } from '../runners/env-hardening'
 
 import { quickVerifyProject } from '../helpers'
@@ -238,6 +239,8 @@ export interface AppContext {
      * 缺省（测试直接构造 ctx）⇒ 不披露（不读进程级全局状态，保持 hermetic）。
      */
     envHardeningBaseline?: { filteredKeys: number, filteredCommands: number }
+    /** 告警豁免评估结果（仅 waiverMode=report；run 级收集） */
+    waiverResults?: WaiverEvaluationResult[]
 }
 
 // ---------------------------------------------------------------------------

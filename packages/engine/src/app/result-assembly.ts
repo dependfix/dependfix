@@ -17,6 +17,7 @@ import {
 import type { AiUsage } from '../ai/usage'
 import { isRepoVerificationBlocked } from '../runners/verification-gate'
 import { getEnvHardeningSnapshot } from '../runners/env-hardening'
+import { buildWaiverReport } from '../waivers'
 import type { AppContext } from './helpers'
 
 // ---------------------------------------------------------------------------
@@ -170,7 +171,7 @@ function resolveEnvHardeningDelta(
 }
 
 export function buildRunResult(
-    ctx: Pick<AppContext, 'config' | 'runId' | 'startedAt' | 'finishedAt' | 'summary' | 'repoResults' | 'allAlerts' | 'allActions' | 'allErrors' | 'alertsDisabled' | 'ciAlignment' | 'attemptTracking' | 'prCheckWatch' | 'alertOutcomes' | 'deliverySkips' | 'delivery' | 'envHardeningBaseline'>,
+    ctx: Pick<AppContext, 'config' | 'runId' | 'startedAt' | 'finishedAt' | 'summary' | 'repoResults' | 'allAlerts' | 'allActions' | 'allErrors' | 'alertsDisabled' | 'ciAlignment' | 'attemptTracking' | 'prCheckWatch' | 'alertOutcomes' | 'deliverySkips' | 'delivery' | 'envHardeningBaseline' | 'waiverResults'>,
     aiUsage?: AiUsageAggregate, supplyChainWarnings?: SupplyChainWarning[],
 ): RunResult {
     const reportConfig: RunReportConfig = {
@@ -183,6 +184,7 @@ export function buildRunResult(
         alertSource: ctx.config.alertSource,
         codeScanningEnabled: ctx.config.codeScanningEnabled,
         codeQualityEnabled: ctx.config.codeQualityEnabled,
+        ...(ctx.config.waiverMode && ctx.config.waiverMode !== 'off' ? { waiverMode: ctx.config.waiverMode } : {}),
     }
 
     const alertOutcomes = buildAlertOutcomes(ctx.allAlerts, ctx.allActions, ctx.alertOutcomes)
@@ -205,6 +207,13 @@ export function buildRunResult(
         delete ctx.summary.envFilteredKeys
     }
 
+    if (ctx.config.waiverMode === 'report') {
+        ctx.summary.waiverMode = 'report'
+    }
+    const waiverReport = ctx.config.waiverMode === 'report' && ctx.waiverResults && ctx.waiverResults.length > 0
+        ? buildWaiverReport('report', ctx.waiverResults)
+        : undefined
+
     return {
         runId: ctx.runId,
         startedAt: ctx.startedAt,
@@ -226,6 +235,7 @@ export function buildRunResult(
         deliverySkips: ctx.deliverySkips && ctx.deliverySkips.length > 0 ? ctx.deliverySkips : undefined,
         delivery: ctx.delivery,
         envHardening,
+        ...(waiverReport ? { waiverReport } : {}),
     }
 }
 

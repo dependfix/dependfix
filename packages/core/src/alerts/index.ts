@@ -12,6 +12,9 @@ export type AlertClass = 'auto-fixable' | 'suggested' | 'report-only'
 /** Dependabot 报告中的依赖类型 */
 export type DependencyType = 'direct' | 'transitive'
 
+/** 依赖作用域（Dependabot `dependency.scope` 归一化值；其他源可缺失） */
+export type DependencyScope = 'runtime' | 'development'
+
 export interface NormalizedSecurityAlert {
     id: number
     source: AlertSource
@@ -37,6 +40,16 @@ export interface NormalizedSecurityAlert {
     vulnerableRange?: string
     /** 依赖类型：`'direct'`（直接依赖）或 `'transitive'`（间接依赖），缺少数据时为 `undefined` */
     dependencyType?: DependencyType
+    /**
+     * 依赖作用域（Dependabot `dependency.scope`）。
+     * 只有数据源明确给出 `runtime` / `development` 时填写；缺失或未知不猜测，供需 scope 的豁免匹配 fail-closed。
+     */
+    scope?: DependencyScope
+    /**
+     * 精确的已安装/声明版本（Dependabot `dependency.version_requirement` 且仅当值为精确版本）。
+     * 范围 / 通配表达式不写入，豁免匹配不得据此猜测。
+     */
+    installedVersion?: string
     /**
      * Code Scanning 规则分类（A/B/C）；Dependabot / pnpm-audit 源无此概念，缺省为空。
      * 分类结果用于报告可见性与修复路由。

@@ -6,6 +6,7 @@ import type { NetworkAuditEntry, NetworkAuditInjectionRecord } from './network-a
 import type { RunDelivery } from './run-delivery'
 import type { BaselineSkippedCommand } from './baseline-skip'
 import type { RunSummary } from './run-summary'
+import type { WaiverMode, WaiverReport } from './waivers'
 import type { VerificationTimeoutRecord } from './verification-timeouts'
 
 /**
@@ -104,6 +105,8 @@ export interface RunReportConfig {
     codeScanningEnabled?: boolean
     /** 是否同时拉取 Code Quality findings（与 Dependabot 并行源） */
     codeQualityEnabled?: boolean
+    /** 告警豁免模式（off / report / enforce；阶段 0 仅实现 off / report） */
+    waiverMode?: WaiverMode
 }
 
 /**
@@ -425,6 +428,8 @@ export interface RunResult {
      * 消费方：平台执行器映射 `runUrl` / `prNumber`、失败清理与运行详情披露。
      */
     delivery?: RunDelivery
+    /** 告警豁免报告（仅 waiverMode=report/enforce 时存在；含文件读取 / 校验与命中明细） */
+    waiverReport?: WaiverReport
 }
 
 /**

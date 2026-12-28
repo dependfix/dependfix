@@ -21,6 +21,7 @@ export function createEmptyExecutionSummary(): ExecutionSummary {
 
 export * from './types'
 export * from './run-summary'
+export * from './waivers'
 export * from './baseline-skip'
 export * from './verification-timeouts'
 export * from './alert-outcomes'

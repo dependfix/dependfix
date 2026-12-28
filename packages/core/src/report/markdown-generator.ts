@@ -26,6 +26,7 @@ import { countUnfixedAlerts, formatSeverity, formatSkipReason, skippedBreakdown,
 import { summarizeSkippedByPackage } from './skipped-packages'
 import { redactNetworkTarget } from './network-audit-target'
 import { appendCommandOomSection, appendVerificationTimeoutsSection } from './verification-timeouts'
+import { appendWaiverSection, waiverSummaryRows } from './waivers-section'
 
 /**
  * 生成 Markdown 格式报告字符串。
@@ -203,6 +204,7 @@ function pushEnvHardeningSection(sections: string[], result: RunResult): void {
 export function generateMarkdownReport(result: RunResult): string {
     const { runId, startedAt, finishedAt, config, summary, repositories, alerts, actions, errors } = result
     const unfixed = countUnfixedAlerts(summary)
+    const waiverRows = waiverSummaryRows(summary)
 
     const sections: string[] = []
 
@@ -239,6 +241,7 @@ export function generateMarkdownReport(result: RunResult): string {
         `| Verifications failed | ${summary.verificationsFailed} |`,
         `| Verifications skipped | ${summary.verificationsSkipped} |`,
         `| Verification timeouts | ${summary.verificationTimeouts} |`,
+        ...waiverRows,
         '',
     )
 
@@ -655,6 +658,8 @@ export function generateMarkdownReport(result: RunResult): string {
         }
         sections.push('')
     }
+
+    appendWaiverSection(sections, result.waiverReport)
 
     // ---- 6. Fix Actions ----
     sections.push('## Fix Actions', '')

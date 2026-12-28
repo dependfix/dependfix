@@ -4,6 +4,7 @@
 // 汇总类型与工厂同批增长没有收益；消费者仍经 `@dependfix/core` 同名导出，导入面不变。
 import type { NetworkAuditInjectionStatus } from './network-audit'
 import type { AlertsSkippedByReason, AlertsTruncatedBySeverity, VerificationsSkippedByReason } from './types'
+import type { WaiverMode } from './waivers'
 
 /**
  * 汇总统计。
@@ -123,6 +124,32 @@ export interface RunSummary {
     networkViolations?: number
     /** 本次运行记录的外联审计条数（含白名单命中；用于「allowlist 命中摘要」）。 */
     networkAudited?: number
+    /** 告警豁免模式（仅 report 模式写入；off 缺省以保持旧输出不变） */
+    waiverMode?: WaiverMode
+    /** 上游拉取的 open 告警总数（阈值过滤前，含阈值外） */
+    openAlertsRaw?: number
+    /** 阈值过滤后的告警数（豁免判定前） */
+    inScopeAlerts?: number
+    /** 命中有效未过期豁免的 High 告警数（report 模式为 would-waive 预览，不剔除） */
+    alertsWaived?: number
+    /** 按严重级别分组的已豁免计数 */
+    alertsWaivedBySeverity?: AlertsTruncatedBySeverity
+    /** 已过期豁免条目数（条目数，不是告警数） */
+    expiredWaiverEntries?: number
+    /** 本轮因过期豁免重新暴露的告警数 */
+    reExposedAlerts?: number
+    /** 豁免文件级失败数（每仓 0/1） */
+    invalidWaiverFiles?: number
+    /** 条目级无效数 */
+    invalidWaiverEntries?: number
+    /** 同告警命中多条有效豁免的告警数 */
+    duplicateWaiverMatches?: number
+    /** 有效未过期但本轮未命中任何告警的条目数 */
+    unusedWaiverEntries?: number
+    /** 有效未过期且 reviewBy 进入 30 天提醒窗口的条目数 */
+    reviewDueEntries?: number
+    /** 单仓可读文件摘要（多仓时由 waiverReport.files 逐仓记录） */
+    waiverFileDigest?: string
     /** 本次运行从执行子进程环境中过滤掉的平台密钥类变量个数（只记个数，不含键名）。 */
     envFilteredKeys?: number
     /** 审计代理注入状态（`injected` / `existing-proxy` / `disabled` / `unavailable`）。 */

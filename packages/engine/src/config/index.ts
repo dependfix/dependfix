@@ -1,5 +1,5 @@
 import { execSync } from 'node:child_process'
-import { AppError, type BaselineRedDelivery, type SeverityThreshold, type AlertSourceKind } from '@dependfix/core'
+import { AppError, type BaselineRedDelivery, type SeverityThreshold, type AlertSourceKind, type WaiverMode } from '@dependfix/core'
 import { sanitizeCommandEnv } from '../runners/env-hardening'
 import { resolveRepoList } from '../github/repo-selector'
 import { normalizeDurationMs, readBaselineRedDelivery, validateRuntimeConfig } from './validation'
@@ -136,6 +136,10 @@ export interface RuntimeConfig {
      * 需要 token 具备 fine-grained `Code quality: read`（classic PAT 需 `repo`/`public_repo`）。
      */
     codeQualityEnabled: boolean
+    /**
+     * 告警豁免模式（v0.1 阶段 0：`off` 默认 / `report` 只读统计；`enforce` 属阶段 1，当前校验拒绝）。
+     */
+    waiverMode?: WaiverMode
     /**
      * 跨线告警（推荐版本跨大版本）显式授权自动升级（`--allow-major-upgrade`）。
      *
@@ -332,6 +336,7 @@ export interface CliConfigOverrides {
     codeScanningEnabled?: boolean
     /** 是否同时拉取 Code Quality findings（默认 false） */
     codeQualityEnabled?: boolean
+    waiverMode?: WaiverMode
     /**
      * 跨线告警显式授权自动升级（仅 CLI `--allow-major-upgrade` 入口，
      * 无 env 通道；Action 不支持）。详见 RuntimeConfig.allowMajorUpgrade。
@@ -420,6 +425,7 @@ export const DEFAULT_RUNTIME_CONFIG: Omit<RuntimeConfig, 'githubToken' | 'reposi
     alertSource: 'github-dependabot',
     codeScanningEnabled: false,
     codeQualityEnabled: false,
+    waiverMode: 'off',
     allowMajorUpgrade: false,
     rollbackGranularity: 'unit',
     mirrorCiScripts: false,
@@ -624,6 +630,19 @@ function readRollbackGranularity(value: string | undefined, fieldName: string): 
     return normalized as RollbackGranularity
 }
 
+const WAIVER_MODES: readonly WaiverMode[] = ['off', 'report', 'enforce']
+
+function readWaiverMode(value: string | undefined, fieldName: string): WaiverMode | undefined {
+    if (value === undefined || value.trim() === '') {
+        return undefined
+    }
+    const normalized = value.trim().toLowerCase()
+    if (!WAIVER_MODES.includes(normalized as WaiverMode)) {
+        throw new AppError('CONFIG_VALIDATION_ERROR', `${fieldName} must be one of: ${WAIVER_MODES.join(', ')}`)
+    }
+    return normalized as WaiverMode
+}
+
 function readAlertSource(value: string | undefined, fieldName: string): AlertSourceKind | undefined {
     if (value === undefined || value.trim() === '') {
         return undefined
@@ -658,6 +677,7 @@ export function readEnvConfig(env: NodeJS.ProcessEnv = process.env): CliConfigOv
         alertSource: readAlertSource(readEnv(env, 'ALERTS_SOURCE'), `${ENV_PREFIX}ALERTS_SOURCE`),
         codeScanningEnabled: normalizeBoolean(readEnv(env, 'CODE_SCANNING'), `${ENV_PREFIX}CODE_SCANNING`),
         codeQualityEnabled: normalizeBoolean(readEnv(env, 'CODE_QUALITY'), `${ENV_PREFIX}CODE_QUALITY`),
+        waiverMode: readWaiverMode(readEnv(env, 'WAIVER_MODE'), `${ENV_PREFIX}WAIVER_MODE`),
         rollbackGranularity: readRollbackGranularity(readEnv(env, 'ROLLBACK_GRANULARITY'), `${ENV_PREFIX}ROLLBACK_GRANULARITY`),
         mirrorCiScripts: normalizeBoolean(readEnv(env, 'MIRROR_CI_SCRIPTS'), `${ENV_PREFIX}MIRROR_CI_SCRIPTS`),
         retryFailed: normalizeBoolean(readEnv(env, 'RETRY_FAILED'), `${ENV_PREFIX}RETRY_FAILED`),
@@ -854,6 +874,7 @@ export function resolveRuntimeConfig(options: ResolveRuntimeConfigOptions = {}):
         alertSource: cliOverrides.alertSource ?? envConfig.alertSource ?? DEFAULT_RUNTIME_CONFIG.alertSource,
         codeScanningEnabled: cliOverrides.codeScanningEnabled ?? envConfig.codeScanningEnabled ?? DEFAULT_RUNTIME_CONFIG.codeScanningEnabled,
         codeQualityEnabled: cliOverrides.codeQualityEnabled ?? envConfig.codeQualityEnabled ?? DEFAULT_RUNTIME_CONFIG.codeQualityEnabled,
+        waiverMode: cliOverrides.waiverMode ?? envConfig.waiverMode ?? DEFAULT_RUNTIME_CONFIG.waiverMode,
         allowMajorUpgrade: cliOverrides.allowMajorUpgrade ?? DEFAULT_RUNTIME_CONFIG.allowMajorUpgrade,
         rollbackGranularity: cliOverrides.rollbackGranularity ?? envConfig.rollbackGranularity ?? DEFAULT_RUNTIME_CONFIG.rollbackGranularity,
         mirrorCiScripts: cliOverrides.mirrorCiScripts ?? envConfig.mirrorCiScripts ?? DEFAULT_RUNTIME_CONFIG.mirrorCiScripts,

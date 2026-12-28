@@ -32,6 +32,14 @@ export function normalizeDurationMs(value: string | undefined, fieldName: string
 export function validateRuntimeConfig(config: RuntimeConfig): RuntimeConfig {
     const isAuditSource = config.alertSource === 'pnpm-audit'
 
+    // 阶段 0 仅实现 off / report；enforce 需管理员授权与阶段 1 实现
+    if (config.waiverMode !== undefined && config.waiverMode !== 'off' && config.waiverMode !== 'report') {
+        throw new AppError(
+            'CONFIG_VALIDATION_ERROR',
+            `waiverMode=${config.waiverMode} is not available in stage 0 (only off / report are implemented; enforce requires stage 1 admin authorization).`,
+        )
+    }
+
     // pnpm-audit 模式不要求 GitHub token（本地回退的核心场景）
     if (!isAuditSource && !config.githubToken) {
         throw new AppError(

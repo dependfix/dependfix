@@ -342,3 +342,20 @@ describe('DependfixApp 目标仓库配置接线（.github/dependfix.yml）', () 
         expect(nock.pendingMocks()).toEqual([])
     })
 })
+
+describe('readRepoConfig：禁止豁免配置键', () => {
+    it('忽略 waivers / waiverMode 等键并 warning，不产生任何豁免或模式效果', () => {
+        const workDir = mkdtempSync(join(tmpdir(), 'dependfix-repo-config-forbidden-'))
+        const logs: LogRecord[] = []
+        try {
+            writeRepoConfig(workDir, 'waiverMode: report\nwaivers:\n  - id: x\nauthors:\n  - team\n')
+            const parsed = readRepoConfig(workDir, makeLogger(logs))
+            expect(parsed).toEqual({})
+            const forbidden = logs.find((l) => l.level === 'warn' && l.message.includes('Forbidden waiver keys'))
+            expect(forbidden?.message).toContain('waiverMode')
+            expect(forbidden?.message).toContain('waivers')
+        } finally {
+            rmSync(workDir, { recursive: true, force: true })
+        }
+    })
+})

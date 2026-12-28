@@ -28,6 +28,7 @@ describe('resolveRuntimeConfig', () => {
             alertSource: 'github-dependabot',
             codeScanningEnabled: false,
             codeQualityEnabled: false,
+            waiverMode: 'off',
             allowMajorUpgrade: false,
             rollbackGranularity: 'unit',
             mirrorCiScripts: false,
@@ -51,6 +52,37 @@ describe('resolveRuntimeConfig', () => {
                 trigger: 'both',
             },
         })
+    })
+
+
+    it('parses waiverMode report from env and CLI override', () => {
+        const fromEnv = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'token-from-env',
+                DEPENDFIX_REPOSITORIES: 'owner/repo-a',
+                DEPENDFIX_WAIVER_MODE: 'report',
+            },
+        })
+        expect(fromEnv.waiverMode).toBe('report')
+        const cliWins = resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'token-from-env',
+                DEPENDFIX_REPOSITORIES: 'owner/repo-a',
+                DEPENDFIX_WAIVER_MODE: 'report',
+            },
+            cliOverrides: { waiverMode: 'off' },
+        })
+        expect(cliWins.waiverMode).toBe('off')
+    })
+
+    it('rejects enforce waiverMode in stage 0', () => {
+        expect(() => resolveRuntimeConfig({
+            env: {
+                GITHUB_TOKEN: 'token-from-env',
+                DEPENDFIX_REPOSITORIES: 'owner/repo-a',
+                DEPENDFIX_WAIVER_MODE: 'enforce',
+            },
+        })).toThrow(/waiverMode=enforce/)
     })
 
     it('parses upgradeGroups from env (name1:pkg1,pkg2;name2:pkg3)', () => {

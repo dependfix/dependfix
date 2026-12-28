@@ -124,6 +124,10 @@ export const argsDef = {
         description: '同时拉取 Code Scanning alerts（与 Dependabot 并行，默认关闭；需要 token 具备 security-events: read，GITHUB_TOKEN 默认具备）',
         negativeDescription: '不拉取 Code Scanning alerts（默认）',
     },
+    'waiver-mode': {
+        type: 'string' as const,
+        description: '告警豁免模式（阶段 0 仅 off 默认 / report 只读统计；不改变修复 / PR / 通知 / 平台持久化）',
+    },
     'code-quality': {
         type: 'boolean' as const,
         description: '同时拉取 Code Quality findings（与 Dependabot 并行，默认关闭；需要 fine-grained PAT 具备 Code quality: read，或 classic PAT 具备 repo/public_repo scope）',
@@ -448,6 +452,15 @@ function parsedArgsToCliOverrides(parsed: ParsedArgs<typeof argsDef>): CliConfig
     // code-quality (three-state: true / false / undefined)
     if (parsed['code-quality'] !== undefined) {
         overrides.codeQualityEnabled = parsed['code-quality']
+    }
+
+    // waiver-mode（off / report；enforce 在阶段 0 配置校验拒绝）
+    const waiverMode = parsed['waiver-mode']?.trim().toLowerCase()
+    if (waiverMode) {
+        if (waiverMode !== 'off' && waiverMode !== 'report') {
+            throw new AppError('ARGUMENT_PARSE_ERROR', '--waiver-mode must be one of: off, report')
+        }
+        overrides.waiverMode = waiverMode
     }
 
     // allow-major-upgrade (three-state: true / false / undefined; 无 env 通道，仅 CLI)

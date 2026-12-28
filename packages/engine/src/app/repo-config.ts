@@ -153,6 +153,11 @@ export function readRepoConfig(workDir: string, logger: Logger): RepoConfig | un
     if (unknownKeys.length > 0) {
         logger.warn(`Unknown keys in ${DEPENDFIX_CONFIG_PATH} ignored: ${unknownKeys.join(', ')}`)
     }
+    const forbiddenWaiverKeys = ['waivers', 'waiverFile', 'waiverPath', 'waiverPolicy', 'waiverMode']
+        .filter((key) => Object.hasOwn(parsed as Record<string, unknown>, key))
+    if (forbiddenWaiverKeys.length > 0) {
+        logger.warn(`Forbidden waiver keys in ${DEPENDFIX_CONFIG_PATH} ignored: ${forbiddenWaiverKeys.join(', ')}`)
+    }
 
     return result.data
 }

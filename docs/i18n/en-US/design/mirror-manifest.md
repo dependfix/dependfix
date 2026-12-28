@@ -185,6 +185,7 @@
 | `docs/design/governance/2026-12-26-weekly-audit.md` | 未重译（2026-12-26 周期审计记录：周回归 / 安全 / UI；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-f2-alert-status.md` | 未重译（F2 告警状态探测与报告口径校正；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-f3-long-running.md` | 未重译（F3 长耗时验证预算与超时披露；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-29-s1-waiver-report.md` | 未重译（S1 告警豁免只读报告实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

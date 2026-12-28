@@ -57,6 +57,7 @@ alerts-token
 alerts-source
 code-scanning
 code-quality
+waiver-mode
 allow-major-upgrade
 rollback-granularity
 max-alerts-per-repository
@@ -164,6 +165,7 @@ commitAuthor
 alertSource
 codeScanningEnabled
 codeQualityEnabled
+waiverMode
 allowMajorUpgrade
 rollbackGranularity
 mirrorCiScripts
@@ -253,6 +255,7 @@ DEPENDFIX_TOOLCHAIN_PNPM_VERSION
 DEPENDFIX_UPGRADE_GROUPS
 DEPENDFIX_VERIFY_TIMEOUT_MS
 DEPENDFIX_WAIT_PR_CHECKS
+DEPENDFIX_WAIVER_MODE
 ```
 
 ## 5. 报告 JSON 字段
@@ -288,6 +291,7 @@ networkAuditExemptHosts
 envHardening
 delivery
 verificationTimeouts
+waiverReport
 ```
 
 ### RepositoryResult 字段

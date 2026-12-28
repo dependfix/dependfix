@@ -77,14 +77,15 @@
 | [平台 self-scan `pnpm lint` 预存失败根因复现与修复（2026-12-22）](./2026-12-22-self-scan-lint-root-cause.md) | 根因复现与修复记录（干净检出缺 workspace `dist` 致 lint 22 warnings exit 1；`prelint` / `prelint:check` 前置 `pnpm build`；backlog 候选事实核实） | 🟡 已本地修复（2026-12-22；待下一轮平台 self-scan 复验） |
 | [2026-12-22 巡检平台侧问题反馈接收与登记](./2026-12-22-platform-side-feedback.md) | 平台侧反馈登记（momei Node 运行时解析偏差、express-template npm/告警状态口径、rss-impact-server 超时预算联动、self-scan 归属澄清） | 🟡 已登记（2026-12-22；候选评估中，不进入实现阶段） |
 | [Node 运行时安全基线策略确认（2026-12-23）](./2026-12-23-node-baseline-policy-confirmation.md) | 决策记录（现代化审计 P1：用户 2026-12-23 确认保留现行 26.15 Node 安全基线；不改变 engines/CI/Docker/依赖） | ✅ 已确认（2026-12-23；无运行配置改动） |
-| [告警忽略 / 豁免配置可行性与方案评估（2026-12-25）](./2026-12-25-alert-waiver-config-evaluation.md) | 规划评估（仓库级标准豁免 + 中心策略；schema、匹配优先级、到期复现、报告口径、分阶段路线与测试计划；未实现读取） | 🟡 评估完成（2026-12-25；已登记 backlog 候选，待用户裁定） |
-| [dependfix 告警豁免文件规范 v0.1（2026-12-25）](./2026-12-25-dependfix-waivers-spec-v0.1.md) | 安全治理规范草案（固定路径 `.github/dependfix-waivers.json`、schema/枚举、Critical 永不豁免、安全读取与 fail-closed、报告口径、借鉴来源、现有台账迁移路线；附非运行时草案 schema / 示例） | 🟡 v0.1 初稿（2026-12-25；未实现读取，迁移待逐仓授权） |
+| [告警忽略 / 豁免配置可行性与方案评估（2026-12-25）](./2026-12-25-alert-waiver-config-evaluation.md) | 规划评估（仓库级标准豁免 + 中心策略；schema、匹配优先级、到期复现、报告口径、分阶段路线与测试计划；评估时未实现读取） | 🟢 阶段 0 已实现（2026-12-29 S1；enforce/S2 未授权） |
+| [dependfix 告警豁免文件规范 v0.1（2026-12-25）](./2026-12-25-dependfix-waivers-spec-v0.1.md) | 安全治理规范草案（固定路径 `.github/dependfix-waivers.json`、schema/枚举、Critical 永不豁免、安全读取与 fail-closed、报告口径、借鉴来源、现有台账迁移路线；附非运行时草案 schema / 示例） | 🟢 阶段 0 已实现（2026-12-29 S1；enforce / 旧格式 / S2 未实现） |
 | [dependfix 通用依赖风险检查脚本 / 包 / Action 可行性评估（2026-12-25）](./2026-12-25-generic-security-gate-feasibility.md) | 规划评估（现状矩阵、release/daily/weekly 场景、CLI/包/Action 方案对比、token/权限/输出契约、5 仓迁移路线与待裁定项；未实现运行时） | 🟡 评估完成（2026-12-25；已登记 backlog 候选，待用户裁定） |
 | [下一阶段规划评估（2026-12-25，M87 归档后）](./2026-12-25-next-stage-planning.md) | 规划评估（M87 归档基线、8 项候选核查与详情矩阵、平台反馈 / 安全治理组合方案对比、推荐顺序与 ≤6 待裁定项；未创建阶段 / 未改候选） | 🟡 部分裁定（2026-12-25 选择方案 I；F1 实施） |
-| [下一阶段规划评估（2026-12-26，F1 本地交付后）](./2026-12-26-next-stage-planning.md) | 规划评估（F1 本地 7 提交与 12-26 巡检基线、8 项候选复核、F2/F3/S1/S2 切片与验收、A-D 组合对比、6 项待裁定；docs-only） | 🟡 已裁定（2026-12-26 方案 A；M88 F2+F3 立项） |
+| [下一阶段规划评估（2026-12-26，F1 本地交付后）](./2026-12-26-next-stage-planning.md) | 规划评估（F1 本地 7 提交与 12-26 巡检基线、8 项候选复核、F2/F3/S1/S2 切片与验收、A-D 组合对比、6 项待裁定；docs-only） | 🟢 已落档（M88 已归档；S1 已实现；S2 未授权） |
 | [2026-12-26 周期审计记录（周回归 / 安全 / UI）](./2026-12-26-weekly-audit.md) | 周期审计证据与状态（`regression:weekly`、安全告警 / 依赖 / 发布门禁 / 权限脱敏、UI 真实浏览器 / 视觉 / 亮暗 / 移动 / 对比度；含边界与残余） | ✅ 已完成（2026-12-26；security + ui standard pass；docs-only） |
-| [F2 告警状态探测与报告口径校正（M88.1，2026-12-26）](./2026-12-26-f2-alert-status.md) | 专项设计（六态只读探测 / vulnerability-alerts / 报告与平台运行详情展示 / 历史快照边界；不改告警处置） | ✅ 已实现（2026-12-26；M88.1 F2） |
-| [F3 长耗时验证预算与超时披露（M88.2，2026-12-26）](./2026-12-26-f3-long-running.md) | 专项设计（验证超时记录 / `[verify]` 日志定位 / 运行级 `execution_timeout` 合成摘要 / 报告与平台运行详情展示；环境受限不豁免） | ✅ 已实现（2026-12-26；M88.2 F3） |
+| [F2 告警状态探测与报告口径校正（M88.1，2026-12-26）](./2026-12-26-f2-alert-status.md) | 专项设计（六态只读探测 / vulnerability-alerts / 报告与平台运行详情展示 / 历史快照边界；不改告警处置） | ✅ 已实现并归档（2026-12-26；M88.1 F2） |
+| [F3 长耗时验证预算与超时披露（M88.2，2026-12-26）](./2026-12-26-f3-long-running.md) | 专项设计（验证超时记录 / `[verify]` 日志定位 / 运行级 `execution_timeout` 合成摘要 / 报告与平台运行详情展示；环境受限不豁免） | ✅ 已实现并归档（2026-12-26；M88.2 F3） |
+| [S1 告警豁免只读报告实现记录（2026-12-29）](./2026-12-29-s1-waiver-report.md) | 实现记录（Dependabot scope/精确版本映射、`.github/dependfix-waivers.json` v0.1 安全读取/校验/匹配、`waiverMode=off\|report` 报告口径与安全边界；无 enforce / S2 / 旧格式） | ✅ 阶段 0 已实现（2026-12-29；仅本地提交） |
 | [平台运行时声明解析与失败归因（F1，2026-12-25）](./2026-12-25-platform-runtime-declaration-f1.md) | 专项设计（目标仓 `.nvmrc` / `engines.node` / `packageManager` 安全解析、回退 / 来源披露、run 快照 / 日志、安装 / 验证失败归因矩阵；不切换运行时） | ✅ 已实现（2026-12-25；F1 两原子，不创建阶段编号） |
 | [删除类操作统一二次确认（2026-12-20）](./delete-confirmation.md) | 交互设计（删除入口盘点 / confirm-delete-dialog + useDeleteConfirmation 合同 / a11y 与 i18n / 测试与浏览器验证口径） | ✅ 已落地（2026-12-20） |
 | [全局技能去重与审计节奏落地](./global-skill-dedup-and-audit-cadence.md) | 治理设计（#305 全局技能覆盖层 + #304 审计节奏 / 证据 / 发版门禁） | ✅ 已落地（2026-12-05） |

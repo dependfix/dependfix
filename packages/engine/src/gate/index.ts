@@ -10,3 +10,14 @@ export { evaluateDependfixRelease, parseDependfixRelease, DEPENDFIX_RELEASE_LEDG
 export { evaluateMomeiDual, parseMomeiAllowlist, parseMomeiExceptions, MOMEI_DUAL_PATHS } from './legacy-momei'
 export { fetchGateAlerts, type FetchGateAlertsOptions, type FetchGateAlertsResult } from './fetch'
 export { runGate, runGateReconcile, type GateReconcileRunOptions, type GateReconcileRunResult, type GateRunOptions, type GateRunResult } from './run'
+export {
+    GATE_MIGRATION_FORMATS,
+    generateMigrationCandidates,
+    renderGateMigrationMarkdown,
+    type GateMigrationCandidate,
+    type GateMigrationEntry,
+    type GateMigrationFormat,
+    type GateMigrationOptions,
+    type GateMigrationReport,
+    type GateMigrationSourceFile,
+} from './migrate'

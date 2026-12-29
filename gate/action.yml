@@ -1,0 +1,167 @@
+name: "Dependfix Read-Only Security Gate"
+description: "只读安全门禁：Dependabot + Code Scanning 告警评估、legacy-release 过渡回放与 reportVersion 1 JSON/Markdown/Step Summary"
+author: "CaoMeiYouRen"
+
+# 调用方安全约束（action 本身不声明 job permissions，由 workflow / template 强制）：
+# - gate job 只允许 contents: read + security-events: read；禁止 contents/pull-requests/issues/actions: write。
+# - Dependabot PAT 经 secrets 传入 dependabot-alerts-token（写进 env DEPENDFIX_ALERTS_TOKEN，不进命令行）；
+#   Code Scanning 使用 github-token（默认 github.token）+ workflow security-events: read。
+# - 不提供 AI / 修复 / PR / commit / push / cleanup / override 等写操作输入；不调用 dismiss / PATCH / PR API。
+# - release 发布 job 必须独立声明写权限并用 needs 依赖本 gate job，禁止共享同一 job。
+
+inputs:
+  profile:
+    description: "门禁 profile：release | daily | weekly | phase-close（必填）"
+    required: true
+  code-scanning:
+    description: "同时拉取 Code Scanning alerts（默认 true；release 必须为 true）"
+    required: false
+    default: "true"
+  dependabot-alerts-token:
+    description: "Dependabot alerts 专用 token（建议 secrets.DEPENDFIX_ALERTS_TOKEN；经 env 传入，不出现在命令行/日志）"
+    required: true
+  github-token:
+    description: "GitHub token（Code Scanning 需要 security-events: read；默认 github.token）"
+    required: false
+    default: ${{ github.token }}
+  waiver-source:
+    description: "豁免来源：none | legacy-release | repo-v1（release 只允许 none / legacy-release；repo-v1 仅非 release 预览）"
+    required: false
+    default: "none"
+  legacy-format:
+    description: "legacy-release 固定格式：dependfix-release | momei-dual（仅 waiver-source=legacy-release）"
+    required: false
+    default: ""
+  fail-on:
+    description: "非 release 阻断阈值：none | critical | high（留空使用默认 none；release 禁止设置）"
+    required: false
+    default: ""
+  baseline:
+    description: "非 release 可选：上次 reportVersion 1 gate JSON 路径"
+    required: false
+    default: ""
+  output-dir:
+    description: "报告输出目录（留空使用 $RUNNER_TEMP/dependfix-gate）"
+    required: false
+    default: ""
+
+outputs:
+  decision:
+    description: "门禁结论：pass | report | block | error"
+    value: ${{ steps.gate.outputs.decision }}
+  exit-code:
+    description: "CLI 退出码（0 / 1 / 2）"
+    value: ${{ steps.gate.outputs.exit-code }}
+  report-json:
+    description: "JSON 报告路径"
+    value: ${{ steps.gate.outputs.report-json }}
+  report-md:
+    description: "Markdown 报告路径"
+    value: ${{ steps.gate.outputs.report-md }}
+  output-dir:
+    description: "报告输出目录"
+    value: ${{ steps.gate.outputs.output-dir }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Setup pnpm
+      uses: pnpm/action-setup@v6.1.1
+      with:
+        version: "11.17.0"
+
+    - name: Setup Node.js
+      uses: actions/setup-node@v7.2.0
+      with:
+        node-version: "26.15.0"
+
+    - name: Build read-only gate CLI
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        set -euo pipefail
+        CLI_ROOT="$(cd "$ACTION_PATH/.." && pwd)"
+        cd "$CLI_ROOT"
+        pnpm install --frozen-lockfile \
+          --filter dependfix... \
+          --filter @dependfix/core... \
+          --filter @dependfix/engine... \
+          --filter @dependfix/skills...
+        pnpm --filter @dependfix/core --filter @dependfix/engine --filter dependfix build
+        node "$CLI_ROOT/packages/cli/dist/bin.mjs" gate --help > /dev/null
+
+    - name: Run dependfix gate (read-only)
+      id: gate
+      shell: bash
+      env:
+        ACTION_PATH: ${{ github.action_path }}
+        INPUT_PROFILE: ${{ inputs.profile }}
+        INPUT_CODE_SCANNING: ${{ inputs.code-scanning }}
+        INPUT_WAIVER_SOURCE: ${{ inputs.waiver-source }}
+        INPUT_LEGACY_FORMAT: ${{ inputs.legacy-format }}
+        INPUT_FAIL_ON: ${{ inputs.fail-on }}
+        INPUT_BASELINE: ${{ inputs.baseline }}
+        INPUT_OUTPUT_DIR: ${{ inputs.output-dir }}
+        DEPENDFIX_ALERTS_TOKEN: ${{ inputs.dependabot-alerts-token }}
+        GITHUB_TOKEN: ${{ inputs.github-token }}
+      run: |
+        set -euo pipefail
+        CLI_ROOT="$(cd "$ACTION_PATH/.." && pwd)"
+        OUTPUT_DIR="${INPUT_OUTPUT_DIR:-$RUNNER_TEMP/dependfix-gate}"
+        mkdir -p "$OUTPUT_DIR"
+        OUTPUT_DIR="$(cd "$OUTPUT_DIR" && pwd)"
+        case "$OUTPUT_DIR" in
+          "$GITHUB_WORKSPACE"|"$GITHUB_WORKSPACE/") echo "output-dir must not be the workspace root" >&2; exit 2 ;;
+          *$'\n'*|*$'\r'*) echo "output-dir must be a single-line path" >&2; exit 2 ;;
+        esac
+        args=(gate --profile "$INPUT_PROFILE" --output-dir "$OUTPUT_DIR")
+        case "${INPUT_CODE_SCANNING:-true}" in
+          true) args+=(--code-scanning) ;;
+          false) args+=(--no-code-scanning) ;;
+          *) echo "invalid code-scanning input: expected true or false" >&2; exit 2 ;;
+        esac
+        if [ -n "${INPUT_WAIVER_SOURCE:-}" ]; then args+=(--waiver-source "$INPUT_WAIVER_SOURCE"); fi
+        if [ -n "${INPUT_LEGACY_FORMAT:-}" ]; then args+=(--legacy-format "$INPUT_LEGACY_FORMAT"); fi
+        if [ -n "${INPUT_FAIL_ON:-}" ]; then args+=(--fail-on "$INPUT_FAIL_ON"); fi
+        if [ -n "${INPUT_BASELINE:-}" ]; then args+=(--baseline "$INPUT_BASELINE"); fi
+        if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then args+=(--step-summary "$GITHUB_STEP_SUMMARY"); fi
+        set +e
+        node "$CLI_ROOT/packages/cli/dist/bin.mjs" "${args[@]}"
+        code=$?
+        set -e
+        decision="error"
+        if [ -f "$OUTPUT_DIR/gate-report.json" ]; then
+          decision="$(node -e 'const fs=require("node:fs");const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8"));console.log(r.decision)' "$OUTPUT_DIR/gate-report.json" 2>/dev/null || echo error)"
+        fi
+        {
+          echo "exit-code=$code"
+          echo "output-dir=$OUTPUT_DIR"
+          echo "report-json=$OUTPUT_DIR/gate-report.json"
+          echo "report-md=$OUTPUT_DIR/gate-report.md"
+          echo "decision=$decision"
+        } >> "$GITHUB_OUTPUT"
+        exit 0
+
+    - name: Upload gate report artifact
+      if: always() && steps.gate.outputs.output-dir != ''
+      uses: actions/upload-artifact@v7.0.2
+      with:
+        name: dependfix-gate-${{ github.job }}-${{ github.run_id }}
+        path: ${{ steps.gate.outputs.output-dir }}/
+        retention-days: 30
+        if-no-files-found: warn
+
+    - name: Enforce gate result
+      if: always()
+      shell: bash
+      env:
+        GATE_EXIT_CODE: ${{ steps.gate.outputs.exit-code }}
+      run: |
+        if [ -z "${GATE_EXIT_CODE:-}" ]; then
+          echo "gate did not run to completion" >&2
+          exit 1
+        fi
+        if [ "$GATE_EXIT_CODE" != "0" ]; then
+          exit "$GATE_EXIT_CODE"
+        fi

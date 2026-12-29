@@ -1,0 +1,58 @@
+# 只读发布安全门禁模板（workflow_call）
+# gate job 仅 contents: read + security-events: read；publish job 独立声明写权限并 needs: gate。
+# 过渡期 release 不启用 repo-v1；默认 waiver-source=none（不豁免），仅可按仓显式切 legacy-release + 固定格式。
+# 禁止在 gate job 共享写权限；禁止把发布 / PR / issue 写操作放入 gate job。
+name: Dependency Security Gate (release)
+
+on:
+  workflow_call:
+    inputs:
+      waiver-source:
+        description: "豁免来源：none（默认）或 legacy-release（迁移过渡；不接受 repo-v1）"
+        required: false
+        type: string
+        default: "none"
+      legacy-format:
+        description: "仅 waiver-source=legacy-release 时使用：dependfix-release 或 momei-dual"
+        required: false
+        type: string
+        default: ""
+    secrets:
+      DEPENDFIX_ALERTS_TOKEN:
+        required: true
+
+permissions: {}
+
+jobs:
+  gate:
+    name: Read-only security gate (release)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run read-only gate
+        uses: dependfix/dependfix/gate@2a67ce5f1a19d45e6d6fb04d66a49d128015a3b8
+        with:
+          profile: release
+          code-scanning: true
+          waiver-source: ${{ inputs.waiver-source }}
+          legacy-format: ${{ inputs.legacy-format }}
+          dependabot-alerts-token: ${{ secrets.DEPENDFIX_ALERTS_TOKEN }}
+          github-token: ${{ github.token }}
+
+  publish:
+    name: Publish (replace with actual release steps)
+    needs: gate
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write
+    steps:
+      - name: Publish placeholder
+        run: echo "gate passed; put release steps here; this job owns its separate write permissions"

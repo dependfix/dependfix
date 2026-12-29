@@ -1,0 +1,35 @@
+# 只读周期安全门禁模板（复制到目标仓库 .github/workflows/ 后使用）
+# 权限仅 contents: read + security-events: read；禁止授予任何写权限。
+name: Dependency Security Gate (weekly)
+
+on:
+  schedule:
+    - cron: "0 12 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  security-events: read
+
+jobs:
+  gate:
+    name: Read-only security gate (weekly)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: read
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Run read-only gate
+        uses: dependfix/dependfix/gate@2a67ce5f1a19d45e6d6fb04d66a49d128015a3b8
+        with:
+          profile: weekly
+          code-scanning: true
+          waiver-source: repo-v1
+          fail-on: none
+          dependabot-alerts-token: ${{ secrets.DEPENDFIX_ALERTS_TOKEN }}
+          github-token: ${{ github.token }}

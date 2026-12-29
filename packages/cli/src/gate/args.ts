@@ -335,7 +335,7 @@ function optionalValue(values: Map<string, string>, flag: string, key: keyof Gat
     return value !== undefined ? { [key]: value } as Partial<GateCliOptions> : {}
 }
 
-function resolveRepository(explicit: string | undefined, env: NodeJS.ProcessEnv, cwd: string): string {
+export function resolveRepository(explicit: string | undefined, env: NodeJS.ProcessEnv, cwd: string): string {
     if (explicit !== undefined) {
         const slug = parseRepoSlug(explicit)
         if (!slug) {

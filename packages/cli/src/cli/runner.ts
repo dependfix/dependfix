@@ -10,7 +10,7 @@ import { defineCommand, renderUsage, runCommand, runMain, showUsage } from 'citt
 import { toAppError } from '@dependfix/core'
 import type { RuntimeConfig } from '@dependfix/engine'
 import { createPipeline, type PipelineLogger } from '../app/pipeline'
-import { gateCommand } from '../gate'
+import { gateCommand, gateReconcileCommand } from '../gate'
 import { skillsCommand } from '../skills'
 import { argsDef, type CliInvocation } from './index'
 
@@ -81,6 +81,10 @@ export const dependfixCommand = defineCommand({
             await runCommand(gateCommand, { rawArgs: rawArgs.slice(1) })
             return
         }
+        if (rawArgs[0] === 'gate-reconcile') {
+            await runCommand(gateReconcileCommand, { rawArgs: rawArgs.slice(1) })
+            return
+        }
         // skills 子命令路由（install / doctor）
         if (rawArgs[0] === 'skills') {
             await runCommand(skillsCommand, { rawArgs: rawArgs.slice(1) })
@@ -109,6 +113,11 @@ export const dependfixCommand = defineCommand({
 export async function runDependfixMain(rawArgs: string[] = process.argv.slice(2)): Promise<void> {
     if (rawArgs[0] === 'gate' && (rawArgs.includes('--help') || rawArgs.includes('-h'))) {
         console.info(await renderUsage(gateCommand))
+        process.exitCode = 0
+        return
+    }
+    if (rawArgs[0] === 'gate-reconcile' && (rawArgs.includes('--help') || rawArgs.includes('-h'))) {
+        console.info(await renderUsage(gateReconcileCommand))
         process.exitCode = 0
         return
     }

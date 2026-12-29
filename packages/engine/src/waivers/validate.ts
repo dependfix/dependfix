@@ -1,16 +1,16 @@
 import type { WaiverAdvisory, WaiverCategory, WaiverEntry } from '@dependfix/core'
 
-const RISK_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
-const ALLOWED_KEYS = new Set([
+export const RISK_KEYS = new Set(['__proto__', 'constructor', 'prototype'])
+export const ALLOWED_KEYS = new Set([
     'id', 'ecosystem', 'package', 'advisory', 'scope', 'manifestPath', 'installedVersion',
     'dependencyPath', 'category', 'reason', 'compensatingControls', 'owner', 'ticket',
     'approvedBy', 'approvedAt', 'reviewBy', 'expiresAt',
 ])
-const REQUIRED_KEYS = [
+export const REQUIRED_KEYS = [
     'id', 'ecosystem', 'package', 'advisory', 'scope', 'category', 'reason',
     'owner', 'ticket', 'approvedBy', 'approvedAt', 'reviewBy', 'expiresAt',
 ] as const
-const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
+export const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/
 const ECOSYSTEM_PATTERN = /^[a-z0-9][a-z0-9-]{0,31}$/
 const PACKAGE_PATTERN = /^[A-Za-z0-9@][A-Za-z0-9@/_.+-]{0,213}$/
 const GHSA_PATTERN = /^GHSA-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}-[23456789cfghjmpqrvwx]{4}$/
@@ -19,9 +19,9 @@ const MANIFEST_PATH_PATTERN = /^(?!\/)(?!.*\.\.)(?!.*\/\/)(?!.*\*)[A-Za-z0-9._/-
 const INSTALLED_VERSION_PATTERN = /^[vV]?\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.+-]+)?$/
 const DEPENDENCY_PATH_PATTERN = /^[^>\s]+(?:>[^>\s]+)*$/
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
-const TICKET_PATTERN = /^(?!(?:.*\.\.))(https:\/\/(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[A-Za-z0-9._/-]+)?|(?:docs|\.github)\/[A-Za-z0-9._/-]+\.md)(?:#[A-Za-z0-9._-]+)?$/
+export const TICKET_PATTERN = /^(?!(?:.*\.\.))(https:\/\/(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[A-Za-z0-9._/-]+)?|(?:docs|\.github)\/[A-Za-z0-9._/-]+\.md)(?:#[A-Za-z0-9._-]+)?$/
 const PLACEHOLDER_PATTERN = /\b(?:none|tbd|todo|placeholder|n\/a|na|tba)\b/i
-const SECRET_PATTERNS: readonly RegExp[] = [
+export const SECRET_PATTERNS: readonly RegExp[] = [
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
     /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/,
     /\bgithub_pat_[A-Za-z0-9_]{20,}\b/,
@@ -29,7 +29,7 @@ const SECRET_PATTERNS: readonly RegExp[] = [
     /\bAKIA[0-9A-Z]{16}\b/,
     /\b(?:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{8,}/i,
 ]
-const CATEGORIES: readonly WaiverCategory[] = ['false-positive', 'no-fix', 'mitigated', 'hard-fix', 'accepted-risk']
+export const CATEGORIES: readonly WaiverCategory[] = ['false-positive', 'no-fix', 'mitigated', 'hard-fix', 'accepted-risk']
 const MAX_WAIVER_DAYS = 180
 
 export interface WaiverEntryValidationResult {
@@ -124,7 +124,7 @@ export function validateWaiverEntry(raw: unknown, _index: number): WaiverEntryVa
     }
 }
 
-function validateStringField(
+export function validateStringField(
     value: unknown,
     rule: { minLength: number, maxLength: number, pattern: RegExp },
     reasons: string[],
@@ -196,7 +196,7 @@ function validateDependencyPath(value: unknown, reasons: string[]): string[] | u
     return items
 }
 
-function validateCategory(value: unknown, reasons: string[]): WaiverCategory | undefined {
+export function validateCategory(value: unknown, reasons: string[]): WaiverCategory | undefined {
     if (typeof value === 'string' && CATEGORIES.includes(value as WaiverCategory)) {
         return value as WaiverCategory
     }
@@ -206,7 +206,7 @@ function validateCategory(value: unknown, reasons: string[]): WaiverCategory | u
     return undefined
 }
 
-function validateText(value: unknown, field: string, minLength: number, maxLength: number, reasons: string[]): string | undefined {
+export function validateText(value: unknown, field: string, minLength: number, maxLength: number, reasons: string[]): string | undefined {
     if (typeof value !== 'string') {
         if (value !== undefined) {
             reasons.push(`invalid ${field}`)
@@ -220,10 +220,10 @@ function validateText(value: unknown, field: string, minLength: number, maxLengt
     return value
 }
 
-function validateCompensatingControls(value: unknown, scope: unknown, reasons: string[]): string[] | undefined {
+export function validateCompensatingControls(value: unknown, scope: unknown, reasons: string[], missingMessage = 'runtime waiver requires compensatingControls'): string[] | undefined {
     if (value === undefined) {
         if (scope === 'runtime') {
-            reasons.push('runtime waiver requires compensatingControls')
+            reasons.push(missingMessage)
         }
         return undefined
     }
@@ -242,7 +242,7 @@ function validateCompensatingControls(value: unknown, scope: unknown, reasons: s
     return controls
 }
 
-function validateTicket(value: unknown, reasons: string[]): string | undefined {
+export function validateTicket(value: unknown, reasons: string[]): string | undefined {
     if (typeof value !== 'string' || value.length < 1 || value.length > 500) {
         if (value !== undefined) {
             reasons.push('invalid ticket')
@@ -260,7 +260,7 @@ function validateTicket(value: unknown, reasons: string[]): string | undefined {
     return value
 }
 
-function validateDates(raw: Record<string, unknown>, reasons: string[]): Pick<WaiverEntry, 'approvedAt' | 'reviewBy' | 'expiresAt'> | undefined {
+export function validateDates(raw: Record<string, unknown>, reasons: string[]): Pick<WaiverEntry, 'approvedAt' | 'reviewBy' | 'expiresAt'> | undefined {
     const approvedAt = parseDate(raw.approvedAt)
     const reviewBy = parseDate(raw.reviewBy)
     const expiresAt = parseDate(raw.expiresAt)
@@ -318,7 +318,7 @@ function isSafeText(value: string): boolean {
     return true
 }
 
-function hasRiskKeyDeep(value: unknown, depth = 0): boolean {
+export function hasRiskKeyDeep(value: unknown, depth = 0): boolean {
     if (depth > 64) {
         return true
     }
@@ -331,10 +331,10 @@ function hasRiskKeyDeep(value: unknown, depth = 0): boolean {
     return Object.keys(value).some((key) => RISK_KEYS.has(key) || hasRiskKeyDeep(value[key], depth + 1))
 }
 
-function hasSecretPattern(value: string): boolean {
+export function hasSecretPattern(value: string): boolean {
     return SECRET_PATTERNS.some((pattern) => pattern.test(value))
 }
 
-function isPlainObject(value: unknown): value is Record<string, unknown> {
+export function isPlainObject(value: unknown): value is Record<string, unknown> {
     return typeof value === 'object' && value !== null && !Array.isArray(value)
 }

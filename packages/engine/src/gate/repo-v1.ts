@@ -1,24 +1,29 @@
 import type { WaiverAdvisory, WaiverEntry } from '@dependfix/core'
-import { readWaiverFile, WAIVER_FILE_RELATIVE_PATH } from '../waivers'
+import { WAIVER_FILE_RELATIVE_PATH } from '../waivers/read'
+import type { CodeScanningWaiverEntry, RepoV1WaiverEntry } from '../waivers/validate-v02'
 import { gateAlertKey, type GateAlert, type GateWaiverEvaluation } from './types'
+import { readRepoV1File } from './repo-v1-file'
 
 const REVIEW_DUE_DAYS = 30
 
 /**
- * repo-v1 只读预览豁免评估：仅在非 release profile 使用（release 不启用 repo-v1）。
- * 复用阶段 0 `.github/dependfix-waivers.json` 的读取 / schema / 策略校验；并按 gate 的
- * open/dismissed 语义执行状态与 category 绑定：
- * - open High 只接受非 false-positive 分类；
- * - dismissed High 只接受 false-positive 分类。
+ * repo-v1 豁免评估：读取 `.github/dependfix-waivers.json`（schemaVersion 1 或 2）并按 gate 语义匹配。
+ * - schemaVersion 1：仅 Dependabot 条目（阶段 0 兼容）；
+ * - schemaVersion 2：v0.2 混合条目；Code Scanning 按 ruleId + location 精确匹配（同 rule 不同文件独立登记）；
+ * - 仅 high 可匹配，critical 永不匹配；open 只接受非 false-positive，dismissed 只接受 false-positive；
+ * - release 受控模式额外收紧 open category 为 §5.9 子集（no-fix / hard-fix）；
+ * - 过期条目失效并统计 reExposed；reviewDue / unused / duplicate 与 v0.1 口径一致。
  */
 export function evaluateRepoV1Waivers(params: {
     workDir: string
     repository: string
     alerts: readonly GateAlert[]
     today?: Date
+    mode?: 'preview' | 'release'
 }): GateWaiverEvaluation {
     const today = utcDateString(params.today ?? new Date())
-    const { record, entries } = readWaiverFile(params.workDir, params.repository)
+    const mode = params.mode ?? 'preview'
+    const { record, entries } = readRepoV1File(params.workDir, params.repository)
     const matched = new Map<string, { waiverId: string, category: string, expiresAt: string, reviewDue: boolean }>()
     const warnings: string[] = []
     const errors: string[] = []
@@ -64,8 +69,8 @@ export function evaluateRepoV1Waivers(params: {
     }
     warnings.push(...(record.warnings ?? []))
 
-    const activeEntries: WaiverEntry[] = []
-    const expiredEntries: WaiverEntry[] = []
+    const activeEntries: RepoV1WaiverEntry[] = []
+    const expiredEntries: RepoV1WaiverEntry[] = []
     for (const entry of entries) {
         if (entry.expiresAt < today) {
             expiredEntries.push(entry)
@@ -78,19 +83,16 @@ export function evaluateRepoV1Waivers(params: {
     evaluation.reviewDueEntries = activeEntries.filter((entry) => entry.reviewBy <= reviewThreshold).length
 
     const usedIds = new Set<string>()
-    const activeMatchesByAlert = new Map<string, WaiverEntry[]>()
     for (const alert of params.alerts) {
-        if (alert.source !== 'dependabot' || alert.severity !== 'high') {
+        if (alert.severity !== 'high') {
             continue
         }
         const activeMatches = activeEntries
-            .filter((entry) => stateCategoryMatches(alert, entry) && entryMatchesAlert(alert, entry))
+            .filter((entry) => stateCategoryMatches(alert, entry, mode) && entryMatchesAlert(alert, entry))
             .sort(compareEntrySpecificity)
         if (activeMatches.length > 0) {
-            const primary = activeMatches[0]
-            const key = gateAlertKey(alert)
-            activeMatchesByAlert.set(key, activeMatches)
-            matched.set(key, {
+            const primary = activeMatches[0]!
+            matched.set(gateAlertKey(alert), {
                 waiverId: primary.id,
                 category: primary.category,
                 expiresAt: primary.expiresAt,
@@ -104,7 +106,7 @@ export function evaluateRepoV1Waivers(params: {
             }
             continue
         }
-        if (expiredEntries.some((entry) => stateCategoryMatches(alert, entry) && entryMatchesAlert(alert, entry))) {
+        if (expiredEntries.some((entry) => stateCategoryMatches(alert, entry, mode) && entryMatchesAlert(alert, entry))) {
             evaluation.reExposedAlerts += 1
         }
     }
@@ -113,15 +115,35 @@ export function evaluateRepoV1Waivers(params: {
     return evaluation
 }
 
-function stateCategoryMatches(alert: GateAlert, entry: WaiverEntry): boolean {
+function stateCategoryMatches(alert: GateAlert, entry: RepoV1WaiverEntry, mode: 'preview' | 'release'): boolean {
     if (alert.state === 'dismissed') {
         return entry.category === 'false-positive'
+    }
+    if (mode === 'release') {
+        return entry.category === 'no-fix' || entry.category === 'hard-fix'
     }
     return entry.category !== 'false-positive'
 }
 
-function entryMatchesAlert(alert: GateAlert, entry: WaiverEntry): boolean {
-    if (alert.source !== 'dependabot' || alert.severity !== 'high') {
+function entryMatchesAlert(alert: GateAlert, entry: RepoV1WaiverEntry): boolean {
+    if (alert.severity !== 'high' || alert.source !== entry.source) {
+        return false
+    }
+    if (entry.source === 'code-scanning') {
+        return codeScanningEntryMatches(alert, entry)
+    }
+    return dependabotEntryMatches(alert, entry)
+}
+
+function codeScanningEntryMatches(alert: GateAlert, entry: CodeScanningWaiverEntry): boolean {
+    if (!alert.ruleId || !alert.locationPath) {
+        return false
+    }
+    return entry.ruleId === alert.ruleId && entry.location === alert.locationPath
+}
+
+function dependabotEntryMatches(alert: GateAlert, entry: WaiverEntry): boolean {
+    if (alert.source !== 'dependabot') {
         return false
     }
     // v0.1 无同时具备 scope 与依赖链的数据源：保留字段恒不命中（fail-closed）
@@ -166,11 +188,15 @@ function advisoryMatches(alert: GateAlert, advisory: WaiverAdvisory): boolean {
     return matched
 }
 
-function compareEntrySpecificity(a: WaiverEntry, b: WaiverEntry): number {
-    const score = (entry: WaiverEntry): number =>
-        (entry.manifestPath !== undefined ? 1 : 0)
-        + (entry.installedVersion !== undefined ? 1 : 0)
-        + ((entry.advisory.ghsa || entry.advisory.cve) ? 1 : 0)
+function compareEntrySpecificity(a: RepoV1WaiverEntry, b: RepoV1WaiverEntry): number {
+    const score = (entry: RepoV1WaiverEntry): number => {
+        if (entry.source === 'code-scanning') {
+            return 3
+        }
+        return (entry.manifestPath !== undefined ? 1 : 0)
+            + (entry.installedVersion !== undefined ? 1 : 0)
+            + ((entry.advisory.ghsa || entry.advisory.cve) ? 1 : 0)
+    }
     const diff = score(b) - score(a)
     if (diff !== 0) {
         return diff
@@ -189,3 +215,4 @@ function addDaysUtc(date: string, days: number): string {
     const timestamp = Date.parse(`${date}T00:00:00.000Z`)
     return new Date(timestamp + days * 86_400_000).toISOString().slice(0, 10)
 }
+

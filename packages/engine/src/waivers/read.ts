@@ -35,7 +35,7 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
         reviewDueEntries: 0,
     }
 
-    const raw = readSafeFileBytes(workDir)
+    const raw = readWaiverFileBytes(workDir)
     if (raw.status === 'missing') {
         return { record, entries: [] }
     }
@@ -130,14 +130,14 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
     return { record, entries }
 }
 
-interface SafeReadResult {
+export interface SafeReadResult {
     status: 'missing' | 'invalid' | 'ok'
     bytes?: Buffer
     digest?: string
     error?: string
 }
 
-function readSafeFileBytes(workDir: string): SafeReadResult {
+export function readWaiverFileBytes(workDir: string): SafeReadResult {
     const githubDir = join(workDir, '.github')
     let githubStat: ReturnType<typeof lstatSync>
     try {

@@ -215,7 +215,7 @@ function readSafeFileBytes(workDir: string): SafeReadResult {
     }
 }
 
-function parseJsonStrict(bytes: Buffer): { ok: true, value: unknown } | { ok: false, error: string } {
+export function parseJsonStrict(bytes: Buffer): { ok: true, value: unknown } | { ok: false, error: string } {
     if (bytes.length >= 3 && bytes[0] === 0xEF && bytes[1] === 0xBB && bytes[2] === 0xBF) {
         return { ok: false, error: 'waiver file must not contain UTF-8 BOM' }
     }
@@ -384,7 +384,7 @@ function errorSummary(error: unknown): string {
     return safeSummary(message)
 }
 
-function safeSummary(text: string): string {
+export function safeSummary(text: string): string {
     const chars: string[] = []
     for (const ch of text) {
         const code = ch.codePointAt(0) ?? 0

@@ -2,7 +2,7 @@
 
 > 本文件仅登记当前阶段活跃待办；已闭环阶段见 [todo-archive.md](todo-archive.md)，未排期 / 延期 / 远期 / 长期主线 / 已知边界见 [backlog.md](backlog.md)。
 >
-> **当前无进行中阶段**：M88 已于 2026-12-29 归档（F2 + F3 2/2 完成；F1 既有本地交付一并推送；残余保留 backlog）。用户 2026-12-29 裁定推进的 S1、S2 与后续 v0.2 运行时 / 受控 repo-v1 / 迁移准备均已作为独立本地实现批次落地（见 [S1 豁免只读报告实证](../design/governance/2026-12-29-s1-waiver-report.md) / [S2 只读门禁实证](../design/governance/2026-12-29-s2-readonly-gate.md) / [v0.2 运行时与迁移准备](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)）；均未 push、默认 release 未切换；残余（逐仓迁移 / 默认 release repo-v1 切换授权 / enforce / dependfix #34 / 推送）见 backlog；下一阶段由用户裁定后立项。
+> **当前无进行中阶段**：M88 已于 2026-12-29 归档（F2 + F3 2/2 完成；F1 既有本地交付一并推送；残余保留 backlog）。用户 2026-12-29 裁定推进的 S1、S2 与后续 v0.2 运行时 / 受控 repo-v1 / 迁移准备均已作为独立本地实现批次落地（见 [S1 豁免只读报告实证](../design/governance/2026-12-29-s1-waiver-report.md) / [S2 只读门禁实证](../design/governance/2026-12-29-s2-readonly-gate.md) / [v0.2 运行时与迁移准备](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)）；均未 push、默认 release 未切换；残余（逐仓迁移 / 默认 release repo-v1 切换授权 / enforce / dependfix #34 已本地修复待推送复扫）见 backlog；下一阶段由用户裁定后立项。
 
 ---
 

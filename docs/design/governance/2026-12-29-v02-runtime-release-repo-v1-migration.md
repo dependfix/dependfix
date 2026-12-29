@@ -23,7 +23,7 @@
 |:--|:--|:--|:--|:--|:--|
 | **CaoMeiYouRen/momei** | `6d8641a6`（2026-12-29） | Dependabot open 6 / dismissed 0；Code Scanning open 0 / dismissed 5（#43 high `js/bad-tag-filter` + #39–#42 测试路径 high） | `momei-dual`：`pass`/exit 0；`alertsWaived=3`、`observedAlerts=4`、`effectiveUnfixed=0`；`unusedWaiverEntries=5` | repo-v1 文件未迁移（缺失）→ `block`/exit 1；`alertsWaived=0`、`effectiveUnfixed=7` | 11 条告警：等价 4；**漏豁免 3**（domutils #319/#320 与 momei #43 仅存在于旧台账，repo-v1 未迁移）；**更严格 4**（#39–#42 旧门禁测试路径 observe，v0.2 不自动承接）；误放行 0 / 更宽松 0；决策不等价（`pass` vs `block`），符合迁移前预期 |
 | **CaoMeiYouRen/rss-impact-server** | `b997572c`（2026-12-26） | Dependabot open 6 / dismissed 0（high domutils #370/#371）；Code Scanning open 0 / dismissed 1（#9 `js/request-forgery` **critical** dismissed） | 人工 Markdown 无法用 `legacy-release` 机器回放 → 以 `none` 基线 `block`/exit 1；`effectiveUnfixed=3` | repo-v1 文件缺失 → `block`/exit 1；`effectiveUnfixed=3` | 7 条告警逐条等价（两边均无豁免），`equivalentDecision=true` **仅表示 none 基线与未迁移 repo-v1 均为阻断，不代表人工台账已等价**；人工台账 2 条 High domutils 需 owner 迁移确认；Critical #9 永不豁免，发布仍阻断，须修复 / 复扫 / 下线 |
-| **dependfix 本仓（可选）** | `00a27489`（2026-12-29） | Dependabot open 0 / dismissed 0；Code Scanning open 1 / dismissed 0（#34 high `js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`） | `dependfix-release`：`block`/exit 1；唯一台账 picomatch `no-fix` 当前未命中（unused 1） | repo-v1 文件缺失 → `block`/exit 1 | 1 条 high 告警两侧均阻断；诊断仅台账健康度差异（legacy valid/unused=1 vs repo-v1=0）；**发现本仓 open high #34 当前无台账豁免，发布前须修复或按 §5.9 审批登记（本轮不代改）** |
+| **dependfix 本仓（可选）** | `00a27489`（2026-12-29） | Dependabot open 0 / dismissed 0；Code Scanning open 1 / dismissed 0（#34 high `js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`） | `dependfix-release`：`block`/exit 1；唯一台账 picomatch `no-fix` 当前未命中（unused 1） | repo-v1 文件缺失 → `block`/exit 1 | 1 条 high 告警两侧均阻断；诊断仅台账健康度差异（legacy valid/unused=1 vs repo-v1=0）；**发现本仓 open high #34 当前无台账豁免，发布前须修复或按 §5.9 审批登记（本轮不代改；2026-12-30 已本地线性扫描修复，见 §5）** |
 
 ## 3. 迁移候选与缺口（dry-run）
 
@@ -53,7 +53,7 @@
 
 - **release 切换 repo-v1**：默认仍未切换；按仓切换需项目所有者另行授权 + 逐仓迁移 PR（owner 补全字段并复审）+ 迁移后等价双跑通过 + 审批 / 审计记录；本轮仅提供受控路径与只读验证工具。
 - **逐仓旧台账迁移**：momei / rss-impact-server / caomei-auth #20 / dependfix 本仓等均未迁移；需逐仓 owner 确认，禁止静默迁移；momei 测试路径 observe 语义是否进入 v0.2 需单独立项。
-- **dependfix 本仓 open high #34**：`packages/engine/src/gate/fetch.ts` Code Scanning `js/polynomial-redos`，当前旧台账未登记；发布前须修复或按 §5.9 审批登记。
+- **dependfix 本仓 open high #34**：`packages/engine/src/gate/fetch.ts` Code Scanning `js/polynomial-redos`；已于 2026-12-30 本地线性扫描修复（`stripTrailingSlashes`，保持原语义，补差分 fuzz / 100KB 耗时测试），待推送后由 Code Scanning 重新扫描复核关闭（本轮不 push、不 dismiss）。
 - **rss-impact-server Critical #9**：`js/request-forgery` dismissed critical，永不豁免；须修复 / 复扫 / 下线，人工 Markdown 台账不覆盖。
 - **`waiverMode=enforce`**：未授权未实现；pipeline 默认仍 `off`。
 - **推送 / 发布 / 模板生效**：本轮提交仅本地；未 push / 发布 / release / tag / workflow_dispatch；`gate/templates/*` 仍钉定动作提交 SHA，推送或发布后如需改 tag 另行更新。

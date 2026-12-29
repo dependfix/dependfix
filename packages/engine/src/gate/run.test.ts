@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { runGate } from './run'
+import { runGate, runGateReconcile, type GateReconcileRunOptions } from './run'
 
 const API = 'https://api.github.com'
 const REPO = 'owner/repo'
@@ -38,6 +38,24 @@ function baseOptions(workDir: string, overrides: Record<string, unknown> = {}) {
         workDir,
         waiverSource: 'none' as const,
         failOn: 'none' as const,
+        tokens: { dependabot: 'dep-token', codeScanning: 'cs-token' },
+        env: {},
+        fetchImpl: fakeFetch(),
+        sleep: async () => undefined,
+        apiBase: API,
+        toolVersion: '2.1.0',
+        generatedAt: '2026-12-29T00:00:00.000Z',
+        today: new Date('2026-12-29T00:00:00.000Z'),
+        ...overrides,
+    }
+}
+
+function reconcileBaseOptions(workDir: string, overrides: Partial<GateReconcileRunOptions> & Pick<GateReconcileRunOptions, 'legacyFormat'>): GateReconcileRunOptions {
+    return {
+        profile: 'release',
+        repository: REPO,
+        workDir,
+        failOn: 'none',
         tokens: { dependabot: 'dep-token', codeScanning: 'cs-token' },
         env: {},
         fetchImpl: fakeFetch(),
@@ -129,6 +147,74 @@ describe('runGate', () => {
         } finally {
             rmSync(momeiDir, { recursive: true, force: true })
         }
+    })
+
+    it('runs read-only dual reconciliation with legacy ledger vs repo-v1 candidates', async () => {
+        mkdirSync(join(workDir, '.github'), { recursive: true })
+        mkdirSync(join(workDir, 'docs', 'design', 'governance'), { recursive: true })
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'example.md'), '# example\n')
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'audit.md'), '# audit\n')
+        writeFileSync(join(workDir, '.github', 'release-security-exemptions.json'), JSON.stringify({
+            exemptions: [{
+                source: 'dependabot',
+                id: 'GHSA-42h4-gpjh-8xhf',
+                severity: 'high',
+                category: 'no-fix',
+                target: 'domutils',
+                path: 'pnpm-lock.yaml',
+                reason: 'upstream has no compatible patched release available yet',
+                review: 'review when patch is published',
+                tracking: 'docs/design/governance/example.md',
+            }],
+        }))
+        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), JSON.stringify({
+            schemaVersion: 2,
+            waivers: [{
+                source: 'dependabot',
+                id: 'domutils-no-fix-2026-12',
+                ecosystem: 'npm',
+                package: 'domutils',
+                advisory: { ghsa: 'GHSA-42h4-gpjh-8xhf' },
+                scope: 'runtime',
+                manifestPath: 'pnpm-lock.yaml',
+                installedVersion: '3.2.2',
+                category: 'no-fix',
+                reason: 'upstream has no compatible patched release available yet',
+                compensatingControls: ['trusted templates only'],
+                owner: 'security-team',
+                ticket: 'docs/design/governance/example.md',
+                approvedBy: 'maintainer',
+                approvedAt: '2026-12-01',
+                reviewBy: '2027-01-20',
+                expiresAt: '2027-05-01',
+            }],
+        }))
+        const authorization = {
+            authorizedBy: 'maintainer',
+            authorizedAt: '2026-12-29',
+            authorizationRef: 'docs/design/governance/example.md',
+            auditRecord: 'docs/design/governance/audit.md',
+        }
+        const result = await runGateReconcile(reconcileBaseOptions(workDir, {
+            legacyFormat: 'dependfix-release',
+            releaseRepoV1: { enabled: true, authorization },
+        }))
+        expect(result.legacy.report.waiver.legacyFormat).toBe('dependfix-release')
+        expect(result.repoV1.report.waiver.source).toBe('repo-v1')
+        expect(result.repoV1.report.releaseAuthorization?.authorizedBy).toBe('maintainer')
+        expect(result.reconcile.summary.equivalentDecision).toBe(true)
+        expect(result.reconcile.summary.alertsCompared).toBe(1)
+        expect(result.reconcile.summary.metadataDifferences).toBe(1)
+        expect(result.markdown).toContain('等价双跑对账报告')
+
+        const noneBaseline = await runGateReconcile(reconcileBaseOptions(workDir, {
+            profile: 'daily',
+            legacyFormat: 'none',
+        }))
+        expect(noneBaseline.legacy.report.waiver.source).toBe('none')
+        expect(noneBaseline.reconcile.summary.equivalentDecision).toBe(false)
+        expect(noneBaseline.reconcile.summary.falsePassInRepoV1).toBe(1)
+        await expect(runGateReconcile(reconcileBaseOptions(workDir, { legacyFormat: 'dependfix-release' }))).rejects.toThrow('requires explicit releaseRepoV1')
     })
 
     it('requires explicit release repo-v1 authorization and applies release category restriction', async () => {

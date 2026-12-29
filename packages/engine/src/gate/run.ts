@@ -1,11 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { safeSummary } from '../waivers/read'
-import { fetchGateAlerts } from './fetch'
+import { fetchGateAlerts, type FetchGateAlertsResult } from './fetch'
 import { renderGateMarkdown } from './markdown'
 import { evaluateGatePolicy } from './policy'
 import { evaluateLegacyReleaseWaivers } from './legacy'
 import { evaluateRepoV1Waivers } from './repo-v1'
+import { reconcileGateReports, renderGateReconcileMarkdown, type GateReconcileReport } from './reconcile'
 import { validateReleaseAuthorizationMetadata } from './release-auth'
 import { resolveGateTokens } from './tokens'
 import {
@@ -20,6 +21,8 @@ import {
     type GateWaiverEvaluation,
     type GateWaiverSource,
 } from './types'
+
+type GateCommonOptions = Omit<GateRunOptions, 'waiverSource' | 'legacyFormat'>
 
 export interface GateRunOptions {
     profile: GateProfile
@@ -59,6 +62,18 @@ export interface GateRunResult {
     exitCode: 0 | 1
 }
 
+export interface GateReconcileRunOptions extends GateCommonOptions {
+    /** legacy 侧来源格式；'none' 用于无法机器回放旧台账的仓库（old manual Markdown）作为无豁免基线 */
+    legacyFormat: GateLegacyFormat | 'none'
+}
+
+export interface GateReconcileRunResult {
+    legacy: GateRunResult
+    repoV1: GateRunResult
+    reconcile: GateReconcileReport
+    markdown: string
+}
+
 /** 执行一次只读 gate：采集 -> 豁免评估 -> 策略判定 -> Markdown 渲染（不写文件 / 不调用写 API）。 */
 export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
     const today = options.today ?? new Date()
@@ -66,7 +81,96 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
     const env = options.env ?? process.env
     const tokens = options.tokens ?? resolveGateTokens(env)
     const codeScanningEnabled = options.codeScanningEnabled ?? true
-    const fetched = await fetchGateAlerts({
+    const fetched = await fetchAlertsForOptions(options, tokens, codeScanningEnabled)
+    const waiver = evaluateWaiverSource({
+        waiverSource: options.waiverSource,
+        legacyFormat: options.legacyFormat,
+        workDir: options.workDir,
+        repository: options.repository,
+        alerts: fetched.alerts,
+        today,
+        profile: options.profile,
+    })
+    const baseline = loadBaseline(options)
+    return finalizeGateRun({
+        options,
+        alerts: fetched.alerts,
+        sources: fetched.sources,
+        waiver,
+        codeScanningEnabled,
+        baseline,
+        env,
+        ...(releaseAuthorization ? { releaseAuthorization } : {}),
+    })
+}
+
+/**
+ * 只读等价双跑对账：同一告警快照分别按 legacy-release（或 none 基线）与 repo-v1 评估，
+ * 不修改任何仓库台账、不调用写 API。release profile 的 repo-v1 侧仍要求显式受控授权元数据。
+ */
+export async function runGateReconcile(options: GateReconcileRunOptions): Promise<GateReconcileRunResult> {
+    const today = options.today ?? new Date()
+    const { legacyFormat, ...rest } = options
+    const repoGateOptions: GateRunOptions = { ...rest, waiverSource: 'repo-v1' }
+    const releaseAuthorization = resolveReleaseAuthorization(repoGateOptions, today)
+    const env = options.env ?? process.env
+    const tokens = options.tokens ?? resolveGateTokens(env)
+    const codeScanningEnabled = options.codeScanningEnabled ?? true
+    const fetched = await fetchAlertsForOptions(options, tokens, codeScanningEnabled)
+    const baseline = loadBaseline(options)
+    const legacyWaiver = legacyFormat === 'none'
+        ? createEmptyWaiverEvaluation('none')
+        : evaluateWaiverSource({
+            waiverSource: 'legacy-release',
+            legacyFormat,
+            workDir: options.workDir,
+            repository: options.repository,
+            alerts: fetched.alerts,
+            today,
+            profile: options.profile,
+        })
+    const repoWaiver = evaluateWaiverSource({
+        waiverSource: 'repo-v1',
+        workDir: options.workDir,
+        repository: options.repository,
+        alerts: fetched.alerts,
+        today,
+        profile: options.profile,
+    })
+    const legacy = finalizeGateRun({
+        options: { ...rest, waiverSource: legacyFormat === 'none' ? 'none' : 'legacy-release' },
+        alerts: fetched.alerts,
+        sources: fetched.sources,
+        waiver: legacyWaiver,
+        codeScanningEnabled,
+        baseline,
+        env,
+    })
+    const repoV1 = finalizeGateRun({
+        options: repoGateOptions,
+        alerts: fetched.alerts,
+        sources: fetched.sources,
+        waiver: repoWaiver,
+        codeScanningEnabled,
+        baseline,
+        env,
+        ...(releaseAuthorization ? { releaseAuthorization } : {}),
+    })
+    const reconcile = reconcileGateReports(legacy.report, repoV1.report)
+    return {
+        legacy,
+        repoV1,
+        reconcile,
+        markdown: renderGateReconcileMarkdown(reconcile),
+    }
+}
+
+async function fetchAlertsForOptions(
+    options: GateCommonOptions,
+    tokens: Pick<GateTokens, 'dependabot' | 'codeScanning'>,
+    codeScanningEnabled: boolean,
+): Promise<FetchGateAlertsResult> {
+    return fetchGateAlerts({
         repo: options.repository,
         tokens,
         codeScanningEnabled,
@@ -79,17 +183,9 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
         ...(options.maxAttempts !== undefined ? { maxAttempts: options.maxAttempts } : {}),
         ...(options.retryDelayMs !== undefined ? { retryDelayMs: options.retryDelayMs } : {}),
     })
+}
 
-    const waiver = evaluateWaiverSource({
-        waiverSource: options.waiverSource,
-        legacyFormat: options.legacyFormat,
-        workDir: options.workDir,
-        repository: options.repository,
-        alerts: fetched.alerts,
-        today,
-        profile: options.profile,
-    })
-
+function loadBaseline(options: GateCommonOptions): { baselineKeys?: Set<string>, policyErrors: string[] } {
     const policyErrors: string[] = []
     let baselineKeys: Set<string> | undefined
     if (options.baselineJson !== undefined || options.baselinePath) {
@@ -102,9 +198,22 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
             policyErrors.push(`baseline invalid: ${safeSummary(error instanceof Error ? error.message : String(error))}`)
         }
     }
+    return { ...(baselineKeys ? { baselineKeys } : {}), policyErrors }
+}
 
+function finalizeGateRun(input: {
+    options: GateRunOptions
+    alerts: FetchGateAlertsResult['alerts']
+    sources: FetchGateAlertsResult['sources']
+    waiver: GateWaiverEvaluation
+    codeScanningEnabled: boolean
+    baseline: { baselineKeys?: Set<string>, policyErrors: string[] }
+    env: NodeJS.ProcessEnv
+    releaseAuthorization?: GateReleaseAuthorizationRecord
+}): GateRunResult {
+    const { options } = input
     const generatedAt = options.generatedAt ?? new Date().toISOString()
-    const commit = sanitizeCommit(options.commit ?? env.GITHUB_SHA)
+    const commit = sanitizeCommit(options.commit ?? input.env.GITHUB_SHA)
     const policy = evaluateGatePolicy({
         profile: options.profile,
         failOn: options.failOn,
@@ -112,13 +221,13 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
         generatedAt,
         toolVersion: options.toolVersion,
         ...(commit ? { commit } : {}),
-        codeScanningEnabled,
-        alerts: fetched.alerts,
-        sources: fetched.sources,
-        waiver,
-        ...(baselineKeys ? { baselineKeys } : {}),
-        ...(releaseAuthorization ? { releaseAuthorization } : {}),
-        ...(policyErrors.length > 0 ? { policyErrors } : {}),
+        codeScanningEnabled: input.codeScanningEnabled,
+        alerts: input.alerts,
+        sources: input.sources,
+        waiver: input.waiver,
+        ...(input.baseline.baselineKeys ? { baselineKeys: input.baseline.baselineKeys } : {}),
+        ...(input.releaseAuthorization ? { releaseAuthorization: input.releaseAuthorization } : {}),
+        ...(input.baseline.policyErrors.length > 0 ? { policyErrors: input.baseline.policyErrors } : {}),
     })
     return {
         report: policy.report,

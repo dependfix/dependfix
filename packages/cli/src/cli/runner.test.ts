@@ -31,6 +31,7 @@ vi.mock('../skills', () => ({
 vi.mock('../gate', () => ({
     gateCommand: { meta: { name: 'gate' } },
     gateReconcileCommand: { meta: { name: 'gate-reconcile' } },
+    gateMigrateCommand: { meta: { name: 'gate-migrate' } },
 }))
 
 vi.mock('./index', () => ({
@@ -106,6 +107,19 @@ describe('dependfixCommand', () => {
         expect(mockRun).not.toHaveBeenCalled()
     })
 
+    it('routes gate-migrate subcommand to runCommand without entering write pipeline', async () => {
+        const mockRun = vi.fn().mockResolvedValue(0)
+        vi.mocked(createPipeline).mockReturnValue({
+            parse: vi.fn().mockReturnValue({ ok: true, invocation: {}, config: {} }),
+            run: mockRun,
+        } as any)
+
+        await cmd.run({ rawArgs: ['gate-migrate', '--format', 'momei-dual'] })
+
+        expect(runCommand).toHaveBeenCalled()
+        expect(mockRun).not.toHaveBeenCalled()
+    })
+
     it('runs app for non-skills commands', async () => {
         const mockRun = vi.fn().mockResolvedValue(0)
         vi.mocked(createPipeline).mockReturnValue({
@@ -159,6 +173,12 @@ describe('runDependfixMain', () => {
 
     it('routes gate-reconcile --help to renderUsage', async () => {
         await runDependfixMain(['gate-reconcile', '--help'])
+
+        expect(renderUsage).toHaveBeenCalled()
+    })
+
+    it('routes gate-migrate --help to renderUsage', async () => {
+        await runDependfixMain(['gate-migrate', '--help'])
 
         expect(renderUsage).toHaveBeenCalled()
     })

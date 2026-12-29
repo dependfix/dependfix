@@ -30,3 +30,17 @@ export {
     type GateReconcileCliDeps,
     type GateReconcileOutputPaths,
 } from './reconcile-command'
+export {
+    GATE_MIGRATE_USAGE,
+    gateMigrateArgsDef,
+    parseGateMigrateArgs,
+    type GateMigrateCliOptions,
+    type GateMigrateParseResult,
+} from './migrate-args'
+export {
+    gateMigrateCommand,
+    resolveMigrateOutputPaths,
+    runGateMigrateCli,
+    type GateMigrateCliDeps,
+    type GateMigrateOutputPaths,
+} from './migrate-command'

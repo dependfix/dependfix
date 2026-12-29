@@ -1,0 +1,129 @@
+# dependfix 告警豁免文件规范 v0.2（Code Scanning 扩展，2026-12-29）
+
+> **状态**：**v0.2 规范（docs-only）**。本轮 S2 仅落档规范与边界，**未实现 v0.2 运行时读取 / 匹配 / gate 集成 / 平台持久化**；发布门禁仍以旧台账 / 旧门禁为权威（`legacy-release` 仅对固定白名单提供只读回放，不覆盖全部旧台账），**不静默迁移、不切换发布台账**。
+>
+> **授权 / 依据**：用户 2026-12-29 裁定（Code Scanning 豁免走 v0.2；legacy-release 只读回放旧门禁台账含 Code Scanning 条目）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[S2 只读 gate 实现记录](./2026-12-29-s2-readonly-gate.md)；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)。
+>
+> **范围**：在 v0.1 Dependabot 豁免格式基础上，定义 Code Scanning 静态分析来源的豁免格式、安全读取、策略 / 到期 / 审批与匹配边界；不改变 `security.md §5.9` 的 critical 禁止、High 审批原则与旧发布台账当前权威。
+
+## 1. 定位与红线
+
+- **固定文件 / 路径**：继续使用仓库根固定 **`.github/dependfix-waivers.json`**（UTF-8 JSON，无 BOM）；不新增第二个豁免文件、不接受任意路径 / URL / 远端引用；`.github/dependfix.yml` 仍禁止 `waivers` / `waiverMode` 等键（整键忽略 + warning，不能借此启用或扩大豁免）。
+- **源扩展**：v0.2 使用 `schemaVersion: 2`，条目新增必填 `source: "dependabot" | "code-scanning"`；v0.1（`schemaVersion: 1`）文件保持 Dependabot-only 语义，不隐式承接 Code Scanning 条目。
+- **v0.1 边界调整**：v0.1 中「Code Scanning 永不匹配、不迁入」的边界由本规范修订替代；v0.1 不再作为 Code Scanning 豁免的权威格式。旧条目在迁移前仍只保留在原仓旧台账中，由旧门禁继续处理；S2 `legacy-release` 仅回放固定白名单 `dependfix-release` 与 `momei-dual`，caomei-auth 旧台账与 rss-impact-server 人工 Markdown 不在白名单（由各自原旧门禁 / 人工处理）。
+- **仅 High 可登记，Critical 永不豁免**：硬约束不可配置、不可豁免、不可 observe（含 dismissed）；Critical 被 dismiss 仍阻断发布；只能修复、重新扫描或下线受影响能力。Medium / Low 不进入本文件；`unknown` 严重级按 fail-closed 处理。
+- **旧台账继续权威**：`.github/release-security-exemptions.json`、caomei-auth `.github/security-alert-exemptions.json`、momei 双台账等旧载体在迁移完成前仍是各仓发布门禁权威；`.github/dependfix-waivers.json` v0.2 不自动读取旧台账、不与之合并、不互相替代；**禁止静默迁移（批量转换 / 自动导入 / 跨文件回退）**。
+- **无写操作**：豁免文件只用于只读判定；不改变 GitHub 告警状态、不调用 dismiss / PATCH / PR / 写 API，不替代修复。
+
+## 2. 文件形式与安全读取
+
+- 根结构：`{ "schemaVersion": 2, "waivers": [...] }`；`waivers` 最多 **200** 条；文件 ≤ **256 KiB**；未知顶层非风险键 warning 忽略，危险原型键（`__proto__` / `constructor` / `prototype`）整文件 fail-closed。
+- 安全读取沿用 v0.1：逐段 `lstat` 拒符号链接 / 非普通文件、`O_NOFOLLOW` + `fstat` 复验、真实路径包含校验、严格 UTF-8（拒 BOM）、重复 JSON 键 / 深度上限（64）拒绝、只读 SHA-256 摘要（可读且不超限时）。
+- 条目级校验：未知字段使**该条目**无效（禁止别名 / 兼容旧字段）；重复 `id` 涉及的全部条目无效；任一条目策略校验失败只废该条（不产生豁免），**文件级失败**（不可读 / 非法 JSON / 超限 / 根结构错）整文件 fail-closed。
+- `.github/dependfix.yml` 若出现 `waivers` / `waiverFile` / `waiverPath` / `waiverPolicy` / `waiverMode` 等键：整键忽略并 warning，不改变豁免来源或策略。
+
+## 3. 条目格式（schemaVersion 2）
+
+### 3.1 公共字段
+
+| 字段 | 必填 | 说明 / 约束 |
+|:--|:--|:--|
+| `source` | 是 | `dependabot` 或 `code-scanning`；决定后续字段集与匹配身份 |
+| `id` | 是 | 稳定豁免条目 ID（`^[a-z0-9][a-z0-9._-]{0,99}$`，禁原型键）；全文件唯一 |
+| `category` | 是 | `false-positive` / `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`；与告警状态绑定（见 §4） |
+| `reason` | 是 | 10–500 字符纯文本，禁控制字符 / `<>` / secret 模式；原因为何适用与边界 |
+| `compensatingControls` | 条件必填 | 1–8 项、每项 1–300 字符；`mitigated` / `hard-fix`（Code Scanning）与 v0.1 runtime 条目按各自规则必填 |
+| `owner` | 是 | 责任人 / 团队（1–100 字符纯文本） |
+| `ticket` | 是 | 校验通过的 `https://` 链接，或仓库相对文档 `docs/...md` / `.github/...md`（可带 `#anchor`，禁占位符 / `..` / 查询参数；与 v0.1 一致）；不得写字面 secret |
+| `approvedBy` | 是 | 审批人；必须真实留痕（AI 不得自行批准 / 代填） |
+| `approvedAt` | 是 | UTC 真实日历日期 `YYYY-MM-DD` |
+| `reviewBy` | 是 | `approvedAt <= reviewBy <= expiresAt` |
+| `expiresAt` | 是 | `approvedAt < expiresAt <= approvedAt + 180 天`；到期日次日 00:00 UTC 起失效 |
+
+- 日期、180 天上限、输出转义、secret 文本扫描、重复 / 冲突 / 未使用 / 复审提示等策略与 v0.1 一致；任何字段不可被环境变量或 `.github/dependfix.yml` 放宽。
+- `dependencyPath` 仍不匹配任何数据源（fail-closed），不得借 v0.2 放开路径链猜测。
+
+### 3.2 Dependabot 条目
+
+- `source: "dependabot"`；字段集沿用 v0.1：`ecosystem`、`package`、`advisory`（GHSA / CVE 至少一）、`scope`（`runtime` / `development`）、可选 `manifestPath` / 精确 `installedVersion` / `dependencyPath`（恒不命中）与公共字段。
+- 匹配仍仅 `source=dependabot` 且 `severity=high`；`scope` 必填、精确版本才匹配、字段缺失 fail-closed。
+
+### 3.3 Code Scanning 条目
+
+| 字段 | 必填 | 约束 / 语义 |
+|:--|:--|:--|
+| `source` | 是 | 固定 `code-scanning` |
+| `id` | 是 | 公共字段；稳定豁免 ID |
+| `ruleId` | 是 | CodeQL 规则 ID，精确字符串（如 `js/bad-tag-filter`、`js/insufficient-password-hash`）；`^[A-Za-z0-9][A-Za-z0-9._/-]{1,127}$`，禁通配 / 正则 / 空值 |
+| `location` | 是 | 实例仓库相对路径（`most_recent_instance.location.path` 原值精确匹配）；禁前导 `/`、`..`、`//`、通配符；≤255 字符（`^[A-Za-z0-9._@+/-]{1,255}$`） |
+| `alertNumber` | 否 | 正整数，仅作审计对照参考；**不参与身份与匹配**（重扫编号变化不使条目失效或误命中）；不得替代 `ruleId` + `location` |
+| `category` | 是 | `false-positive` / `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`；与状态绑定见 §4 |
+| `reason` / `owner` / `ticket` / `approvedBy` / `approvedAt` / `reviewBy` / `expiresAt` | 是 | 公共字段约束 |
+| `compensatingControls` | 条件必填 | `mitigated` / `hard-fix` 必填（1–8 项）；其余可省略 |
+| 禁止字段 | — | Code Scanning 条目不接受 `ecosystem` / `package` / `advisory` / `scope` / `manifestPath` / `installedVersion` / `dependencyPath`（出现即该条目无效，防误用 Dependabot 规则或污染匹配） |
+
+示例（仅示意，非运行时 schema 文件；其中 `owner` / `approvedBy` / `approvedAt` / `reviewBy` 为占位示意，**不构成真实审批或豁免**，迁移须 owner 确认）：
+
+```json
+{
+  "schemaVersion": 2,
+  "waivers": [
+    {
+      "source": "code-scanning",
+      "id": "example-code-scanning-rule",
+      "ruleId": "js/example-rule",
+      "location": "src/example.ts",
+      "alertNumber": 1,
+      "category": "false-positive",
+      "reason": "合成示例：该规则仅用于只读展示，不参与数据写入或输出 sink，路径与数据流不适用。",
+      "owner": "team-security",
+      "ticket": "docs/security/example-review.md",
+      "approvedBy": "security-maintainer",
+      "approvedAt": "2026-12-29",
+      "reviewBy": "2027-05-15",
+      "expiresAt": "2027-05-15"
+    }
+  ]
+}
+```
+
+## 4. 策略与匹配语义
+
+- **源隔离**：Code Scanning 条目仅匹配 `source=code-scanning`、`severity=high` 的告警；Dependabot 条目永不匹配 Code Scanning，反之亦然。
+- **精确身份**：`ruleId` 与 `location` 必须与实时告警精确相等（大小写按原值，不做通配 / 模糊 / 同 rule 连带）；`alertNumber` 仅审计参考，不参与身份。
+- **状态与 category 绑定**：`dismissed` 的 High 仅 `false-positive` 可豁免（`reason` 须写明原 dismiss 原因）；`open` 的 High 仅接受 `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`（`false-positive` 不豁免 open，反之亦然）。Critical 永不匹配（含 dismissed）。**release 接入前限制**：在 release 尚未获批接入 v0.2 前，`mitigated` / `accepted-risk` 不得作为发布放行依据（`security.md §5.9` 对 open High 仍仅接受 `no-fix` / `hard-fix`）；release 映射需另行授权。
+- **到期 / 复审**：`expiresAt` 已过条目失效且不复用；命中原过期条目的告警记 `reExposedAlerts` 并保持未豁免；`reviewBy <= 今日 + 30 天` 为 `reviewDueEntries`；重复命中记录 `duplicateWaiverMatches`，未命中有效条目记 `unusedWaiverEntries`。
+- **测试路径 / observe 边界**：v0.2 默认**不**自动将 `tests/` 等测试路径告警降为 observe；momei 旧门禁对测试路径 dismissed Code Scanning 的 observe 语义仅由 `legacy-release` 回放（旧门禁权威）。如需在 v0.2 引入类似范围，须单独立项明确证据与审批边界，禁止静默沿用。
+- **未知级别**：Code Scanning `security_severity_level` 优先；缺失时 `rule.severity` 映射 `error→high` / `warning→medium` / `note|none→low`；仍无法判定 → fail-closed（error）。
+- **与 Critical / High 发布口径的关系**：v0.2 不扩大发布豁免；`security.md §5.9` 的 critical 禁止、High 人工批准、fail-closed 与旧台账权威保持不变。
+
+## 5. 与旧台账的关系与逐条迁移路径
+
+**总原则**：旧台账（含 Code Scanning 条目）在迁移完成前继续由旧门禁使用（旧门禁仍权威）；固定白名单内的旧台账（`dependfix-release` / `momei-dual`）可由 S2 `legacy-release` 只读回放，其余旧载体（caomei-auth 旧台账、rss-impact-server 人工 Markdown）不自动读取、不解析。v0.2 不自动读取、不静默转换、不合并多台账；迁移必须逐仓 PR + owner 确认 + 等价双跑。
+
+| 现有条目（只读快照 2026-12-29） | 旧载体与字段 | v0.2 映射 | 迁移缺口 / 需 owner 确认 |
+|:--|:--|:--|:--|
+| **caomei-auth #20**（high，`js/insufficient-password-hash`） | `.github/security-alert-exemptions.json`：`source=code-scanning`、`alertNumber=20`、`ruleId=js/insufficient-password-hash`、`path=server/utils/oauth-client-view.ts`、`category=false-positive`、`expiresAt=2027-05-31`、`reason`（311 字符）、`tracking=docs/design/governance/2026-11-05-codeql-20-review.md` | `source=code-scanning`、`ruleId=js/insufficient-password-hash`、`location=server/utils/oauth-client-view.ts`、`category=false-positive`、`alertNumber=20`（仅参考）、`reason` 原文（≤500）、`ticket` 指向原复核文档；旧 `note`（上游 1.7.14 已支持自定义 hash 但存量哈希不可回填、故不迁移）保留在复核文档 / ticket 引用，不进入 `reason` | 需补 `owner` / `approvedBy` / `approvedAt` / `reviewBy`（owner 确认）。2027-05-31 距 2026-11-05 超过 180 天；若保留 `expiresAt=2027-05-31`，`approvedAt` 须 ≥ 2026-12-02（重新审批）或缩短 `expiresAt`/`reviewBy` 至 180 天内。旧台账在迁移前继续权威。 |
+| **momei #43**（high，`js/bad-tag-filter`） | `.github/security/security-alert-exceptions.json`：`id=43`、`source=code-scanning`、`severity=high`、`category=false-positive`、`target=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`expiresAt=2027-05-15`、`reason`（161 字符）、`review`、`tracking=docs/design/governance/2026-11-03-release-security-gate-dismissed-fail-closed.md` | `source=code-scanning`、`ruleId=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`category=false-positive`、`alertNumber=43`（仅参考）、`reason` 原文、`ticket` 指向原追踪文档；旧 `review` 条件文本（有效至 2027-05-15；规则不再报告 / 口径变化后复核）映射到 `reviewBy` / `expiresAt` 与 tracking 文档说明 | 需补 `owner` / `approvedBy` / `approvedAt` / `reviewBy`（owner 确认）；`expiresAt=2027-05-15` 要求 `approvedAt` ≥ 2026-11-16（迁移审批可满足）。momei #39–#42（dismissed 测试路径）在旧门禁为 observe，不在旧 exceptions 台账；v0.2 不自动承接（如需保留则单独立项）。旧双台账 / 旧门禁继续权威。 |
+| **rss-impact-server**（人工 Markdown） | `docs/security-waivers.md`：2 条 High `domutils` 有条件豁免（`GHSA-42h4-gpjh-8xhf` / `GHSA-67qx-9g9r-35qr`，reviewBy 2027-03-31）；Markdown 非机器台账；另 Code Scanning dismissed critical #9（`js/request-forgery`）不在人工表内 | **不自动解析 / 不自动迁移**；High domutils 若迁 v0.2 需按 v0.1 Dependabot 字段补 `ecosystem` / `package` / `advisory` / `scope` / `owner` / `ticket` / 审批与 180 天日期（≤2027-03-31 需 approvedAt ≥ 2026-10-02 或重新审批）；Critical #9 **不可豁免**，必须修复 / 复扫或下线 | 旧 Markdown 仍为人工权威；`legacy-release` 无该人工格式（只支持固定白名单 `dependfix-release` / `momei-dual`），rss-impact-server 试点以 `none` 只读对照并记录 Critical 阻断；迁移需 owner 决策与逐条确认。 |
+
+**迁移步骤（后续阶段，不在 S2）**：
+1. 单独立项实现 v0.2 运行时读取 / 校验 / 匹配与 gate 整合（含 schema / 负例 / 与旧门禁等价双跑测试），经安全 Review Gate 与用户授权后再考虑 release 使用。
+2. 逐仓 PR：owner 补全字段并按 180 天规则重新审批；新增 `schemaVersion: 2` 文件，旧台账保留；以只读双跑证明活跃 High / 阻断集合与旧门禁等价（差异逐条说明）。
+3. 旧台账至少保留一个发布周期或维护者明确确认；等价验证通过后移除旧条目 / 旧台账，并同步 `security.md §5.9` 与 review 检查点矩阵。
+4. 收敛 legacy 适配与旧脚本，记录移除证据；禁止批量自动迁移。
+
+## 6. legacy-release 过渡与移除条件
+
+- S2 `dependfix gate --waiver-source legacy-release` 仅只读回放**固定白名单**旧台账：`dependfix-release`（`.github/release-security-exemptions.json`）与 `momei-dual`（momei 双台账，预先定义复合格式）；不接受自由路径 / URL，不解析 rss-impact-server 人工 Markdown。
+- `legacy-release` 保留旧门禁语义（含 Code Scanning `location`、dismissed `false-positive`、momei allowlist / defer / test-path observe）；**旧门禁仍为权威**，gate 结果用于并行报告与迁移验证，不替换现有发布台账 / workflow。
+- `repo-v1` 仅允许非 release profile 只读预览；release 拒绝 `repo-v1`、`--fail-on`、`--baseline` 与关闭 Code Scanning。S2 不切换发布台账；release 切换 `repo-v1` 需另获明确授权（含 v0.2 运行时、等价双跑、审批 / 审计记录）。
+- **移除 legacy 适配条件**：v0.2 运行时实现并获授权；相关仓迁移 PR 完成且旧台账保留满一个发布周期或维护者确认；双跑等价验证通过；`security.md §5.9` 与 review 检查点矩阵同步更新；移除后删除对应格式白名单、测试与文档说明。
+
+## 7. 未实现 / 待授权项
+
+- v0.2 运行时读取 / 匹配 / gate 集成 / 平台持久化 / 通知口径（本规范仅 docs-only）。
+- release 使用 `repo-v1` 切换发布台账（需另行授权 + 审计模型）。
+- caomei-auth #20 / momei #43 / rss-impact-server 的实际迁移 PR 与 owner 审批。
+- momei 测试路径 observe 语义是否进入 v0.2（当前仅 legacy-release 保留旧门禁语义）。
+- `waiverMode=enforce`（仅管理员授权，本批不实现）。

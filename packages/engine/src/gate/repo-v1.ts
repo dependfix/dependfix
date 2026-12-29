@@ -6,7 +6,7 @@ const REVIEW_DUE_DAYS = 30
 
 /**
  * repo-v1 只读预览豁免评估：仅在非 release profile 使用（release 不启用 repo-v1）。
- * 复用 S1 `.github/dependfix-waivers.json` 的读取 / schema / 策略校验；并按 gate 的
+ * 复用阶段 0 `.github/dependfix-waivers.json` 的读取 / schema / 策略校验；并按 gate 的
  * open/dismissed 语义执行状态与 category 绑定：
  * - open High 只接受非 false-positive 分类；
  * - dismissed High 只接受 false-positive 分类。

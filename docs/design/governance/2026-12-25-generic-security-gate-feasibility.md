@@ -1,6 +1,6 @@
 # dependfix 通用依赖风险检查脚本 / 包 / Action 可行性评估（2026-12-25）
 
-> **状态**：评估完成、仅规划草案（docs-only）；**未实现运行时命令 / Action、未改扫描 / 修复行为、未改其他仓库或 GitHub 告警**。已登记 [backlog 候选](../../plan/backlog.md)；是否立项、实现范围与试点仓需用户裁定。
+> **状态**：评估完成（2026-12-25 规划草案）。**2026-12-29 授权进展**：用户裁定实施 S2 后，方案 D 的只读 `dependfix gate` CLI（reportVersion 1 / profiles / 退出码矩阵 / legacy-release 固定白名单 / repo-v1 非 release 预览）、只读 Action 与 daily/weekly/release 模板、§5.9 与 v0.1/v0.2 政策文档已落档（**仅本地提交，未 push / 未发布**）；v0.2 运行时 / release `repo-v1` 切换 / `enforce` 仍未授权未实现。见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](./2026-12-29-dependfix-waivers-spec-v0.2.md)。
 >
 > **代码基线**：dependfix `master` `31461b6a`（2026-12-25，工作区干净，与 `origin/master` 同步）；其他仓库脚本为 2026-12-25 只读核对快照。
 >

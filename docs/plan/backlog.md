@@ -4,7 +4,7 @@
 >
 > **维护规则**（唯一权威声明见 [规划规范 §2.3](../standards/planning.md#_2-3-待办积压) + [§3.1](../standards/planning.md#_3-1-新需求默认走-评估-→-backlog-原则-hard-requirement)）：本文件只保留候选正文、状态与触发条件，不复制批次叙事；上收后从本文件移除，闭环记录由 `archive/` 分片与 `archive-log.md` 维护；长期主线卡在目标达成或被阶段闭环时整卡删除或改写状态。
 >
-> **历史规划裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为主组合并登记 M87（已归档，见 [M87 归档分片](archive/todo-archive-phases-m87.md)）；候选 B 待确认、候选 D 未授权；当时 3 项（现 4 项）。
+> **历史规划裁定（2026-12-21）**：[2026-12-21 规划盘点与下一阶段候选建议](../design/governance/2026-12-21-planning-inventory.md) —— 用户裁定候选 **A+C** 为主组合并登记 M87（已归档，见 [M87 归档分片](archive/todo-archive-phases-m87.md)）；候选 B 待确认、候选 D 未授权；当时 3 项（现 3 项）。
 >
 > **2026-12-22 用户裁定**：上收巡检新增候选「长耗时仓库验证预算与超时披露」为正式 backlog 候选（登记于「候选评估中」，暂缓；不立项当前阶段、不进入实现阶段）；候选池 3 → 4、待上收 1 → 0。
 >
@@ -17,6 +17,8 @@
 > **2026-12-26 方案 A 立项同步**：用户选择方案 A（F2+F3 → S1/S2）并立项 **M88 平台反馈可信收口（F2 + F3）**；F2「平台告警状态探测与报告口径校正」与 F3「长耗时仓库验证预算与超时披露」从候选池上收（8 → 6）；S1/S2 保留后续候选；详见 [2026-12-26 规划评估](../design/governance/2026-12-26-next-stage-planning.md) §6 与 [todo.md §M88](todo.md)。
 >
 > **2026-12-29 M88 归档 + S1 实现**：用户 2026-12-29 裁定归档 M88 并推进 S1；M88（F2 + F3，2/2）已归档，F1 已随 2026-12-26 push `4240955b` 进入 `origin/master`；S1 阶段 0（只读豁免报告）已实现并落档 [S1 实证](../design/governance/2026-12-29-s1-waiver-report.md)；候选池移除已完成 F1 / S1（6 → 4），S2 保留（未授权）。详见 [M88 归档分片](archive/todo-archive-phases-m88.md)。
+>
+> **2026-12-29 S2 只读 gate 实现（仅本地提交）**：用户 2026-12-29 授权启动 S2（只读 `dependfix gate` + legacy-release 固定白名单 + §5.9 / v0.1 边界修订 + Code Scanning v0.2 规范 + Secret 优先级 + 试点仓 momei / rss-impact-server 只读对账）；实现与对账见 [S2 记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；候选池移除 S2（4 → 3），残余（release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移 / 推送）登记于「S2 残余」；未 push / 未发布 / 未触发 release。
 >
 > **2026-12-25 下一阶段规划评估**：见 [规划评估](../design/governance/2026-12-25-next-stage-planning.md)（未改阶段 / 候选；待裁定）。
 
@@ -71,7 +73,7 @@
 
 ### 候选评估中（待评估 / 本阶段延后项）
 
-> **候选池概览（2026-12-29 M88 归档 + S1 实现后复算）**：本区 **4 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 4/4）。本区四条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）、通用依赖风险检查脚本 / 包 / Action（计划；S2 受政策前置）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
+> **候选池概览（2026-12-29 M88 归档 + S1/S2 实现后复算）**：本区 **3 项**（`### 候选评估中` 段内 `^- \*\*` 逐行计数，双轴标签 3/3）。本区三条为 en-US 设计文档全量镜像（暂缓）、发布链自动更新 major tag（倾向不实施）、人类文档分层 P1 新增页英文全量翻译（暂缓）。评分口径见 [规划规范 §2.5](../standards/planning.md#候选池双轴评分-重要度-×-紧急度-2026-11-28)；每次上收 / 新增 / 移出后按段内实测更新本句与首行，不保留历史链路。全仓延期 / 远期项仍有未标注 P 标签（评估时补，不默认升级）；1.0 分档见 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)。
 > **1.0 门槛与分档**：分档、门槛判定与批次计划单点声明于 [release-1.0-readiness.md](../design/governance/release-1.0-readiness.md)（2026-10-30 冻结口径，不随候选上收收缩；本文件不重复维护数字）。
 
 **2026-10-27 决策**：Axiom 后续评估，2026-12-10 已上收 M79；其余 1.0 后。P 标签仅表优先级，新增 P1 未纳入 1.0 分档。
@@ -94,7 +96,6 @@
 
 
 
-- **通用依赖风险检查脚本 / 包 / Action（dependfix gate）（P2 🛡️，2026-12-25 用户指示评估登记；重要 4 / 紧急 3 / 建议：计划——多仓重复维护告警门禁且口径分化）** —— **目标**：由 dependfix 提供通用只读依赖风险门禁：`release` 阻断未豁免 Critical/High，`daily` / `weekly` / `phase-close` 只读巡检与健康度报告，统一数据源、豁免策略、退出码与证据契约，替代各仓重复脚本且不静默漏洞。**范围**：新增评估文档 [通用依赖风险检查脚本可行性评估](../design/governance/2026-12-25-generic-security-gate-feasibility.md)；后续实现仅涉及 `dependfix gate` CLI 只读子命令（复用 `@dependfix/core` / `@dependfix/engine`）、独立最小权限只读 Action 与 daily/weekly/release workflow 模板；不改现有修复链、根 `action.yml` 默认 `fix-and-pr`、`.github/dependfix.yml` 语义；不依赖平台 DB。**现状与可复算依据**：4 份独立脚本（caomei-auth `scripts/security/check-alerts.mjs` 510 行 + `alert-policy.mjs` 319 行，且无请求超时 / 超 20 页静默截断；momei `scripts/security/check-github-security-alerts.mjs` 171 行 + `security-alert-gate-shared.mjs` 748 行 + `security-alert-gate-policy.mjs` 495 行；caomei-ui `scripts/release/check-security-alerts.mjs` 601 行；dependfix `scripts/check-release-security-alerts.mjs` 26.8 KB）各自实现 token / 分页 / 严重级 / 豁免，退出码 0/1（caomei-auth、momei）与 0/1/2（caomei-ui、dependfix）不一致；rss-impact-server 仅 `docs/security-waivers.md` 人工台账；五仓均未接 Secret Scanning；根 `action.yml:16` 默认 `fix-and-pr` 写模式；`scripts/regression/run-periodic-regression.mjs:207-272` 周期回归仅有 `security:audit-deps`（`pnpm audit`），无 GitHub 告警门禁。**方案草案**：推荐方案 D（CLI 核心只读 `gate` 子命令 + 独立只读 Action / 可复用 workflow）；**发布规范合规前置**：`security.md §5.9` 规定 `.github/release-security-exemptions.json` 为发布前 High 唯一落点、修改判定/台账/workflow 须同步该节与 review 检查点矩阵（须用户授权），且 v0.1 §1 声明 `.github/dependfix-waivers.json` 非发布豁免 / 禁止跨台账替代；未获授权前 release 允许 `--waiver-source none`（默认不豁免）或显式 `legacy-release` 过渡 / 保留旧门禁权威，不得以 `repo-v1` 放行 release High；`dependfix gate` 不改变 pipeline `waiverMode`（默认 off / enforce 管理员授权），`repo-v1` 仅 daily/weekly 只读预览；Critical 永不豁免、High 仅有效未过期豁免且 `scope` 必填、未知严重级 / 源失败 / 无效台账文件 fail-closed（无效条目 release error、非 release warning）；release 禁止 `audit` fallback；daily/weekly 默认 `report` 不阻断但源失败 / 无效文件非零；`--fail-on` 仅非 release（release 传入 exit 2）；输出 `reportVersion: 1` JSON + Markdown + Step Summary + artifact；Action 最小权限 `contents: read` + `security-events: read`，禁止 `contents/pull-requests write`，issue 通知拆独立 job。**验收标准（草案）**：① P1 选 caomei-auth + caomei-ui 双跑对账，pass / open High / dismissed High / expired / invalid / source error 场景与旧脚本 diff 逐条解释，旧门禁保留且零写操作；② `dependfix gate --profile release|daily|weekly|phase-close` 退出码 0/1/2、`reportVersion: 1` JSON 契约、profile×状态 decision/exit 矩阵与单测 / mock API 回放通过（含过期、无效文件/条目、重复、fail-closed、未豁免阻断、release 传入 `--fail-on` 为 exit 2、未授权 release 仅 legacy-release 过渡）；③ 只读 Action / 三模板权限负例通过（无写权限、无修复 / PR / dismiss 调用），版本钉定；④ 文档门禁与独立安全 Review Gate 通过。**交付物（草案）**：评估文档（已交付）；上收后按阶段拆分实现 `dependfix gate`、共享 core/engine 模块、`gate/action.yml` 与 daily/weekly/release 模板、测试与迁移记录（上收后细估 commits / 文件）。**不做**：本轮不实现运行时、不新建独立包（除非用户裁定）、不依赖平台 DB、不自动修复 / 建 PR / dismiss / 改 GitHub 告警、不批量迁移其他仓库、不改根 Action 默认值与现有发布门禁、不越权修改 `security.md §5.9` / review 检查点矩阵或未获授权以 `repo-v1` 替代发布台账、不把 `audit.ignore` / `release-security-exemptions.json` 当通用豁免。**风险与缓解**：策略差异误阻断 → P1 双跑 + 等价确认后切换；未授权替代发布台账 → 合规前置（P0 先裁定修订 v0.1 边界 + `security.md §5.9` + 检查点矩阵及 release 授权/审计，否则仅 legacy-release / 旧门禁）；PAT 权限过大 → 每仓独立 fine-grained PAT 仅 `Dependabot alerts: read` + secret 传递；限流 / 分页截断 → `per_page=100` / 20 页上限 fail-closed / 遵守 `retry-after`；Code Scanning 在 v0.1 静态分析源永不匹配 → 需裁定 v0.2 扩展或迁移期保留旧门禁（`legacy-release` 可保留旧语义），不静默沿用旧台账；Node / 供应链 → 固定 Node / Action / CLI 版本并发布前审计。**触发条件**：用户先裁定发布规范修订授权（v0.1 边界 + `security.md §5.9` + review 检查点矩阵，及 release `repo-v1` 授权/审计模型），再裁定方案 D、试点仓、audit fallback、Secret 名统一与 Code Scanning 豁免载体，且豁免规范 v0.1 阶段 0 的 Dependabot `scope` / 精确 `installedVersion` fetcher 映射完成后上收实施。详见 [通用依赖风险检查脚本可行性评估](../design/governance/2026-12-25-generic-security-gate-feasibility.md) 与 [告警豁免文件规范 v0.1](../design/governance/2026-12-25-dependfix-waivers-spec-v0.1.md)。**2026-12-29 状态**：S1 阶段 0（Dependabot `scope` / 精确 `installedVersion` 映射 + `.github/dependfix-waivers.json` 只读解析校验匹配 + `waiverMode=report` 报告）已实现（见 [S1 实证](../design/governance/2026-12-29-s1-waiver-report.md)）；S2 仍未授权，待政策前置裁定后启动。
 
 ### 待上收候选（评估完成，等待用户决策）
 
@@ -282,11 +283,20 @@
 
 ### M88 归档残余（2026-12-29 登记）
 
-- **S2 只读 gate（未授权未实施）**：原候选保留；受 `security.md §5.9` / 豁免 v0.1 边界、Code Scanning 静态分析源不匹配、旧格式发布路径与中心策略载体前置约束，待用户裁定后另行启动。[S1 实证](../design/governance/2026-12-29-s1-waiver-report.md) 仅实现阶段 0 只读报告（`waiverMode=off/report`），未实现 enforce / 旧格式适配 / 平台持久化 / 通知。
+- **S2 只读 gate（2026-12-29 已实现，仅本地提交）**：原候选已移除；见 [S2 实现记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；legacy-release 只读回放旧台账（固定白名单 `dependfix-release` / `momei-dual`），旧门禁仍权威，release 不启用 repo-v1 / 不切换台账；残余见下「S2 残余（2026-12-29 登记）」。
 - **F1 真实仓复验（可选外部条件）**：F1（`d4d55f7e`..`3dfd111f`）已随 2026-12-26 push `4240955b` 进入 `origin/master` 并通过 CI / Docker；真实 momei / rss-image-download 平台 run 未复验，未取得前不写通过。
 - **M87 残余延续**：M87.3 rootless / opt-in 沙箱取证 blocked；M87.1 平台 self-scan 外部复验 blocked（见上「M87 归档残余」）。
 - **M88.2 披露边界**：真实 rss-impact-server / self-scan 平台 run 未复验；历史 run 不回填；quick-verify / 安装复检命令级超时仅日志、不进入 summary records；logs-export 归因摘要暂不带超时明细。
 - **其他**：issue #331 n=1 人工受试者待安排；`security.md §5.9` / 豁免规范 v0.1 边界与旧格式发布路径待用户裁定；M88 归档不改变上述边界。
+
+
+### S2 残余（2026-12-29 登记）
+
+- **release `repo-v1` 切换与 v0.2 运行时**：未授权未实现；`dependfix gate --waiver-source repo-v1` 仅非 release 只读预览；release 切换发布台账需另行授权 + v0.2 运行时实现 + 等价双跑 + 审批 / 审计记录。
+- **旧台账迁移**：caomei-auth #20、momei #43 仍保留在原仓旧台账（含 Code Scanning 条目），rss-impact-server 的 `docs/security-waivers.md` 为人工 Markdown（无机器适配器，`legacy-release` 不解析）；迁移须逐仓 PR + owner 确认，禁止静默迁移。
+- **`waiverMode=enforce`**：仅管理员授权，本批不实现；pipeline 默认仍 `off`（S1 report）。
+- **推送 / 发布 / 模板生效**：S2 提交仅本地，未 push / 发布 / 触发 release / tag / workflow_dispatch / 重启；`gate/templates/*` 中 gate action 钉定本地动作提交 SHA，推送后生效（模板动作版本如需改为发布 tag 另行更新）。
+- **试点与验证边界**：momei 以只读快照注入 gate 回放（旧脚本执行会读取仓库本地 .env，按边界未直接执行旧脚本，语义以源码 / fixture 测试对照）；rss-impact-server 以 `none` 只读对照（Code Scanning critical #9 dismissed 不可豁免，须修复 / 复扫）；未进行真实 token 直连 GitHub API 的 gate CLI 实跑与 Action 实跑。
 
 ## 已知边界与 known-issue
 
@@ -466,8 +476,8 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无进行中阶段（M88 已于 2026-12-29 归档；S1 已按用户裁定作为独立批次实现；[todo.md](todo.md)） |
-| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 已实现；S2 未授权）；候选池 4 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 当前阶段活跃任务 | 无进行中阶段（M88 已于 2026-12-29 归档；S1 与 S2 已按用户裁定作为独立批次实现；S2 仅本地提交未 push；[todo.md](todo.md)） |
+| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 与 S2 已实现（S2 仅本地提交未 push）；S2 残余：release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移）；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M88 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M88 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

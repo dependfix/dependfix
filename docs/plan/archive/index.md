@@ -38,12 +38,12 @@ M76 见 [roadmap-phases-m76.md](roadmap-phases-m76.md)（2026-12-08 迁出），
 M80 见 [roadmap-phases-m80.md](roadmap-phases-m80.md)（2026-12-15 迁出），M81 见 [roadmap-phases-m81.md](roadmap-phases-m81.md)（2026-12-16 迁出），M82 见 [roadmap-phases-m82.md](roadmap-phases-m82.md)（2026-12-16 迁出），M83 见 [roadmap-phases-m83.md](roadmap-phases-m83.md)（2026-12-18 迁出），
 M84 见 [roadmap-phases-m84.md](roadmap-phases-m84.md)（2026-12-19 迁出），M85 见 [roadmap-phases-m85.md](roadmap-phases-m85.md)（2026-12-20 迁出），M86 见 [roadmap-phases-m86.md](roadmap-phases-m86.md)（2026-12-21 迁出），M87 见 [roadmap-phases-m87.md](roadmap-phases-m87.md)（2026-12-25 迁出），M88 见 [roadmap-phases-m88.md](roadmap-phases-m88.md)（2026-12-29 迁出）。
 行数与字符预算见 [文档规范 §3](../../standards/documentation.md#_3-文档行数阈值) / [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)。
-- `todo.md`：**无进行中阶段（M88 已于 2026-12-29 归档；F2 + F3 2/2 完成；S1 已按用户裁定作为独立批次实现；骨架 17 行 / 781 字符）**；
+- `todo.md`：**无进行中阶段（M88 已于 2026-12-29 归档；F2 + F3 2/2 完成；S1 与 S2 已按用户裁定作为独立批次实现，S2 仅本地提交；骨架 17 行 / 939 字符）**；
   M0-M88 已归档；1.0 门槛台账见 [release-1.0-readiness.md](../../design/governance/release-1.0-readiness.md)（1.0.0 已发布，转为发布记录）。
 - `todo-archive.md`：**只保留阶段索引**（77 个阶段索引行，文件 88 行 / 7,255 字符，覆盖 `archive/todo-archive-phases-*.md` 全部分片，倒序）；正文按阶段存放于分片，索引由 `check-doc-governance` 校验。
-- `backlog.md`：长期主线 / 回归层 / 短期候选 / 待人工验收 / 已知边界活跃；候选条目数 **4**（`### 候选评估中` 段内 `^- \*\*` 机械复算，双轴标签 4/4）；待上收候选 **0**（M88 归档 + S1 实现后移除已完成 F1 / S1；S2 保留）；
-  M75.5 定时发布首窗口取证 AC2 已由 v2.0.0（run `50512833975`）证实、AC1 待无变更窗口；M83 残余（self-scan / GitHub API 契约）、M87 归档残余与 M88 归档残余（S2 未授权 / F1 真实仓复验 / M88.2 披露边界）待人工验收或后续裁定；E3 semver moderate 已由 overrides 闭环（2026-12-20）；
-  M86 归档残余（E1 n=1 / E2 deferred / rootless blocked）保留跟踪；issue #331 保持 open；`wc -l` 466 行 / 57,872 字符（UTF-16，超 45,000 健康上限，既有 warning；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
+- `backlog.md`：长期主线 / 回归层 / 短期候选 / 待人工验收 / 已知边界活跃；候选条目数 **3**（`### 候选评估中` 段内 `^- \*\*` 机械复算，双轴标签 3/3）；待上收候选 **0**（M88 归档 + S1/S2 实现后移除已完成 F1 / S1 / S2；S2 残余单列）；
+  M75.5 定时发布首窗口取证 AC2 已由 v2.0.0（run `50512833975`）证实、AC1 待无变更窗口；M83 残余（self-scan / GitHub API 契约）、M87 归档残余与 M88 归档残余（F1 真实仓复验 / M88.2 披露边界）及 S2 残余（release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移 / 推送）待人工验收或后续裁定；E3 semver moderate 已由 overrides 闭环（2026-12-20）；
+  M86 归档残余（E1 n=1 / E2 deferred / rootless blocked）保留跟踪；issue #331 保持 open；`wc -l` 484 行 / 57,349 字符（UTF-16，超 45,000 健康上限，既有 warning；阈值见 [文档治理执行规范 §4.2](../../design/governance/doc-governance.md#_4-2-字符与密度预算)）。
 - `archive-log.md`：追加型批次日志（260 行）；本文件与 `todo-archive.md` 不再承载批次流水账。
 
 ## 5. 批次记录

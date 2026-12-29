@@ -36,5 +36,5 @@
 ## 4. 后续阶段（未授权）
 
 - 阶段 1 `enforce`：修复 / 配额分流、`SKIP_REASONS.waived`、平台持久化 / 通知 / 周报口径与审计事件；需管理员授权。
-- S2 只读 gate 与 legacy-release：受 §5.9 / v0.1 边界 / Code Scanning 与旧格式政策前置约束。
+- S2 只读 gate 与 legacy-release：已于 2026-12-29 获用户授权并实现（仅本地提交；见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md)）；`enforce`、release `repo-v1` 切换与 v0.2 运行时仍待后续授权。
 - 试点仓迁移须逐仓 PR 与 owner 确认；本轮不自动迁移。

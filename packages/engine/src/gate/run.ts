@@ -309,19 +309,26 @@ function extractBaselineKeys(value: unknown): Set<string> {
         if (!Array.isArray(list)) {
             throw new Error(`baseline alerts.${section} must be an array`)
         }
-        for (const item of list) {
-            if (!isPlainObject(item)) {
-                continue
-            }
-            const source = item.source
-            const alertNumber = item.alertNumber
-            if ((source === 'dependabot' || source === 'code-scanning')
-                && (typeof alertNumber === 'number' || typeof alertNumber === 'string')) {
-                keys.add(`${source}:${alertNumber}`)
-            }
-        }
+        addBaselineKeys(list, keys)
+    }
+    if (Array.isArray(value.alerts.observed)) {
+        addBaselineKeys(value.alerts.observed, keys)
     }
     return keys
+}
+
+function addBaselineKeys(list: unknown[], keys: Set<string>): void {
+    for (const item of list) {
+        if (!isPlainObject(item)) {
+            continue
+        }
+        const source = item.source
+        const alertNumber = item.alertNumber
+        if ((source === 'dependabot' || source === 'code-scanning')
+            && (typeof alertNumber === 'number' || typeof alertNumber === 'string')) {
+            keys.add(`${source}:${alertNumber}`)
+        }
+    }
 }
 
 function sanitizeCommit(value: string | undefined): string | undefined {

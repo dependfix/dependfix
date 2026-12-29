@@ -1,3 +1,4 @@
+import { evaluateTestOnlyObserve } from './observe'
 import {
     emptySeverityCounts,
     gateAlertKey,
@@ -84,6 +85,7 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
     let dismissedAlertsRaw = 0
     let unknownSeverityAlerts = 0
     let observedAlerts = 0
+    let observedOutOfScope = 0
     let inScopeAlerts = 0
     let alertsWaived = 0
     let unwaivedCount = 0
@@ -91,6 +93,7 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
     const blocking: GateAlertRecord[] = []
     const waived: GateAlertRecord[] = []
     const reviewDue: GateAlertRecord[] = []
+    const observed: GateAlertRecord[] = []
     const nonBlocking: GateAlertRecord[] = []
     let truncated = false
 
@@ -116,11 +119,7 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
             pushLimited(nonBlocking, record)
             continue
         }
-        if (!BLOCKING_SEVERITIES.has(alert.severity)) {
-            pushLimited(nonBlocking, record)
-            continue
-        }
-        // Critical 永不豁免、不可 observe（即使旧台账错误标记也必须阻断）
+        // Critical 永不豁免、不可 observe（即使位于测试路径 / dismissed / 旧台账标记也必须阻断）
         if (alert.severity === 'critical') {
             inScopeAlerts += 1
             unwaivedCount += 1
@@ -128,9 +127,25 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
             pushLimited(blocking, record)
             continue
         }
-        // legacy observe 仅限 Code Scanning non-critical（防御性限制，waiver 层也仅接受 code-scanning）
-        if (alert.source === 'code-scanning' && alert.severity === 'high' && waiver.observed.has(key)) {
+        // 固定内置 test-only observe（范围外观察，非豁免）：仅 Code Scanning 已知非 critical；不改变告警状态、不占豁免统计
+        const observeMatch = evaluateTestOnlyObserve(alert)
+        // legacy observe 兼容回退：仅 Code Scanning high（momei 旧门禁已由内置规则覆盖；保留额外观测兼容）
+        const legacyObserved = alert.source === 'code-scanning' && alert.severity === 'high' && waiver.observed.has(key)
+        if (observeMatch || legacyObserved) {
             observedAlerts += 1
+            if (observeMatch) {
+                observedOutOfScope += 1
+            }
+            const observedRecord: GateAlertRecord = {
+                ...record,
+                observed: true,
+                observedBasis: observeMatch ? [...observeMatch.basis] : ['legacy-observe'],
+                observedReason: observeMatch ? observeMatch.reason : 'legacy observe（非豁免）',
+            }
+            pushLimited(observed, observedRecord)
+            continue
+        }
+        if (!BLOCKING_SEVERITIES.has(alert.severity)) {
             pushLimited(nonBlocking, record)
             continue
         }
@@ -210,9 +225,10 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
         ...(waiver.waiver.digest ? { waiverFileDigest: waiver.waiver.digest } : {}),
         ...(newAlerts !== undefined ? { newAlerts } : {}),
         ...(observedAlerts > 0 ? { observedAlerts } : {}),
+        ...(observedOutOfScope > 0 ? { observedOutOfScope } : {}),
     }
 
-    const summaryText = `[gate] ${input.repository} profile=${profile} decision=${decision} exit=${exitCode} critical=${severityCounts.critical} high=${severityCounts.high} waived=${alertsWaived} unfixed=${effectiveUnfixed}`
+    const summaryText = `[gate] ${input.repository} profile=${profile} decision=${decision} exit=${exitCode} critical=${severityCounts.critical} high=${severityCounts.high} waived=${alertsWaived} unfixed=${effectiveUnfixed} observed=${observedAlerts} observedOutOfScope=${observedOutOfScope}`
 
     const report: GateReportV1 = {
         reportVersion: 1,
@@ -230,7 +246,7 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
         sources: [...sources],
         counts,
         alertsBySeverity: severityCounts,
-        alerts: { blocking, waived, reviewDue, nonBlocking, truncated },
+        alerts: { blocking, waived, reviewDue, observed, nonBlocking, truncated },
         waiver: {
             ...waiver.waiver,
             paths: [...waiver.waiver.paths],

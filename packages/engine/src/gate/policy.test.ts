@@ -135,7 +135,88 @@ describe('evaluateGatePolicy', () => {
         expect(result.exitCode).toBe(0)
         expect(result.report.counts.inScopeAlerts).toBe(0)
         expect(result.report.counts.observedAlerts).toBe(1)
-        expect(result.report.alerts.nonBlocking).toHaveLength(1)
+        expect(result.report.counts.observedOutOfScope).toBeUndefined()
+        expect(result.report.alerts.observed).toHaveLength(1)
+        expect(result.report.alerts.observed[0]).toMatchObject({ observed: true, observedBasis: ['legacy-observe'] })
+        expect(result.report.alerts.nonBlocking).toHaveLength(0)
+    })
+
+    it('classifies momei #39-#42 style test-only Code Scanning alerts as out-of-scope observe, not waivers', () => {
+        const alerts = [
+            alert({ source: 'code-scanning', alertNumber: 39, state: 'dismissed', id: 'js/incomplete-multi-character-sanitization', ruleId: 'js/incomplete-multi-character-sanitization', locationPath: 'tests/modules/ui-library-guard-helpers.ts' }),
+            alert({ source: 'code-scanning', alertNumber: 40, state: 'dismissed', id: 'js/bad-tag-filter', ruleId: 'js/bad-tag-filter', locationPath: 'src/modules/ui-library-guard-helpers.test.ts' }),
+            alert({ source: 'code-scanning', alertNumber: 41, state: 'open', id: 'js/incomplete-multi-character-sanitization', ruleId: 'js/incomplete-multi-character-sanitization', locationPath: 'src/utils/parser.spec.ts' }),
+            alert({ source: 'code-scanning', alertNumber: 42, state: 'open', id: 'js/bad-tag-filter', ruleId: 'js/bad-tag-filter', locationPath: 'src/helpers.ts', classifications: ['test'] }),
+        ]
+        const result = evaluateGatePolicy(base({ alerts }))
+        expect(result.report.decision).toBe('pass')
+        expect(result.exitCode).toBe(0)
+        expect(result.report.counts.inScopeAlerts).toBe(0)
+        expect(result.report.counts.alertsWaived).toBe(0)
+        expect(result.report.counts.effectiveUnfixed).toBe(0)
+        expect(result.report.counts.alertsBlocking).toBe(0)
+        expect(result.report.counts.observedAlerts).toBe(4)
+        expect(result.report.counts.observedOutOfScope).toBe(4)
+        expect(result.report.alerts.waived).toHaveLength(0)
+        expect(result.report.alerts.blocking).toHaveLength(0)
+        expect(result.report.alerts.nonBlocking).toHaveLength(0)
+        expect(result.report.alerts.observed).toHaveLength(4)
+        expect(result.report.alerts.observed.map((item) => item.alertNumber)).toEqual([39, 40, 41, 42])
+        expect(result.report.alerts.observed[0]).toMatchObject({
+            source: 'code-scanning',
+            ruleId: 'js/incomplete-multi-character-sanitization',
+            locationPath: 'tests/modules/ui-library-guard-helpers.ts',
+            observed: true,
+            observedBasis: ['tests-prefix'],
+        })
+        for (const item of result.report.alerts.observed) {
+            expect(item.observed).toBe(true)
+            expect(item.observedReason).toContain('test-only observe')
+            expect(item.waiverId).toBeUndefined()
+        }
+        expect(result.report.waiver.validEntries).toBe(0)
+        expect(result.report.summaryText).toContain('observedOutOfScope=4')
+    })
+
+    it('observes known non-critical test-only medium alerts separately while keeping critical unobservable', () => {
+        const medium = alert({ source: 'code-scanning', alertNumber: 50, state: 'open', severity: 'medium', id: 'js/medium', ruleId: 'js/medium', locationPath: 'tests/medium.ts', classifications: ['tests'] })
+        const criticalOpen = alert({ source: 'code-scanning', alertNumber: 51, state: 'open', severity: 'critical', id: 'js/critical-open', ruleId: 'js/critical-open', locationPath: 'tests/critical.test.ts', classifications: ['test'] })
+        const criticalDismissed = alert({ source: 'code-scanning', alertNumber: 52, state: 'dismissed', severity: 'critical', id: 'js/critical-dismissed', ruleId: 'js/critical-dismissed', locationPath: 'src/critical.spec.ts', classifications: ['tests'] })
+        const evaluation = createEmptyWaiverEvaluation('legacy-release', 'momei-dual')
+        evaluation.observed.add(gateAlertKey(criticalDismissed))
+        const result = evaluateGatePolicy(base({ alerts: [medium, criticalOpen, criticalDismissed], waiver: evaluation }))
+        expect(result.report.decision).toBe('block')
+        expect(result.exitCode).toBe(1)
+        expect(result.report.counts.observedOutOfScope).toBe(1)
+        expect(result.report.counts.observedAlerts).toBe(1)
+        expect(result.report.counts.alertsBlocking).toBe(2)
+        expect(result.report.alerts.observed.map((item) => item.alertNumber)).toEqual([50])
+        expect(result.report.alerts.observed[0]).toMatchObject({ observedBasis: ['tests-prefix', 'classification-test'] })
+        expect(result.report.alerts.blocking.map((item) => item.alertNumber).sort()).toEqual([51, 52])
+    })
+
+    it('does not observe non-test High, unknown severity or Dependabot alerts (fail-closed)', () => {
+        const nonTestHigh = alert({ source: 'code-scanning', alertNumber: 60, id: 'js/non-test', ruleId: 'js/non-test', locationPath: 'src/non-test.ts' })
+        const unknown = alert({ source: 'code-scanning', alertNumber: 61, severity: 'unknown', id: 'js/unknown', ruleId: 'js/unknown', locationPath: 'tests/unknown.test.ts', classifications: ['test'] })
+        const dependabot = alert({ source: 'dependabot', alertNumber: 62, locationPath: 'tests/foo.test.ts', classifications: ['test'] })
+        const result = evaluateGatePolicy(base({ alerts: [nonTestHigh] }))
+        expect(result.report.decision).toBe('block')
+        expect(result.report.counts.observedAlerts).toBeUndefined()
+        expect(result.report.counts.observedOutOfScope).toBeUndefined()
+        expect(result.report.alerts.observed).toHaveLength(0)
+        expect(result.report.alerts.blocking).toHaveLength(1)
+
+        const unknownResult = evaluateGatePolicy(base({ alerts: [unknown], profile: 'daily' }))
+        expect(unknownResult.report.decision).toBe('error')
+        expect(unknownResult.exitCode).toBe(1)
+        expect(unknownResult.report.errors.join(' ')).toContain('unknown severity')
+        expect(unknownResult.report.counts.observedOutOfScope).toBeUndefined()
+        expect(unknownResult.report.alerts.observed).toHaveLength(0)
+
+        const dependabotResult = evaluateGatePolicy(base({ alerts: [dependabot] }))
+        expect(dependabotResult.report.decision).toBe('block')
+        expect(dependabotResult.report.counts.observedOutOfScope).toBeUndefined()
+        expect(dependabotResult.report.alerts.observed).toHaveLength(0)
     })
 
     it('computes baseline new alert count and preserves reportVersion contract', () => {

@@ -60,6 +60,20 @@ function alertRows(records: GateAlertRecord[]): string[][] {
 }
 
 const ALERT_HEADERS = ['来源', '标识', '告警编号', '状态', '级别', '包 / 规则', '位置', '豁免 ID', '分类', '到期']
+const OBSERVED_HEADERS = ['来源', '标识', '告警编号', '状态', '级别', '规则', '位置', '判定依据']
+
+function observedRows(records: GateAlertRecord[]): string[][] {
+    return records.map((record) => [
+        inline(record.source),
+        inline(record.id),
+        record.alertNumber !== undefined ? String(record.alertNumber) : '—',
+        inline(record.state ?? '—'),
+        inline(record.severity),
+        inline(record.ruleId ?? '—'),
+        inline(record.locationPath ?? '—'),
+        inline(record.observedReason ?? record.observedBasis?.join(', ') ?? '—'),
+    ])
+}
 
 /** 渲染 Gate Markdown 报告（不输出 token / 请求头 / 原始 API 响应）。 */
 export function renderGateMarkdown(report: GateReportV1): string {
@@ -119,6 +133,9 @@ export function renderGateMarkdown(report: GateReportV1): string {
     if (report.counts.observedAlerts !== undefined) {
         countRows.push(['observedAlerts', report.counts.observedAlerts])
     }
+    if (report.counts.observedOutOfScope !== undefined) {
+        countRows.push(['observedOutOfScope', report.counts.observedOutOfScope])
+    }
     if (report.counts.newAlerts !== undefined) {
         countRows.push(['newAlerts', report.counts.newAlerts])
     }
@@ -134,12 +151,15 @@ export function renderGateMarkdown(report: GateReportV1): string {
         ['阻断 / 未豁免告警（blocking）', report.alerts.blocking],
         ['已豁免告警（waived）', report.alerts.waived],
         ['复审即将到期告警（reviewDue）', report.alerts.reviewDue],
+        ['范围外 observe 告警（observed，非豁免）', report.alerts.observed],
         ['非阻断告警（nonBlocking）', report.alerts.nonBlocking],
     ]
     for (const [title, records] of sections) {
         lines.push(`## ${title}（${records.length}）`)
         if (records.length === 0) {
             lines.push('无。')
+        } else if (title.includes('observed')) {
+            lines.push(...table(OBSERVED_HEADERS, observedRows(records)))
         } else {
             lines.push(...table(ALERT_HEADERS, alertRows(records)))
         }
@@ -183,7 +203,7 @@ export function renderGateMarkdown(report: GateReportV1): string {
         }
     }
     lines.push('')
-    lines.push('> 说明：本报告只读生成，不调用修复 / 建 PR / dismiss / 写 API；legacy-release 仅回放旧门禁台账且旧门禁仍为权威；release profile 默认不启用 repo-v1，仅在显式受控授权（`--release-repo-v1` + 审批 / 审计元数据）时使用 `repo-v1`；Secret Scanning 不在 v1 范围。')
+    lines.push('> 说明：本报告只读生成，不调用修复 / 建 PR / dismiss / 写 API；legacy-release 仅回放旧门禁台账且旧门禁仍为权威；release profile 默认不启用 repo-v1，仅在显式受控授权（`--release-repo-v1` + 审批 / 审计元数据）时使用 `repo-v1`；Secret Scanning 不在 v1 范围；test-only observe 为固定内置范围外观察规则，非豁免、不写入豁免文件、不改变告警状态。')
     lines.push('')
     return lines.join('\n')
 }

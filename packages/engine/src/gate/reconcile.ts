@@ -14,6 +14,7 @@ export type GateReconcileClassification =
     | 'equivalent-waived'
     | 'waived-metadata-different'
     | 'equivalent-blocking'
+    | 'equivalent-observed'
     | 'equivalent-non-blocking'
     | 'missing-in-repo-v1'
     | 'false-pass-in-repo-v1'
@@ -23,7 +24,8 @@ export type GateReconcileClassification =
     | 'extra-alert-in-repo-v1'
 
 export interface GateReconcileAlertSide {
-    section: 'waived' | 'blocking' | 'nonBlocking'
+    section: 'waived' | 'blocking' | 'observed' | 'nonBlocking'
+    observedReason?: string
     waiverId?: string
     category?: string
     expiresAt?: string
@@ -73,6 +75,7 @@ export interface GateReconcileSummary {
     falsePassInRepoV1: number
     stricterInRepoV1: number
     looserInRepoV1: number
+    equivalentObserved: number
     missingAlertInRepoV1: number
     extraAlertInRepoV1: number
     truncated: boolean
@@ -115,6 +118,7 @@ function collect(report: GateReportV1): Map<string, CollectedAlert> {
     }
     add(report.alerts.waived, 'waived')
     add(report.alerts.blocking, 'blocking')
+    add(report.alerts.observed, 'observed')
     add(report.alerts.nonBlocking, 'nonBlocking')
     return map
 }
@@ -129,6 +133,7 @@ function toSide(collected: CollectedAlert): GateReconcileAlertSide {
         ...(collected.record.waiverId ? { waiverId: collected.record.waiverId } : {}),
         ...(collected.record.category ? { category: collected.record.category } : {}),
         ...(collected.record.expiresAt ? { expiresAt: collected.record.expiresAt } : {}),
+        ...(collected.record.observedReason ? { observedReason: collected.record.observedReason } : {}),
         reviewDue: collected.reviewDue,
     }
 }
@@ -177,6 +182,7 @@ export function reconcileGateReports(
     const missingAlertInRepoV1 = count('missing-alert-in-repo-v1')
     const extraAlertInRepoV1 = count('extra-alert-in-repo-v1')
     const metadataDifferences = count('waived-metadata-different')
+    const equivalentObserved = count('equivalent-observed')
     const decisionDifferences = missingInRepoV1 + falsePassInRepoV1 + stricterInRepoV1 + looserInRepoV1
         + missingAlertInRepoV1 + extraAlertInRepoV1
     const equivalentAlerts = alerts.filter((item) => item.classification.startsWith('equivalent-')).length
@@ -232,6 +238,7 @@ export function reconcileGateReports(
             falsePassInRepoV1,
             stricterInRepoV1,
             looserInRepoV1,
+            equivalentObserved,
             missingAlertInRepoV1,
             extraAlertInRepoV1,
             truncated,
@@ -267,6 +274,21 @@ function classify(legacy: GateReconcileAlertSide | null, repoV1: GateReconcileAl
     if (!legacy || !repoV1) {
         return 'missing-alert-in-repo-v1'
     }
+    if (legacy.section === 'observed' && repoV1.section === 'observed') {
+        return 'equivalent-observed'
+    }
+    if (legacy.section === 'observed') {
+        if (repoV1.section === 'waived') {
+            return 'false-pass-in-repo-v1'
+        }
+        return repoV1.section === 'blocking' ? 'stricter-in-repo-v1' : 'equivalent-observed'
+    }
+    if (repoV1.section === 'observed') {
+        if (legacy.section === 'waived') {
+            return 'looser-in-repo-v1'
+        }
+        return legacy.section === 'blocking' ? 'looser-in-repo-v1' : 'equivalent-observed'
+    }
     if (legacy.section === 'waived' && repoV1.section === 'waived') {
         const same = legacy.waiverId === repoV1.waiverId
             && legacy.category === repoV1.category
@@ -283,7 +305,7 @@ function classify(legacy: GateReconcileAlertSide | null, repoV1: GateReconcileAl
         }
         return repoV1.section === 'nonBlocking' ? 'looser-in-repo-v1' : 'equivalent-blocking'
     }
-    // legacy nonBlocking (含 legacy observe)
+    // legacy nonBlocking
     if (repoV1.section === 'waived') {
         return 'false-pass-in-repo-v1'
     }
@@ -308,6 +330,9 @@ function explain(
         if (side.section === 'blocking') {
             return '阻断'
         }
+        if (side.section === 'observed') {
+            return `范围外 observe（非豁免${side.observedReason ? `：${side.observedReason}` : ''}）`
+        }
         return '非阻断/observe'
     }
     const pair = `legacy=${describe(legacy)}；repo-v1=${describe(repoV1)}`
@@ -318,6 +343,8 @@ function explain(
             return `双方均放行但豁免元数据不同：${pair}`
         case 'equivalent-blocking':
             return `双方均阻断：${pair}`
+        case 'equivalent-observed':
+            return `双方均为范围外 observe（test-only，非豁免/不计入豁免统计）：${pair}`
         case 'equivalent-non-blocking':
             return `双方均非阻断：${pair}`
         case 'missing-in-repo-v1':
@@ -346,6 +373,7 @@ function buildMetrics(legacy: GateReportV1, repoV1: GateReportV1): GateReconcile
         ['effectiveUnfixed', legacy.counts.effectiveUnfixed, repoV1.counts.effectiveUnfixed],
         ['alertsBlocking', legacy.counts.alertsBlocking, repoV1.counts.alertsBlocking],
         ['observedAlerts', legacy.counts.observedAlerts ?? 0, repoV1.counts.observedAlerts ?? 0],
+        ['observedOutOfScope', legacy.counts.observedOutOfScope ?? 0, repoV1.counts.observedOutOfScope ?? 0],
         ['expiredWaiverEntries', legacy.counts.expiredWaiverEntries, repoV1.counts.expiredWaiverEntries],
         ['reExposedAlerts', legacy.counts.reExposedAlerts, repoV1.counts.reExposedAlerts],
         ['invalidWaiverFiles', legacy.counts.invalidWaiverFiles, repoV1.counts.invalidWaiverFiles],
@@ -394,7 +422,7 @@ export function renderGateReconcileMarkdown(report: GateReconcileReport): string
         const auth = report.releaseAuthorization
         lines.push(`- 受控 release repo-v1 授权：${escapeMarkdownCell(auth.authorizedBy)}（${escapeMarkdownCell(auth.authorizedAt, 32)}）；授权依据：${escapeMarkdownCell(auth.authorizationRef, 240)}；审计记录：${escapeMarkdownCell(auth.auditRecord, 240)}`)
     }
-    lines.push(`- 告警对账：共 ${summary.alertsCompared}；等价 ${summary.equivalentAlerts}；决策差异 ${summary.decisionDifferences}（漏豁免 ${summary.missingInRepoV1} / 误放行 ${summary.falsePassInRepoV1} / 更严格 ${summary.stricterInRepoV1} / 更宽松 ${summary.looserInRepoV1} / 告警缺失 ${summary.missingAlertInRepoV1} / 告警多出 ${summary.extraAlertInRepoV1}）；豁免元数据差异 ${summary.metadataDifferences}`)
+    lines.push(`- 告警对账：共 ${summary.alertsCompared}；等价 ${summary.equivalentAlerts}（其中 observed 等价 ${summary.equivalentObserved}）；决策差异 ${summary.decisionDifferences}（漏豁免 ${summary.missingInRepoV1} / 误放行 ${summary.falsePassInRepoV1} / 更严格 ${summary.stricterInRepoV1} / 更宽松 ${summary.looserInRepoV1} / 告警缺失 ${summary.missingAlertInRepoV1} / 告警多出 ${summary.extraAlertInRepoV1}）；豁免元数据差异 ${summary.metadataDifferences}`)
     lines.push('')
 
     lines.push('## 指标对照')

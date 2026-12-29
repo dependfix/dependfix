@@ -3,6 +3,7 @@ import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpat
 import { join, sep } from 'node:path'
 import { safeSummary, WAIVER_FILE_MAX_BYTES } from '../waivers/read'
 import { hasSecretPattern, validateTicket, validateText } from '../waivers/validate'
+import { isTestOnlyCodeScanningLocation } from './observe'
 import { DEPENDFIX_RELEASE_LEDGER_PATH, parseDependfixRelease } from './legacy-dependfix'
 import { isPlainObject, readJsonFile } from './legacy-io'
 import { MOMEI_DUAL_PATHS, parseMomeiAllowlist, parseMomeiExceptions } from './legacy-momei'
@@ -129,6 +130,11 @@ function mapDependfixRelease(workDir: string, report: GateMigrationReport): void
         mapped.push('id')
         owner.push('id（旧台账 id 映射为稳定小写 ID，请确认）')
         if (source === 'code-scanning') {
+            const locationRaw = String(raw.location ?? '').trim()
+            if (isTestOnlyCodeScanningLocation(locationRaw)) {
+                report.warnings.push(`跳过 ${DEPENDFIX_RELEASE_LEDGER_PATH}#exemptions[${index}] (${legacyId})：测试路径 Code Scanning 由内置 test-only observe 覆盖，不生成 repo-v1 候选`)
+                return
+            }
             const ruleId = String(raw.target ?? '').trim()
             if (isValidRuleId(ruleId)) {
                 candidate.ruleId = ruleId
@@ -296,6 +302,10 @@ function mapMomeiDual(workDir: string, report: GateMigrationReport): void {
         mapped.push('id')
         owner.push('id（旧 alertNumber 仅作审计参考，v0.2 身份为 ruleId+location）')
         if (source === 'code-scanning') {
+            if (isTestOnlyCodeScanningLocation(entry.location)) {
+                report.warnings.push(`跳过 ${MOMEI_EXCEPTIONS_PATH}#entries[${index}] (id=${entry.alertNumber})：测试路径 Code Scanning 由内置 test-only observe 覆盖，不生成 repo-v1 候选`)
+                return
+            }
             if (isValidRuleId(entry.target)) {
                 candidate.ruleId = entry.target
                 mapped.push('ruleId')

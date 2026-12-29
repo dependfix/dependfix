@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto'
+import { evaluateTestOnlyObserve } from './observe'
 import { createEmptyWaiverEvaluation, gateAlertKey, type GateAlert, type GateWaiverEvaluation, type GateWaiverFileInfo } from './types'
 import {
     addDaysUtc,
@@ -193,12 +194,7 @@ function momeiBucket(alert: GateAlert): 'observe' | 'dismissed-high' | 'immediat
 }
 
 function isTestOnlyCodeScanning(alert: GateAlert): boolean {
-    const pathValue = (alert.locationPath ?? '').trim().toLowerCase()
-    if (pathValue.startsWith('tests/') || pathValue.includes('.test.') || pathValue.includes('.spec.')) {
-        return true
-    }
-    const classifications = (alert.classifications ?? []).map((item) => item.toLowerCase())
-    return classifications.includes('test') || classifications.includes('tests')
+    return evaluateTestOnlyObserve(alert) !== null
 }
 
 function allowlistEntryMatches(alert: GateAlert, entry: MomeiAllowlistEntry): boolean {

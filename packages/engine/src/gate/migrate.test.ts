@@ -175,6 +175,49 @@ describe('generateMigrationCandidates', () => {
         expect(renderGateMigrationMarkdown(report)).toContain('docs/security-waivers.md')
     })
 
+    it('skips test-path Code Scanning entries covered by built-in test-only observe', () => {
+        mkdirSync(join(workDir, '.github', 'security'), { recursive: true })
+        writeFileSync(join(workDir, '.github', 'release-security-exemptions.json'), JSON.stringify({
+            exemptions: [{
+                source: 'code-scanning',
+                id: 'codeql-test-only',
+                severity: 'high',
+                category: 'false-positive',
+                target: 'js/bad-tag-filter',
+                location: 'tests/modules/ui-library-guard-helpers.ts',
+                path: 'tests/modules/ui-library-guard-helpers.ts',
+                reason: '测试路径的只读文档 lint 正则，非输出 sink，由内置 test-only observe 覆盖',
+                review: '规则不再报告后移除',
+                tracking: 'docs/design/governance/example.md',
+            }],
+        }))
+        const releaseReport = generateMigrationCandidates({ workDir, format: 'dependfix-release' })
+        expect(releaseReport.errors).toEqual([])
+        expect(releaseReport.candidates).toHaveLength(0)
+        expect(releaseReport.warnings.join(' ')).toContain('test-only observe')
+
+        writeFileSync(join(workDir, '.github', 'security', 'dependency-risk-allowlist.json'), JSON.stringify({ version: 1, entries: [] }))
+        writeFileSync(join(workDir, '.github', 'security', 'security-alert-exceptions.json'), JSON.stringify({
+            version: 2,
+            entries: [{
+                id: '39',
+                source: 'code-scanning',
+                severity: 'high',
+                category: 'false-positive',
+                target: 'js/incomplete-multi-character-sanitization',
+                location: 'tests/a.test.ts',
+                reason: '测试路径告警，由内置 test-only observe 覆盖，无需写入豁免文件',
+                review: '规则不再报告后移除',
+                expiresAt: '2027-05-15',
+                tracking: 'docs/design/governance/example.md',
+            }],
+        }))
+        const momeiReport = generateMigrationCandidates({ workDir, format: 'momei-dual' })
+        expect(momeiReport.errors).toEqual([])
+        expect(momeiReport.candidates).toHaveLength(0)
+        expect(momeiReport.warnings.join(' ')).toContain('test-only observe')
+    })
+
     it('fails closed on missing or invalid legacy ledgers', () => {
         const missing = generateMigrationCandidates({ workDir, format: 'dependfix-release' })
         expect(missing.candidates).toEqual([])

@@ -37,7 +37,7 @@ function stubResult(overrides: Partial<GateRunResult> = {}): GateRunResult {
             reviewDueEntries: 0,
         },
         alertsBySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
-        alerts: { blocking: [], waived: [], reviewDue: [], nonBlocking: [], truncated: false },
+        alerts: { blocking: [], waived: [], reviewDue: [], observed: [], nonBlocking: [], truncated: false },
         waiver: {
             source: 'none' as const,
             path: 'none',

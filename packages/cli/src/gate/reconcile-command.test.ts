@@ -36,7 +36,7 @@ function stubReport(): GateReportV1 {
             reviewDueEntries: 0,
         },
         alertsBySeverity: { critical: 0, high: 0, medium: 0, low: 0, unknown: 0 },
-        alerts: { blocking: [], waived: [], reviewDue: [], nonBlocking: [], truncated: false },
+        alerts: { blocking: [], waived: [], reviewDue: [], observed: [], nonBlocking: [], truncated: false },
         waiver: {
             source: 'none',
             path: 'none',
@@ -88,6 +88,7 @@ function stubResult(equivalent: boolean): GateReconcileRunResult {
             falsePassInRepoV1: equivalent ? 0 : 1,
             stricterInRepoV1: 0,
             looserInRepoV1: 0,
+            equivalentObserved: 0,
             missingAlertInRepoV1: 0,
             extraAlertInRepoV1: 0,
             truncated: false,

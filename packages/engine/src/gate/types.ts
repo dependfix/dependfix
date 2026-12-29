@@ -21,6 +21,7 @@ export type GateSeverity = 'critical' | 'high' | 'medium' | 'low' | 'unknown'
 export type GateSourceName = 'dependabot' | 'code-scanning'
 export type GateAlertState = 'open' | 'dismissed'
 export type GateSourceKind = 'ok' | 'failure' | 'skipped'
+export type GateObserveBasis = 'tests-prefix' | 'test-filename' | 'spec-filename' | 'classification-test' | 'legacy-observe'
 
 export interface GateTokens {
     dependabot: string
@@ -140,7 +141,10 @@ export interface GateCounts {
     reviewDueEntries: number
     waiverFileDigest?: string
     newAlerts?: number
+    /** 所有 observe 告警数（兼容既有字段；含内置 test-only observe） */
     observedAlerts?: number
+    /** 固定内置 test-only observe（范围外观察）告警数；非豁免 */
+    observedOutOfScope?: number
 }
 
 export interface GateAlertRecord {
@@ -157,12 +161,16 @@ export interface GateAlertRecord {
     waiverId?: string
     category?: string
     expiresAt?: string
+    observed?: true
+    observedBasis?: GateObserveBasis[]
+    observedReason?: string
 }
 
 export interface GateAlertsSection {
     blocking: GateAlertRecord[]
     waived: GateAlertRecord[]
     reviewDue: GateAlertRecord[]
+    observed: GateAlertRecord[]
     nonBlocking: GateAlertRecord[]
     truncated: boolean
 }

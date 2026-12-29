@@ -73,6 +73,35 @@ describe('renderGateMarkdown', () => {
         expect(md).toContain('w-1')
     })
 
+    it('renders out-of-scope observed alerts separately with basis', () => {
+        const report = evaluateGatePolicy({
+            profile: 'release',
+            failOn: 'none',
+            repository: 'owner/repo',
+            generatedAt: '2026-12-29T00:00:00.000Z',
+            toolVersion: '2.1.0',
+            alerts: [{
+                source: 'code-scanning',
+                alertNumber: 42,
+                state: 'dismissed',
+                severity: 'high',
+                id: 'js/bad-tag-filter',
+                ruleId: 'js/bad-tag-filter',
+                locationPath: 'tests/modules/ui-library-guard-helpers.ts',
+                classifications: ['test'],
+            }],
+            sources: [{ name: 'code-scanning', kind: 'ok', state: 'ok', detail: 'ok' }],
+            waiver: createEmptyWaiverEvaluation('repo-v1'),
+        }).report
+        const md = renderGateMarkdown(report)
+        expect(md).toContain('observedOutOfScope')
+        expect(md).toContain('范围外 observe 告警（observed，非豁免）（1）')
+        expect(md).toContain('tests/modules/ui-library-guard-helpers.ts')
+        expect(md).toContain('test-only observe')
+        expect(md).toContain('非豁免')
+        expect(md).not.toContain('非阻断告警（nonBlocking）（1）')
+    })
+
     it('handles empty severity/report structures', () => {
         const report = baseReport()
         report.alerts.blocking = []

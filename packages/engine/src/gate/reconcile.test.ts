@@ -67,7 +67,7 @@ describe('reconcileGateReports', () => {
     it('classifies equivalent, missing, stricter and metadata-different alerts', () => {
         const waivedBoth = alert({ alertNumber: 1 })
         const missing = alert({ source: 'code-scanning', alertNumber: 2, state: 'dismissed', id: 'js/bad-tag-filter', ruleId: 'js/bad-tag-filter', locationPath: 'scripts/docs/check-doc-markers.mjs' })
-        const observed = alert({ source: 'code-scanning', alertNumber: 3, state: 'dismissed', id: 'js/x', ruleId: 'js/x', locationPath: 'tests/a.test.ts' })
+        const observed = alert({ source: 'code-scanning', alertNumber: 3, state: 'dismissed', id: 'js/x', ruleId: 'js/x', locationPath: 'src/legacy-only.ts' })
         const metadata = alert({ alertNumber: 4 })
         const blockingBoth = alert({ alertNumber: 5 })
         const alerts = [waivedBoth, missing, observed, metadata, blockingBoth]
@@ -178,6 +178,37 @@ describe('reconcileGateReports', () => {
         expect(result.summary.equivalentDecision).toBe(false)
         expect(result.releaseAuthorization?.authorizedBy).toBe('maintainer')
         expect(renderGateReconcileMarkdown(result)).toContain('受控 release repo-v1 授权')
+    })
+
+    it('classifies test-only observe equivalently across legacy and repo-v1 reports', () => {
+        const alerts = [39, 40, 41, 42].map((number) => alert({
+            source: 'code-scanning',
+            alertNumber: number,
+            state: number <= 40 ? 'dismissed' : 'open',
+            id: `js/rule-${number}`,
+            ruleId: `js/rule-${number}`,
+            locationPath: ({
+                '39': 'tests/modules/ui-library-guard-helpers.ts',
+                '40': 'tests/modules/ui-library-guard-helpers.ts',
+                '41': 'tests/ui.spec.ts',
+                '42': 'src/helper.ts',
+            } as Record<number, string>)[number]!,
+            ...(number === 42 ? { classifications: ['test'] } : {}),
+        }))
+        const legacy = makeReport({ alerts, waiverSource: 'legacy-release' })
+        const repoV1 = makeReport({ alerts, waiverSource: 'repo-v1' })
+        const result = reconcileGateReports(legacy, repoV1)
+        expect(result.summary).toMatchObject({
+            alertsCompared: 4,
+            equivalentAlerts: 4,
+            equivalentObserved: 4,
+            decisionDifferences: 0,
+            stricterInRepoV1: 0,
+            equivalentDecision: true,
+        })
+        expect(result.alerts.every((item) => item.classification === 'equivalent-observed')).toBe(true)
+        expect(result.alerts[0]?.explanation).toContain('范围外 observe')
+        expect(renderGateReconcileMarkdown(result)).toContain('observed 等价 4')
     })
 
     it('throws on repository mismatch', () => {

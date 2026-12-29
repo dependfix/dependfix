@@ -283,6 +283,55 @@ describe('runGate', () => {
         expect(stricter.report.counts.alertsWaived).toBe(0)
     })
 
+    it('applies fixed test-only observe in repo-v1 path while critical test-path alert still blocks', async () => {
+        mkdirSync(join(workDir, '.github'), { recursive: true })
+        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), JSON.stringify({ schemaVersion: 2, waivers: [] }))
+        const csAlert = (number: number, state: 'open' | 'dismissed', severity: string, path: string, classifications?: string[]): Record<string, unknown> => ({
+            number,
+            state,
+            rule: { id: `js/rule-${number}`, security_severity_level: severity },
+            most_recent_instance: {
+                location: { path },
+                ...(classifications ? { classifications } : {}),
+            },
+        })
+        const makeCsFetch = (extra: Record<string, unknown>[] = []): typeof fetch => (async (input: RequestInfo | URL) => {
+            const url = new URL(String(input))
+            if (url.pathname.includes('/dependabot/alerts')) {
+                return json([])
+            }
+            const state = url.searchParams.get('state')
+            const items = state === 'open'
+                ? [csAlert(39, 'open', 'high', 'tests/modules/ui-library-guard-helpers.ts', ['test']), ...extra]
+                : [csAlert(42, 'dismissed', 'high', 'tests/helper.ts')]
+            return json(items)
+        }) as typeof fetch
+        const observed = await runGate(baseOptions(workDir, {
+            profile: 'daily',
+            failOn: 'high',
+            waiverSource: 'repo-v1',
+            fetchImpl: makeCsFetch(),
+        }))
+        expect(observed.exitCode).toBe(0)
+        expect(observed.report.decision).toBe('pass')
+        expect(observed.report.counts.observedAlerts).toBe(2)
+        expect(observed.report.counts.observedOutOfScope).toBe(2)
+        expect(observed.report.counts.alertsWaived).toBe(0)
+        expect(observed.report.alerts.observed.map((item) => item.alertNumber)).toEqual([39, 42])
+        expect(observed.markdown).toContain('范围外 observe 告警（observed，非豁免）（2）')
+
+        const blocked = await runGate(baseOptions(workDir, {
+            profile: 'daily',
+            failOn: 'high',
+            waiverSource: 'repo-v1',
+            fetchImpl: makeCsFetch([csAlert(99, 'open', 'critical', 'tests/critical.test.ts', ['test'])]),
+        }))
+        expect(blocked.exitCode).toBe(1)
+        expect(blocked.report.decision).toBe('block')
+        expect(blocked.report.alerts.observed.map((item) => item.alertNumber)).toEqual([39, 42])
+        expect(blocked.report.alerts.blocking.map((item) => item.alertNumber)).toEqual([99])
+    })
+
     it('fails closed on invalid baseline and supports valid baseline newAlerts', async () => {
         const invalid = await runGate(baseOptions(workDir, { profile: 'daily', baselineJson: { reportVersion: 2 } }))
         expect(invalid.exitCode).toBe(1)

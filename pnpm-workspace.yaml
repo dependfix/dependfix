@@ -37,7 +37,12 @@ overrides:
   "@octokit/auth-app": 8.3.1
   moment: ^2.31.0
   qs: ^6.16.1
-  node-forge: ^1.4.2
+  # 安全补丁（GHSA-9qhm-wq3j-j774 / CVE-2026-159117，high：forge.http 主机名校验忽略
+  # subjectAltName，patched >=1.5.0；GHSA-q5xr-2c22-5qfr / CVE-2026-161164，high：
+  # base64 错位 "=" 可篡改证书，patched >=1.4.6；同批 2 moderate + 3 low 均已含于 1.5.0）：
+  # 消费者为 apps/platform > nuxt -> @nuxt/nitro-server -> nitropack -> listhen（仅
+  # dev/preview 证书路径，生产 .output 不打包）；listhen@1.10.1 声明 ^1.4.0 兼容 1.5.0。
+  node-forge: ^1.5.0
   svgo: ^4.1.0
   # 安全补丁（GHSA-4m76-xfj5-7975 / GHSA-h7mg-cq63-vhpq / GHSA-46wx-v44x-9hh2 /
   # GHSA-4h7h-rv7c-7m2v / GHSA-jpvv-r467-5p4w 等）：advisory 声明补丁线

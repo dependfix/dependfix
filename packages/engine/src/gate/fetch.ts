@@ -31,6 +31,19 @@ export interface FetchGateAlertsResult {
     sources: GateSourceStatus[]
 }
 
+/**
+ * 线性去除字符串末尾连续斜杠，语义等价于 legacy `.replace(/\/+$/, '')`。
+ * 使用单次反向扫描避免 `/\/+$/` 在非尾部重复斜杠上触发 js/polynomial-redos（Code Scanning #34）；
+ * 不做截断 / 不改容错语义。
+ */
+export function stripTrailingSlashes(value: string): string {
+    let end = value.length
+    while (end > 0 && value.charCodeAt(end - 1) === 47) {
+        end -= 1
+    }
+    return end === value.length ? value : value.slice(0, end)
+}
+
 interface RequestContext {
     fetchImpl: typeof fetch
     sleep: (ms: number) => Promise<void>
@@ -60,7 +73,7 @@ interface PagesResult {
  * 失败（缺 token / 401 / 403 / 404 / 429 重试耗尽 / 超时 / 分页超限 / 响应非法）整源 fail-closed。
  */
 export async function fetchGateAlerts(options: FetchGateAlertsOptions): Promise<FetchGateAlertsResult> {
-    const apiBase = (options.apiBase ?? DEFAULT_API_BASE).replace(/\/+$/, '')
+    const apiBase = stripTrailingSlashes(options.apiBase ?? DEFAULT_API_BASE)
     const ctx: RequestContext = {
         fetchImpl: options.fetchImpl ?? globalThis.fetch,
         sleep: options.sleep ?? ((ms) => new Promise((resolve) => setTimeout(resolve, ms))),

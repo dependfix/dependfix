@@ -1,5 +1,6 @@
+import { performance } from 'node:perf_hooks'
 import { describe, expect, it } from 'vitest'
-import { fetchGateAlerts } from './fetch'
+import { fetchGateAlerts, stripTrailingSlashes } from './fetch'
 
 const API = 'https://api.github.com'
 const REPO = 'owner/repo'
@@ -63,6 +64,100 @@ function makeFetch(handler: (url: string, init?: RequestInit) => Response | Prom
     }) as typeof fetch
     return { fetchImpl, calls }
 }
+
+/** 旧的等价语义参考实现（前向扫描；测试中不保留问题正则，避免再次触发 js/polynomial-redos）。 */
+function legacyStripTrailingSlashes(value: string): string {
+    let lastNonSlashEnd = 0
+    for (let index = 0; index < value.length; index += 1) {
+        if (value.charCodeAt(index) !== 47) {
+            lastNonSlashEnd = index + 1
+        }
+    }
+    return value.slice(0, lastNonSlashEnd)
+}
+
+describe('stripTrailingSlashes', () => {
+    it('keeps legacy golden cases byte-for-byte identical', () => {
+        const cases: Array<[string, string]> = [
+            ['', ''],
+            ['/', ''],
+            ['///', ''],
+            ['https://api.github.com', 'https://api.github.com'],
+            ['https://api.github.com/', 'https://api.github.com'],
+            ['https://api.github.com///', 'https://api.github.com'],
+            ['https://api.github.com/api/v3///', 'https://api.github.com/api/v3'],
+            ['/a//b/', '/a//b'],
+            ['a/b', 'a/b'],
+            ['////a////', '////a'],
+            ['a/b/', 'a/b'],
+        ]
+        for (const [input, expected] of cases) {
+            expect(stripTrailingSlashes(input), JSON.stringify(input)).toBe(expected)
+            expect(expected, JSON.stringify(input)).toBe(legacyStripTrailingSlashes(input))
+        }
+    })
+
+    it('matches legacy semantics across exhaustive small inputs and deterministic fuzz', () => {
+        const alphabet = ['/', 'a', '.', '?', 'x']
+        const mismatches: Array<{ input: string, actual: string, expected: string }> = []
+        const check = (input: string): void => {
+            const actual = stripTrailingSlashes(input)
+            const expected = legacyStripTrailingSlashes(input)
+            if (actual !== expected) {
+                mismatches.push({ input, actual, expected })
+                return
+            }
+            if (actual.endsWith('/')) {
+                mismatches.push({ input, actual, expected: 'no trailing slash' })
+            }
+            if (!input.startsWith(actual)) {
+                mismatches.push({ input, actual, expected: 'result must be prefix' })
+            }
+        }
+        const buildExhaustive = (prefix: string, remaining: number): void => {
+            if (prefix.length > 0) {
+                check(prefix)
+            }
+            if (remaining === 0) {
+                return
+            }
+            for (const char of alphabet) {
+                buildExhaustive(prefix + char, remaining - 1)
+            }
+        }
+        buildExhaustive('', 5)
+        let state = 0x5EED1234
+        const next = (): number => {
+            state = (Math.imul(state, 1664525) + 1013904223) >>> 0
+            return state
+        }
+        for (let iteration = 0; iteration < 4000; iteration += 1) {
+            const length = next() % 129
+            let input = ''
+            for (let index = 0; index < length; index += 1) {
+                input += alphabet[next() % alphabet.length]!
+            }
+            check(input)
+        }
+        expect(mismatches).toEqual([])
+    })
+
+    it('handles 100KB slash witnesses in under 50ms', () => {
+        const witnesses = [
+            `https://api.github.com${'/'.repeat(100_000)}x`,
+            `${'/'.repeat(100_000)}x`,
+            '/'.repeat(100_000),
+            `https://api.github.com${'/'.repeat(100_000)}`,
+        ]
+        for (const witness of witnesses) {
+            const start = performance.now()
+            const actual = stripTrailingSlashes(witness)
+            const elapsed = performance.now() - start
+            expect(elapsed, `witness length=${witness.length}`).toBeLessThan(50)
+            expect(actual).toBe(legacyStripTrailingSlashes(witness))
+        }
+    })
+})
 
 describe('fetchGateAlerts', () => {
     it('fetches allowed endpoints with GET, paginates, normalizes and never leaks tokens', async () => {
@@ -228,6 +323,22 @@ describe('fetchGateAlerts', () => {
             headers: { link: '<https://evil.example/repos/owner/repo/dependabot/alerts?page=2>; rel="next"' },
         }))
         expect(offOrigin.result.sources[0]).toMatchObject({ kind: 'failure', state: 'invalid-response' })
+    })
+
+    it('normalizes trailing apiBase slashes before building allowed alert URLs', async () => {
+        const { fetchImpl, calls } = makeFetch(() => jsonResponse([]))
+        const result = await fetchGateAlerts({
+            repo: REPO,
+            tokens: TOKENS,
+            codeScanningEnabled: false,
+            apiBase: `${API}///`,
+            fetchImpl,
+            sleep: async () => undefined,
+        })
+        expect(result.sources[0]).toMatchObject({ kind: 'ok', state: 'ok' })
+        expect(calls.length).toBe(2)
+        expect(calls.every((call) => call.url.startsWith(`${API}/repos/${REPO}/dependabot/alerts?`))).toBe(true)
+        expect(calls.some((call) => call.url.includes('///'))).toBe(false)
     })
 
     it('maps unknown severities to unknown instead of guessing', async () => {

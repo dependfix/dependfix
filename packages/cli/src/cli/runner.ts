@@ -10,6 +10,7 @@ import { defineCommand, renderUsage, runCommand, runMain, showUsage } from 'citt
 import { toAppError } from '@dependfix/core'
 import type { RuntimeConfig } from '@dependfix/engine'
 import { createPipeline, type PipelineLogger } from '../app/pipeline'
+import { gateCommand } from '../gate'
 import { skillsCommand } from '../skills'
 import { argsDef, type CliInvocation } from './index'
 
@@ -75,6 +76,11 @@ export const dependfixCommand = defineCommand({
     },
     args: argsDef,
     async run({ rawArgs }) {
+        // gate 只读子命令路由（不进入写模式执行链）
+        if (rawArgs[0] === 'gate') {
+            await runCommand(gateCommand, { rawArgs: rawArgs.slice(1) })
+            return
+        }
         // skills 子命令路由（install / doctor）
         if (rawArgs[0] === 'skills') {
             await runCommand(skillsCommand, { rawArgs: rawArgs.slice(1) })
@@ -101,6 +107,11 @@ export const dependfixCommand = defineCommand({
 // --help 会被截获为主命令 usage。此处显式路由到 skills usage。
 
 export async function runDependfixMain(rawArgs: string[] = process.argv.slice(2)): Promise<void> {
+    if (rawArgs[0] === 'gate' && (rawArgs.includes('--help') || rawArgs.includes('-h'))) {
+        console.info(await renderUsage(gateCommand))
+        process.exitCode = 0
+        return
+    }
     if (rawArgs[0] === 'skills' && (rawArgs.includes('--help') || rawArgs.includes('-h'))) {
         console.info(await renderUsage(skillsCommand))
         process.exitCode = 0

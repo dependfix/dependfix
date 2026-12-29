@@ -28,6 +28,10 @@ vi.mock('../skills', () => ({
     skillsCommand: { meta: { name: 'skills' } },
 }))
 
+vi.mock('../gate', () => ({
+    gateCommand: { meta: { name: 'gate' } },
+}))
+
 vi.mock('./index', () => ({
     argsDef: {},
     type: {},
@@ -75,6 +79,19 @@ describe('dependfixCommand', () => {
         expect(runCommand).toHaveBeenCalled()
     })
 
+    it('routes gate subcommand to runCommand without entering write pipeline', async () => {
+        const mockRun = vi.fn().mockResolvedValue(0)
+        vi.mocked(createPipeline).mockReturnValue({
+            parse: vi.fn().mockReturnValue({ ok: true, invocation: {}, config: {} }),
+            run: mockRun,
+        } as any)
+
+        await cmd.run({ rawArgs: ['gate', '--profile', 'release', '--repo', 'owner/repo'] })
+
+        expect(runCommand).toHaveBeenCalled()
+        expect(mockRun).not.toHaveBeenCalled()
+    })
+
     it('runs app for non-skills commands', async () => {
         const mockRun = vi.fn().mockResolvedValue(0)
         vi.mocked(createPipeline).mockReturnValue({
@@ -116,6 +133,12 @@ describe('runDependfixMain', () => {
 
     it('routes skills -h to renderUsage', async () => {
         await runDependfixMain(['skills', '-h'])
+
+        expect(renderUsage).toHaveBeenCalled()
+    })
+
+    it('routes gate --help to renderUsage', async () => {
+        await runDependfixMain(['gate', '--help'])
 
         expect(renderUsage).toHaveBeenCalled()
     })

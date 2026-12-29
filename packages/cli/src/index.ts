@@ -5,6 +5,7 @@ import { runCli, runDependfixMain, type CliRunResult } from './cli/runner'
 export * from '@dependfix/core'
 export * from './cli'
 export * from './cli/runner'
+export * from './gate'
 // engine 公共面（github/fixers/config/report/multirepo/helpers/grouping/runners/
 // alerts/ai/app——cli 的执行内核已全部收归 engine，本行是 cli 公共面的单一转发源）。
 // 技术债：engine 与 cli 自身（skills 等）同名导出会因 `export *` 静默排除

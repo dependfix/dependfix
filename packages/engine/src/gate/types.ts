@@ -167,6 +167,18 @@ export interface GateAlertsSection {
     truncated: boolean
 }
 
+export interface GateReleaseAuthorizationMetadata {
+    authorizedBy: string
+    authorizedAt: string
+    authorizationRef: string
+    auditRecord: string
+}
+
+export interface GateReleaseAuthorizationRecord extends GateReleaseAuthorizationMetadata {
+    enabled: true
+    waiverSource: 'repo-v1'
+}
+
 export interface GateReportV1 {
     reportVersion: 1
     toolVersion: string
@@ -174,6 +186,7 @@ export interface GateReportV1 {
     repository: string
     generatedAt: string
     commit?: string
+    releaseAuthorization?: GateReleaseAuthorizationRecord
     decision: GateDecision
     exitCode: 0 | 1 | 2
     failOn: GateFailOn

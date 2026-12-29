@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process'
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -105,7 +105,7 @@ describe('parseGateArgs', () => {
         [[], 'profile is required'],
         [['--profile', 'bogus', '--repo', 'owner/repo'], 'Invalid --profile'],
         [['--profile', 'release', '--repo', 'owner/repo', '--fail-on', 'none'], 'does not accept --fail-on'],
-        [['--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1'], 'does not accept --waiver-source repo-v1'],
+        [['--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1'], 'requires --release-repo-v1'],
         [['--profile', 'release', '--repo', 'owner/repo', '--no-code-scanning'], 'requires Code Scanning'],
         [['--profile', 'release', '--repo', 'owner/repo', '--baseline', 'b.json'], 'does not accept --baseline'],
         [['--profile', 'daily', '--repo', 'owner/repo', '--waiver-source', 'legacy-release'], 'requires --legacy-format'],
@@ -121,6 +121,69 @@ describe('parseGateArgs', () => {
         [['--profile', 'daily', '--repo', 'owner/repo', '--no-code-scanning', '--code-scanning'], 'Duplicate/conflicting option'],
     ])('rejects invalid args %j', (args, expected) => {
         expect(() => parseGateArgs(args, { env: {} })).toThrow(expected)
+    })
+
+    it('requires explicit release repo-v1 flag plus complete approval/audit metadata', () => {
+        const dir = mkdtempSync(join(tmpdir(), 'dependfix-gate-auth-'))
+        mkdirSync(join(dir, 'docs', 'design', 'governance'), { recursive: true })
+        writeFileSync(join(dir, 'docs', 'design', 'governance', 'example.md'), '# example\n')
+        writeFileSync(join(dir, 'docs', 'design', 'governance', 'audit.md'), '# audit\n')
+        try {
+            const base = [
+                '--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1',
+                '--release-repo-v1',
+                '--release-authorized-by', 'maintainer',
+                '--release-authorized-at', '2026-12-29',
+                '--release-authorization-ref', 'docs/design/governance/example.md',
+                '--release-audit-record', 'docs/design/governance/audit.md',
+            ]
+            const parsed = parseGateArgs(base, { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })
+            expect(parsed).toMatchObject({
+                help: false,
+                options: {
+                    profile: 'release',
+                    waiverSource: 'repo-v1',
+                    releaseRepoV1: {
+                        enabled: true,
+                        authorization: {
+                            authorizedBy: 'maintainer',
+                            authorizedAt: '2026-12-29',
+                            authorizationRef: 'docs/design/governance/example.md',
+                            auditRecord: 'docs/design/governance/audit.md',
+                        },
+                    },
+                },
+            })
+            expect(() => parseGateArgs(base.slice(0, 8), { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow()
+            expect(() => parseGateArgs([
+                '--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1',
+                '--release-repo-v1', '--release-authorized-by', 'maintainer', '--release-authorized-at', '2026-12-29',
+            ], { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow(/requires approval\/audit metadata/)
+            expect(() => parseGateArgs([
+                '--profile', 'daily', '--repo', 'owner/repo', '--waiver-source', 'repo-v1', '--release-repo-v1',
+            ], { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow(/only valid with --profile release/)
+            expect(() => parseGateArgs([
+                '--profile', 'daily', '--repo', 'owner/repo', '--release-authorized-by', 'x',
+            ], { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow(/requires --release-repo-v1/)
+            expect(() => parseGateArgs([
+                '--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1',
+                '--release-repo-v1',
+                '--release-authorized-by', 'maintainer',
+                '--release-authorized-at', '2999-01-01',
+                '--release-authorization-ref', 'docs/design/governance/example.md',
+                '--release-audit-record', 'docs/design/governance/audit.md',
+            ], { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow(/not be in the future/)
+            expect(() => parseGateArgs([
+                '--profile', 'release', '--repo', 'owner/repo', '--waiver-source', 'repo-v1',
+                '--release-repo-v1',
+                '--release-authorized-by', 'maintainer',
+                '--release-authorized-at', '2026-12-29',
+                '--release-authorization-ref', 'docs/TBD.md',
+                '--release-audit-record', 'docs/design/governance/audit.md',
+            ], { env: {}, cwd: dir, now: new Date('2026-12-29T00:00:00.000Z') })).toThrow(/Invalid release authorization metadata/)
+        } finally {
+            rmSync(dir, { recursive: true, force: true })
+        }
     })
 
     it('resolves repo from GITHUB_REPOSITORY or git remote and handles help', () => {
@@ -210,6 +273,43 @@ describe('runGateCli', () => {
             baselinePath: 'prev.json',
         }))
         expect(logs.out.join('\n')).toContain('# gate markdown')
+    })
+
+    it('passes explicit release repo-v1 approval/audit metadata to the runner', async () => {
+        mkdirSync(join(workDir, 'docs', 'design', 'governance'), { recursive: true })
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'example.md'), '# example\n')
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'audit.md'), '# audit\n')
+        const runGateImpl = vi.fn().mockResolvedValue(stubResult())
+        const logs = captureDeps()
+        const code = await runGateCli([
+            '--profile', 'release',
+            '--repo', 'owner/repo',
+            '--waiver-source', 'repo-v1',
+            '--release-repo-v1',
+            '--release-authorized-by', 'maintainer',
+            '--release-authorized-at', '2026-12-29',
+            '--release-authorization-ref', 'docs/design/governance/example.md',
+            '--release-audit-record', 'docs/design/governance/audit.md',
+        ], {
+            cwd: workDir,
+            env: {},
+            runGateImpl: runGateImpl as unknown as typeof import('@dependfix/engine').runGate,
+            ...logs,
+        })
+        expect(code).toBe(0)
+        expect(runGateImpl).toHaveBeenCalledWith(expect.objectContaining({
+            profile: 'release',
+            waiverSource: 'repo-v1',
+            releaseRepoV1: {
+                enabled: true,
+                authorization: {
+                    authorizedBy: 'maintainer',
+                    authorizedAt: '2026-12-29',
+                    authorizationRef: 'docs/design/governance/example.md',
+                    auditRecord: 'docs/design/governance/audit.md',
+                },
+            },
+        }))
     })
 
     it('returns 2 for usage/output errors and 1 for runner exceptions', async () => {

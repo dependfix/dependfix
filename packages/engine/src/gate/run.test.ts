@@ -131,6 +131,72 @@ describe('runGate', () => {
         }
     })
 
+    it('requires explicit release repo-v1 authorization and applies release category restriction', async () => {
+        mkdirSync(join(workDir, '.github'), { recursive: true })
+        const waiverFile = {
+            schemaVersion: 2,
+            waivers: [{
+                source: 'dependabot',
+                id: 'domutils-no-fix-2026-12',
+                ecosystem: 'npm',
+                package: 'domutils',
+                advisory: { ghsa: 'GHSA-42h4-gpjh-8xhf' },
+                scope: 'runtime',
+                manifestPath: 'pnpm-lock.yaml',
+                installedVersion: '3.2.2',
+                category: 'no-fix',
+                reason: 'upstream has no compatible patched release available yet',
+                compensatingControls: ['trusted templates only'],
+                owner: 'security-team',
+                ticket: 'docs/design/governance/example.md',
+                approvedBy: 'maintainer',
+                approvedAt: '2026-12-01',
+                reviewBy: '2027-01-20',
+                expiresAt: '2027-05-01',
+            }],
+        }
+        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), JSON.stringify(waiverFile))
+        mkdirSync(join(workDir, 'docs', 'design', 'governance'), { recursive: true })
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'example.md'), '# example approval\n')
+        writeFileSync(join(workDir, 'docs', 'design', 'governance', 'audit.md'), '# audit record\n')
+        const authorization = {
+            authorizedBy: 'maintainer',
+            authorizedAt: '2026-12-29',
+            authorizationRef: 'docs/design/governance/example.md',
+            auditRecord: 'docs/design/governance/audit.md',
+        }
+
+        await expect(runGate(baseOptions(workDir, { waiverSource: 'repo-v1' }))).rejects.toThrow('requires explicit releaseRepoV1')
+        await expect(runGate(baseOptions(workDir, {
+            waiverSource: 'repo-v1',
+            releaseRepoV1: { enabled: true, authorization: { ...authorization, auditRecord: 'docs/TBD.md' } },
+        }))).rejects.toThrow('authorization invalid')
+        await expect(runGate(baseOptions(workDir, {
+            waiverSource: 'repo-v1',
+            releaseRepoV1: { enabled: true, authorization: { ...authorization, auditRecord: 'docs/design/governance/missing.md' } },
+        }))).rejects.toThrow('auditRecord file not found')
+
+        const controlled = await runGate(baseOptions(workDir, {
+            waiverSource: 'repo-v1',
+            releaseRepoV1: { enabled: true, authorization },
+        }))
+        expect(controlled.exitCode).toBe(0)
+        expect(controlled.report.decision).toBe('pass')
+        expect(controlled.report.counts.alertsWaived).toBe(1)
+        expect(controlled.report.releaseAuthorization).toEqual({ enabled: true, waiverSource: 'repo-v1', ...authorization })
+        expect(controlled.markdown).toContain('受控 release repo-v1 授权')
+
+        waiverFile.waivers[0].category = 'mitigated'
+        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), JSON.stringify(waiverFile))
+        const stricter = await runGate(baseOptions(workDir, {
+            waiverSource: 'repo-v1',
+            releaseRepoV1: { enabled: true, authorization },
+        }))
+        expect(stricter.exitCode).toBe(1)
+        expect(stricter.report.decision).toBe('block')
+        expect(stricter.report.counts.alertsWaived).toBe(0)
+    })
+
     it('fails closed on invalid baseline and supports valid baseline newAlerts', async () => {
         const invalid = await runGate(baseOptions(workDir, { profile: 'daily', baselineJson: { reportVersion: 2 } }))
         expect(invalid.exitCode).toBe(1)

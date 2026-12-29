@@ -72,6 +72,12 @@ export function renderGateMarkdown(report: GateReportV1): string {
     if (report.commit) {
         lines.push(`- Commit：${inline(report.commit, 64)}`)
     }
+    if (report.releaseAuthorization) {
+        const auth = report.releaseAuthorization
+        lines.push(`- 受控 release repo-v1 授权：${inline(auth.authorizedBy)}（${inline(auth.authorizedAt, 32)}）`)
+        lines.push(`  - 授权依据：${inline(auth.authorizationRef, 240)}`)
+        lines.push(`  - 审计记录：${inline(auth.auditRecord, 240)}`)
+    }
     lines.push(`- 统计摘要：${inline(report.summaryText, 500)}`)
     lines.push('')
 
@@ -177,7 +183,7 @@ export function renderGateMarkdown(report: GateReportV1): string {
         }
     }
     lines.push('')
-    lines.push('> 说明：本报告只读生成，不调用修复 / 建 PR / dismiss / 写 API；legacy-release 仅回放旧门禁台账且旧门禁仍为权威；release profile 不启用 repo-v1；Secret Scanning 不在 v1 范围。')
+    lines.push('> 说明：本报告只读生成，不调用修复 / 建 PR / dismiss / 写 API；legacy-release 仅回放旧门禁台账且旧门禁仍为权威；release profile 默认不启用 repo-v1，仅在显式受控授权（`--release-repo-v1` + 审批 / 审计元数据）时使用 `repo-v1`；Secret Scanning 不在 v1 范围。')
     lines.push('')
     return lines.join('\n')
 }

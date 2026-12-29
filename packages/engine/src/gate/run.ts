@@ -6,12 +6,15 @@ import { renderGateMarkdown } from './markdown'
 import { evaluateGatePolicy } from './policy'
 import { evaluateLegacyReleaseWaivers } from './legacy'
 import { evaluateRepoV1Waivers } from './repo-v1'
+import { validateReleaseAuthorizationMetadata } from './release-auth'
 import { resolveGateTokens } from './tokens'
 import {
     createEmptyWaiverEvaluation,
     type GateFailOn,
     type GateLegacyFormat,
     type GateProfile,
+    type GateReleaseAuthorizationMetadata,
+    type GateReleaseAuthorizationRecord,
     type GateReportV1,
     type GateTokens,
     type GateWaiverEvaluation,
@@ -24,6 +27,11 @@ export interface GateRunOptions {
     workDir: string
     waiverSource: GateWaiverSource
     legacyFormat?: GateLegacyFormat
+    /** 仅显式启用 release + repo-v1 受控路径时传入（默认不启用） */
+    releaseRepoV1?: {
+        enabled: true
+        authorization: GateReleaseAuthorizationMetadata
+    }
     failOn: GateFailOn
     codeScanningEnabled?: boolean
     tokens?: Pick<GateTokens, 'dependabot' | 'codeScanning'>
@@ -53,13 +61,11 @@ export interface GateRunResult {
 
 /** 执行一次只读 gate：采集 -> 豁免评估 -> 策略判定 -> Markdown 渲染（不写文件 / 不调用写 API）。 */
 export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
-    if (options.profile === 'release' && options.waiverSource === 'repo-v1') {
-        throw new Error('release profile does not accept repo-v1 waiver source')
-    }
+    const today = options.today ?? new Date()
+    const releaseAuthorization = resolveReleaseAuthorization(options, today)
     const env = options.env ?? process.env
     const tokens = options.tokens ?? resolveGateTokens(env)
     const codeScanningEnabled = options.codeScanningEnabled ?? true
-    const today = options.today ?? new Date()
     const fetched = await fetchGateAlerts({
         repo: options.repository,
         tokens,
@@ -81,6 +87,7 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
         repository: options.repository,
         alerts: fetched.alerts,
         today,
+        profile: options.profile,
     })
 
     const policyErrors: string[] = []
@@ -110,12 +117,35 @@ export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
         sources: fetched.sources,
         waiver,
         ...(baselineKeys ? { baselineKeys } : {}),
+        ...(releaseAuthorization ? { releaseAuthorization } : {}),
         ...(policyErrors.length > 0 ? { policyErrors } : {}),
     })
     return {
         report: policy.report,
         markdown: renderGateMarkdown(policy.report),
         exitCode: policy.exitCode,
+    }
+}
+
+function resolveReleaseAuthorization(options: GateRunOptions, today: Date): GateReleaseAuthorizationRecord | undefined {
+    if (options.profile !== 'release' || options.waiverSource !== 'repo-v1') {
+        if (options.releaseRepoV1?.enabled) {
+            throw new Error('releaseRepoV1 is only valid with release profile and repo-v1 waiver source')
+        }
+        return undefined
+    }
+    const config = options.releaseRepoV1
+    if (!config?.enabled) {
+        throw new Error('release profile repo-v1 requires explicit releaseRepoV1.enabled and approval/audit metadata')
+    }
+    const validated = validateReleaseAuthorizationMetadata(config.authorization, { today, workDir: options.workDir })
+    if (!validated.authorization) {
+        throw new Error(`release repo-v1 authorization invalid: ${validated.reasons.join('; ')}`)
+    }
+    return {
+        enabled: true,
+        waiverSource: 'repo-v1',
+        ...validated.authorization,
     }
 }
 
@@ -126,6 +156,7 @@ function evaluateWaiverSource(input: {
     repository: string
     alerts: Parameters<typeof evaluateRepoV1Waivers>[0]['alerts']
     today: Date
+    profile: GateProfile
 }): GateWaiverEvaluation {
     if (input.waiverSource === 'none') {
         return createEmptyWaiverEvaluation('none')
@@ -136,6 +167,7 @@ function evaluateWaiverSource(input: {
             repository: input.repository,
             alerts: input.alerts,
             today: input.today,
+            mode: input.profile === 'release' ? 'release' : 'preview',
         })
     }
     if (!input.legacyFormat) {

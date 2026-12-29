@@ -61,6 +61,7 @@ export async function runGateCli(rawArgs: string[], deps: GateCliDeps = {}): Pro
             workDir: cwd,
             waiverSource: options.waiverSource,
             ...(options.legacyFormat ? { legacyFormat: options.legacyFormat } : {}),
+            ...(options.releaseRepoV1 ? { releaseRepoV1: options.releaseRepoV1 } : {}),
             failOn: options.failOn,
             codeScanningEnabled: options.codeScanningEnabled,
             env,

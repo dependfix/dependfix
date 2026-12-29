@@ -20,7 +20,7 @@ const INSTALLED_VERSION_PATTERN = /^[vV]?\d+(?:\.\d+)*(?:[-+][0-9A-Za-z.+-]+)?$/
 const DEPENDENCY_PATH_PATTERN = /^[^>\s]+(?:>[^>\s]+)*$/
 const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/
 export const TICKET_PATTERN = /^(?!(?:.*\.\.))(https:\/\/(?:[A-Za-z0-9-]+\.)+[A-Za-z]{2,}(?:\/[A-Za-z0-9._/-]+)?|(?:docs|\.github)\/[A-Za-z0-9._/-]+\.md)(?:#[A-Za-z0-9._-]+)?$/
-const PLACEHOLDER_PATTERN = /\b(?:none|tbd|todo|placeholder|n\/a|na|tba)\b/i
+export const PLACEHOLDER_PATTERN = /\b(?:none|tbd|todo|placeholder|n\/a|na|tba)\b/i
 export const SECRET_PATTERNS: readonly RegExp[] = [
     /-----BEGIN [A-Z ]*PRIVATE KEY-----/i,
     /\b(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}\b/,

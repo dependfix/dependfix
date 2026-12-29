@@ -8,6 +8,7 @@ import {
     type GateDecision,
     type GateFailOn,
     type GateProfile,
+    type GateReleaseAuthorizationRecord,
     type GateReportV1,
     type GateSeverityCounts,
     type GateSourceStatus,
@@ -28,6 +29,7 @@ export interface GatePolicyInput {
     sources: readonly GateSourceStatus[]
     waiver: GateWaiverEvaluation
     baselineKeys?: ReadonlySet<string>
+    releaseAuthorization?: GateReleaseAuthorizationRecord
     /** 调用方收集的额外 fail-closed 错误（如 baseline 读取 / 格式失败） */
     policyErrors?: readonly string[]
 }
@@ -219,6 +221,7 @@ export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
         repository: input.repository,
         generatedAt: input.generatedAt,
         ...(input.commit ? { commit: input.commit } : {}),
+        ...(input.releaseAuthorization ? { releaseAuthorization: input.releaseAuthorization } : {}),
         decision,
         exitCode,
         failOn,

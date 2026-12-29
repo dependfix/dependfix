@@ -5,9 +5,11 @@ import {
     GATE_LEGACY_FORMATS,
     GATE_PROFILES,
     GATE_WAIVER_SOURCES,
+    validateReleaseAuthorizationMetadata,
     type GateFailOn,
     type GateLegacyFormat,
     type GateProfile,
+    type GateReleaseAuthorizationMetadata,
     type GateWaiverSource,
 } from '@dependfix/engine'
 
@@ -24,6 +26,10 @@ export interface GateCliOptions {
     failOn: GateFailOn
     waiverSource: GateWaiverSource
     legacyFormat?: GateLegacyFormat
+    releaseRepoV1?: {
+        enabled: true
+        authorization: GateReleaseAuthorizationMetadata
+    }
     codeScanningEnabled: boolean
     baselinePath?: string
     jsonOut?: string
@@ -60,6 +66,26 @@ export const gateArgsDef = {
         type: 'string' as const,
         description: `legacy-release 固定格式：${GATE_LEGACY_FORMATS.join(' | ')}`,
     },
+    'release-repo-v1': {
+        type: 'boolean' as const,
+        description: '受控路径：显式允许 release profile 使用 repo-v1（必须同时提供审批 / 审计元数据）',
+    },
+    'release-authorized-by': {
+        type: 'string' as const,
+        description: '受控 release repo-v1 审批人',
+    },
+    'release-authorized-at': {
+        type: 'string' as const,
+        description: '受控 release repo-v1 审批日期（YYYY-MM-DD）',
+    },
+    'release-authorization-ref': {
+        type: 'string' as const,
+        description: '受控 release repo-v1 授权依据（https 链接或仓库相对 md 文档）',
+    },
+    'release-audit-record': {
+        type: 'string' as const,
+        description: '受控 release repo-v1 审计记录（https 链接或仓库相对 md 文档）',
+    },
     baseline: {
         type: 'string' as const,
         description: '非 release 基线报告路径（reportVersion 1 gate JSON）',
@@ -88,6 +114,10 @@ const VALUE_FLAGS = new Set([
     'fail-on',
     'waiver-source',
     'legacy-format',
+    'release-authorized-by',
+    'release-authorized-at',
+    'release-authorization-ref',
+    'release-audit-record',
     'baseline',
     'json-out',
     'md-out',
@@ -107,6 +137,11 @@ export const GATE_USAGE = `用法：dependfix gate --profile <${GATE_PROFILES.jo
   --fail-on <level>        非 release：none | critical | high（默认 none；release 禁止传入）
   --waiver-source <source> none | legacy-release | repo-v1（默认 none；release 仅 none / legacy-release）
   --legacy-format <format> ${GATE_LEGACY_FORMATS.join(' | ')}（仅 legacy-release）
+  --release-repo-v1        受控允许 release 使用 repo-v1（必须同时提供以下四项审批 / 审计元数据）
+  --release-authorized-by <name>       审批人
+  --release-authorized-at <YYYY-MM-DD> 审批日期
+  --release-authorization-ref <ref>    授权依据（https 链接或仓库相对 md）
+  --release-audit-record <ref>         审计记录（https 链接或仓库相对 md）
   --baseline <path>        非 release 可选：上次 reportVersion 1 JSON 报告
   --json-out <path>        JSON 报告输出路径
   --md-out <path>          Markdown 报告输出路径
@@ -122,14 +157,16 @@ export const GATE_USAGE = `用法：dependfix gate --profile <${GATE_PROFILES.jo
 
 export function parseGateArgs(
     rawArgs: string[],
-    context: { env?: NodeJS.ProcessEnv, cwd?: string } = {},
+    context: { env?: NodeJS.ProcessEnv, cwd?: string, now?: Date } = {},
 ): GateParseResult {
     const env = context.env ?? process.env
     const cwd = context.cwd ?? process.cwd()
+    const now = context.now ?? new Date()
     const values = new Map<string, string>()
     let codeScanning: boolean | undefined
     let codeScanningSeen = false
     let noCodeScanningRequested = false
+    let releaseRepoV1Seen = false
     let help = false
 
     for (let index = 0; index < rawArgs.length; index += 1) {
@@ -147,6 +184,13 @@ export function parseGateArgs(
                 noCodeScanningRequested = true
             }
             codeScanning = arg === '--code-scanning'
+            continue
+        }
+        if (arg === '--release-repo-v1') {
+            if (releaseRepoV1Seen) {
+                throw new GateUsageError('Duplicate option: --release-repo-v1')
+            }
+            releaseRepoV1Seen = true
             continue
         }
         if (!arg.startsWith('--')) {
@@ -217,8 +261,47 @@ export function parseGateArgs(
     if (waiverSource !== 'legacy-release' && legacyFormatRaw !== undefined) {
         throw new GateUsageError('--legacy-format is only valid with --waiver-source legacy-release')
     }
-    if (profile === 'release' && waiverSource === 'repo-v1') {
-        throw new GateUsageError('release profile does not accept --waiver-source repo-v1')
+    const releaseAuthInput: Record<string, string | undefined> = {
+        authorizedBy: values.get('release-authorized-by'),
+        authorizedAt: values.get('release-authorized-at'),
+        authorizationRef: values.get('release-authorization-ref'),
+        auditRecord: values.get('release-audit-record'),
+    }
+    const releaseAuthFlags: Record<string, string> = {
+        authorizedBy: '--release-authorized-by',
+        authorizedAt: '--release-authorized-at',
+        authorizationRef: '--release-authorization-ref',
+        auditRecord: '--release-audit-record',
+    }
+    const hasReleaseAuthMetadata = Object.values(releaseAuthInput).some((value) => value !== undefined)
+    let releaseRepoV1: GateCliOptions['releaseRepoV1']
+    if (releaseRepoV1Seen) {
+        if (profile !== 'release' || waiverSource !== 'repo-v1') {
+            throw new GateUsageError('--release-repo-v1 is only valid with --profile release --waiver-source repo-v1')
+        }
+        const missing = Object.entries(releaseAuthInput)
+            .filter(([, value]) => value === undefined)
+            .map(([key]) => releaseAuthFlags[key]!)
+        if (missing.length > 0) {
+            throw new GateUsageError(`--release-repo-v1 requires approval/audit metadata: ${missing.join(', ')}`)
+        }
+        const validated = validateReleaseAuthorizationMetadata({
+            authorizedBy: releaseAuthInput.authorizedBy,
+            authorizedAt: releaseAuthInput.authorizedAt,
+            authorizationRef: releaseAuthInput.authorizationRef,
+            auditRecord: releaseAuthInput.auditRecord,
+        }, { today: now, workDir: cwd })
+        if (!validated.authorization) {
+            throw new GateUsageError(`Invalid release authorization metadata: ${validated.reasons.join('; ')}`)
+        }
+        releaseRepoV1 = { enabled: true, authorization: validated.authorization }
+    } else {
+        if (profile === 'release' && waiverSource === 'repo-v1') {
+            throw new GateUsageError('release profile repo-v1 requires --release-repo-v1 with approval/audit metadata')
+        }
+        if (hasReleaseAuthMetadata) {
+            throw new GateUsageError('release authorization metadata requires --release-repo-v1')
+        }
     }
 
     const codeScanningEnabled = codeScanning ?? true
@@ -236,6 +319,7 @@ export function parseGateArgs(
         failOn: failOn as GateFailOn,
         waiverSource,
         ...(legacyFormatRaw !== undefined ? { legacyFormat: legacyFormatRaw as GateLegacyFormat } : {}),
+        ...(releaseRepoV1 ? { releaseRepoV1 } : {}),
         codeScanningEnabled,
         ...(baselinePath !== undefined ? { baselinePath } : {}),
         ...optionalValue(values, 'json-out', 'jsonOut'),

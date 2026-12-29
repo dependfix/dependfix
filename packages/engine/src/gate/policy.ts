@@ -1,6 +1,7 @@
 import {
     emptySeverityCounts,
     gateAlertKey,
+    MAX_REPORT_ALERTS_PER_SECTION,
     type GateAlert,
     type GateAlertRecord,
     type GateCounts,
@@ -13,7 +14,6 @@ import {
     type GateWaiverEvaluation,
 } from './types'
 
-const MAX_REPORT_ALERTS_PER_SECTION = 200
 const BLOCKING_SEVERITIES: ReadonlySet<string> = new Set(['critical', 'high'])
 
 export interface GatePolicyInput {

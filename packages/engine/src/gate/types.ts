@@ -13,6 +13,9 @@ export type GateLegacyFormat = (typeof GATE_LEGACY_FORMATS)[number]
 export const GATE_FAIL_ON_VALUES = ['none', 'critical', 'high'] as const
 export type GateFailOn = (typeof GATE_FAIL_ON_VALUES)[number]
 
+/** 单段告警列表在 JSON / Markdown 报告中的展示上限（计数不受影响）。 */
+export const MAX_REPORT_ALERTS_PER_SECTION = 200
+
 export type GateDecision = 'pass' | 'report' | 'block' | 'error'
 export type GateSeverity = 'critical' | 'high' | 'medium' | 'low' | 'unknown'
 export type GateSourceName = 'dependabot' | 'code-scanning'

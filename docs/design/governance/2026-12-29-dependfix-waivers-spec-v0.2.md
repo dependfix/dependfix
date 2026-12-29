@@ -1,6 +1,6 @@
 # dependfix 告警豁免文件规范 v0.2（Code Scanning 扩展，2026-12-29）
 
-> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。
+> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；2026-12-30 按用户裁定追加固定内置 **test-only observe（范围外观察）** 规则（非豁免、不写入豁免文件、critical 永不 observe）；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。
 >
 > **授权 / 依据**：用户 2026-12-29 裁定（Code Scanning 豁免走 v0.2；legacy-release 只读回放旧门禁台账含 Code Scanning 条目）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[S2 只读 gate 实现记录](./2026-12-29-s2-readonly-gate.md)；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)。
 >
@@ -93,7 +93,7 @@
 - **精确身份**：`ruleId` 与 `location` 必须与实时告警精确相等（大小写按原值，不做通配 / 模糊 / 同 rule 连带）；`alertNumber` 仅审计参考，不参与身份。
 - **状态与 category 绑定**：`dismissed` 的 High 仅 `false-positive` 可豁免（`reason` 须写明原 dismiss 原因）；`open` 的 High 仅接受 `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`（`false-positive` 不豁免 open，反之亦然）。Critical 永不匹配（含 dismissed）。**release 限制**：`mitigated` / `accepted-risk` 不得作为发布放行依据（`security.md §5.9` 对 open High 仅接受 `no-fix` / `hard-fix`）；受控 release repo-v1 模式已在运行时强制该子集，按仓切换仍需另行授权。
 - **到期 / 复审**：`expiresAt` 已过条目失效且不复用；命中原过期条目的告警记 `reExposedAlerts` 并保持未豁免；`reviewBy <= 今日 + 30 天` 为 `reviewDueEntries`；重复命中记录 `duplicateWaiverMatches`，未命中有效条目记 `unusedWaiverEntries`。
-- **测试路径 / observe 边界**：v0.2 默认**不**自动将 `tests/` 等测试路径告警降为 observe；momei 旧门禁对测试路径 dismissed Code Scanning 的 observe 语义仅由 `legacy-release` 回放（旧门禁权威）。如需在 v0.2 引入类似范围，须单独立项明确证据与审批边界，禁止静默沿用。
+- **测试路径 / test-only observe（2026-12-30 用户裁定，固定内置）**：Code Scanning 告警为**已知非 critical**（`high` / `medium` / `low`），且 `location` 位于 `tests/` 前缀、含 `.test.` / `.spec.`（大小写不敏感），或 `classifications` 含 `test` / `tests` → 归类为 **范围外 observe（test-only observe）**，不阻断发布；判定特征与 momei 旧门禁对齐（`momei` #39–#42 保持 observe）。边界：① **critical 永不 observe**（即使位于测试路径 / dismissed / 旧台账误标，仍按发布红线阻断）；② `unknown` 严重级、无法判定路径且无测试分类按 fail-closed 不 observe；③ 仅 Code Scanning 来源，Dependabot 语义不变；④ **不是豁免**：不写入 `.github/dependfix-waivers.json`、不计入 `alertsWaived` / 豁免条目 / 180 天审批统计、不改变 GitHub 告警状态，不要求修复；⑤ 规则固定内置，不得由 `.github/dependfix.yml` / 豁免文件 / 环境变量开启或放宽；⑥ 报告独立披露：`counts.observedAlerts` / `counts.observedOutOfScope` 与 `alerts.observed` 列表（含 `ruleId` / `locationPath` / `observedBasis` / `observedReason` 判定依据），与 waived / unfixed 分开，JSON / Markdown / Step Summary 同步；⑦ `gate-migrate` 跳过旧台账中测试路径 Code Scanning 条目（不生成 repo-v1 候选/缺口）；⑧ `gate-reconcile` 将双侧 observe 计为 `equivalent-observed`（不计决策差异）。
 - **未知级别**：Code Scanning `security_severity_level` 优先；缺失时 `rule.severity` 映射 `error→high` / `warning→medium` / `note|none→low`；仍无法判定 → fail-closed（error）。
 - **与 Critical / High 发布口径的关系**：v0.2 不扩大发布豁免；`security.md §5.9` 的 critical 禁止、High 人工批准、fail-closed 与旧台账权威保持不变。
 
@@ -104,7 +104,7 @@
 | 现有条目（只读快照 2026-12-29） | 旧载体与字段 | v0.2 映射 | 迁移缺口 / 需 owner 确认 |
 |:--|:--|:--|:--|
 | **caomei-auth #20**（high，`js/insufficient-password-hash`） | `.github/security-alert-exemptions.json`：`source=code-scanning`、`alertNumber=20`、`ruleId=js/insufficient-password-hash`、`path=server/utils/oauth-client-view.ts`、`category=false-positive`、`expiresAt=2027-05-31`、`reason`（311 字符）、`tracking=docs/design/governance/2026-11-05-codeql-20-review.md` | `source=code-scanning`、`ruleId=js/insufficient-password-hash`、`location=server/utils/oauth-client-view.ts`、`category=false-positive`、`alertNumber=20`（仅参考）、`reason` 原文（≤500）、`ticket` 指向原复核文档；旧 `note`（上游 1.7.14 已支持自定义 hash 但存量哈希不可回填、故不迁移）保留在复核文档 / ticket 引用，不进入 `reason` | 需补 `owner` / `approvedBy` / `approvedAt` / `reviewBy`（owner 确认）。2027-05-31 距 2026-11-05 超过 180 天；若保留 `expiresAt=2027-05-31`，`approvedAt` 须 ≥ 2026-12-02（重新审批）或缩短 `expiresAt`/`reviewBy` 至 180 天内。旧台账在迁移前继续权威。 |
-| **momei #43**（high，`js/bad-tag-filter`） | `.github/security/security-alert-exceptions.json`：`id=43`、`source=code-scanning`、`severity=high`、`category=false-positive`、`target=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`expiresAt=2027-05-15`、`reason`（161 字符）、`review`、`tracking=docs/design/governance/2026-11-03-release-security-gate-dismissed-fail-closed.md` | `source=code-scanning`、`ruleId=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`category=false-positive`、`alertNumber=43`（仅参考）、`reason` 原文、`ticket` 指向原追踪文档；旧 `review` 条件文本（有效至 2027-05-15；规则不再报告 / 口径变化后复核）映射到 `reviewBy` / `expiresAt` 与 tracking 文档说明 | 需补 `owner` / `approvedBy` / `approvedAt` / `reviewBy`（owner 确认）；`expiresAt=2027-05-15` 要求 `approvedAt` ≥ 2026-11-16（迁移审批可满足）。momei #39–#42（dismissed 测试路径）在旧门禁为 observe，不在旧 exceptions 台账；v0.2 不自动承接（如需保留则单独立项）。旧双台账 / 旧门禁继续权威。 |
+| **momei #43**（high，`js/bad-tag-filter`） | `.github/security/security-alert-exceptions.json`：`id=43`、`source=code-scanning`、`severity=high`、`category=false-positive`、`target=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`expiresAt=2027-05-15`、`reason`（161 字符）、`review`、`tracking=docs/design/governance/2026-11-03-release-security-gate-dismissed-fail-closed.md` | `source=code-scanning`、`ruleId=js/bad-tag-filter`、`location=scripts/docs/check-doc-markers.mjs`、`category=false-positive`、`alertNumber=43`（仅参考）、`reason` 原文、`ticket` 指向原追踪文档；旧 `review` 条件文本（有效至 2027-05-15；规则不再报告 / 口径变化后复核）映射到 `reviewBy` / `expiresAt` 与 tracking 文档说明 | 需补 `owner` / `approvedBy` / `approvedAt` / `reviewBy`（owner 确认）；`expiresAt=2027-05-15` 要求 `approvedAt` ≥ 2026-11-16（迁移审批可满足）。momei #39–#42（dismissed 测试路径）在旧门禁为 observe，不在旧 exceptions 台账；v0.2 已由内置 test-only observe 规则承接（非豁免、不写入豁免文件）。旧双台账 / 旧门禁继续权威。 |
 | **rss-impact-server**（人工 Markdown） | `docs/security-waivers.md`：2 条 High `domutils` 有条件豁免（`GHSA-42h4-gpjh-8xhf` / `GHSA-67qx-9g9r-35qr`，reviewBy 2027-03-31）；Markdown 非机器台账；另 Code Scanning dismissed critical #9（`js/request-forgery`）不在人工表内 | **不自动解析 / 不自动迁移**；High domutils 若迁 v0.2 需按 v0.1 Dependabot 字段补 `ecosystem` / `package` / `advisory` / `scope` / `owner` / `ticket` / 审批与 180 天日期（≤2027-03-31 需 approvedAt ≥ 2026-10-02 或重新审批）；Critical #9 **不可豁免**，必须修复 / 复扫或下线 | 旧 Markdown 仍为人工权威；`legacy-release` 无该人工格式（只支持固定白名单 `dependfix-release` / `momei-dual`），rss-impact-server 试点以 `none` 只读对照并记录 Critical 阻断；迁移需 owner 决策与逐条确认。 |
 
 **迁移步骤（后续阶段，不在 S2）**：
@@ -116,7 +116,7 @@
 ## 6. legacy-release 过渡与移除条件
 
 - S2 `dependfix gate --waiver-source legacy-release` 仅只读回放**固定白名单**旧台账：`dependfix-release`（`.github/release-security-exemptions.json`）与 `momei-dual`（momei 双台账，预先定义复合格式）；不接受自由路径 / URL，不解析 rss-impact-server 人工 Markdown。
-- `legacy-release` 保留旧门禁语义（含 Code Scanning `location`、dismissed `false-positive`、momei allowlist / defer / test-path observe）；**旧门禁仍为权威**，gate 结果用于并行报告与迁移验证，不替换现有发布台账 / workflow。
+- `legacy-release` 保留旧门禁语义（含 Code Scanning `location`、dismissed `false-positive`、momei allowlist / defer）；momei 测试路径 observe 与 v0.2 内置 test-only observe 同源对齐（policy 统一按内置规则计数 / 披露）。**旧门禁仍为权威**，gate 结果用于并行报告与迁移验证，不替换现有发布台账 / workflow。
 - `repo-v1` 默认仅允许非 release profile 只读预览；release 默认拒绝 `repo-v1`、`--fail-on`、`--baseline` 与关闭 Code Scanning。2026-12-29 实现受控路径：仅显式 `--release-repo-v1`（引擎 `releaseRepoV1.enabled`）且同时提供有效审批 / 审计元数据（审批人、审批日期、授权依据、审计记录；本地文档须真实存在）时允许 release 使用 `repo-v1`，缺失 / 非法一律 fail-closed；默认行为不变，**不自动切换发布台账**。S2 不切换发布台账；按仓切换 `repo-v1` 仍需另获明确授权（含逐仓迁移 PR、迁移后等价双跑、审批 / 审计记录）。
 - **移除 legacy 适配条件**：v0.2 运行时实现并获授权；相关仓迁移 PR 完成且旧台账保留满一个发布周期或维护者确认；双跑等价验证通过；`security.md §5.9` 与 review 检查点矩阵同步更新；移除后删除对应格式白名单、测试与文档说明。
 
@@ -125,5 +125,5 @@
 - 平台持久化 / 通知口径（当前仅 CLI / Action 只读报告与本地 dry-run 候选）。
 - release **默认**切换 `repo-v1`（未授权未实现；默认仍 `none`（不自动回放 `legacy-release`）；仅提供显式受控路径，按仓切换需另行授权 + 迁移 PR + 等价双跑 + 审计记录）。
 - caomei-auth #20 / momei #43 / rss-impact-server 的实际迁移 PR 与 owner 审批。
-- momei 测试路径 observe 语义是否进入 v0.2（当前仅 legacy-release 保留旧门禁语义）。
 - `waiverMode=enforce`（仅管理员授权，本批不实现）。
+- **已实现（2026-12-30）**：固定内置 test-only observe（范围外观察，非豁免；规则与边界见 §4；momei #39–#42 已对齐，不再列入待实现）。

@@ -18,6 +18,7 @@
 >
 > **2026-12-29 M88 归档 + S1 实现**：用户 2026-12-29 裁定归档 M88 并推进 S1；M88（F2 + F3，2/2）已归档，F1 已随 2026-12-26 push `4240955b` 进入 `origin/master`；S1 阶段 0（只读豁免报告）已实现并落档 [S1 实证](../design/governance/2026-12-29-s1-waiver-report.md)；候选池移除已完成 F1 / S1（6 → 4），S2 保留（未授权）。详见 [M88 归档分片](archive/todo-archive-phases-m88.md)。
 >
+> **2026-12-30 test-only observe 语义实现（仅本地提交）**：用户 2026-12-30 裁定 momei #39–#42 保持 observe 语义；dependfix v0.2 实现固定内置 test-only observe（Code Scanning 已知非 critical + 测试路径/文件名/分类 → 范围外 observe；非豁免、critical 永不 observe、unknown/无法判定 fail-closed、不可由仓库配置放宽；报告 `observedOutOfScope` + `alerts.observed` 独立披露；`gate-reconcile` `equivalent-observed`；`gate-migrate` 跳过测试路径条目）。momei 快照重跑 #39–#42 等价 observe、stricter 0（missing 3 仍待迁移）；未 push；详见 [实现记录 §6](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)。
 > **2026-12-29 v0.2 运行时 / release 受控 repo-v1 / 迁移准备（仅本地提交）**：用户 2026-12-29 授权推进安全门禁规范迁移；已本地实现 Code Scanning v0.2 豁免运行时（schemaVersion 2 / ruleId+location / fail-closed）、release 显式受控 repo-v1 路径（`--release-repo-v1` + 审批/审计元数据 fail-closed；默认仍未切换）、`gate-reconcile` 等价双跑对账与 `gate-migrate` 候选 dry-run；试点 momei / rss-impact-server / dependfix 仅只读快照对账并输出本地报告（未改目标仓库）。详见 [实现记录](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)；未 push / 未发布 / 未自动迁移 / 未实现 enforce；残余见「S2 残余」更新。
 > **2026-12-29 S2 只读 gate 实现（仅本地提交）**：用户 2026-12-29 授权启动 S2（只读 `dependfix gate` + legacy-release 固定白名单 + §5.9 / v0.1 边界修订 + Code Scanning v0.2 规范 + Secret 优先级 + 试点仓 momei / rss-impact-server 只读对账）；实现与对账见 [S2 记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；候选池移除 S2（4 → 3），残余（release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移 / 推送）登记于「S2 残余」；未 push / 未发布 / 未触发 release。
 >
@@ -295,7 +296,7 @@
 
 - **v0.2 运行时与受控 release 路径**：已本地实现（schemaVersion 2 校验 / Code Scanning `ruleId`+`location` 精确匹配 / fail-closed；release 仅显式 `--release-repo-v1` + 审批/审计元数据 fail-closed 允许 repo-v1）；**release 默认仍不启用 repo-v1、不切换发布台账**，按仓切换需另行授权 + 迁移 PR + 迁移后等价双跑 + 审计记录。
 - **旧台账迁移**：`gate-migrate` 候选 dry-run 已实现并对 momei（9 候选）/ rss-impact-server（2 候选）/ dependfix（1 候选）生成报告；所有候选缺 owner / approvedBy / approvedAt 等 owner 确认项，未实际迁移；caomei-auth #20、momei #43 仍保留原仓旧台账；rss-impact-server 人工 Markdown 仍为人工权威（`legacy-release` 不解析，Critical #9 永不豁免须修复 / 复扫 / 下线）；禁止静默迁移。
-- **试点对账结论与残余**：momei 双跑 legacy `pass` vs repo-v1 缺失 `block`（漏豁免 3：domutils #319/#320 + #43；更严格 4：测试路径 observe #39–#42）；rss-impact-server `none` 基线与未迁移 repo-v1 均 `block`（仅代表无豁免基线，不代表人工台账等价）；dependfix 本仓发现 Code Scanning open high #34（`js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`）未在旧台账；2026-12-30 已本地线性扫描修复（待 push 后 Code Scanning 复扫关闭，不 push/不 dismiss）。
+- **试点对账结论与残余**：momei 双跑 legacy `pass` vs repo-v1 缺失 `block`（2026-12-30 内置 test-only observe 后：#39–#42 observed 4 等价，stricter 0；漏豁免 3：domutils #319/#320 + #43 仍待 repo-v1 迁移）；rss-impact-server `none` 基线与未迁移 repo-v1 均 `block`（仅代表无豁免基线，不代表人工台账等价）；dependfix 本仓发现 Code Scanning open high #34（`js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`）未在旧台账；2026-12-30 已本地线性扫描修复（待 push 后 Code Scanning 复扫关闭，不 push/不 dismiss）。
 - **`waiverMode=enforce`**：仅管理员授权，未实现；pipeline 默认仍 `off`（S1 report）。
 - **推送 / 发布 / 模板生效**：本轮及 S2 提交仅本地，未 push / 发布 / 触发 release / tag / workflow_dispatch / 重启；`gate/templates/*` 仍钉定动作提交 SHA，推送后生效（如需改为发布 tag 另行更新）。
 - **试点与验证边界**：通过 `gh api` 只读快照注入引擎回放，未读取 `.env` / 未打印 token；未执行真实 Action 端到端 / 真实 token 直连 gate CLI。详见 [实现记录](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)。
@@ -479,7 +480,7 @@
 | 内容类型 | 位置 |
 |:--|:--|
 | 当前阶段活跃任务 | 无进行中阶段（M88 已于 2026-12-29 归档；S1 / S2 与 v0.2 运行时 / 受控 repo-v1 / 迁移准备已本地实现但未 push；[todo.md](todo.md)） |
-| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 与 v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run 已实现（均未 push，默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权 / dependfix #34（已本地修复待推送复扫））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 与 v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run 已实现（均未 push，默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权（momei observe 已内置实现；dependfix #34 已本地修复待推送复扫））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M88 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M88 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

@@ -1,6 +1,6 @@
 # dependfix 通用依赖风险检查脚本 / 包 / Action 可行性评估（2026-12-25）
 
-> **状态**：评估完成（2026-12-25 规划草案）。**2026-12-29 授权进展**：用户裁定实施 S2 后，方案 D 的只读 `dependfix gate` CLI（reportVersion 1 / profiles / 退出码矩阵 / legacy-release 固定白名单 / repo-v1 非 release 预览）、只读 Action 与 daily/weekly/release 模板、§5.9 与 v0.1/v0.2 政策文档已落档（**仅本地提交，未 push / 未发布**）；v0.2 运行时 / release `repo-v1` 切换 / `enforce` 仍未授权未实现。见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](./2026-12-29-dependfix-waivers-spec-v0.2.md)。
+> **状态**：评估完成（2026-12-25 规划草案）。**2026-12-29 授权进展**：用户裁定实施 S2 后，方案 D 的只读 `dependfix gate` CLI（reportVersion 1 / profiles / 退出码矩阵 / legacy-release 固定白名单 / repo-v1 非 release 预览）、只读 Action 与 daily/weekly/release 模板、§5.9 与 v0.1/v0.2 政策文档已落档（**仅本地提交，未 push / 未发布**）；v0.2 运行时 / `gate-reconcile` 双跑 / `gate-migrate` 候选 dry-run 与 release 受控 `repo-v1`（显式开关 + 审批/审计元数据 fail-closed）已于 2026-12-29 后续批次本地实现，默认 release 仍未切换；实际迁移 / `enforce` 未授权未实现。见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md)、[v0.2 规范](./2026-12-29-dependfix-waivers-spec-v0.2.md) 与 [后续实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)。
 >
 > **代码基线**：dependfix `master` `31461b6a`（2026-12-25，工作区干净，与 `origin/master` 同步）；其他仓库脚本为 2026-12-25 只读核对快照。
 >
@@ -136,7 +136,7 @@ dependfix gate --profile daily --repo owner/repo --waiver-source repo-v1 --basel
 |:--|:--|:--|
 | `--profile` | `release \| daily \| weekly \| phase-close`，CLI 必填（Action `profile` 必填） | 不做隐式默认，避免误把每日/发布语义混用；env `DEPENDFIX_GATE_PROFILE` 可配置 |
 | `--fail-on` | 仅非 release：`none \| critical \| high`，默认 `none`；**release 传入该开关 = 配置错误 exit 2** | env `DEPENDFIX_GATE_FAIL_ON`；release 固定阻断策略，不提供降级开关 |
-| `--waiver-source` | `none`（默认）\| `legacy-release` \| `repo-v1`；release 允许 `none`（不豁免，阻断全部 High/Critical）或 `legacy-release`（需 `--legacy-format`）；`repo-v1` 在 release 需先完成规范修订与中心/管理员授权 | 来源白名单与规则见 §4.1；不接受任意路径 / URL；仓库 workflow 不能自开 v0.1 release 豁免 |
+| `--waiver-source` | `none`（默认）\| `legacy-release` \| `repo-v1`；release 允许 `none`（不豁免，阻断全部 High/Critical）或 `legacy-release`（需 `--legacy-format`）；`repo-v1` 在 release 默认禁用；仅显式 `--release-repo-v1` + 审批 / 审计元数据的受控路径允许（2026-12-29 实现），按仓切换仍需另行授权 | 来源白名单与规则见 §4.1；不接受任意路径 / URL；仓库 workflow 不能自开 v0.1 release 豁免 |
 | `--legacy-format` | 仅 `legacy-release` 或非 release legacy 预览：固定白名单（caomei-auth / momei-dual / momei-allowlist / momei-exceptions / caomei-ui / dependfix-release；momei 双台账须用预先定义的复合格式 `momei-dual`，不允许任意拼接） | 不接受自由路径；`momei-exceptions` 纯 Code Scanning 台账在 v0.1 预览不产生豁免（见 §4.6） |
 | `--baseline` | 非 release 可选 JSON 基线（上次 gate report）用于新增/消失对比；不存在或格式错 → error/1 | 不伪造历史；无基线时仅用 `created_at` 窗口与全量列表 |
 | `--repo` | `owner/repo`；缺省 `GITHUB_REPOSITORY`；本地可推断 | 多仓 v1 不默认放开；owner 发现作为显式可选 |

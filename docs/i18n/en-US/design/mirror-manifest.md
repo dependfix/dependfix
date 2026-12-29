@@ -188,6 +188,7 @@
 | `docs/design/governance/2026-12-29-s1-waiver-report.md` | 未重译（S1 告警豁免只读报告实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md` | 未重译（Code Scanning 豁免规范 v0.2；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-29-s2-readonly-gate.md` | 未重译（S2 通用只读安全门禁与 legacy-release 实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md` | 未重译（Code Scanning v0.2 运行时、release repo-v1 受控路径与迁移准备；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

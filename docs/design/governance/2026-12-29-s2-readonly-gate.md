@@ -1,6 +1,6 @@
 # S2 通用只读安全门禁与 legacy-release 实现记录（2026-12-29）
 
-> **状态**：已在本仓完成 S2 阶段 0 实现与政策落档（**仅本地提交**）；未 push / 未发布 / 未触发 release / 未打 tag / 未重启服务 / 未修改 momei、rss-impact-server 等目标仓库。未实现 `waiverMode=enforce`、v0.2 运行时读取 / 匹配、旧格式自动迁移、release `repo-v1` 切换、平台持久化 / 通知。
+> **状态**：已在本仓完成 S2 阶段 0 实现与政策落档（**仅本地提交**）；未 push / 未发布 / 未触发 release / 未打 tag / 未重启服务 / 未修改 momei、rss-impact-server 等目标仓库。未实现 `waiverMode=enforce`、旧格式自动迁移、release 默认 `repo-v1` 切换、平台持久化 / 通知。**2026-12-29 后续批次**已本地实现 v0.2 运行时、release 受控 `repo-v1` 路径、等价双跑对账与迁移候选 dry-run（默认 release 仍未切换；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）。
 >
 > **依据**：用户 2026-12-29 裁定（启动 S2 只读 gate + legacy-release 报告路径并配套修订 §5.9 / v0.1 边界 / Code Scanning v0.2 规范 / Secret 优先级 / 试点仓）；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)（方案 D）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md) 与 [v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md)；[S1 实现记录](./2026-12-29-s1-waiver-report.md)。
 
@@ -11,7 +11,7 @@
 | 只读 `dependfix gate` CLI | `packages/cli/src/gate/{args,command,index}.ts`；`packages/cli/src/cli/runner.ts` 首部路由（不进入 `createPipeline` 写路径）；`gate --help` 路由 | 只读；无修复 / PR / dismiss / 写 API；配置错误 exit 2 不产正式报告 |
 | gate 纯策略 / 类型 / 报告契约 | `packages/engine/src/gate/{types,tokens,policy,markdown}.ts` | `reportVersion: 1` JSON；严重级词表 `critical\|high\|medium\|low\|unknown`（API `medium`/`moderate` 归一 `medium`）；列表每段 ≤200 条且 counts 精确 |
 | 只读 GitHub 采集 | `packages/engine/src/gate/fetch.ts` | 仅 GET `/repos/{repo}/{dependabot\|code-scanning}/alerts`（open + dismissed）；10s 超时；429/5xx/限流 403 总尝试 ≤3（最多重试 2 次）；分页 100/页、≤20 页；越界 Link / 非数组 / 缺 token / 401/403/404 / 超时 → 源失败 fail-closed；token 不进入结果 / 日志 |
-| 豁免来源（S2 允许） | `none`（默认）；`legacy-release`（固定白名单只读回放）；`repo-v1`（仅非 release 只读预览，复用 S1 `readWaiverFile` 校验；按 open/dismissed 做 category 绑定；反转 release 硬拒绝） | release 拒绝 `repo-v1`；release 不切换发布台账；S1 解析器仅 repo-v1 预览复用 |
+| 豁免来源（S2 允许） | `none`（默认）；`legacy-release`（固定白名单只读回放）；`repo-v1`（非 release 只读预览，复用 S1 `readWaiverFile` 校验；按 open/dismissed 做 category 绑定；release 默认硬拒绝） | release 默认拒绝 `repo-v1`（2026-12-29 后续批次受控路径需显式 `--release-repo-v1` + 审批 / 审计元数据）；release 不切换发布台账；S1 解析器仅 repo-v1 预览复用 |
 | legacy-release 固定白名单 | `packages/engine/src/gate/{legacy,legacy-io,legacy-dependfix,legacy-momei}.ts`：`dependfix-release`（`.github/release-security-exemptions.json`）；`momei-dual`（momei allowlist + exceptions 双台账） | 不接受自由路径 / URL；`momei-exceptions` / 人工 Markdown 不单独支持；rss-impact-server 人工 Markdown 不机器解析；旧门禁仍为权威 |
 | legacy 语义 | `dependfix-release`：9 字段 / critical 拒绝 / high only / 状态×category 绑定 / Code Scanning `location` 精确；`momei-dual`：allowlist 三元组、dismissed `false-positive`（dismiss reason 子串）、open 仅 Dependabot 无补丁（defer）可用 `no-fix` / `hard-fix`、测试路径 Code Scanning observe、缺字段 / 重复身份 / 非 JSON fail-closed | 台账文件缺失 / 非法 / 重复 key / 软链 / 超限 / 越界 realpath fail-closed；与旧门禁语义逐项单测对照 |
 | 只读 Action | `gate/action.yml`（composite） | 9 个授权输入；无 AI / 修复 / PR / commit / push / 清理 / override 输入；版本钉定 `pnpm/action-setup@v6.1.1`、`actions/setup-node@v7.2.0`、`actions/upload-artifact@v7.0.2`；本地构建 CLI 后调用 gate，env 传 token，捕获退出码后末步传播，失败仍上传 artifact |
@@ -39,7 +39,7 @@
 | 源失败（缺 token / 401 / 403 / 404 / 429·5xx 重试耗尽 / 超时 / 分页超限 / 非数组 / 未知严重级） | `error` / exit 1 | `error` / exit 1 |
 | 豁免文件级失败（缺失 legacy 台账 / 非法 JSON / 软链 / 超限等） | `error` / exit 1 | `error` / exit 1 |
 | 豁免条目级无效 | `error` / exit 1 | warning，不产生豁免；单独存在时 `report` / exit 0（不因 `--fail-on` 升级；命中对应未豁免告警时按阈值阻断） |
-| `--fail-on` 传入 release、release 传 `--no-code-scanning` / `--baseline` / `--waiver-source repo-v1`、未知 profile / flag、duplicate flag、`legacy-release` 缺/非法 `--legacy-format` | 配置错误 exit 2（stderr，不产正式报告） | 同左（非适用项） |
+| `--fail-on` 传入 release、release 传 `--no-code-scanning` / `--baseline`、release 默认传 `--waiver-source repo-v1`（无 `--release-repo-v1`）、未知 profile / flag、duplicate flag、`legacy-release` 缺/非法 `--legacy-format` | 配置错误 exit 2（stderr，不产正式报告） | 同左（非适用项） |
 
 - `reportVersion: 1` 字段：`toolVersion`、`profile`、`repository`、`generatedAt`、可选 `commit`、`decision`、`exitCode`、`failOn`、`codeScanningEnabled`、`summaryText`、`sources[]`、`counts`（`openAlertsRaw` / `dismissedAlertsRaw` / `inScopeAlerts` / `alertsFound` / `alertsWaived` / `effectiveUnfixed` / `alertsBlocking` / `expiredWaiverEntries` / `reExposedAlerts` / `invalidWaiverFiles` / `invalidWaiverEntries` / `duplicateWaiverMatches` / `unusedWaiverEntries` / `reviewDueEntries` / `waiverFileDigest` / 可选 `newAlerts` / `observedAlerts`）、`alertsBySeverity`、`alerts{blocking,waived,reviewDue,nonBlocking,truncated}`、`waiver`、`errors[]`、`warnings[]`。
 - 输出：`--json-out` / `--md-out` / `--output-dir`（`gate-report.json` / `gate-report.md`）/ `--step-summary`（追加 Markdown）；无输出路径时 stdout 输出 Markdown。写文件仅写显式路径，不改动工作区其他文件。
@@ -77,8 +77,8 @@
 
 ## 6. 残余与后续待授权项
 
-- **release `repo-v1` 切换**：需另行授权（含 v0.2 运行时、等价双跑、审批 / 审计记录）；本轮仅非 release 预览。
-- **v0.2 运行时实现**：当前仅规范落档；读取 / 校验 / 匹配 / gate 集成 / 平台持久化 / 通知均未实现。
+- **release `repo-v1` 切换**：默认仍未切换；受控路径（显式开关 + 审批 / 审计元数据 fail-closed）与双跑对账已实现，按仓切换仍需另行授权 + 迁移 PR + 等价双跑 + 审计记录（见后续实现记录）。
+- **v0.2 运行时实现**：已本地实现读取 / 校验 / 匹配 / gate 集成 / 双跑 / 候选 dry-run；平台持久化 / 通知仍未实现。
 - **`waiverMode=enforce`**：未授权未实现；pipeline 默认仍 `off`（仅 S1 report）。
 - **旧台账迁移**：caomei-auth #20、momei #43、rss-impact-server 人工台账均未迁移；需逐仓 owner PR 与等价双跑。
 - **推送 / 发布 / 模板生效**：所有提交仅本地；gate action 模板钉定本地提交 SHA，需 push / 发布（另获授权）；未触发 release / tag / workflow_dispatch / 重启。

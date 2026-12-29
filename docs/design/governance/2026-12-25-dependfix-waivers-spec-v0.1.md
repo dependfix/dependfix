@@ -4,7 +4,7 @@
 >
 > **实现状态说明（2026-12-29）**：§1 / §4 / §8.1 / §9 中「未实现 / 待实施阶段 0 / 当前无此字段 / 负例测试待实现」等为 2026-12-25 草案阶段的历史表述；阶段 0 已按 S1 实现（仅 `off` / `report`，`enforce` / 中心策略仍待后续阶段）。
 >
-> **v0.2 边界调整（2026-12-29 用户授权修订）**：Code Scanning 静态分析来源的豁免格式 / 策略 / 边界已移交 [告警豁免文件规范 v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md) 承载（`schemaVersion: 2`、`source=code-scanning`、`ruleId+location` 精确匹配、180 天审批与到期）；本文 §3.1 / §4「Code Scanning 永不匹配」与 §8「code-scanning 不迁入」为 v0.1 历史边界，**不再由 v0.1 承载 Code Scanning 条目**。v0.2 本轮仅规范落档、运行时未实现；迁移前旧 Code Scanning 条目仍只保留在各仓旧台账并由旧门禁继续处理；S2 `legacy-release` 仅对固定白名单 `dependfix-release` 与 `momei-dual` 提供只读回放，caomei-auth 旧台账与 rss-impact-server 人工 Markdown 不在白名单（由各自原旧门禁 / 人工处理）；不静默迁移、不切换发布台账。S1/S2 实现见 [S1 记录](./2026-12-29-s1-waiver-report.md) / [S2 记录](./2026-12-29-s2-readonly-gate.md)。
+> **v0.2 边界调整（2026-12-29 用户授权修订）**：Code Scanning 静态分析来源的豁免格式 / 策略 / 边界已移交 [告警豁免文件规范 v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md) 承载（`schemaVersion: 2`、`source=code-scanning`、`ruleId+location` 精确匹配、180 天审批与到期）；本文 §3.1 / §4「Code Scanning 永不匹配」与 §8「code-scanning 不迁入」为 v0.1 历史边界，**不再由 v0.1 承载 Code Scanning 条目**。v0.2 运行时 / 双跑 / 迁移候选 dry-run 已于 2026-12-29 后续批次在本地实现（见 [v0.2 实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；迁移前旧 Code Scanning 条目仍只保留在各仓旧台账并由旧门禁继续处理；S2 `legacy-release` 仅对固定白名单 `dependfix-release` 与 `momei-dual` 提供只读回放，caomei-auth 旧台账与 rss-impact-server 人工 Markdown 不在白名单（由各自原旧门禁 / 人工处理）；不静默迁移、不切换发布台账。S1/S2 实现见 [S1 记录](./2026-12-29-s1-waiver-report.md) / [S2 记录](./2026-12-29-s2-readonly-gate.md)。
 >
 > **范围**：dependfix 接入仓库的告警豁免文件格式、读取安全、匹配与失效语义、报告口径、迁移路线；不改变仓库原有安全门禁、不改 `.github/dependfix.yml` 现有语义。
 >

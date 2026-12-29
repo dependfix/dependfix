@@ -1,6 +1,6 @@
 # dependfix 告警豁免文件规范 v0.2（Code Scanning 扩展，2026-12-29）
 
-> **状态**：**v0.2 规范（docs-only）**。本轮 S2 仅落档规范与边界，**未实现 v0.2 运行时读取 / 匹配 / gate 集成 / 平台持久化**；发布门禁仍以旧台账 / 旧门禁为权威（`legacy-release` 仅对固定白名单提供只读回放，不覆盖全部旧台账），**不静默迁移、不切换发布台账**。
+> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。
 >
 > **授权 / 依据**：用户 2026-12-29 裁定（Code Scanning 豁免走 v0.2；legacy-release 只读回放旧门禁台账含 Code Scanning 条目）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[S2 只读 gate 实现记录](./2026-12-29-s2-readonly-gate.md)；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)。
 >
@@ -91,7 +91,7 @@
 
 - **源隔离**：Code Scanning 条目仅匹配 `source=code-scanning`、`severity=high` 的告警；Dependabot 条目永不匹配 Code Scanning，反之亦然。
 - **精确身份**：`ruleId` 与 `location` 必须与实时告警精确相等（大小写按原值，不做通配 / 模糊 / 同 rule 连带）；`alertNumber` 仅审计参考，不参与身份。
-- **状态与 category 绑定**：`dismissed` 的 High 仅 `false-positive` 可豁免（`reason` 须写明原 dismiss 原因）；`open` 的 High 仅接受 `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`（`false-positive` 不豁免 open，反之亦然）。Critical 永不匹配（含 dismissed）。**release 接入前限制**：在 release 尚未获批接入 v0.2 前，`mitigated` / `accepted-risk` 不得作为发布放行依据（`security.md §5.9` 对 open High 仍仅接受 `no-fix` / `hard-fix`）；release 映射需另行授权。
+- **状态与 category 绑定**：`dismissed` 的 High 仅 `false-positive` 可豁免（`reason` 须写明原 dismiss 原因）；`open` 的 High 仅接受 `no-fix` / `mitigated` / `hard-fix` / `accepted-risk`（`false-positive` 不豁免 open，反之亦然）。Critical 永不匹配（含 dismissed）。**release 限制**：`mitigated` / `accepted-risk` 不得作为发布放行依据（`security.md §5.9` 对 open High 仅接受 `no-fix` / `hard-fix`）；受控 release repo-v1 模式已在运行时强制该子集，按仓切换仍需另行授权。
 - **到期 / 复审**：`expiresAt` 已过条目失效且不复用；命中原过期条目的告警记 `reExposedAlerts` 并保持未豁免；`reviewBy <= 今日 + 30 天` 为 `reviewDueEntries`；重复命中记录 `duplicateWaiverMatches`，未命中有效条目记 `unusedWaiverEntries`。
 - **测试路径 / observe 边界**：v0.2 默认**不**自动将 `tests/` 等测试路径告警降为 observe；momei 旧门禁对测试路径 dismissed Code Scanning 的 observe 语义仅由 `legacy-release` 回放（旧门禁权威）。如需在 v0.2 引入类似范围，须单独立项明确证据与审批边界，禁止静默沿用。
 - **未知级别**：Code Scanning `security_severity_level` 优先；缺失时 `rule.severity` 映射 `error→high` / `warning→medium` / `note|none→low`；仍无法判定 → fail-closed（error）。
@@ -108,7 +108,7 @@
 | **rss-impact-server**（人工 Markdown） | `docs/security-waivers.md`：2 条 High `domutils` 有条件豁免（`GHSA-42h4-gpjh-8xhf` / `GHSA-67qx-9g9r-35qr`，reviewBy 2027-03-31）；Markdown 非机器台账；另 Code Scanning dismissed critical #9（`js/request-forgery`）不在人工表内 | **不自动解析 / 不自动迁移**；High domutils 若迁 v0.2 需按 v0.1 Dependabot 字段补 `ecosystem` / `package` / `advisory` / `scope` / `owner` / `ticket` / 审批与 180 天日期（≤2027-03-31 需 approvedAt ≥ 2026-10-02 或重新审批）；Critical #9 **不可豁免**，必须修复 / 复扫或下线 | 旧 Markdown 仍为人工权威；`legacy-release` 无该人工格式（只支持固定白名单 `dependfix-release` / `momei-dual`），rss-impact-server 试点以 `none` 只读对照并记录 Critical 阻断；迁移需 owner 决策与逐条确认。 |
 
 **迁移步骤（后续阶段，不在 S2）**：
-1. 单独立项实现 v0.2 运行时读取 / 校验 / 匹配与 gate 整合（含 schema / 负例 / 与旧门禁等价双跑测试），经安全 Review Gate 与用户授权后再考虑 release 使用。
+1. v0.2 运行时读取 / 校验 / 匹配、gate 整合、等价双跑与迁移候选 dry-run 已于 2026-12-29 后续批次本地实现并有安全 Review Gate 证据；release 使用仍需逐仓另行授权（当前默认未切换）。
 2. 逐仓 PR：owner 补全字段并按 180 天规则重新审批；新增 `schemaVersion: 2` 文件，旧台账保留；以只读双跑证明活跃 High / 阻断集合与旧门禁等价（差异逐条说明）。
 3. 旧台账至少保留一个发布周期或维护者明确确认；等价验证通过后移除旧条目 / 旧台账，并同步 `security.md §5.9` 与 review 检查点矩阵。
 4. 收敛 legacy 适配与旧脚本，记录移除证据；禁止批量自动迁移。
@@ -117,13 +117,13 @@
 
 - S2 `dependfix gate --waiver-source legacy-release` 仅只读回放**固定白名单**旧台账：`dependfix-release`（`.github/release-security-exemptions.json`）与 `momei-dual`（momei 双台账，预先定义复合格式）；不接受自由路径 / URL，不解析 rss-impact-server 人工 Markdown。
 - `legacy-release` 保留旧门禁语义（含 Code Scanning `location`、dismissed `false-positive`、momei allowlist / defer / test-path observe）；**旧门禁仍为权威**，gate 结果用于并行报告与迁移验证，不替换现有发布台账 / workflow。
-- `repo-v1` 仅允许非 release profile 只读预览；release 拒绝 `repo-v1`、`--fail-on`、`--baseline` 与关闭 Code Scanning。S2 不切换发布台账；release 切换 `repo-v1` 需另获明确授权（含 v0.2 运行时、等价双跑、审批 / 审计记录）。
+- `repo-v1` 默认仅允许非 release profile 只读预览；release 默认拒绝 `repo-v1`、`--fail-on`、`--baseline` 与关闭 Code Scanning。2026-12-29 实现受控路径：仅显式 `--release-repo-v1`（引擎 `releaseRepoV1.enabled`）且同时提供有效审批 / 审计元数据（审批人、审批日期、授权依据、审计记录；本地文档须真实存在）时允许 release 使用 `repo-v1`，缺失 / 非法一律 fail-closed；默认行为不变，**不自动切换发布台账**。S2 不切换发布台账；按仓切换 `repo-v1` 仍需另获明确授权（含逐仓迁移 PR、迁移后等价双跑、审批 / 审计记录）。
 - **移除 legacy 适配条件**：v0.2 运行时实现并获授权；相关仓迁移 PR 完成且旧台账保留满一个发布周期或维护者确认；双跑等价验证通过；`security.md §5.9` 与 review 检查点矩阵同步更新；移除后删除对应格式白名单、测试与文档说明。
 
 ## 7. 未实现 / 待授权项
 
-- v0.2 运行时读取 / 匹配 / gate 集成 / 平台持久化 / 通知口径（本规范仅 docs-only）。
-- release 使用 `repo-v1` 切换发布台账（需另行授权 + 审计模型）。
+- 平台持久化 / 通知口径（当前仅 CLI / Action 只读报告与本地 dry-run 候选）。
+- release **默认**切换 `repo-v1`（未授权未实现；默认仍 `none`（不自动回放 `legacy-release`）；仅提供显式受控路径，按仓切换需另行授权 + 迁移 PR + 等价双跑 + 审计记录）。
 - caomei-auth #20 / momei #43 / rss-impact-server 的实际迁移 PR 与 owner 审批。
 - momei 测试路径 observe 语义是否进入 v0.2（当前仅 legacy-release 保留旧门禁语义）。
 - `waiverMode=enforce`（仅管理员授权，本批不实现）。

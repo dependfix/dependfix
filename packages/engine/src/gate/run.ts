@@ -1,0 +1,196 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { safeSummary } from '../waivers/read'
+import { fetchGateAlerts } from './fetch'
+import { renderGateMarkdown } from './markdown'
+import { evaluateGatePolicy } from './policy'
+import { evaluateLegacyReleaseWaivers } from './legacy'
+import { evaluateRepoV1Waivers } from './repo-v1'
+import { resolveGateTokens } from './tokens'
+import {
+    createEmptyWaiverEvaluation,
+    type GateFailOn,
+    type GateLegacyFormat,
+    type GateProfile,
+    type GateReportV1,
+    type GateTokens,
+    type GateWaiverEvaluation,
+    type GateWaiverSource,
+} from './types'
+
+export interface GateRunOptions {
+    profile: GateProfile
+    repository: string
+    workDir: string
+    waiverSource: GateWaiverSource
+    legacyFormat?: GateLegacyFormat
+    failOn: GateFailOn
+    codeScanningEnabled?: boolean
+    tokens?: Pick<GateTokens, 'dependabot' | 'codeScanning'>
+    env?: NodeJS.ProcessEnv
+    fetchImpl?: typeof fetch
+    sleep?: (ms: number) => Promise<void>
+    apiBase?: string
+    maxPages?: number
+    perPage?: number
+    timeoutMs?: number
+    maxAttempts?: number
+    retryDelayMs?: number
+    baselinePath?: string
+    baselineJson?: unknown
+    baselineRoot?: string
+    toolVersion: string
+    generatedAt?: string
+    commit?: string
+    today?: Date
+}
+
+export interface GateRunResult {
+    report: GateReportV1
+    markdown: string
+    exitCode: 0 | 1
+}
+
+/** 执行一次只读 gate：采集 -> 豁免评估 -> 策略判定 -> Markdown 渲染（不写文件 / 不调用写 API）。 */
+export async function runGate(options: GateRunOptions): Promise<GateRunResult> {
+    if (options.profile === 'release' && options.waiverSource === 'repo-v1') {
+        throw new Error('release profile does not accept repo-v1 waiver source')
+    }
+    const env = options.env ?? process.env
+    const tokens = options.tokens ?? resolveGateTokens(env)
+    const codeScanningEnabled = options.codeScanningEnabled ?? true
+    const today = options.today ?? new Date()
+    const fetched = await fetchGateAlerts({
+        repo: options.repository,
+        tokens,
+        codeScanningEnabled,
+        ...(options.apiBase ? { apiBase: options.apiBase } : {}),
+        ...(options.fetchImpl ? { fetchImpl: options.fetchImpl } : {}),
+        ...(options.sleep ? { sleep: options.sleep } : {}),
+        ...(options.maxPages !== undefined ? { maxPages: options.maxPages } : {}),
+        ...(options.perPage !== undefined ? { perPage: options.perPage } : {}),
+        ...(options.timeoutMs !== undefined ? { timeoutMs: options.timeoutMs } : {}),
+        ...(options.maxAttempts !== undefined ? { maxAttempts: options.maxAttempts } : {}),
+        ...(options.retryDelayMs !== undefined ? { retryDelayMs: options.retryDelayMs } : {}),
+    })
+
+    const waiver = evaluateWaiverSource({
+        waiverSource: options.waiverSource,
+        legacyFormat: options.legacyFormat,
+        workDir: options.workDir,
+        repository: options.repository,
+        alerts: fetched.alerts,
+        today,
+    })
+
+    const policyErrors: string[] = []
+    let baselineKeys: Set<string> | undefined
+    if (options.baselineJson !== undefined || options.baselinePath) {
+        try {
+            const baseline = options.baselineJson !== undefined
+                ? options.baselineJson
+                : readBaselineFile(options.baselinePath!, options.baselineRoot ?? options.workDir)
+            baselineKeys = extractBaselineKeys(baseline)
+        } catch (error) {
+            policyErrors.push(`baseline invalid: ${safeSummary(error instanceof Error ? error.message : String(error))}`)
+        }
+    }
+
+    const generatedAt = options.generatedAt ?? new Date().toISOString()
+    const commit = sanitizeCommit(options.commit ?? env.GITHUB_SHA)
+    const policy = evaluateGatePolicy({
+        profile: options.profile,
+        failOn: options.failOn,
+        repository: options.repository,
+        generatedAt,
+        toolVersion: options.toolVersion,
+        ...(commit ? { commit } : {}),
+        codeScanningEnabled,
+        alerts: fetched.alerts,
+        sources: fetched.sources,
+        waiver,
+        ...(baselineKeys ? { baselineKeys } : {}),
+        ...(policyErrors.length > 0 ? { policyErrors } : {}),
+    })
+    return {
+        report: policy.report,
+        markdown: renderGateMarkdown(policy.report),
+        exitCode: policy.exitCode,
+    }
+}
+
+function evaluateWaiverSource(input: {
+    waiverSource: GateWaiverSource
+    legacyFormat?: GateLegacyFormat
+    workDir: string
+    repository: string
+    alerts: Parameters<typeof evaluateRepoV1Waivers>[0]['alerts']
+    today: Date
+}): GateWaiverEvaluation {
+    if (input.waiverSource === 'none') {
+        return createEmptyWaiverEvaluation('none')
+    }
+    if (input.waiverSource === 'repo-v1') {
+        return evaluateRepoV1Waivers({
+            workDir: input.workDir,
+            repository: input.repository,
+            alerts: input.alerts,
+            today: input.today,
+        })
+    }
+    if (!input.legacyFormat) {
+        throw new Error('legacy-release requires legacyFormat')
+    }
+    if (input.legacyFormat !== 'dependfix-release' && input.legacyFormat !== 'momei-dual') {
+        throw new Error(`unsupported legacyFormat: ${String(input.legacyFormat)}`)
+    }
+    return evaluateLegacyReleaseWaivers({
+        format: input.legacyFormat,
+        workDir: input.workDir,
+        alerts: input.alerts,
+        today: input.today,
+    })
+}
+
+function readBaselineFile(pathValue: string, baseDir: string): unknown {
+    const resolved = resolve(baseDir, pathValue)
+    const text = readFileSync(resolved, 'utf8')
+    return JSON.parse(text) as unknown
+}
+
+function extractBaselineKeys(value: unknown): Set<string> {
+    if (!isPlainObject(value) || value.reportVersion !== 1 || !isPlainObject(value.alerts)) {
+        throw new Error('baseline must be a reportVersion 1 gate report')
+    }
+    const keys = new Set<string>()
+    for (const section of ['blocking', 'waived', 'reviewDue', 'nonBlocking'] as const) {
+        const list = value.alerts[section]
+        if (!Array.isArray(list)) {
+            throw new Error(`baseline alerts.${section} must be an array`)
+        }
+        for (const item of list) {
+            if (!isPlainObject(item)) {
+                continue
+            }
+            const source = item.source
+            const alertNumber = item.alertNumber
+            if ((source === 'dependabot' || source === 'code-scanning')
+                && (typeof alertNumber === 'number' || typeof alertNumber === 'string')) {
+                keys.add(`${source}:${alertNumber}`)
+            }
+        }
+    }
+    return keys
+}
+
+function sanitizeCommit(value: string | undefined): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined
+    }
+    const trimmed = value.trim()
+    return /^[0-9a-f]{7,40}$/i.test(trimmed) ? trimmed : undefined
+}
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+    return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

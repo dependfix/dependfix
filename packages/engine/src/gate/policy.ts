@@ -28,6 +28,8 @@ export interface GatePolicyInput {
     sources: readonly GateSourceStatus[]
     waiver: GateWaiverEvaluation
     baselineKeys?: ReadonlySet<string>
+    /** 调用方收集的额外 fail-closed 错误（如 baseline 读取 / 格式失败） */
+    policyErrors?: readonly string[]
 }
 
 export interface GatePolicyResult {
@@ -42,6 +44,7 @@ export interface GatePolicyResult {
 export function evaluateGatePolicy(input: GatePolicyInput): GatePolicyResult {
     const { profile, failOn, alerts, sources, waiver } = input
     const errors = [
+        ...(input.policyErrors ?? []),
         ...waiver.errors,
         ...sources.filter((source) => source.kind === 'failure').map((source) => `source ${source.name} failed: ${source.state} (${source.detail})`),
     ]

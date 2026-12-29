@@ -20,5 +20,8 @@ export function evaluateLegacyReleaseWaivers(params: {
     if (params.format === 'dependfix-release') {
         return evaluateDependfixRelease(params.workDir, params.alerts)
     }
-    return evaluateMomeiDual(params.workDir, params.alerts, today)
+    if (params.format === 'momei-dual') {
+        return evaluateMomeiDual(params.workDir, params.alerts, today)
+    }
+    throw new Error(`unsupported legacy format: ${String(params.format)}`)
 }

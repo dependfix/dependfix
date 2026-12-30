@@ -70,6 +70,21 @@ describe('queryUnfixedSecurityAlerts（按类别查询）', () => {
         expect(critical.fingerprint).not.toBe(high.fingerprint)
     })
 
+    it('report/off 默认保留 waived/observed 行；显式 excludeNonActionable 才排除（enforce 预留）', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const now = new Date()
+        const resultRepo = ds.getRepository(ScanResult)
+        await resultRepo.save([
+            resultRepo.create({ scanRunId: runId, repositoryId, upstreamId: 'dependabot:waived', source: 'dependabot', severity: 'high', packageName: 'w', fixStatus: 'not-tried', disposition: 'waived', waiverId: 'w1', firstSeenAt: now, lastSeenAt: now }),
+            resultRepo.create({ scanRunId: runId, repositoryId, upstreamId: 'code-scanning:observed', source: 'code-scanning', severity: 'high', packageName: 'o', fixStatus: 'not-tried', disposition: 'observed', observedBasis: '["tests-prefix"]', firstSeenAt: now, lastSeenAt: now }),
+        ])
+        const reportDefault = await queryUnfixedSecurityAlerts([runId], 'security_high')
+        expect(reportDefault.rows.map((row) => row.upstreamId)).toEqual(expect.arrayContaining(['dependabot:waived', 'code-scanning:observed']))
+        const enforceFiltered = await queryUnfixedSecurityAlerts([runId], 'security_high', { excludeNonActionable: true })
+        expect(enforceFiltered.rows.map((row) => row.upstreamId)).not.toContain('dependabot:waived')
+        expect(enforceFiltered.rows.map((row) => row.upstreamId)).not.toContain('code-scanning:observed')
+    })
+
     it('空 run id / 无匹配 → 空摘要', async () => {
         expect((await queryUnfixedSecurityAlerts([], 'security_high')).rows).toEqual([])
         expect((await queryUnfixedSecurityAlerts(['none'], 'security_high')).counts.total).toBe(0)
@@ -141,6 +156,20 @@ describe('queryActiveUnfixedHighRisk（周报全局快照）', () => {
         expect(summary.counts).toEqual({ critical: 1, high: 0, total: 1 })
         expect(summary.exempted).toBe(4)
         expect(summary.truncated).toEqual({ critical: 1, high: 0, total: 1 })
+    })
+
+    it('周报默认保留 waived 行；显式 excludeNonActionable 时排除', async () => {
+        const a = await seedRepoWithRun(5, { waiverMode: 'report', alertsConverged: 0 })
+        const resultRepo = a.ds.getRepository(ScanResult)
+        const now = new Date()
+        await resultRepo.save([
+            resultRepo.create({ scanRunId: a.run.id, repositoryId: a.repo.id, upstreamId: 'dependabot:waived-weekly', source: 'dependabot', severity: 'high', packageName: 'w', fixStatus: 'not-tried', disposition: 'waived', waiverId: 'w1', firstSeenAt: now, lastSeenAt: now }),
+            resultRepo.create({ scanRunId: a.run.id, repositoryId: a.repo.id, upstreamId: 'dependabot:active-weekly', source: 'dependabot', severity: 'high', packageName: 'a', fixStatus: 'not-tried', disposition: 'none', firstSeenAt: now, lastSeenAt: now }),
+        ])
+        const reportDefault = await queryActiveUnfixedHighRisk('high')
+        expect(reportDefault.rows.map((row) => row.upstreamId)).toEqual(expect.arrayContaining(['dependabot:waived-weekly', 'dependabot:active-weekly']))
+        const enforceFiltered = await queryActiveUnfixedHighRisk('high', { excludeNonActionable: true })
+        expect(enforceFiltered.rows.map((row) => row.upstreamId)).toEqual(['dependabot:active-weekly'])
     })
 
     it('全局无活跃告警 → 空明细且不虚构截断 / 豁免', async () => {

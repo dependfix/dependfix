@@ -90,6 +90,7 @@ const countSeverities = (rows: readonly { severity: string }[]): HighRiskCounts 
 const queryHighRiskSummary = async (
     severities: readonly ('critical' | 'high')[],
     scanRunIds: string[] | null,
+    options: { excludeNonActionable?: boolean } = {},
 ): Promise<HighRiskSummary> => {
     if (scanRunIds?.length === 0 || severities.length === 0) {
         return emptySummary()
@@ -99,7 +100,7 @@ const queryHighRiskSummary = async (
     const scopeWhere = scanRunIds ? { scanRunId: In(scanRunIds) } : {}
     const severityWhere = { severity: In(severities) as never }
 
-    const results = await resultRepo.find({
+    const rawResults = await resultRepo.find({
         where: {
             ...scopeWhere,
             ...severityWhere,
@@ -107,6 +108,10 @@ const queryHighRiskSummary = async (
             fixStatus: In([...UNFIXED_STATUSES]) as never,
         },
     })
+    // P2 enforce 预留：仅显式开启时排除 waived/observed；report/off 保持现状（不排除）
+    const results = options.excludeNonActionable
+        ? rawResults.filter((row) => (row.disposition ?? 'none') === 'none')
+        : rawResults
     if (results.length === 0) {
         return emptySummary()
     }
@@ -193,7 +198,8 @@ const queryHighRiskSummary = async (
 export const queryUnfixedSecurityAlerts = (
     scanRunIds: string[],
     category: SecurityNotificationCategory,
-): Promise<HighRiskSummary> => queryHighRiskSummary(SECURITY_CATEGORY_SEVERITIES[category], scanRunIds)
+    options: { excludeNonActionable?: boolean } = {},
+): Promise<HighRiskSummary> => queryHighRiskSummary(SECURITY_CATEGORY_SEVERITIES[category], scanRunIds, options)
 
 /**
  * 查询全局活跃未修复高危快照（周报口径）：
@@ -202,5 +208,6 @@ export const queryUnfixedSecurityAlerts = (
  */
 export const queryActiveUnfixedHighRisk = (
     severityThreshold: 'critical' | 'high',
+    options: { excludeNonActionable?: boolean } = {},
 ): Promise<HighRiskSummary> =>
-    queryHighRiskSummary(severityThreshold === 'critical' ? ['critical'] : ['critical', 'high'], null)
+    queryHighRiskSummary(severityThreshold === 'critical' ? ['critical'] : ['critical', 'high'], null, options)

@@ -2,6 +2,7 @@ import { dispatchNotification, loadOrganizationNotificationSettings } from './de
 import { queryUnfixedSecurityAlerts } from './high-risk'
 import { renderRunCompletedNotification, renderRunFailureNotification, renderSecurityNotification } from './business-templates'
 import { parseSupportedLocale } from './channel'
+import { shouldExcludeWaivedForRunSummary } from './waiver-policy'
 import { ensureDatabaseInitialized } from '#server/database'
 import { ScanRun } from '#server/entities/scan-run'
 import type { BatchRun } from '#server/entities/batch-run'
@@ -61,7 +62,9 @@ export const notifyBatchTerminal = async (batch: BatchRun): Promise<void> => {
     }
 
     const runIds = runs.map((run) => run.id)
-    const criticalRisk = await queryUnfixedSecurityAlerts(runIds, 'security_critical')
+    // 混合批次只有在全部子 run 均为 enforce 时才排除（当前 P2 未授权，report/off 恒不排除）
+    const excludeNonActionable = runs.length > 0 && runs.every((run) => shouldExcludeWaivedForRunSummary(run.summaryJson))
+    const criticalRisk = await queryUnfixedSecurityAlerts(runIds, 'security_critical', { excludeNonActionable })
     if (criticalRisk.counts.total > 0) {
         await dispatchNotification({
             category: 'security_critical',
@@ -82,7 +85,7 @@ export const notifyBatchTerminal = async (batch: BatchRun): Promise<void> => {
     }
 
     if (settings.severityThreshold === 'high') {
-        const highRisk = await queryUnfixedSecurityAlerts(runIds, 'security_high')
+        const highRisk = await queryUnfixedSecurityAlerts(runIds, 'security_high', { excludeNonActionable })
         if (highRisk.counts.total > 0) {
             await dispatchNotification({
                 category: 'security_high',

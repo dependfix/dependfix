@@ -2,6 +2,7 @@ import { dispatchNotification, loadOrganizationNotificationSettings } from './de
 import { queryUnfixedSecurityAlerts } from './high-risk'
 import { renderRunCompletedNotification, renderRunFailureNotification, renderSecurityNotification } from './business-templates'
 import { parseSupportedLocale } from './channel'
+import { shouldExcludeWaivedForRunSummary } from './waiver-policy'
 import type { ScanRun } from '#server/entities/scan-run'
 
 const resolveBaseUrl = (): string =>
@@ -61,7 +62,8 @@ export const notifyRunTerminal = async (run: ScanRun): Promise<void> => {
         return
     }
 
-    const criticalRisk = await queryUnfixedSecurityAlerts([run.id], 'security_critical')
+    const excludeNonActionable = shouldExcludeWaivedForRunSummary(run.summaryJson)
+    const criticalRisk = await queryUnfixedSecurityAlerts([run.id], 'security_critical', { excludeNonActionable })
     if (criticalRisk.counts.total > 0) {
         await dispatchNotification({
             category: 'security_critical',
@@ -82,7 +84,7 @@ export const notifyRunTerminal = async (run: ScanRun): Promise<void> => {
     }
 
     if (settings.severityThreshold === 'high') {
-        const highRisk = await queryUnfixedSecurityAlerts([run.id], 'security_high')
+        const highRisk = await queryUnfixedSecurityAlerts([run.id], 'security_high', { excludeNonActionable })
         if (highRisk.counts.total > 0) {
             await dispatchNotification({
                 category: 'security_high',

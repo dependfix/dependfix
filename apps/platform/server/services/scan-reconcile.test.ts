@@ -1,6 +1,6 @@
 import 'reflect-metadata'
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { NormalizedSecurityAlert } from '@dependfix/core'
+import type { NormalizedSecurityAlert, WaiverReport } from '@dependfix/core'
 import { makeEvent, setupMemoryDatabase, teardownMemoryDatabase } from '../../tests/api-helper'
 import reposIndexHandler from '../api/repos/index'
 import { reconcileAlerts } from './scan-reconcile'
@@ -297,6 +297,125 @@ describe('scan-reconcile', () => {
             // @ts-expect-error 测试运行时防御：upstreamId 缺省时抛 TypeError
             newAlerts: [{ ...alert({ upstreamId: undefined as unknown as string }), upstreamId: undefined }],
         })).rejects.toThrow(/reconcileAlerts: alert missing upstreamId/)
+    })
+
+    describe('告警豁免归类（waiverReport）', () => {
+        const waiverReport = (overrides: Partial<WaiverReport> = {}): WaiverReport => ({
+            mode: 'report',
+            files: [],
+            matches: [],
+            observed: [],
+            ...overrides,
+        })
+
+        it('writes waived / observed annotation on insert and refreshes it on update', async () => {
+            const ds = await ensureDatabaseInitialized()
+            const waived = alert({ id: 810, upstreamId: 'dependabot:810' })
+            const observed = alert({
+                id: 811,
+                source: 'code-scanning',
+                packageName: 'js/x',
+                upstreamId: 'code-scanning:811',
+            })
+            await reconcileAlerts({
+                repositoryId,
+                newRunId: runId1,
+                newAlerts: [waived, observed],
+                waiverReport: waiverReport({
+                    matches: [{
+                        repository: 'demo/app',
+                        alertId: 810,
+                        source: 'dependabot',
+                        packageName: 'lodash',
+                        packageEcosystem: 'npm',
+                        waiverId: 'waiver-810',
+                        category: 'mitigated',
+                        owner: 'security',
+                        ticket: 'docs/design/governance/example.md',
+                        expiresAt: '2027-05-01',
+                        reviewDue: true,
+                        matchedBy: ['ecosystem', 'package', 'scope', 'advisory'],
+                    }],
+                    observed: [{
+                        repository: 'demo/app',
+                        alertId: 811,
+                        source: 'code-scanning',
+                        severity: 'high',
+                        packageName: 'js/x',
+                        ruleId: 'js/x',
+                        locationPath: 'tests/a.test.ts',
+                        observedBasis: ['tests-prefix', 'test-filename'],
+                        observedReason: 'test-only observe（非豁免）',
+                    }],
+                }),
+            })
+            let rows = await ds.getRepository(ScanResult).find({ where: { repositoryId } })
+            const byUpstream = new Map(rows.map((row) => [row.upstreamId, row]))
+            expect(byUpstream.get('dependabot:810')).toMatchObject({
+                disposition: 'waived',
+                waiverId: 'waiver-810',
+                waiverCategory: 'mitigated',
+                waiverExpiresAt: '2027-05-01',
+                waiverReviewDue: true,
+                observedBasis: null,
+                observedReason: null,
+            })
+            expect(byUpstream.get('code-scanning:811')).toMatchObject({
+                disposition: 'observed',
+                waiverId: null,
+                observedBasis: JSON.stringify(['tests-prefix', 'test-filename']),
+                observedReason: 'test-only observe（非豁免）',
+            })
+
+            // 新运行无豁免报告：当前活跃告警的旧豁免标注被清除（fail-closed，不沿用旧值）
+            await reconcileAlerts({
+                repositoryId,
+                newRunId: runId2,
+                newAlerts: [waived, observed],
+                waiverReport: waiverReport(),
+            })
+            rows = await ds.getRepository(ScanResult).find({ where: { repositoryId } })
+            for (const row of rows) {
+                expect(row).toMatchObject({
+                    disposition: 'none',
+                    waiverId: null,
+                    waiverCategory: null,
+                    waiverExpiresAt: null,
+                    waiverReviewDue: false,
+                    observedBasis: null,
+                    observedReason: null,
+                })
+            }
+        })
+
+        it('keeps first match as primary when multiple matches hit one alert', async () => {
+            const ds = await ensureDatabaseInitialized()
+            const target = alert({ id: 820, upstreamId: 'dependabot:820' })
+            await reconcileAlerts({
+                repositoryId,
+                newRunId: runId1,
+                newAlerts: [target],
+                waiverReport: waiverReport({
+                    matches: [
+                        {
+                            repository: 'demo/app', alertId: 820, source: 'dependabot', packageName: 'lodash',
+                            packageEcosystem: 'npm', waiverId: 'primary', category: 'hard-fix', owner: 'security',
+                            ticket: 'docs/design/governance/example.md', expiresAt: '2027-05-01', reviewDue: false,
+                            matchedBy: ['ecosystem', 'package', 'scope', 'advisory'],
+                        },
+                        {
+                            repository: 'demo/app', alertId: 820, source: 'dependabot', packageName: 'lodash',
+                            packageEcosystem: 'npm', waiverId: 'secondary', category: 'no-fix', owner: 'security',
+                            ticket: 'docs/design/governance/example.md', expiresAt: '2027-06-01', reviewDue: true,
+                            matchedBy: ['ecosystem', 'package', 'scope', 'advisory'],
+                        },
+                    ],
+                }),
+            })
+            const row = await ds.getRepository(ScanResult).findOne({ where: { upstreamId: 'dependabot:820' } })
+            expect(row?.waiverId).toBe('primary')
+            expect(row?.disposition).toBe('waived')
+        })
     })
 
     describe('告警级修复结果回写（outcomes）', () => {

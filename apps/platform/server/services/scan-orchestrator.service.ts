@@ -899,6 +899,7 @@ async function reconcileRunResult(
         newRunId,
         newAlerts: result.alerts,
         outcomes: result.alertOutcomes,
+        waiverReport: result.waiverReport,
         // JSON 外部输入：config 理论上必有，运行时防御性判空
         dryRun: result.config?.dryRun,
     })

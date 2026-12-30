@@ -1,5 +1,13 @@
 import { IsNull, type EntityManager, type Repository } from 'typeorm'
-import { alertOutcomeKey, isAlertOutcomeStatus, type AlertFixOutcome, type NormalizedSecurityAlert } from '@dependfix/core'
+import {
+    alertOutcomeKey,
+    isAlertOutcomeStatus,
+    type AlertFixOutcome,
+    type NormalizedSecurityAlert,
+    type WaiverMatchRecord,
+    type WaiverObservedRecord,
+    type WaiverReport,
+} from '@dependfix/core'
 import { ScanResult } from '#server/entities/scan-result'
 import { ensureDatabaseInitialized } from '#server/database'
 
@@ -54,6 +62,8 @@ export interface ReconcileAlertsParams {
      * 与 [alert-outcome-writeback.md](../../../../docs/design/governance/alert-outcome-writeback.md)。
      */
     outcomes?: readonly AlertFixOutcome[]
+    /** P1a：引擎豁免评估结果（report / enforce）；缺省按 none 清除当前 run 的豁免标注 */
+    waiverReport?: WaiverReport
 }
 
 /** reconcile 操作的统计结果（便于上层 audit_event 记录 + 测试断言） */
@@ -100,6 +110,105 @@ export interface ReconcileStats {
  *
  * @returns reconcile 统计（inserted / refreshed / superseded / preservedSuccess / unchanged / 结果回写计数）
  */
+interface AlertWaiverState {
+    disposition: 'none' | 'waived' | 'observed'
+    waiverId: string | null
+    waiverCategory: string | null
+    waiverExpiresAt: string | null
+    waiverReviewDue: boolean
+    observedBasis: string | null
+    observedReason: string | null
+}
+
+const capString = (value: unknown, maxLength: number): string | null => {
+    if (typeof value !== 'string' || value.length === 0) {
+        return null
+    }
+    return value.slice(0, maxLength)
+}
+
+const normalizeDateOnly = (value: unknown): string | null => {
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        return null
+    }
+    return value
+}
+
+const normalizeBasis = (value: unknown): string[] => {
+    if (!Array.isArray(value)) {
+        return []
+    }
+    return value
+        .filter((item): item is string => typeof item === 'string' && item.length > 0)
+        .slice(0, 5)
+        .map((item) => item.slice(0, 64))
+}
+
+const EMPTY_WAIVER_STATE: AlertWaiverState = {
+    disposition: 'none',
+    waiverId: null,
+    waiverCategory: null,
+    waiverExpiresAt: null,
+    waiverReviewDue: false,
+    observedBasis: null,
+    observedReason: null,
+}
+
+interface WaiverLookup {
+    waived: Map<string, WaiverMatchRecord>
+    observed: Map<string, WaiverObservedRecord>
+}
+
+const waiverKey = (source: string | undefined, alertId: number): string => `${source ?? ''}:${alertId}`
+
+const buildWaiverLookup = (report?: WaiverReport): WaiverLookup => {
+    const waived = new Map<string, WaiverMatchRecord>()
+    const observed = new Map<string, WaiverObservedRecord>()
+    for (const match of report?.matches ?? []) {
+        const key = waiverKey(match.source, match.alertId)
+        // 同告警多命中时保留首条（引擎已按 specificity 排序，首条为主归因）
+        if (!waived.has(key)) {
+            waived.set(key, match)
+        }
+    }
+    for (const item of report?.observed ?? []) {
+        const key = waiverKey(item.source, item.alertId)
+        if (!observed.has(key)) {
+            observed.set(key, item)
+        }
+    }
+    return { waived, observed }
+}
+
+const resolveWaiverState = (alert: NormalizedSecurityAlert, lookup: WaiverLookup): AlertWaiverState => {
+    const key = waiverKey(alert.source, alert.id)
+    const match = lookup.waived.get(key)
+    if (match) {
+        return {
+            disposition: 'waived',
+            waiverId: capString(match.waiverId, 255),
+            waiverCategory: capString(match.category, 32),
+            waiverExpiresAt: normalizeDateOnly(match.expiresAt),
+            waiverReviewDue: match.reviewDue === true,
+            observedBasis: null,
+            observedReason: null,
+        }
+    }
+    const observed = lookup.observed.get(key)
+    if (observed) {
+        return {
+            disposition: 'observed',
+            waiverId: null,
+            waiverCategory: null,
+            waiverExpiresAt: null,
+            waiverReviewDue: false,
+            observedBasis: JSON.stringify(normalizeBasis(observed.observedBasis)),
+            observedReason: capString(observed.observedReason, 2000),
+        }
+    }
+    return EMPTY_WAIVER_STATE
+}
+
 export const reconcileAlerts = async (params: ReconcileAlertsParams): Promise<ReconcileStats> => {
     const { repositoryId, newRunId, newAlerts } = params
     const now = params.now ?? new Date()
@@ -151,6 +260,7 @@ export const reconcileAlerts = async (params: ReconcileAlertsParams): Promise<Re
         outcomeByKey.set(alertOutcomeKey(outcome), outcome)
     }
     const matchedOutcomeKeys = new Set<string>()
+    const waiverLookup = buildWaiverLookup(params.waiverReport)
 
     // 1. 处理 newAlerts（INSERT / UPDATE 活跃）
     for (const alert of newAlerts) {
@@ -158,6 +268,7 @@ export const reconcileAlerts = async (params: ReconcileAlertsParams): Promise<Re
         const existing = existingByUpstreamId.get(upstreamId)
         const outcomeKey = alertOutcomeKey(alert)
         const outcome = outcomeByKey.get(outcomeKey)
+        const waiverState = resolveWaiverState(alert, waiverLookup)
         if (outcome) {
             matchedOutcomeKeys.add(outcomeKey)
         }
@@ -183,6 +294,7 @@ export const reconcileAlerts = async (params: ReconcileAlertsParams): Promise<Re
                 cveIds: alert.cveIds && alert.cveIds.length > 0 ? JSON.stringify(alert.cveIds) : null,
                 fixStatus: outcome?.status ?? 'not-tried',
                 errorMessage: outcome?.status === 'failed' ? (outcome.reason ?? null) : null,
+                ...waiverState,
                 firstSeenAt: now,
                 lastSeenAt: now,
                 occurrenceCount: 1,
@@ -228,6 +340,7 @@ export const reconcileAlerts = async (params: ReconcileAlertsParams): Promise<Re
         // firstSeenAt 不变（首次发现时间固定）
         existing.lastSeenAt = now
         existing.occurrenceCount += 1
+        Object.assign(existing, waiverState)
         // fixStatus / errorMessage：本次运行有结论时回写。该行仍在上游告警列表中，故本次结论是
         // 该实例的最新事实（`success` 也可被后续 `failed` / `converged` 覆盖）——决策 1 的
         // 「修复成就保留」只作用于上游消失时的 supersede 判定，不阻止活跃行更新。

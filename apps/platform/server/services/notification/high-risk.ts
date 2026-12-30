@@ -108,7 +108,7 @@ const queryHighRiskSummary = async (
             fixStatus: In([...UNFIXED_STATUSES]) as never,
         },
     })
-    // P2 enforce 预留：仅显式开启时排除 waived/observed；report/off 保持现状（不排除）
+    // enforce 预留：仅显式开启时排除 waived/observed；report/off 保持现状（不排除）
     const results = options.excludeNonActionable
         ? rawResults.filter((row) => (row.disposition ?? 'none') === 'none')
         : rawResults

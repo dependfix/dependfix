@@ -62,7 +62,7 @@ export const notifyBatchTerminal = async (batch: BatchRun): Promise<void> => {
     }
 
     const runIds = runs.map((run) => run.id)
-    // 混合批次只有在全部子 run 均为 enforce 时才排除（当前 P2 未授权，report/off 恒不排除）
+    // 混合批次只有在全部子 run 均为 enforce 时才排除（当前阶段未授权，report/off 恒不排除）
     const excludeNonActionable = runs.length > 0 && runs.every((run) => shouldExcludeWaivedForRunSummary(run.summaryJson))
     const criticalRisk = await queryUnfixedSecurityAlerts(runIds, 'security_critical', { excludeNonActionable })
     if (criticalRisk.counts.total > 0) {

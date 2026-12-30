@@ -98,7 +98,7 @@ export const sendWeeklyDigest = async (now: Date = new Date()): Promise<WeeklyDi
         return { ...base, status: 'skipped_no_recipient' }
     }
 
-    // report/off 保持现状（不排除 waived/observed）；enforce 排除逻辑由 high-risk 选项预留（P2 未授权）
+    // report/off 保持现状（不排除 waived/observed）；enforce 排除逻辑由 high-risk 选项预留（当前阶段未授权）
     const snapshot = await queryActiveUnfixedHighRisk(settings.severityThreshold, { excludeNonActionable: false })
     const baseUrl = resolveBaseUrl()
     const locale = parseSupportedLocale(process.env.DEPENDFIX_LOCALE)

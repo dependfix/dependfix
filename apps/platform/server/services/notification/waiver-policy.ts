@@ -21,7 +21,7 @@ export function parseRunWaiverMode(summaryJson?: string | null): WaiverMode | un
  * 通知 / 周报是否排除 waived / observed 行。
  *
  * 阶段 1 仅实现 `report` 模式（保持现状：不排除，通知计数与 alert 列表一致）；
- * `enforce` 为 P2 预留：仅在管理员授权启用后返回 true（P2 未授权，不启用）。
+ * `enforce` 为后续阶段预留：仅在管理员授权启用后返回 true（当前阶段未授权，不启用）。
  */
 export function shouldExcludeWaivedFromNotifications(waiverMode: unknown): boolean {
     return waiverMode === 'enforce'

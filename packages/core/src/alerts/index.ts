@@ -4,6 +4,9 @@ export const ALERT_SEVERITIES = ['critical', 'high', 'medium', 'low', 'unknown']
 
 export type AlertSeverity = (typeof ALERT_SEVERITIES)[number]
 
+/** GitHub 告警状态（Dependabot / Code Scanning 共享） */
+export type AlertState = 'open' | 'dismissed' | 'fixed' | 'auto_dismissed'
+
 export type FixStrategy = 'upgrade' | 'lock' | 'wait-upstream' | 'manual' | 'override'
 
 /** Code Scanning 规则分类（A=自动修复白名单 / B=建议修复 / C=仅报告） */
@@ -24,9 +27,17 @@ export interface NormalizedSecurityAlert {
     packageEcosystem: string
     packageName: string
     manifestPath: string
+    /** Code Scanning 告警位置（与 manifestPath 同值；显式字段便于 waivers 匹配与报告披露） */
+    locationPath?: string
     ruleId: string
     summary: string
     htmlUrl: string
+    /** 上游告警状态（fetcher 填充；历史 / 手工对象缺省按 open 兼容） */
+    state?: AlertState
+    /** GitHub dismissed_reason（dismissed 状态时填充） */
+    dismissedReason?: string
+    /** Code Scanning most_recent_instance.classifications（test-only observe 判定依据） */
+    classifications?: string[]
     fixable: boolean
     fixStrategy: FixStrategy | null
     recommendedVersion: string

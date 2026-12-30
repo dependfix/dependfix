@@ -1,20 +1,26 @@
 import type {
     AlertsTruncatedBySeverity,
     NormalizedSecurityAlert,
-    WaiverEntry,
+    ObserveBasis,
     WaiverFileRecord,
     WaiverMatchRecord,
+    WaiverObservedRecord,
     WaiverReport,
 } from '@dependfix/core'
+import type { RepoV1WaiverEntry } from './validate-v02'
 import type { WaiverFileReadResult } from './read'
-
-const REVIEW_DUE_DAYS = 30
+import { evaluateRepoV1Entries, type WaiverAlertView } from './matcher'
+import { evaluateTestOnlyObserve, type TestOnlyObserveMatch } from './observe'
 
 export interface WaiverEvaluationCounts {
     openAlertsRaw: number
+    dismissedAlertsRaw: number
     inScopeAlerts: number
     alertsWaived: number
     alertsWaivedBySeverity?: AlertsTruncatedBySeverity
+    /** 范围外 observe 告警数（test-only observe，非豁免） */
+    observedAlerts: number
+    observedOutOfScope: number
     expiredWaiverEntries: number
     reExposedAlerts: number
     invalidWaiverFiles: number
@@ -29,170 +35,186 @@ export interface WaiverEvaluationResult {
     record: WaiverFileRecord
     counts: WaiverEvaluationCounts
     matches: WaiverMatchRecord[]
+    observed: WaiverObservedRecord[]
 }
 
 /**
  * 评估单个仓库的豁免文件与告警（report 模式只统计 / 标注，不剔除告警）。
  *
- * - 仅 `severity === 'high'` 且 `source === 'dependabot'` 的告警可命中（Critical 永不匹配）。
- * - 过期条目失效；命中过期条目的告警记 `reExposedAlerts`（若同时命中有效条目则不算）。
- * - 同告警命中多条有效条目全部保留明细，`duplicateWaiverMatches` 按告警计数。
+ * v0.1 / v0.2 共用 engine/waivers 匹配核心：
+ * - schemaVersion 1 保持 Dependabot-only 语义；
+ * - schemaVersion 2 支持 Dependabot + Code Scanning（ruleId + location 精确匹配）与 open/dismissed category 绑定；
+ * - test-only observe（固定内置，非豁免）单独计数 / 出明细，critical / unknown 永不 observe；
+ * - 仅 high 可命中有效豁免；过期条目失效；命中过期条目的告警记 reExposedAlerts。
  */
 export function evaluateWaivers(params: {
     file: WaiverFileReadResult
     rawAlerts: readonly NormalizedSecurityAlert[]
     inScopeAlerts: readonly NormalizedSecurityAlert[]
+    /** waiver 评估专用 open+dismissed 只读快照；缺省回退 rawAlerts（兼容 v0.1 调用） */
+    waiverAlerts?: readonly NormalizedSecurityAlert[]
     now?: Date
 }): WaiverEvaluationResult {
     const { file, rawAlerts, inScopeAlerts } = params
     const now = params.now ?? new Date()
-    const today = utcDateString(now)
     const repository = file.record.repository
-    const rawForRepo = repository ? rawAlerts.filter((alert) => alert.repository === repository) : rawAlerts
+    const snapshot = params.waiverAlerts ?? rawAlerts
+    const snapshotForRepo = repository ? snapshot.filter((alert) => alert.repository === repository) : snapshot
     const scopeForRepo = repository ? inScopeAlerts.filter((alert) => alert.repository === repository) : inScopeAlerts
+    const views = snapshotForRepo.map(toWaiverAlertView)
+    const viewsByKey = new Map(views.map((view) => [view.key, view]))
+    const alertsByKey = new Map(snapshotForRepo.map((alert) => [toWaiverAlertView(alert).key, alert]))
 
-    const activeEntries: WaiverEntry[] = []
-    const expiredEntries: WaiverEntry[] = []
-    for (const entry of file.entries) {
-        if (entry.expiresAt < today) {
-            expiredEntries.push(entry)
-        } else {
-            activeEntries.push(entry)
-        }
+    const matchResult = evaluateRepoV1Entries({
+        entries: file.entries,
+        alerts: views,
+        today: now,
+        mode: 'preview',
+        requireExplicitState: file.record.schemaVersion === 2,
+    })
+    const record: WaiverFileRecord = {
+        ...file.record,
+        expiredEntries: matchResult.expiredEntries,
+        reviewDueEntries: matchResult.reviewDueEntries,
     }
-    file.record.expiredEntries = expiredEntries.length
-    file.record.reviewDueEntries = activeEntries.filter((entry) => entry.reviewBy <= addDays(today, REVIEW_DUE_DAYS)).length
 
-    const matches: WaiverMatchRecord[] = []
-    const usedWaiverIds = new Set<string>()
-    let alertsWaived = 0
-    let duplicateWaiverMatches = 0
-    let reExposedAlerts = 0
-    const bySeverity: AlertsTruncatedBySeverity = {}
-
-    for (const alert of scopeForRepo) {
-        if (alert.source !== 'dependabot' || alert.severity !== 'high') {
+    const observed: WaiverObservedRecord[] = []
+    const observedKeys = new Set<string>()
+    for (const view of views) {
+        const match = evaluateTestOnlyObserve(view)
+        if (!match) {
             continue
         }
-        const activeMatches = activeEntries
-            .filter((entry) => matchesEntry(alert, entry))
-            .sort(compareEntrySpecificity)
-        const expiredMatches = expiredEntries.filter((entry) => matchesEntry(alert, entry))
-        if (activeMatches.length > 0) {
-            alertsWaived++
-            bySeverity.high = (bySeverity.high ?? 0) + 1
-            if (activeMatches.length > 1) {
-                duplicateWaiverMatches++
-            }
-            for (const entry of activeMatches) {
-                usedWaiverIds.add(entry.id)
-                matches.push(toMatchRecord(alert, entry))
-            }
-        } else if (expiredMatches.length > 0) {
-            reExposedAlerts++
+        observedKeys.add(view.key)
+        const alert = alertsByKey.get(view.key)
+        observed.push(toObservedRecord(alert, view, match))
+    }
+
+    // inScope 口径：沿用调用方阈值过滤后的 inScopeAlerts；补充 v0.2 dismissed critical/high（排除 observe 命中）
+    // 并剔除观察命中的告警，使 v0.2 计数与 gate policy 的 in-scope / observe 分流一致。
+    const inScopeKeys = new Set(scopeForRepo.map((alert) => toWaiverAlertView(alert).key))
+    for (const alert of snapshotForRepo) {
+        if (alert.state !== 'dismissed') {
+            continue
+        }
+        if (alert.severity !== 'critical' && alert.severity !== 'high') {
+            continue
+        }
+        const key = toWaiverAlertView(alert).key
+        if (!observedKeys.has(key)) {
+            inScopeKeys.add(key)
+        }
+    }
+    for (const key of observedKeys) {
+        inScopeKeys.delete(key)
+    }
+
+    let alertsWaived = 0
+    const bySeverity: AlertsTruncatedBySeverity = {}
+    for (const key of matchResult.matched.keys()) {
+        if (observedKeys.has(key)) {
+            continue
+        }
+        const view = viewsByKey.get(key)
+        if (view?.severity !== 'high') {
+            continue
+        }
+        alertsWaived += 1
+        bySeverity.high = (bySeverity.high ?? 0) + 1
+    }
+
+    const matches: WaiverMatchRecord[] = []
+    for (const view of views) {
+        if (observedKeys.has(view.key)) {
+            continue
+        }
+        const matchedEntries = matchResult.matchedEntriesByKey.get(view.key)
+        if (!matchedEntries) {
+            continue
+        }
+        const alert = alertsByKey.get(view.key)
+        for (const entry of matchedEntries) {
+            matches.push(toMatchRecord(alert, view, entry))
         }
     }
 
-    const unused = activeEntries.filter((entry) => !usedWaiverIds.has(entry.id)).length
+    const openAlertsRaw = snapshotForRepo.filter((alert) => (alert.state ?? 'open') === 'open').length
+    const dismissedAlertsRaw = snapshotForRepo.filter((alert) => alert.state === 'dismissed').length
     const counts: WaiverEvaluationCounts = {
-        openAlertsRaw: rawForRepo.length,
-        inScopeAlerts: scopeForRepo.length,
+        openAlertsRaw,
+        dismissedAlertsRaw,
+        inScopeAlerts: inScopeKeys.size,
         alertsWaived,
         alertsWaivedBySeverity: bySeverity,
-        expiredWaiverEntries: expiredEntries.length,
-        reExposedAlerts,
-        invalidWaiverFiles: file.record.status === 'invalid' ? 1 : 0,
-        invalidWaiverEntries: file.record.invalidEntries,
-        duplicateWaiverMatches,
-        unusedWaiverEntries: unused,
-        reviewDueEntries: file.record.reviewDueEntries,
+        observedAlerts: observed.length,
+        observedOutOfScope: observed.length,
+        expiredWaiverEntries: matchResult.expiredEntries,
+        reExposedAlerts: matchResult.reExposedAlerts,
+        invalidWaiverFiles: record.status === 'invalid' ? 1 : 0,
+        invalidWaiverEntries: record.invalidEntries,
+        duplicateWaiverMatches: matchResult.duplicateMatches,
+        unusedWaiverEntries: matchResult.unusedEntries,
+        reviewDueEntries: matchResult.reviewDueEntries,
     }
-    return { record: { ...file.record }, counts, matches }
+    return { record, counts, matches, observed }
 }
 
 /** 将单仓评估结果组装为 report 结构（供 RunResult.waiverReport） */
 export function buildWaiverReport(mode: 'report' | 'enforce', results: readonly WaiverEvaluationResult[]): WaiverReport {
+    const observed = results.flatMap((result) => result.observed)
     return {
         mode,
         files: results.map((result) => result.record),
         matches: results.flatMap((result) => result.matches),
+        ...(observed.length > 0 ? { observed } : {}),
     }
 }
 
-function matchesEntry(alert: NormalizedSecurityAlert, entry: WaiverEntry): boolean {
-    if (alert.source !== 'dependabot' || alert.severity !== 'high') {
-        return false
+function toWaiverAlertView(alert: NormalizedSecurityAlert): WaiverAlertView {
+    const locationPath = alert.locationPath ?? (alert.source === 'code-scanning' ? alert.manifestPath : undefined)
+    return {
+        key: `${alert.source}:${alert.id}`,
+        source: alert.source,
+        state: alert.state,
+        severity: alert.severity,
+        packageEcosystem: alert.packageEcosystem,
+        packageName: alert.packageName,
+        manifestPath: alert.manifestPath,
+        scope: alert.scope,
+        installedVersion: alert.installedVersion,
+        ghsaId: alert.ghsaId,
+        cveIds: alert.cveIds,
+        ruleId: alert.ruleId,
+        locationPath: locationPath || undefined,
+        classifications: alert.classifications,
     }
-    // v0.1 无同时具备 scope 与依赖链的数据源：保留字段恒不命中（fail-closed）
-    if (entry.dependencyPath && entry.dependencyPath.length > 0) {
-        return false
-    }
-    if (alert.packageEcosystem !== entry.ecosystem || alert.packageName !== entry.package) {
-        return false
-    }
-    if (alert.scope !== entry.scope) {
-        return false
-    }
-    if (entry.manifestPath !== undefined && alert.manifestPath !== entry.manifestPath) {
-        return false
-    }
-    if (entry.installedVersion !== undefined && alert.installedVersion !== entry.installedVersion) {
-        return false
-    }
-    return advisoryMatches(alert, entry.advisory)
 }
 
-function advisoryMatches(alert: NormalizedSecurityAlert, advisory: WaiverEntry['advisory']): boolean {
-    const alertGhsa = alert.ghsaId?.toUpperCase()
-    const alertCves = (alert.cveIds ?? []).map((id) => id.toUpperCase()).filter(Boolean)
-    let matched = false
-    if (advisory.ghsa) {
-        if (alertGhsa) {
-            if (alertGhsa !== advisory.ghsa.toUpperCase()) {
-                return false
-            }
-            matched = true
+function toMatchRecord(
+    alert: NormalizedSecurityAlert | undefined,
+    view: WaiverAlertView,
+    entry: RepoV1WaiverEntry,
+): WaiverMatchRecord {
+    const matchedBy = entry.source === 'code-scanning'
+        ? ['source', 'ruleId', 'location']
+        : ['ecosystem', 'package', 'scope', 'advisory']
+    if (entry.source === 'dependabot') {
+        if (entry.manifestPath !== undefined) {
+            matchedBy.push('manifestPath')
         }
-    }
-    if (advisory.cve) {
-        if (alertCves.length > 0) {
-            if (!alertCves.includes(advisory.cve.toUpperCase())) {
-                return false
-            }
-            matched = true
+        if (entry.installedVersion !== undefined) {
+            matchedBy.push('installedVersion')
         }
-    }
-    return matched
-}
-
-function compareEntrySpecificity(a: WaiverEntry, b: WaiverEntry): number {
-    const score = (entry: WaiverEntry): number =>
-        (entry.manifestPath !== undefined ? 1 : 0)
-        + (entry.installedVersion !== undefined ? 1 : 0)
-        + ((entry.advisory.ghsa || entry.advisory.cve) ? 1 : 0)
-    const diff = score(b) - score(a)
-    if (diff !== 0) {
-        return diff
-    }
-    if (a.id === b.id) {
-        return 0
-    }
-    return a.id < b.id ? -1 : 1
-}
-
-function toMatchRecord(alert: NormalizedSecurityAlert, entry: WaiverEntry): WaiverMatchRecord {
-    const matchedBy = ['ecosystem', 'package', 'scope', 'advisory']
-    if (entry.manifestPath !== undefined) {
-        matchedBy.push('manifestPath')
-    }
-    if (entry.installedVersion !== undefined) {
-        matchedBy.push('installedVersion')
     }
     return {
-        repository: alert.repository,
-        alertId: alert.id,
-        packageName: alert.packageName,
-        packageEcosystem: alert.packageEcosystem,
+        repository: alert?.repository ?? '',
+        alertId: alert?.id ?? 0,
+        source: view.source,
+        state: alert?.state ?? view.state ?? 'open',
+        packageName: alert?.packageName ?? view.packageName ?? '',
+        packageEcosystem: alert?.packageEcosystem ?? view.packageEcosystem ?? '',
+        ...(view.ruleId ? { ruleId: view.ruleId } : {}),
+        ...(view.locationPath ? { locationPath: view.locationPath } : {}),
         waiverId: entry.id,
         category: entry.category,
         owner: entry.owner,
@@ -202,11 +224,21 @@ function toMatchRecord(alert: NormalizedSecurityAlert, entry: WaiverEntry): Waiv
     }
 }
 
-function utcDateString(date: Date): string {
-    return date.toISOString().slice(0, 10)
-}
-
-function addDays(date: string, days: number): string {
-    const timestamp = Date.parse(`${date}T00:00:00.000Z`)
-    return new Date(timestamp + days * 86_400_000).toISOString().slice(0, 10)
+function toObservedRecord(
+    alert: NormalizedSecurityAlert | undefined,
+    view: WaiverAlertView,
+    match: TestOnlyObserveMatch,
+): WaiverObservedRecord {
+    return {
+        repository: alert?.repository ?? '',
+        alertId: alert?.id ?? 0,
+        source: view.source,
+        ...(alert?.state ? { state: alert.state } : {}),
+        severity: view.severity,
+        packageName: view.packageName ?? '',
+        ...(view.ruleId ? { ruleId: view.ruleId } : {}),
+        ...(view.locationPath ? { locationPath: view.locationPath } : {}),
+        observedBasis: [...match.basis] as ObserveBasis[],
+        observedReason: match.reason,
+    }
 }

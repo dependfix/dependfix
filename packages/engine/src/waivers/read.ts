@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto'
 import { closeSync, constants, fstatSync, lstatSync, openSync, readSync, realpathSync } from 'node:fs'
 import { join, sep } from 'node:path'
-import type { WaiverEntry, WaiverFileRecord, WaiverInvalidEntry } from '@dependfix/core'
+import type { WaiverFileRecord, WaiverInvalidEntry } from '@dependfix/core'
 import { validateWaiverEntry } from './validate'
+import { validateRepoV1V2Entries, type RepoV1WaiverEntry } from './validate-v02'
 
-/** 固定豁免文件路径（相对 workDir；v0.1 唯一事实源） */
+/** 固定豁免文件路径（相对 workDir；v0.1/v0.2 唯一事实源） */
 export const WAIVER_FILE_RELATIVE_PATH = '.github/dependfix-waivers.json'
 export const WAIVER_FILE_MAX_BYTES = 256 * 1024
 export const WAIVER_MAX_ENTRIES = 200
@@ -15,11 +16,15 @@ const MAX_JSON_DEPTH = 64
 
 export interface WaiverFileReadResult {
     record: WaiverFileRecord
-    entries: WaiverEntry[]
+    entries: RepoV1WaiverEntry[]
 }
 
 /**
  * 读取并校验 `.github/dependfix-waivers.json`（只读、fail-closed）。
+ *
+ * 按 schemaVersion 分派：
+ * - 1：v0.1 Dependabot-only 语义（字段 / 策略 / 重复 id 校验与阶段 0 一致）；
+ * - 2：v0.2 Dependabot + Code Scanning 混合条目（精确 source/ruleId/location 身份）。
  *
  * 目录 / 文件符号链接、非普通文件、超限、BOM、非法 UTF-8、重复 JSON 键、
  * 根结构非法均整文件失效；单条无效只废该条。不会抛出异常（降级为 warning）。
@@ -74,11 +79,20 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
     if (unknownRootKeys.length > 0) {
         warnings.push(safeSummary(`unknown top-level keys ignored: ${unknownRootKeys.join(', ')}`))
     }
-    if (root.schemaVersion !== 1) {
-        record.status = 'invalid'
-        record.warnings = [...warnings, 'schemaVersion must be 1']
-        return { record, entries: [] }
+    if (root.schemaVersion === 1) {
+        record.schemaVersion = 1
+        return readV1Waivers(record, root, warnings)
     }
+    if (root.schemaVersion === 2) {
+        record.schemaVersion = 2
+        return readV2Waivers(record, root, warnings)
+    }
+    record.status = 'invalid'
+    record.warnings = [...warnings, 'schemaVersion must be 1 or 2']
+    return { record, entries: [] }
+}
+
+function readV1Waivers(record: WaiverFileRecord, root: Record<string, unknown>, warnings: string[]): WaiverFileReadResult {
     if (!Array.isArray(root.waivers)) {
         record.status = 'invalid'
         record.warnings = [...warnings, 'waivers must be an array']
@@ -89,7 +103,6 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
         record.warnings = [...warnings, `waivers exceeds ${WAIVER_MAX_ENTRIES} entries`]
         return { record, entries: [] }
     }
-
     record.status = 'valid'
     const validated = root.waivers.map((rawEntry, index) => validateWaiverEntry(rawEntry, index))
     // 重复 id：涉及的所有条目均无效（fail-closed，不取前者 / 后者）
@@ -100,7 +113,7 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
         }
         idCounts.set(rawEntry.id, (idCounts.get(rawEntry.id) ?? 0) + 1)
     }
-    const entries: WaiverEntry[] = []
+    const entries: RepoV1WaiverEntry[] = []
     const invalidDetails: WaiverInvalidEntry[] = []
     for (let index = 0; index < validated.length; index++) {
         const result = validated[index]
@@ -113,7 +126,7 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
             reasons.push('duplicate id')
         }
         if (result.entry && reasons.length === 0) {
-            entries.push(result.entry)
+            entries.push({ ...result.entry, source: 'dependabot' })
         } else if (reasons.length > 0) {
             invalidDetails.push({ index, reasons: [...new Set(reasons)] })
         }
@@ -128,6 +141,31 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
         record.warnings = warnings
     }
     return { record, entries }
+}
+
+function readV2Waivers(record: WaiverFileRecord, root: Record<string, unknown>, warnings: string[]): WaiverFileReadResult {
+    if (!Array.isArray(root.waivers)) {
+        record.status = 'invalid'
+        record.warnings = [...warnings, 'waivers must be an array']
+        return { record, entries: [] }
+    }
+    if (root.waivers.length > WAIVER_MAX_ENTRIES) {
+        record.status = 'invalid'
+        record.warnings = [...warnings, `waivers exceeds ${WAIVER_MAX_ENTRIES} entries`]
+        return { record, entries: [] }
+    }
+    record.status = 'valid'
+    const validated = validateRepoV1V2Entries(root.waivers as unknown[])
+    record.validEntries = validated.entries.length
+    record.invalidEntries = validated.invalidDetails.length
+    if (validated.invalidDetails.length > 0) {
+        record.invalidEntryDetails = validated.invalidDetails.map((detail): WaiverInvalidEntry => ({ index: detail.index, reasons: detail.reasons }))
+        warnings.push(`${validated.invalidDetails.length} waiver entry(ies) invalid`)
+    }
+    if (warnings.length > 0) {
+        record.warnings = warnings
+    }
+    return { record, entries: validated.entries }
 }
 
 export interface SafeReadResult {

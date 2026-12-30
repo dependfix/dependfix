@@ -63,7 +63,7 @@ describe('dependfix waivers v0.1 (read-only report)', () => {
         ['invalid JSON', '{"schemaVersion":1,'],
         ['duplicate JSON keys', '{"schemaVersion":1,"waivers":[],"schemaVersion":1}'],
         ['BOM', '\uFEFF{"schemaVersion":1,"waivers":[]}'],
-        ['wrong schemaVersion', JSON.stringify({ schemaVersion: 2, waivers: [] })],
+        ['wrong schemaVersion', JSON.stringify({ schemaVersion: 3, waivers: [] })],
         ['waivers not array', JSON.stringify({ schemaVersion: 1, waivers: {} })],
         ['root prototype key', '{"__proto__":{"x":1},"schemaVersion":1,"waivers":[]}'],
     ])('invalidates whole file on %s', (_name, content) => {
@@ -72,6 +72,28 @@ describe('dependfix waivers v0.1 (read-only report)', () => {
         expect(record.status).toBe('invalid')
         expect(entries).toEqual([])
         expect(record.warnings?.length).toBeGreaterThan(0)
+    })
+    it('accepts schemaVersion 2 mixed Dependabot / Code Scanning entries and records schemaVersion', () => {
+        const csEntry = {
+            source: 'code-scanning',
+            id: 'cs-dismissed-fp',
+            ruleId: 'js/bad-tag-filter',
+            location: 'scripts/docs/a.mjs',
+            category: 'false-positive',
+            reason: 'read-only documentation lint regex, not a filter or output sink',
+            owner: 'security-team',
+            ticket: 'docs/design/governance/example.md',
+            approvedBy: 'maintainer',
+            approvedAt: '2026-12-29',
+            reviewBy: '2027-05-31',
+            expiresAt: '2027-05-31',
+        }
+        writeWaiverFile(workDir, { schemaVersion: 2, waivers: [{ ...VALID_WAIVER, source: 'dependabot' }, csEntry] })
+        const { record, entries } = readWaiverFile(workDir, 'owner/repo')
+        expect(record.status).toBe('valid')
+        expect(record.schemaVersion).toBe(2)
+        expect(record.validEntries).toBe(2)
+        expect(entries.map((entry) => entry.source).sort()).toEqual(['code-scanning', 'dependabot'])
     })
     it('rejects symlinked waiver file and symlinked .github directory', () => {
         const outside = join(workDir, 'outside.json')

@@ -126,7 +126,7 @@ describe('collectRepoWaivers', () => {
     })
 
     it('logs warning on invalid file without throwing', () => {
-        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), '{"schemaVersion":2,"waivers":[]}')
+        writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), '{"schemaVersion":3,"waivers":[]}')
         const ctx = makeCtx(workDir, 'report')
         const alert = makeAlert()
         collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])

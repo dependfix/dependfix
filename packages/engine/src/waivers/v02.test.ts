@@ -132,6 +132,8 @@ describe('app waiver v0.2 evaluation', () => {
         expect(result.counts.observedOutOfScope).toBe(1)
         expect(result.counts.observedAlerts).toBe(1)
         expect(result.matches.map((match) => match.waiverId).sort()).toEqual(['cs-dismissed-fp', 'cs-open-hardfix', 'domutils-mitigated'])
+        expect(result.matches.find((match) => match.waiverId === 'domutils-mitigated')?.reviewDue).toBe(true)
+        expect(result.matches.find((match) => match.waiverId === 'cs-open-hardfix')?.reviewDue).toBe(false)
         expect(result.observed).toHaveLength(1)
         expect(result.observed[0]).toMatchObject({ alertId: 3, observedBasis: ['tests-prefix', 'test-filename', 'classification-test'] })
         expect(result.counts.unusedWaiverEntries).toBe(0)

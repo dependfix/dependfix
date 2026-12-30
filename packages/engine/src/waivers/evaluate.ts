@@ -65,6 +65,8 @@ export function evaluateWaivers(params: {
     const viewsByKey = new Map(views.map((view) => [view.key, view]))
     const alertsByKey = new Map(snapshotForRepo.map((alert) => [toWaiverAlertView(alert).key, alert]))
 
+    const today = utcDateString(now)
+    const reviewThreshold = addDays(today, 30)
     const matchResult = evaluateRepoV1Entries({
         entries: file.entries,
         alerts: views,
@@ -134,7 +136,7 @@ export function evaluateWaivers(params: {
         }
         const alert = alertsByKey.get(view.key)
         for (const entry of matchedEntries) {
-            matches.push(toMatchRecord(alert, view, entry))
+            matches.push(toMatchRecord(alert, view, entry, entry.reviewBy <= reviewThreshold))
         }
     }
 
@@ -194,6 +196,7 @@ function toMatchRecord(
     alert: NormalizedSecurityAlert | undefined,
     view: WaiverAlertView,
     entry: RepoV1WaiverEntry,
+    reviewDue: boolean,
 ): WaiverMatchRecord {
     const matchedBy = entry.source === 'code-scanning'
         ? ['source', 'ruleId', 'location']
@@ -220,8 +223,18 @@ function toMatchRecord(
         owner: entry.owner,
         ticket: entry.ticket,
         expiresAt: entry.expiresAt,
+        reviewDue,
         matchedBy,
     }
+}
+
+function utcDateString(date: Date): string {
+    return date.toISOString().slice(0, 10)
+}
+
+function addDays(date: string, days: number): string {
+    const timestamp = Date.parse(`${date}T00:00:00.000Z`)
+    return new Date(timestamp + days * 86_400_000).toISOString().slice(0, 10)
 }
 
 function toObservedRecord(

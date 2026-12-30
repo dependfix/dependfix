@@ -79,6 +79,8 @@ export interface WaiverMatchRecord {
     owner: string
     ticket: string
     expiresAt: string
+    /** 是否进入 30 天复审提醒窗口（report / enforce 明细展示用） */
+    reviewDue?: boolean
     matchedBy: string[]
 }
 

@@ -59,6 +59,7 @@ describe('fetchDependabotAlerts', () => {
         expect(alert.ruleId).toBe('GHSA-xxxx-xxxx-xxxx')
         expect(alert.summary).toBe('Lodash command injection vulnerability')
         expect(alert.htmlUrl).toBe('https://github.com/foo/bar/security/dependabot/1')
+        expect(alert.state).toBe('open')
         expect(alert.fixable).toBe(true)
         expect(alert.fixStrategy).toBe('upgrade')
         expect(alert.recommendedVersion).toBe('4.17.21')
@@ -67,6 +68,17 @@ describe('fetchDependabotAlerts', () => {
         // 透传 GHSA + CVE 字段
         expect(alert.ghsaId).toBe('GHSA-xxxx-xxxx-xxxx')
         expect(alert.cveIds).toEqual(['CVE-2021-23337'])
+    })
+
+    it('maps dismissed state and dismissed_reason for waiver snapshot', async () => {
+        nock(API_BASE)
+            .get(GET_ALERTS_PATH)
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(200, [{ ...fixtureAlerts[0], state: 'dismissed', dismissed_reason: 'not_used' }])
+        const client = setupClient()
+        const [alert] = await fetchDependabotAlerts(client, { owner: 'foo', repo: 'bar', state: 'dismissed' })
+        expect(alert.state).toBe('dismissed')
+        expect(alert.dismissedReason).toBe('not_used')
     })
 
     it('sets fixable=true and fixStrategy=upgrade when first_patched_version exists', async () => {

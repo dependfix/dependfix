@@ -1,7 +1,7 @@
 import { describe, expect, it, afterEach, vi } from 'vitest'
 import nock from 'nock'
-import { AppError } from '@dependfix/core'
-import { fetchRepoAlerts, hasSourceScopedFetchFailure, type FetchAlertsDeps } from './repo-alerts'
+import { AppError, type NormalizedSecurityAlert } from '@dependfix/core'
+import { fetchRepoAlerts, fetchWaiverAlertSnapshot, hasSourceScopedFetchFailure, type FetchAlertsDeps } from './repo-alerts'
 
 const API_BASE = 'https://api.github.com'
 const REPO = 'foo/bar'
@@ -11,6 +11,7 @@ function makeDep(overrides: Partial<{
     codeScanningEnabled: boolean
     codeQualityEnabled: boolean
     githubToken: string
+    waiverMode: 'off' | 'report'
 }> = {}): FetchAlertsDeps {
     const logger = {
         info: vi.fn(),
@@ -32,6 +33,7 @@ function makeDep(overrides: Partial<{
             alertSource: overrides.alertSource ?? 'github-dependabot',
             codeScanningEnabled: overrides.codeScanningEnabled ?? false,
             codeQualityEnabled: overrides.codeQualityEnabled ?? false,
+            waiverMode: overrides.waiverMode ?? 'off',
             allowMajorUpgrade: false,
             maxAlertsPerRepository: 20,
             maxConcurrency: 1,
@@ -353,6 +355,109 @@ describe('fetchRepoAlerts (three-source parallel + per-source error isolation)',
         // 断言 hint 自身：子串取自按源开启路径文案（不会由 403 error message 命中）
         expect(warnMessages.some((m) => m.includes('开启 GitHub Advanced Security 并配置 code scanning'))).toBe(true)
         expect(warnMessages.some((m) => m.includes('Dependabot alerts disabled'))).toBe(false)
+    })
+})
+
+function openAlert(source: 'dependabot' | 'code-scanning', id: number): NormalizedSecurityAlert {
+    return {
+        id,
+        source,
+        repository: REPO,
+        defaultBranch: 'main',
+        severity: 'high',
+        packageEcosystem: source === 'code-scanning' ? 'code-scanning' : 'npm',
+        packageName: source === 'code-scanning' ? 'X' : 'x',
+        manifestPath: source === 'code-scanning' ? 'src/a.ts' : 'package.json',
+        ...(source === 'code-scanning' ? { locationPath: 'src/a.ts', ruleId: 'js/x' } : { ruleId: 'GHSA-x', ghsaId: 'GHSA-x' }),
+        summary: 'x',
+        htmlUrl: 'https://example.test',
+        state: 'open',
+        fixable: false,
+        fixStrategy: null,
+        recommendedVersion: '',
+        upstreamId: `${source}:${id}`,
+    }
+}
+
+function csDismissedAlert(): Record<string, unknown> {
+    return {
+        number: 9,
+        state: 'dismissed',
+        dismissed_reason: 'false positive',
+        html_url: 'https://github.com/foo/bar/security/code-scanning/9',
+        rule: { id: 'js/x', name: 'X', severity: 'error', security_severity_level: 'high' },
+        most_recent_instance: {
+            location: { path: 'tests/a.test.ts' },
+            classifications: ['test'],
+            message: { text: 'x' },
+        },
+    }
+}
+
+describe('fetchWaiverAlertSnapshot（waiver 评估用 open+dismissed 只读快照）', () => {
+    afterEach(() => {
+        nock.cleanAll()
+    })
+
+    it('returns a copy without extra requests in off mode', async () => {
+        const deps = makeDep()
+        const open = [openAlert('dependabot', 1)]
+        const snapshot = await fetchWaiverAlertSnapshot(deps, REPO, open)
+        expect(snapshot).toEqual(open)
+        expect(snapshot).not.toBe(open)
+        expect(deps.allErrors).toEqual([])
+    })
+
+    it('report mode fetches dismissed Dependabot only when Code Scanning stays off, without mutating open alerts', async () => {
+        nock(API_BASE)
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(200, [depAlert({ number: 2, state: 'dismissed', dismissed_reason: 'not_used' })])
+        const deps = makeDep({ waiverMode: 'report' })
+        const open = [openAlert('dependabot', 1)]
+        const snapshot = await fetchWaiverAlertSnapshot(deps, REPO, open)
+        expect(snapshot).toHaveLength(2)
+        expect(open).toHaveLength(1)
+        expect(snapshot.find((alert) => alert.id === 2)).toMatchObject({
+            source: 'dependabot',
+            state: 'dismissed',
+            dismissedReason: 'not_used',
+        })
+        expect(deps.allErrors).toEqual([])
+    })
+
+    it('report mode with Code Scanning opt-in adds dismissed Code Scanning classifications/location', async () => {
+        nock(API_BASE)
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(200, [])
+        nock(API_BASE)
+            .get('/repos/foo/bar/code-scanning/alerts')
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(200, [csDismissedAlert()])
+        const deps = makeDep({ waiverMode: 'report', codeScanningEnabled: true })
+        const snapshot = await fetchWaiverAlertSnapshot(deps, REPO, [openAlert('code-scanning', 8)])
+        const dismissed = snapshot.find((alert) => alert.id === 9)
+        expect(dismissed).toMatchObject({
+            source: 'code-scanning',
+            state: 'dismissed',
+            dismissedReason: 'false positive',
+            locationPath: 'tests/a.test.ts',
+            classifications: ['test'],
+        })
+        expect(deps.allErrors).toEqual([])
+    })
+
+    it('isolates dismissed fetch failure and keeps open alerts (fail-closed, no waived dismissed)', async () => {
+        nock(API_BASE)
+            .get('/repos/foo/bar/dependabot/alerts')
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(403, { message: 'Resource not accessible by integration' })
+        const deps = makeDep({ waiverMode: 'report' })
+        const snapshot = await fetchWaiverAlertSnapshot(deps, REPO, [openAlert('dependabot', 1)])
+        expect(snapshot).toHaveLength(1)
+        expect(deps.allErrors).toHaveLength(1)
+        expect(deps.allErrors[0]).toMatchObject({ category: 'FETCH_FAILED', source: 'dependabot' })
     })
 })
 

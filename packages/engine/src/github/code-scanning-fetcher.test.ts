@@ -76,11 +76,34 @@ describe('fetchCodeScanningAlerts', () => {
         expect(alert.packageEcosystem).toBe('code-scanning')
         expect(alert.packageName).toBe('SQL injection')
         expect(alert.manifestPath).toBe('src/db.ts')
+        expect(alert.locationPath).toBe('src/db.ts')
+        expect(alert.state).toBe('open')
         expect(alert.ruleId).toBe('js/unknown-rule')
         expect(alert.summary).toBe('This query depends on a user-provided value.')
         expect(alert.htmlUrl).toBe('https://github.com/foo/bar/security/code-scanning/1')
         expect(alert.recommendedVersion).toBe('')
         expect(alert.alertClass).toBe('report-only') // js/unknown-rule 不在白名单/建议列表 → C 类
+    })
+
+    it('maps dismissed state, dismissed_reason, locationPath and classifications for waiver matching', async () => {
+        nock(API_BASE)
+            .get(GET_ALERTS_PATH)
+            .query({ state: 'dismissed', per_page: 100 })
+            .reply(200, [makeRawAlert({
+                state: 'dismissed',
+                dismissed_reason: 'false positive',
+                most_recent_instance: {
+                    location: { path: 'tests/a.test.ts' },
+                    classifications: ['test'],
+                    message: { text: 'x' },
+                },
+            })])
+        const client = setupClient()
+        const [alert] = await fetchCodeScanningAlerts(client, { owner: 'foo', repo: 'bar', state: 'dismissed' })
+        expect(alert.state).toBe('dismissed')
+        expect(alert.dismissedReason).toBe('false positive')
+        expect(alert.locationPath).toBe('tests/a.test.ts')
+        expect(alert.classifications).toEqual(['test'])
     })
 
     it('classifies rule ids into A/B/C alert classes', async () => {

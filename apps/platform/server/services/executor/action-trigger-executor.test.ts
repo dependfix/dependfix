@@ -81,6 +81,37 @@ describe('ActionTriggerExecutor', () => {
         expect(result.resource?.degradedReason).toContain('action')
     })
 
+    it('forwards code-scanning and waiver-mode inputs only when enabled', async () => {
+        const base = makeCtx()
+        nock(API)
+            .get(/\/repos\/owner-a\/repo-b\/actions\/workflows\/.*security-auto-fix\.yml$/)
+            .reply(200, { id: 1 })
+        nock(API)
+            .post(/\/repos\/owner-a\/repo-b\/actions\/workflows\/.*dispatches$/, (body) => {
+                expect(body.inputs?.['code-scanning']).toBe('true')
+                expect(body.inputs?.['waiver-mode']).toBe('report')
+                return true
+            })
+            .reply(204)
+        nock(API)
+            .get(/\/repos\/owner-a\/repo-b\/actions\/workflows\/.*\/runs/)
+            .query({ event: 'workflow_dispatch', per_page: 5 })
+            .reply(200, {
+                workflow_runs: [
+                    { id: 104, created_at: new Date(Date.now() + 10000).toISOString(), html_url: 'https://github.com/owner-a/repo-b/actions/runs/104' },
+                ],
+            })
+
+        const executor = new ActionTriggerExecutor('ghp_test', { pollDelayMs: 0, pollAttempts: 1 })
+        await executor.execute(makeCtx({
+            config: {
+                ...base.config,
+                codeScanningEnabled: true,
+                waiverMode: 'report',
+            },
+        }))
+    })
+
     it('fails when workflow file is not configured', async () => {
         const executor = new ActionTriggerExecutor('ghp_test')
         const result = await executor.execute(makeCtx({

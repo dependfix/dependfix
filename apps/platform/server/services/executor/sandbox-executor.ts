@@ -439,10 +439,8 @@ export class SandboxExecutor implements ScanExecutor {
      * 拼装容器内执行命令：自包含 CLI 把显式结果写入 `/tmp/result.json`，随后用哨兵把结果打到
      * stdout（日志与结果同流，靠哨兵切分）。
      *
-     * fix / fix-and-pr：先 clone 目标仓库到容器私有目录（不挂载宿主目录），再在该目录执行 CLI；
-     * clone 源由平台构造（默认 github.com，可经 SANDBOX_CLONE_BASE_URL 指向镜像 / 自建 Git，
-     * 其 host 必须命中出站白名单），审计面由容器内 CLI 的运行级代理覆盖
-     * 安装 / 验证 / 修复命令。
+     * fix / fix-and-pr：先 clone 目标仓库到容器私有目录（不挂载宿主目录）再执行 CLI；clone 源由平台构造
+     * （可经 SANDBOX_CLONE_BASE_URL 指向镜像 / 自建 Git，其 host 必须命中出站白名单），审计面由容器内 CLI 代理覆盖安装 / 验证 / 修复命令。
      *
      * 凭据只走 env（`GITHUB_TOKEN`），不进 argv——避免 docker inspect / 错误回显泄露。
      * 报告副产物 `dependfix-reports/**` 不作为结果来源（写报告失败不阻断运行）。
@@ -477,6 +475,9 @@ export class SandboxExecutor implements ScanExecutor {
         }
         if (ctx.config.codeQualityEnabled) {
             cliArgs.push('--code-quality')
+        }
+        if (ctx.config.waiverMode === 'report') {
+            cliArgs.push('--waiver-mode', 'report')
         }
         const cli = cliArgs.map(shQuote).join(' ')
         // fix 类：容器内 bootstrap —— clone 到容器私有目录后在该目录执行 CLI（不挂载宿主目录）

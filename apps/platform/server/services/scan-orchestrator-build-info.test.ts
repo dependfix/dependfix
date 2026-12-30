@@ -86,6 +86,7 @@ describe('scan-orchestrator 构建版本回执', () => {
 
     afterEach(() => {
         vi.unstubAllGlobals()
+        vi.unstubAllEnvs()
     })
 
     const persistedRun = async (id: string) => {
@@ -169,5 +170,39 @@ describe('scan-orchestrator 构建版本回执', () => {
 
         const ctx = containerExecute.mock.calls[0]?.[0] as { config?: { buildVersion?: string, buildCommit?: string } }
         expect(ctx.config).toMatchObject({ buildVersion: 'host-build', buildCommit: 'hostcommit' })
+    })
+
+    it('defaults platform waiver config to off / Code Scanning disabled', async () => {
+        stubBuildInfo('host-build', 'hostcommit')
+        vi.stubEnv('DEPENDFIX_PLATFORM_WAIVER_MODE', '')
+        vi.stubEnv('DEPENDFIX_WAIVER_MODE', '')
+        vi.stubEnv('DEPENDFIX_PLATFORM_CODE_SCANNING', '')
+        vi.stubEnv('DEPENDFIX_CODE_SCANNING', '')
+
+        await runScanForRepository(repositoryId, { mode: 'report-only', severityThreshold: 'high' })
+
+        const ctx = containerExecute.mock.calls[0]?.[0] as { config?: { waiverMode?: string, codeScanningEnabled?: boolean } }
+        expect(ctx.config).toMatchObject({ waiverMode: 'off', codeScanningEnabled: false })
+    })
+
+    it('forwards explicit platform waiver report + Code Scanning opt-in env', async () => {
+        stubBuildInfo('host-build', 'hostcommit')
+        vi.stubEnv('DEPENDFIX_PLATFORM_WAIVER_MODE', 'report')
+        vi.stubEnv('DEPENDFIX_PLATFORM_CODE_SCANNING', 'true')
+
+        await runScanForRepository(repositoryId, { mode: 'report-only', severityThreshold: 'high' })
+
+        const ctx = containerExecute.mock.calls[0]?.[0] as { config?: { waiverMode?: string, codeScanningEnabled?: boolean } }
+        expect(ctx.config).toMatchObject({ waiverMode: 'report', codeScanningEnabled: true })
+    })
+
+    it('fail-closes platform waiverMode=enforce to off', async () => {
+        stubBuildInfo('host-build', 'hostcommit')
+        vi.stubEnv('DEPENDFIX_PLATFORM_WAIVER_MODE', 'enforce')
+
+        await runScanForRepository(repositoryId, { mode: 'report-only', severityThreshold: 'high' })
+
+        const ctx = containerExecute.mock.calls[0]?.[0] as { config?: { waiverMode?: string } }
+        expect(ctx.config?.waiverMode).toBe('off')
     })
 })

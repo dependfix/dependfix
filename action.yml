@@ -83,6 +83,10 @@ inputs:
     description: "同时拉取 Code Scanning alerts（与 Dependabot 并行源，默认关闭；需要 token 具备 security-events: read，GITHUB_TOKEN 默认具备）"
     required: false
     default: "false"
+  waiver-mode:
+    description: "告警豁免模式：off（默认，不读取豁免文件）/ report（读取 .github/dependfix-waivers.json v0.1/v0.2 只读预览，不剔除告警、不改修复 / PR / 通知 / 持久化；阶段 0 不支持 enforce）"
+    required: false
+    default: "off"
   # ── AI breaking change 研判（与 CLI --ai 系列对齐）──
   ai:
     description: "开启 AI breaking change 研判（默认 false；需配置 ai-api-key；dry-run 不触发不产生费用）"
@@ -201,6 +205,7 @@ runs:
         CLEANUP_BRANCHES="$INPUT_CLEANUP_BRANCHES"
         CLEANUP_BRANCHES_AUTO="$INPUT_CLEANUP_BRANCHES_AUTO"
         CODE_SCANNING="$INPUT_CODE_SCANNING"
+        WAIVER_MODE="$INPUT_WAIVER_MODE"
         COMMANDS="$INPUT_COMMANDS"
         MIRROR_CI_SCRIPTS="$INPUT_MIRROR_CI_SCRIPTS"
         RETRY_FAILED="$INPUT_RETRY_FAILED"
@@ -229,6 +234,7 @@ runs:
         if [ "$CLEANUP_BRANCHES" = 'true' ]; then args+=("--cleanup-branches"); fi
         if [ "$CLEANUP_BRANCHES_AUTO" = 'true' ]; then args+=("--cleanup-branches-auto"); fi
         if [ "$CODE_SCANNING" = 'true' ]; then args+=("--code-scanning"); fi
+        if [ -n "$WAIVER_MODE" ]; then args+=("--waiver-mode" "$WAIVER_MODE"); fi
         if [ -n "$COMMANDS" ]; then args+=("--commands" "$COMMANDS"); fi
         if [ "$MIRROR_CI_SCRIPTS" = 'true' ]; then args+=("--mirror-ci-scripts"); fi
         if [ "$RETRY_FAILED" = 'true' ]; then args+=("--retry-failed"); fi
@@ -256,6 +262,7 @@ runs:
         INPUT_CLEANUP_BRANCHES: ${{ inputs.cleanup-branches }}
         INPUT_CLEANUP_BRANCHES_AUTO: ${{ inputs.cleanup-branches-auto }}
         INPUT_CODE_SCANNING: ${{ inputs.code-scanning }}
+        INPUT_WAIVER_MODE: ${{ inputs.waiver-mode }}
         INPUT_COMMANDS: ${{ inputs.commands }}
         INPUT_MIRROR_CI_SCRIPTS: ${{ inputs.mirror-ci-scripts }}
         INPUT_RETRY_FAILED: ${{ inputs.retry-failed }}

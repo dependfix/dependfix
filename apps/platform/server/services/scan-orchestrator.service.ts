@@ -23,6 +23,7 @@ import {
     probePlatformRuntimeVersions,
 } from './runtime-declaration-probe'
 import { resolveExecutionLimits } from '#server/utils/execution-limits'
+import { resolvePlatformWaiverConfig, type PlatformWaiverConfig } from '#server/utils/platform-waiver-config'
 import { CredentialConfigurationError } from '#server/utils/credential-error'
 import { buildExecutionTimeoutSummary, buildRunSummarySnapshot } from '#server/utils/run-summary-snapshot'
 import { Repository, parseSandboxLimits, parseVerifyCommands } from '#server/entities/repository'
@@ -269,6 +270,25 @@ export const resolveScanExecutionCredential = async (
     return { token, ...(commitAuthor ? { commitAuthor } : {}) }
 }
 
+function resolveEngineRuntimeSwitches(log: { warn: (message: string) => void }): {
+    waiverConfig: PlatformWaiverConfig
+    rollbackGranularity: 'unit' | 'repo'
+} {
+    const waiverConfig = resolvePlatformWaiverConfig()
+    if (waiverConfig.invalidWaiverMode) {
+        log.warn(
+            `[engine] unsupported waiverMode="${waiverConfig.invalidWaiverMode}" — platform stage 0 allows only off/report; fallback to off`,
+        )
+    }
+    const rollbackRaw = process.env.DEPENDFIX_ROLLBACK_GRANULARITY?.trim().toLowerCase()
+    if (rollbackRaw && rollbackRaw !== 'unit' && rollbackRaw !== 'repo') {
+        log.warn(
+            `[engine] invalid DEPENDFIX_ROLLBACK_GRANULARITY="${process.env.DEPENDFIX_ROLLBACK_GRANULARITY}" — fallback to unit`,
+        )
+    }
+    return { waiverConfig, rollbackGranularity: rollbackRaw === 'repo' ? 'repo' : 'unit' }
+}
+
 const runScanInternal = async (
     repositoryId: string,
     request: ScanRequest,
@@ -410,13 +430,7 @@ const runScanInternal = async (
         ...(savedRun.batchRunId ? { batchRunId: savedRun.batchRunId } : {}),
     })
 
-    const rollbackGranularityRaw = process.env.DEPENDFIX_ROLLBACK_GRANULARITY?.trim().toLowerCase()
-    if (rollbackGranularityRaw && rollbackGranularityRaw !== 'unit' && rollbackGranularityRaw !== 'repo') {
-        runLogger.warn(
-            `[engine] invalid DEPENDFIX_ROLLBACK_GRANULARITY="${process.env.DEPENDFIX_ROLLBACK_GRANULARITY}" — fallback to unit`,
-        )
-    }
-    const rollbackGranularity = rollbackGranularityRaw === 'repo' ? 'repo' : 'unit'
+    const { waiverConfig: platformWaiverConfig, rollbackGranularity } = resolveEngineRuntimeSwitches(runLogger)
 
     const ctx: ScanExecutorContext = {
         runId: savedRun.id,
@@ -442,8 +456,9 @@ const runScanInternal = async (
             cleanupBranchesAuto: false,
             githubToken: token ?? '',
             alertSource: 'github-dependabot',
-            codeScanningEnabled: false,
+            codeScanningEnabled: platformWaiverConfig.codeScanningEnabled,
             codeQualityEnabled: false,
+            waiverMode: platformWaiverConfig.waiverMode,
             // 仓库级跨大版本授权（默认关闭）：关闭时跨 major 告警记 cross-major 跳过
             allowMajorUpgrade: repository.allowMajorUpgrade,
             // 验证失败回滚粒度（默认 unit）：平台不经过 resolveRuntimeConfig，需在此贯通 env 逃生开关

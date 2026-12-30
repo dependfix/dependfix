@@ -83,6 +83,12 @@ export class ActionTriggerExecutor implements ScanExecutor {
             repos: `${owner}/${name}`,
             'max-alerts-per-repository': String(ctx.config.maxAlertsPerRepository ?? 20),
         }
+        if (ctx.config.codeScanningEnabled) {
+            inputs['code-scanning'] = 'true'
+        }
+        if (ctx.config.waiverMode === 'report') {
+            inputs['waiver-mode'] = 'report'
+        }
 
         // AI 研判 inputs（阶段归档 §M25.2a + [platform-ai-integration.md §4.1 B](../design/governance/platform-ai-integration.md)）
         // action.yml L86-112 已声明 7 个 ai-* inputs；执行器透传到 workflow inputs

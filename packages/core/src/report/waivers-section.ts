@@ -16,11 +16,20 @@ export function waiverSummaryRows(summary: RunSummary): string[] {
     if (summary.openAlertsRaw !== undefined) {
         rows.push(`| Open alerts (raw, before threshold) | ${summary.openAlertsRaw} |`)
     }
+    if (summary.dismissedAlertsRaw !== undefined) {
+        rows.push(`| Dismissed alerts (raw) | ${summary.dismissedAlertsRaw} |`)
+    }
     if (summary.inScopeAlerts !== undefined) {
         rows.push(`| In-scope alerts (after threshold) | ${summary.inScopeAlerts} |`)
     }
     if (summary.alertsWaived !== undefined) {
         rows.push(`| Alerts waived (${summary.waiverMode === 'report' ? 'report preview' : 'waived'}) | ${summary.alertsWaived} |`)
+    }
+    if (summary.observedAlerts !== undefined) {
+        rows.push(`| Observed alerts (out-of-scope, not waived) | ${summary.observedAlerts} |`)
+    }
+    if (summary.observedOutOfScope !== undefined && summary.observedOutOfScope !== summary.observedAlerts) {
+        rows.push(`| Observed out-of-scope (test-only observe) | ${summary.observedOutOfScope} |`)
     }
     if (summary.expiredWaiverEntries !== undefined) {
         rows.push(`| Expired waiver entries | ${summary.expiredWaiverEntries} |`)
@@ -48,7 +57,8 @@ export function waiverSummaryRows(summary: RunSummary): string[] {
 
 /** 渲染 Waiver Report 段（report / enforce 且存在文件记录或命中时；off 不渲染） */
 export function appendWaiverSection(sections: string[], report: WaiverReport | undefined): void {
-    if (!report || (report.files.length === 0 && report.matches.length === 0)) {
+    const observed = report?.observed ?? []
+    if (!report || (report.files.length === 0 && report.matches.length === 0 && observed.length === 0)) {
         return
     }
     sections.push(
@@ -77,18 +87,40 @@ export function appendWaiverSection(sections: string[], report: WaiverReport | u
         sections.push(
             '### Waiver Matches (report preview)',
             '',
-            '| Repository | Alert | Package | Waiver | Category | Owner | Ticket | Expires | Matched by |',
-            '|------------|-------|---------|--------|----------|-------|--------|---------|------------|',
+            '| Repository | Alert | Source | Package | Rule / Location | Waiver | Category | Owner | Ticket | Expires | Matched by |',
+            '|------------|-------|--------|---------|-----------------|--------|----------|-------|--------|---------|------------|',
         )
         for (const match of report.matches.slice(0, 100)) {
+            const ruleLocation = [match.ruleId, match.locationPath].filter(Boolean).join(' @ ')
             sections.push(
-                `| ${escapeCell(match.repository)} | #${match.alertId} | \`${escapeCell(match.packageName)}\` | `
-                + `\`${escapeCell(match.waiverId)}\` | ${match.category} | ${escapeCell(match.owner)} | `
-                + `${escapeCell(match.ticket)} | ${match.expiresAt} | ${escapeCell(match.matchedBy.join(', '))} |`,
+                `| ${escapeCell(match.repository)} | #${match.alertId} | ${escapeCell(match.source ?? '—')} | \`${escapeCell(match.packageName)}\` | `
+                + `${ruleLocation ? `\`${escapeCell(ruleLocation)}\`` : '—'} | \`${escapeCell(match.waiverId)}\` | ${match.category} | `
+                + `${escapeCell(match.owner)} | ${escapeCell(match.ticket)} | ${match.expiresAt} | `
+                + `${escapeCell(match.matchedBy.join(', '))} |`,
             )
         }
         if (report.matches.length > 100) {
             sections.push('', `> 另有 ${report.matches.length - 100} 条命中未在 Markdown 列出（见 JSON 报告）。`)
+        }
+        sections.push('')
+    }
+    if (observed.length > 0) {
+        sections.push(
+            '### Observed Alerts (out-of-scope test-only observe, not waived)',
+            '',
+            '| Repository | Alert | Source | Severity | Rule | Location | Basis | Reason |',
+            '|------------|-------|--------|----------|------|----------|-------|--------|',
+        )
+        for (const item of observed.slice(0, 100)) {
+            sections.push(
+                `| ${escapeCell(item.repository)} | #${item.alertId} | ${escapeCell(item.source)} | ${escapeCell(item.severity)} | `
+                + `${item.ruleId ? `\`${escapeCell(item.ruleId)}\`` : '—'} | `
+                + `${item.locationPath ? `\`${escapeCell(item.locationPath)}\`` : '—'} | `
+                + `${escapeCell(item.observedBasis.join(', '))} | ${escapeCell(item.observedReason)} |`,
+            )
+        }
+        if (observed.length > 100) {
+            sections.push('', `> 另有 ${observed.length - 100} 条 observe 未在 Markdown 列出（见 JSON 报告）。`)
         }
         sections.push('')
     }

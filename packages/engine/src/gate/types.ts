@@ -1,3 +1,5 @@
+import type { ObserveBasis } from '@dependfix/core'
+
 /** dependfix gate（只读安全门禁）公共类型与报告契约（reportVersion: 1）。 */
 
 export const GATE_PROFILES = ['release', 'daily', 'weekly', 'phase-close'] as const
@@ -21,7 +23,7 @@ export type GateSeverity = 'critical' | 'high' | 'medium' | 'low' | 'unknown'
 export type GateSourceName = 'dependabot' | 'code-scanning'
 export type GateAlertState = 'open' | 'dismissed'
 export type GateSourceKind = 'ok' | 'failure' | 'skipped'
-export type GateObserveBasis = 'tests-prefix' | 'test-filename' | 'spec-filename' | 'classification-test' | 'legacy-observe'
+export type GateObserveBasis = ObserveBasis
 
 export interface GateTokens {
     dependabot: string

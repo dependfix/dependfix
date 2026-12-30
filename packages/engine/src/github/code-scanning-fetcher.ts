@@ -1,5 +1,5 @@
 import type { Octokit, RestEndpointMethodTypes } from '@octokit/rest'
-import { mapCodeScanningSeverity, normalizeUpstreamId, type NormalizedSecurityAlert, type AlertSeverity } from '@dependfix/core'
+import { mapCodeScanningSeverity, normalizeUpstreamId, type AlertState, type NormalizedSecurityAlert, type AlertSeverity } from '@dependfix/core'
 import { classifyRule, suggestionFor } from '../code-scanning/rule-classifier'
 import { mapGitHubError } from './errors'
 
@@ -91,6 +91,13 @@ function normalizeAlert(
 ): NormalizedSecurityAlert {
     const ruleId = alert.rule.id ?? ''
     const instance = alert.most_recent_instance
+    const rawClassifications = (instance as { classifications?: unknown } | undefined)?.classifications
+    const classifications = Array.isArray(rawClassifications)
+        ? rawClassifications.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
+        : undefined
+    const state = normalizeAlertState((alert as { state?: unknown }).state)
+    const dismissedReason = normalizeDismissedReason((alert as { dismissed_reason?: unknown }).dismissed_reason)
+    const locationPath = instance?.location?.path
 
     return {
         id: alert.number,
@@ -104,6 +111,10 @@ function normalizeAlert(
         ruleId,
         summary: instance?.message?.text ?? '',
         htmlUrl: alert.html_url,
+        ...(state ? { state } : {}),
+        ...(dismissedReason ? { dismissedReason } : {}),
+        ...(locationPath ? { locationPath } : {}),
+        ...(classifications && classifications.length > 0 ? { classifications } : {}),
         fixable: false,
         fixStrategy: null,
         recommendedVersion: '',
@@ -113,6 +124,20 @@ function normalizeAlert(
         suggestion: suggestionFor(ruleId),
         upstreamId: normalizeUpstreamId('code-scanning', { alertNumber: alert.number }),
     }
+}
+
+function normalizeAlertState(value: unknown): AlertState | undefined {
+    return value === 'open' || value === 'dismissed' || value === 'fixed' || value === 'auto_dismissed'
+        ? value
+        : undefined
+}
+
+function normalizeDismissedReason(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined
+    }
+    const trimmed = value.trim()
+    return trimmed ? trimmed : undefined
 }
 
 /**

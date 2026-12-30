@@ -16,15 +16,20 @@ export function collectRepoWaivers(
     repo: string,
     rawAlerts: readonly NormalizedSecurityAlert[],
     inScopeAlerts: readonly NormalizedSecurityAlert[],
+    /** waiver 评估专用 open+dismissed 只读快照；缺省回退 rawAlerts（兼容 v0.1 调用） */
+    waiverAlerts: readonly NormalizedSecurityAlert[] = rawAlerts,
 ): void {
     if (ctx.config.waiverMode !== 'report' || !ctx.waiverResults) {
         return
     }
     ctx.summary.waiverMode = 'report'
     ctx.summary.openAlertsRaw ??= 0
+    ctx.summary.dismissedAlertsRaw ??= 0
     ctx.summary.inScopeAlerts ??= 0
     ctx.summary.alertsWaived ??= 0
     ctx.summary.alertsWaivedBySeverity ??= {}
+    ctx.summary.observedAlerts ??= 0
+    ctx.summary.observedOutOfScope ??= 0
     ctx.summary.expiredWaiverEntries ??= 0
     ctx.summary.reExposedAlerts ??= 0
     ctx.summary.invalidWaiverFiles ??= 0
@@ -44,7 +49,7 @@ export function collectRepoWaivers(
         return
     }
     const file = readWaiverFile(ctx.workDir, workDirRepo)
-    const evaluation = evaluateWaivers({ file, rawAlerts, inScopeAlerts })
+    const evaluation = evaluateWaivers({ file, rawAlerts, inScopeAlerts, waiverAlerts })
     ctx.waiverResults.push(evaluation)
     applyWaiverCounts(ctx.summary, evaluation.counts)
     if (evaluation.record.digest) {
@@ -58,7 +63,8 @@ export function collectRepoWaivers(
     }
     ctx.logger.info(
         `[waivers] ${repo}: mode=report status=${evaluation.record.status} `
-        + `waived=${evaluation.counts.alertsWaived} expired=${evaluation.counts.expiredWaiverEntries} `
+        + `waived=${evaluation.counts.alertsWaived} observedOutOfScope=${evaluation.counts.observedOutOfScope} `
+        + `expired=${evaluation.counts.expiredWaiverEntries} `
         + `reExposed=${evaluation.counts.reExposedAlerts} invalidFiles=${evaluation.counts.invalidWaiverFiles} `
         + `invalidEntries=${evaluation.counts.invalidWaiverEntries} unused=${evaluation.counts.unusedWaiverEntries} `
         + `reviewDue=${evaluation.counts.reviewDueEntries}`,
@@ -67,6 +73,7 @@ export function collectRepoWaivers(
 
 function applyWaiverCounts(summary: RunSummary, counts: WaiverEvaluationCounts): void {
     summary.openAlertsRaw = (summary.openAlertsRaw ?? 0) + counts.openAlertsRaw
+    summary.dismissedAlertsRaw = (summary.dismissedAlertsRaw ?? 0) + counts.dismissedAlertsRaw
     summary.inScopeAlerts = (summary.inScopeAlerts ?? 0) + counts.inScopeAlerts
     summary.alertsWaived = (summary.alertsWaived ?? 0) + counts.alertsWaived
     const bySeverity = { ...(summary.alertsWaivedBySeverity ?? {}) }
@@ -75,6 +82,8 @@ function applyWaiverCounts(summary: RunSummary, counts: WaiverEvaluationCounts):
         bySeverity[key] = (bySeverity[key] ?? 0) + (value ?? 0)
     }
     summary.alertsWaivedBySeverity = bySeverity
+    summary.observedAlerts = (summary.observedAlerts ?? 0) + counts.observedAlerts
+    summary.observedOutOfScope = (summary.observedOutOfScope ?? 0) + counts.observedOutOfScope
     summary.expiredWaiverEntries = (summary.expiredWaiverEntries ?? 0) + counts.expiredWaiverEntries
     summary.reExposedAlerts = (summary.reExposedAlerts ?? 0) + counts.reExposedAlerts
     summary.invalidWaiverFiles = (summary.invalidWaiverFiles ?? 0) + counts.invalidWaiverFiles

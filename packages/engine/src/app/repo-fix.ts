@@ -40,7 +40,7 @@ import {
 import { applyMemberUpgrades } from './repo-fix-member'
 import { applyGroupUpgrades } from './repo-fix-group'
 import { tryBatchVersionedOverrides, type VersionedOverrideBatchItem } from './repo-fix-batch'
-import { fetchDefaultBranch, fetchRepoAlerts, truncatedWarning } from './repo-alerts'
+import { fetchDefaultBranch, fetchRepoAlerts, fetchWaiverAlertSnapshot, truncatedWarning } from './repo-alerts'
 import { alertsFetchTokenHint } from './token-hints'
 import { markEnvironmentalInstallFailure } from './environmental-failure'
 import { classifyManifestUpgradeSafety } from './manifest-upgrade-safety'
@@ -278,8 +278,9 @@ async function fetchRepoFixInputs(
 ): Promise<NormalizedSecurityAlert[]> {
     // 1. Fetch alerts（双源：github-dependabot 走 alertsToken / pnpm-audit 本地回退）
     const rawAlerts = await fetchRepoAlerts(ctx, repo)
+    const waiverAlerts = await fetchWaiverAlertSnapshot(ctx, repo, rawAlerts)
     const { filtered } = filterAlerts(rawAlerts, { severityThreshold: ctx.config.severityThreshold })
-    collectRepoWaivers(ctx, repo, rawAlerts, filtered)
+    collectRepoWaivers(ctx, repo, rawAlerts, filtered, waiverAlerts)
     const prioritized = prioritizeAlerts(filtered)
     const { limited, truncated } = limitAlerts(prioritized, ctx.config.maxAlertsPerRepository)
     if (truncated.length > 0) {

@@ -6,7 +6,7 @@ import type { Octokit } from '@octokit/rest'
 import { addTruncatedBySeverity, filterAlerts, limitAlerts, prioritizeAlerts, toErrorMessage } from '@dependfix/core'
 import { collectRepoWaivers } from '../waivers/app'
 import type { AppContext } from './helpers'
-import { fetchRepoAlerts, fetchDefaultBranch, hasSourceScopedFetchFailure, truncatedWarning } from './repo-alerts'
+import { fetchRepoAlerts, fetchDefaultBranch, fetchWaiverAlertSnapshot, hasSourceScopedFetchFailure, truncatedWarning } from './repo-alerts'
 import { alertsFetchTokenHint } from './token-hints'
 
 /**
@@ -21,8 +21,9 @@ export async function processRepoForReport(ctx: AppContext, client: Octokit | nu
 
     try {
         const alerts = await fetchRepoAlerts(ctx, repo)
+        const waiverAlerts = await fetchWaiverAlertSnapshot(ctx, repo, alerts)
         const { filtered } = filterAlerts(alerts, { severityThreshold: ctx.config.severityThreshold })
-        collectRepoWaivers(ctx, repo, alerts, filtered)
+        collectRepoWaivers(ctx, repo, alerts, filtered, waiverAlerts)
         const prioritized = prioritizeAlerts(filtered)
         const { limited, truncated } = limitAlerts(prioritized, ctx.config.maxAlertsPerRepository)
         if (truncated.length > 0) {

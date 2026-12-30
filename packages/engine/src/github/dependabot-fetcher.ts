@@ -1,5 +1,5 @@
 import type { Octokit, RestEndpointMethodTypes } from '@octokit/rest'
-import { normalizeUpstreamId, type NormalizedSecurityAlert, type DependencyType, type DependencyScope } from '@dependfix/core'
+import { normalizeUpstreamId, type AlertState, type NormalizedSecurityAlert, type DependencyType, type DependencyScope } from '@dependfix/core'
 import { mapGitHubError } from './errors'
 
 // ---------------------------------------------------------------------------
@@ -93,6 +93,8 @@ function normalizeAlert(
     repo: string,
 ): NormalizedSecurityAlert {
     const firstPatched = alert.security_vulnerability.first_patched_version
+    const state = normalizeAlertState((alert as { state?: unknown }).state)
+    const dismissedReason = normalizeDismissedReason((alert as { dismissed_reason?: unknown }).dismissed_reason)
     const fixable = firstPatched !== null
     // 受影响区间（如 `>= 4.0.0, < 4.17.21`）：混合实例判定用，缺失时保守视为受影响
     const vulnerableRange = alert.security_vulnerability.vulnerable_version_range
@@ -109,6 +111,8 @@ function normalizeAlert(
         ruleId: alert.security_advisory.ghsa_id,
         summary: alert.security_advisory.summary,
         htmlUrl: alert.html_url,
+        ...(state ? { state } : {}),
+        ...(dismissedReason ? { dismissedReason } : {}),
         fixable,
         fixStrategy: fixable ? 'upgrade' : null,
         recommendedVersion: firstPatched?.identifier ?? '',
@@ -120,6 +124,20 @@ function normalizeAlert(
         ghsaId: alert.security_advisory.ghsa_id,
         cveIds: extractCveIds(alert.security_advisory.identifiers),
     }
+}
+
+function normalizeAlertState(value: unknown): AlertState | undefined {
+    return value === 'open' || value === 'dismissed' || value === 'fixed' || value === 'auto_dismissed'
+        ? value
+        : undefined
+}
+
+function normalizeDismissedReason(value: unknown): string | undefined {
+    if (typeof value !== 'string') {
+        return undefined
+    }
+    const trimmed = value.trim()
+    return trimmed ? trimmed : undefined
 }
 
 /**

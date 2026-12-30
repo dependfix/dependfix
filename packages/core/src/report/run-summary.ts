@@ -128,12 +128,18 @@ export interface RunSummary {
     waiverMode?: WaiverMode
     /** 上游拉取的 open 告警总数（阈值过滤前，含阈值外） */
     openAlertsRaw?: number
+    /** 上游拉取的 dismissed 告警总数（仅 v0.2 快照；用于 Gate 对齐） */
+    dismissedAlertsRaw?: number
     /** 阈值过滤后的告警数（豁免判定前） */
     inScopeAlerts?: number
     /** 命中有效未过期豁免的 High 告警数（report 模式为 would-waive 预览，不剔除） */
     alertsWaived?: number
     /** 按严重级别分组的已豁免计数 */
     alertsWaivedBySeverity?: AlertsTruncatedBySeverity
+    /** 范围外 observe 告警数（test-only observe，非豁免） */
+    observedAlerts?: number
+    /** 固定内置 test-only observe（范围外观察）告警数；非豁免 */
+    observedOutOfScope?: number
     /** 已过期豁免条目数（条目数，不是告警数） */
     expiredWaiverEntries?: number
     /** 本轮因过期豁免重新暴露的告警数 */

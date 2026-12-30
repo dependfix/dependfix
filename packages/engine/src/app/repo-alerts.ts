@@ -116,6 +116,58 @@ export async function fetchRepoAlerts(deps: FetchAlertsDeps, repo: string): Prom
 }
 
 /**
+ * 拉取 waiver 评估所需的 open+dismissed 只读快照（仅 waiverMode=report 且 github-dependabot 源）。
+ *
+ * - 默认 / off：直接返回 openAlerts 副本，不触发任何额外 API 请求（行为不变）；
+ * - report：在 openAlerts 之外补充 Dependabot dismissed，以及显式 opt-in Code Scanning 时的 dismissed；
+ * - 失败按既有 per-source 语义隔离（记录错误 / 未启用状态），不污染修复用 open 告警集，也不改写 openAlerts；
+ * - Code Scanning 默认关闭；只有 config.codeScanningEnabled=true 才拉取（需要 token security-events: read）。
+ */
+export async function fetchWaiverAlertSnapshot(
+    deps: FetchAlertsDeps,
+    repo: string,
+    openAlerts: readonly NormalizedSecurityAlert[],
+): Promise<NormalizedSecurityAlert[]> {
+    const { config } = deps
+    if (config.waiverMode !== 'report' || config.alertSource !== 'github-dependabot') {
+        return [...openAlerts]
+    }
+    const alertsClient = createAlertsClientFromConfig(config)
+    const tokenConfigured = Boolean((config.alertsToken || config.githubToken || '').trim())
+    const [owner, name] = repo.split('/')
+    const [dependabotDismissed, codeScanningDismissed] = await Promise.allSettled([
+        fetchDependabotAlerts(alertsClient, { owner, repo: name, state: 'dismissed' }),
+        config.codeScanningEnabled
+            ? fetchCodeScanningAlerts(alertsClient, { owner, repo: name, state: 'dismissed' })
+            : Promise.resolve([] as NormalizedSecurityAlert[]),
+    ])
+    const dismissed: NormalizedSecurityAlert[] = []
+    if (dependabotDismissed.status === 'fulfilled') {
+        dismissed.push(...dependabotDismissed.value)
+    } else {
+        await recordAlertSourceError(deps, repo, 'dependabot', dependabotDismissed.reason, { client: alertsClient, tokenConfigured })
+    }
+    if (config.codeScanningEnabled) {
+        if (codeScanningDismissed.status === 'fulfilled') {
+            dismissed.push(...codeScanningDismissed.value)
+        } else {
+            await recordAlertSourceError(deps, repo, 'code-scanning', codeScanningDismissed.reason, { client: alertsClient, tokenConfigured })
+        }
+    }
+    const byKey = new Map<string, NormalizedSecurityAlert>()
+    for (const alert of openAlerts) {
+        byKey.set(`${alert.source}:${alert.id}`, alert)
+    }
+    for (const alert of dismissed) {
+        const key = `${alert.source}:${alert.id}`
+        if (!byKey.has(key)) {
+            byKey.set(key, alert)
+        }
+    }
+    return [...byKey.values()]
+}
+
+/**
  * 拉取 Dependabot alerts 使用的 client（双 token 设计）：
  * 优先使用 `alertsToken`（最小权限：仅 Dependabot alerts: read），
  * 缺省回退主 token（本地完整 PAT 场景）。

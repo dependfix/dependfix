@@ -13,6 +13,7 @@ import {
     type RunResult,
     type RunSummary,
     type VerificationTimeoutRecord,
+    type WaiverReport,
 } from '@dependfix/core'
 import { DEFAULT_EXECUTION_TIMEOUT_MS } from './execution-limits'
 import { parseLogEntries } from './memory-logger'
@@ -50,6 +51,8 @@ export type RunSummarySnapshot = RunSummary & {
     verificationTimeoutRecords?: VerificationTimeoutRecord[]
     /** 运行级执行超时披露：引擎被平台超时终止、无 result 时的合成快照 */
     executionTimeout?: RunSummaryExecutionTimeout
+    /** 告警豁免报告快照（additive；仅 waiverMode=report/enforce 且存在评估结果时写入） */
+    waiverReport?: WaiverReport
 }
 
 /** 运行级执行超时披露（`execution_timeout`，引擎无 result 时的合成摘要；不伪造告警计数）。 */
@@ -87,7 +90,7 @@ const MAX_TARGETS = 20
  * 无违规时原样返回引擎摘要；有违规时补齐计数与最小化目标列表。
  */
 export function buildRunSummarySnapshot(
-    result: Pick<RunResult, 'summary' | 'networkViolations' | 'delivery' | 'deliverySkips' | 'alertsDisabled' | 'verificationTimeouts'>,
+    result: Pick<RunResult, 'summary' | 'networkViolations' | 'delivery' | 'deliverySkips' | 'alertsDisabled' | 'verificationTimeouts' | 'waiverReport'>,
 ): RunSummarySnapshot {
     const violations = result.networkViolations ?? []
     const timeoutRecords: VerificationTimeoutRecord[] = []
@@ -139,7 +142,7 @@ export function buildRunSummarySnapshot(
         }
     }
     if (violations.length === 0 && !delivery && deliverySkipCarriers.length === 0
-        && alertsStatus.length === 0 && timeoutRecords.length === 0) {
+        && alertsStatus.length === 0 && timeoutRecords.length === 0 && !result.waiverReport) {
         return result.summary
     }
     return {
@@ -156,6 +159,7 @@ export function buildRunSummarySnapshot(
         }),
         ...(delivery && { delivery }),
         ...(deliverySkipCarriers.length > 0 && { deliverySkipCarriers }),
+        ...(result.waiverReport && { waiverReport: result.waiverReport }),
     }
 }
 

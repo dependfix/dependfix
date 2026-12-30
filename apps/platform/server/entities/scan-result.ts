@@ -28,6 +28,7 @@ import { Repository } from './repository'
 @Index('idx_scan_result_repo_upstream', ['repositoryId', 'upstreamId'], { unique: true })
 @Index('idx_scan_result_repo_superseded', ['repositoryId', 'supersededAt'])
 @Index('idx_scan_result_repo_ghsa', ['repositoryId', 'ghsaId'])
+@Index('idx_scan_result_repo_disposition', ['repositoryId', 'disposition'])
 export class ScanResult extends BaseEntity {
     @Index()
     @Column({ type: 'varchar', length: 36 })
@@ -112,6 +113,37 @@ export class ScanResult extends BaseEntity {
     /** 修复结果（success / failed / skipped / converged / not-tried） */
     @Column({ type: 'varchar', length: 32, default: 'not-tried' })
     fixStatus!: string
+
+    /**
+     * 告警豁免归类（2026-12-30 P1a）：none = 未豁免/未观察；waived = 命中有效豁免；observed = 范围外 observe。
+     * 仅 report 模式识别，不改变 GitHub 告警状态；旧行默认 none。
+     */
+    @Column({ type: 'varchar', length: 16, default: 'none' })
+    disposition!: string
+
+    /** 命中豁免的条目 id（waived 时写入） */
+    @Column({ type: 'varchar', length: 255, nullable: true })
+    waiverId!: string | null
+
+    /** 命中豁免的 category（waived 时写入） */
+    @Column({ type: 'varchar', length: 32, nullable: true })
+    waiverCategory!: string | null
+
+    /** 豁免到期日 YYYY-MM-DD（waived 时写入） */
+    @Column({ type: 'varchar', length: 10, nullable: true })
+    waiverExpiresAt!: string | null
+
+    /** 是否进入 reviewBy 30 天提醒窗口（waived 时写入） */
+    @Column({ type: 'boolean', default: false })
+    waiverReviewDue!: boolean
+
+    /** 范围外 observe 判定依据（JSON 数组字符串，如 `["tests-prefix"]`） */
+    @Column({ type: 'text', nullable: true })
+    observedBasis!: string | null
+
+    /** 范围外 observe 判定说明 */
+    @Column({ type: 'text', nullable: true })
+    observedReason!: string | null
 
     @Column({ type: 'text', nullable: true })
     errorMessage!: string | null

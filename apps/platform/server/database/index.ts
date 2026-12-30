@@ -41,6 +41,7 @@ import { AddRepositoryBaselineRedCarrier3600000000000 } from './migrations/36000
 import { CreateScanPreference3700000000000 } from './migrations/3700000000000-CreateScanPreference'
 import { CreateRepositoryAccess3800000000000 } from './migrations/3800000000000-CreateRepositoryAccess'
 import { AddScanRunRuntimeDiagnostics3900000000000 } from './migrations/3900000000000-AddScanRunRuntimeDiagnostics'
+import { AddScanResultWaiverColumns4000000000000 } from './migrations/4000000000000-AddScanResultWaiverColumns'
 import { runStartupBackup } from './backup'
 import { isQueueWorkerProcess } from '#server/utils/process-role'
 import { Account } from '#server/entities/account'
@@ -146,6 +147,7 @@ export const createDataSourceOptions = (): DataSourceOptions => {
             CreateScanPreference3700000000000,
             CreateRepositoryAccess3800000000000,
             AddScanRunRuntimeDiagnostics3900000000000,
+            AddScanResultWaiverColumns4000000000000,
         ],
         migrationsRun,
         synchronize,

@@ -107,6 +107,20 @@ describe('buildRunSummarySnapshot', () => {
         ])
     })
 
+    it('persists waiverReport additive snapshot when present', () => {
+        const waiverReport = {
+            mode: 'report' as const,
+            files: [{
+                repository: 'o/r', path: '.github/dependfix-waivers.json', status: 'valid' as const,
+                validEntries: 1, invalidEntries: 0, expiredEntries: 0, reviewDueEntries: 0,
+            }],
+            matches: [],
+        }
+        const snapshot = buildRunSummarySnapshot({ summary, networkViolations: [], waiverReport })
+        expect(snapshot.waiverReport).toEqual(waiverReport)
+        expect(JSON.stringify(snapshot)).toContain('dependfix-waivers.json')
+    })
+
     it('adds alert status probes with probe metadata and no raw message', () => {
         const snapshot = buildRunSummarySnapshot({
             summary,

@@ -121,6 +121,7 @@ cleanup-branches-auto
 github-token
 dependabot-alerts-token
 code-scanning
+waiver-mode
 ai
 ai-api-key
 ai-provider

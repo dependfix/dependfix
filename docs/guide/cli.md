@@ -137,7 +137,7 @@ dependfix --history owner/repo
 | `--deadline-at` | — | 运行截止时间（epoch 毫秒；平台 / 沙箱执行器注入，预算见底时停止启动新工作并回传部分结果） | — |
 | `--probe-registry` | — | 安装源连通性预检（registry URL 或 `host[:port]`；成功 exit 0，失败输出哨兵并 exit 3；不执行扫描） | — |
 | `--code-scanning` | — | 同时拉取 Code Scanning alerts（与 Dependabot 并行源；需要 token 具备 `security-events: read`，GITHUB_TOKEN 默认具备） | `false`（env `DEPENDFIX_CODE_SCANNING`） |
-| `--waiver-mode` | — | 告警豁免模式：`off`（默认，不读取豁免文件）/ `report`（只读统计预览，不剔除告警、不改修复 / PR / 通知 / 平台持久化；阶段 0 不支持 `enforce`） | `off`（env `DEPENDFIX_WAIVER_MODE`） |
+| `--waiver-mode` | — | 告警豁免模式：`off`（默认，不读取豁免文件）/ `report`（只读统计预览，支持 `.github/dependfix-waivers.json` v0.1/v0.2、Code Scanning 与 test-only observe；不剔除告警、不改修复 / PR / 通知 / 平台持久化；阶段 0 不支持 `enforce`） | `off`（env `DEPENDFIX_WAIVER_MODE`） |
 | `--allow-major-upgrade` | — | 跨线告警（推荐版本跨大版本，当前线内无修复版本）显式授权自动升级：仅根 package.json 直接依赖（workspace 成员独占声明维持人工）且 lockfile 单版本的告警自动跨线升级，升级后复核脆弱实例消除、强制完整验证（install+lint+build+typecheck+test），失败自动回滚；间接依赖 / 多版本共存跨线告警维持人工处理。**仅 CLI 可用，Action 不支持**（详见下方"跨大版本升级"） | `false`（**无 env 通道**） |
 | `--commands` | — | 自定义验证命令（逗号分隔）；整链替换默认链（不做合并），默认链内的条目须显式保留 | — |
 | `--rollback-granularity` | — | 验证失败回滚粒度：`unit`（默认，回退最近一个已通过 probe 的变更单元并重验一次）/ `repo`（整仓 `git reset --hard` 逃生） | `DEPENDFIX_ROLLBACK_GRANULARITY`（`unit`） |

@@ -97,6 +97,7 @@ jobs:
 | `github-token` | Yes | — | GitHub Token (commit / push / PR operations; cannot read Dependabot alerts, see the next row) |
 | `dependabot-alerts-token` | No | `''` | Dedicated minimum-permission token for Dependabot alerts (fine-grained PAT, `Dependabot alerts: read` only; falls back to `github-token` when unset. GITHUB_TOKEN is always 403) |
 | `code-scanning` | No | `false` | Also fetch Code Scanning alerts (parallel source next to Dependabot, off by default; the token needs `security-events: read`, which GITHUB_TOKEN has by default) |
+| `waiver-mode` | No | `off` | Alert waiver mode: `off` (default, does not read waiver file) / `report` (read-only preview of `.github/dependfix-waivers.json` v0.1/v0.2 with waived / observedOutOfScope counts and details; does not remove alerts or change fix / PR / notification / platform persistence; `enforce` unsupported in stage 0) |
 | `max-repos` | No | `100` | Discovery cap: max repositories kept (0 = unlimited; guards against one-shot full discovery in large orgs) |
 | `commands` | No | `''` | Custom verification commands (comma-separated; **replaces the whole default chain**, keep entries you still want) |
 | `mirror-ci-scripts` | No | `false` | Append the target repository's CI-only scripts to the verification chain (at most 3, stop at first failure; only the command form and script existence are checked) |

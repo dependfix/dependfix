@@ -75,6 +75,7 @@ jobs:
 | `github-token` | 是 | — | GitHub Token（commit/push/PR 等操作；Dependabot alerts 读取不可用，见下行） |
 | `dependabot-alerts-token` | 否 | `''` | Dependabot alerts 专用最小权限 token（fine-grained PAT，仅 `Dependabot alerts: read`；缺省回退 `github-token`。GITHUB_TOKEN 恒 403） |
 | `code-scanning` | 否 | `false` | 同时拉取 Code Scanning alerts（与 Dependabot 并行源，默认关闭；需 token 具备 `security-events: read`，GITHUB_TOKEN 默认具备） |
+| `waiver-mode` | 否 | `off` | 告警豁免模式：`off`（默认，不读取豁免文件）/ `report`（读取 `.github/dependfix-waivers.json` v0.1/v0.2 只读预览，输出 waived / observedOutOfScope 等计数与明细，不剔除告警、不改修复 / PR / 通知 / 平台持久化；阶段 0 不支持 `enforce`） |
 | `max-repos` | 否 | `100` | 发现规模上限：最多保留的仓库数（0 表示不限制；大 org 场景防一次性全量发现） |
 | `commands` | 否 | `''` | 自定义验证命令（逗号分隔，整链替换默认链——不合并，默认链内的条目须显式保留） |
 | `mirror-ci-scripts` | 否 | `false` | 把目标仓库 CI 独有脚本追加到验证链（最多 3 条、首失败即停；只校验命令形态与脚本存在性，不审计脚本体） |

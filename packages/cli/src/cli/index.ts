@@ -126,7 +126,7 @@ export const argsDef = {
     },
     'waiver-mode': {
         type: 'string' as const,
-        description: '告警豁免模式（阶段 0 仅 off 默认 / report 只读统计；不改变修复 / PR / 通知 / 平台持久化）',
+        description: '告警豁免模式（阶段 0 仅 off 默认 / report 只读统计，支持 v0.1/v0.2 文件、Code Scanning 与 test-only observe；不改变修复 / PR / 通知 / 平台持久化）',
     },
     'code-quality': {
         type: 'boolean' as const,

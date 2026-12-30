@@ -115,6 +115,8 @@
 | `DEPENDFIX_SANDBOX_SKILLS_DIR` | — | `/app/sandbox/skills` | 随 bundle 复制的 skills 根目录（仅排障用） |
 | `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` | — | 空 | 出站代理（引擎验证阶段） |
 | `DEPENDFIX_SUPPRESS_LOCAL_EXECUTION_WARNING` | — | `false` | 抑制「本地非容器执行」安全警告（仅本地排障） |
+| `DEPENDFIX_PLATFORM_WAIVER_MODE` | — | `off` | 平台扫描的告警豁免模式（白名单外，需自行加入 compose `environment:` 或 `docker run -e`）：仅 `off` / `report`；`report` 读取仓库 `.github/dependfix-waivers.json` v0.1/v0.2 做只读预览（含 Code Scanning / dismissed false-positive / test-only observe），不剔除告警、不改修复 / PR / 通知 / 持久化；`enforce` 或非法值 fail-closed 回退 `off` 并告警。兼容别名 `DEPENDFIX_WAIVER_MODE` |
+| `DEPENDFIX_PLATFORM_CODE_SCANNING` | — | `false` | 平台扫描显式启用 Code Scanning 告警源（白名单外；仅 `true` / `1` 生效）。默认关闭；开启后执行凭据须具备 `security-events: read`（fine-grained PAT 的 Code scanning alerts: read），不硬编码 secret。兼容别名 `DEPENDFIX_CODE_SCANNING` |
 | `ACTION_STATUS_MONITOR_ENABLED` | — | `false` | 依赖更新 PR check 状态监测总开关；启用前需 PAT credential + 有 PR 活动 |
 | `DEPENDFIX_AI_PROVIDER` / `_MODEL` / `_BASE_URL` / `_API_URL` / `_API_KEY` / `_TRIGGER` | — | 空 | 平台扫描内引擎的 AI 研判配置（按组织级 AI 配置注入） |
 

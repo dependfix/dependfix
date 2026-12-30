@@ -1,6 +1,6 @@
 # 平台 v0.2 告警豁免 P0 实现记录（2026-12-30）
 
-> **状态**：已完成 P0 本地实现（**仅本地提交，未 push / 未发布 / 未触发 release / 未打 tag**）。范围：engine `waivers` 共享核心、告警模型 / fetcher 字段与 open+dismissed 只读快照、app `waiverMode=report` 的 v0.2 报告口径、平台受控 opt-in 与 Action 透传。**默认行为不变**（`waiverMode=off`、Code Scanning 默认关闭）；**未实现** P1 持久化 / API / UI / 通知与 P2 `enforce` / 中心策略 / 审计。
+> **状态**：已完成 P0 本地实现（**仅本地提交，未 push / 未发布 / 未触发 release / 未打 tag**）。范围：engine `waivers` 共享核心、告警模型 / fetcher 字段与 open+dismissed 只读快照、app `waiverMode=report` 的 v0.2 报告口径、平台受控 opt-in 与 Action 透传。**默认行为不变**（`waiverMode=off`、Code Scanning 默认关闭）；P1 持久化 / API / UI / 通知与验证预算夹取见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)，P2 `enforce` / 中心策略 / 审计未实现。
 
 ## 1. P0 实现映射
 
@@ -28,7 +28,7 @@
 
 ## 4. 残余 / 待后续授权
 
-- **P1（未做）**：`ScanResult` 持久化列与多后端迁移、scan reconcile 写入、API / API v1 白名单、alerts / run 详情 UI、i18n、通知 / 周报口径（enforce 下排除 waived/observed；report 模式是否排除待裁定）。
+- **P1（已由 2026-12-30 P1 记录实现，见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)）**：`ScanResult` 持久化列与多后端迁移、scan reconcile 写入、API / API v1 白名单、alerts / run 详情 UI、i18n、通知 / 周报口径（report 保持现状；enforce 排除仅预留）。
 - **P2（未做）**：`waiverMode=enforce`（管理员 / 组织授权、`AuditEvent`、配额、中心策略只可收紧、修复/PR/通知排除）、逐仓迁移与 legacy 退场。
 - **待裁定**：平台 Code Scanning 启用范围与凭据权限模型、平台 `waiverMode` 配置粒度 / 默认、report 模式通知语义、enforce 授权 / 审计 / 配额载体、`action.yml` 是否随发版更新消费者 workflow、P0/P1/P2 实施顺序。
 - 未执行真实 GitHub API 在线扫描 / 未读取 `.env` 或真实 secret；未修改目标仓库。

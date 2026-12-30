@@ -1,6 +1,6 @@
 # 平台 v0.2 告警豁免 P1 与验证预算夹取实现记录（2026-12-30）
 
-> **状态**：已完成 **P1a（DB/API）+ P1b（UI/i18n/通知）+ 验证预算夹取** 本地实现（**仅本地提交，未 push / 未发布 / 未触发 release / 未打 tag**）。`report` / `off` 既有语义保持不变；**未实现** P2 `enforce` / 中心策略 / 审计 / 配额 / 逐仓迁移。平台 Code Scanning / `waiverMode` 仍为部署级 env-only（不新增管理面）。
+> **状态**：已完成 **P1a（DB/API）+ P1b（UI/i18n/通知）+ 验证预算夹取** 并收口（实现提交 `84cb1e81..3663163f` 共 13 个，随 2026-12-30 收口提交推送 `origin/master`；未发布 / 未触发 release / 未打 tag）。`report` / `off` 既有语义保持不变；**未实现** P2 `enforce` / 中心策略 / 审计 / 配额 / 逐仓迁移。平台 Code Scanning / `waiverMode` 仍为部署级 env-only（不新增管理面）。
 
 ## 1. 实现映射
 
@@ -10,7 +10,7 @@
 | DB 模型与迁移 | `apps/platform/server/entities/scan-result.ts`；`database/migrations/4000000000000-AddScanResultWaiverColumns.ts`；`database/index.ts` | `disposition` varchar(16) NOT NULL DEFAULT `none`；`waiver_id` / `waiver_category` / `waiver_expires_at` / `waiver_review_due` / `observed_basis` / `observed_reason`；类级索引 `(repositoryId, disposition)`；迁移前缀感知、up/down 幂等、旧行默认 `none`、表缺失 no-op；沿用 migration-helpers 多后端 DDL |
 | summary / report 快照 | `utils/run-summary-snapshot.ts` | `buildRunSummarySnapshot` additive 保存 `waiverReport`（仅存在评估结果时）；`RunSummary` 既有 waiver 计数字段随 summary 落库 |
 | reconcile 写入 / 清除 | `services/scan-reconcile.ts`；`scan-orchestrator.service.ts` | 按 `result.waiverReport` 的首个 active match / observed 写入 waived / observed 与明细；当前 run 无对应报告时清空旧标注（不沿用旧豁免）；对字段长度 / 日期 / observe basis 做防御裁剪；`dryRun` / outcomes 口径不变 |
-| API 与契约 | `services/view/alerts.ts`、`view/runs.ts`、`api/alerts/index.get.ts`、`api/v1/alerts/index.get.ts`、`schemas/api-v1-fields.ts` | `/api/alerts`、`/api/v1/alerts`（含 `disposition` 过滤）与 run 详情/résultats additive 暴露 `disposition`、`waiverId`、`waiverCategory`、`waiverExpiresAt`、`waiverReviewDue`、`observedBasis[]`、`observedReason`；API v1 白名单与契约测试同步 |
+| API 与契约 | `services/view/alerts.ts`、`view/runs.ts`、`api/alerts/index.get.ts`、`api/v1/alerts/index.get.ts`、`schemas/api-v1-fields.ts` | `/api/alerts`、`/api/v1/alerts`（含 `disposition` 过滤）与 run 详情 / 结果 additive 暴露 `disposition`、`waiverId`、`waiverCategory`、`waiverExpiresAt`、`waiverReviewDue`、`observedBasis[]`、`observedReason`；API v1 白名单与契约测试同步 |
 | UI / i18n | `app/pages/alerts.vue`、`components/alert-run-sidebar.vue`、`components/run-detail-dialog.vue`、`utils/waiver-view.ts`、`i18n/locales/{zh-CN,en-US}.json` | alerts 列表新增“豁免 / 观察”列（Tag + waiverId/观察依据数）；侧栏显示 waived 明细（id/category/expires/reviewDue）与 observed 依据/说明；运行详情结果表显示相同字段与摘要；zh/en 文案齐备；视觉基线更新 |
 | 通知 / 周报规则 | `notification/waiver-policy.ts`、`high-risk.ts`、`run-notification.service.ts`、`batch-notification.service.ts`、`weekly-digest.service.ts` | `report` / `off` 保持现状（不排除 waived/observed）；仅在 `summary.waiverMode === 'enforce'` 时预留排除逻辑（query `excludeNonActionable`），P2 未授权当前不可达；周报默认显式不排除 |
 | 配置面 | 沿用 P0 `platform-waiver-config.ts` | `DEPENDFIX_PLATFORM_WAIVER_MODE` / `DEPENDFIX_PLATFORM_CODE_SCANNING` 仍为 env-only；未新增管理 UI/API/DB 配置写入 |
@@ -38,7 +38,7 @@
 - 浏览器（Chromium，真实构建 `.output`）：`tests/e2e/alerts-waiver.e2e.test.ts` 3 passed —— zh-CN 列表/侧栏/运行详情、暗色主题豁免卡片（非透明背景且与文本色不同）、en-US 标签，页面级横向溢出在 320/390/768/1024/1440 均不超宽。
 - 视觉回归：`platform-pages.visual.test.ts` / `mobile.visual.test.ts` 共 38 passed（亮暗主题基线已更新：alerts 列表、右端列、运行抽屉、运行详情）。
 - 质量门：`pnpm run lint:check`、`pnpm run lint:css:check`、`pnpm run typecheck`、`pnpm run build`、`pnpm test`、`pnpm run gates:docs`（最终证据见回执）。
-- **UI 审计摘要（ui-validator，standard/deep）**：覆盖 alerts 页（zh/en × light/dark；320/390/768/1024/1440）、侧栏与运行详情；检查项=列布局/标签与文本截断、空态（旧行无标注显示 `—`）、暗色对比（tag + 卡片背景）、i18n 文案、横向溢出；阻断项 0；未覆盖边界=真机/非 Chromium 浏览器、200% 缩放、全部视口笛卡尔积，后续按周期审计补齐。证据：`tests/e2e/alerts-waiver.e2e.test.ts`、`tests/visual/__screenshots__/platform-pages.visual.test.ts/{alerts-*,alerts-run-drawer-light,run-detail-*}.png`、`artifacts/review-gate/2026-12-30-p1b-ui.md`。
+- **UI 审计摘要（ui-validator，standard/deep）**：覆盖 alerts 页（zh/en × light/dark；320/390/768/1024/1440）、侧栏与运行详情；检查项=列布局/标签与文本截断、空态（旧行无标注显示 `—`）、暗色对比（tag + 卡片背景）、i18n 文案、横向溢出；阻断项 0；未覆盖边界=真机/非 Chromium 浏览器、200% 缩放、全部视口笛卡尔积，后续按周期审计补齐。证据：`tests/e2e/alerts-waiver.e2e.test.ts`、`tests/visual/__screenshots__/platform-pages.visual.test.ts/{alerts-*,alerts-run-drawer-light,run-detail-*}.png`、`artifacts/review-gate/2026-12-30-p1b-ui-notifications.md`。
 
 ## 4. 残余 / 待授权
 
@@ -46,3 +46,10 @@
 - **平台配置面**：Code Scanning / `waiverMode` 仍 env-only；是否提供管理员配置/审计面待后续决策。
 - **数据库后端**：迁移 DDL 复用多后端 helper 并在 SQLite 实测 up/down/旧行；MySQL / PostgreSQL 真库未在本批运行，需在对应环境做迁移冒烟。
 - **真实 GitHub API**：未读取真实 `.env` / secret；未在线扫描；未修改目标仓库。
+
+## 5. 收口、Review 与推送（2026-12-30）
+
+- **实现提交**：`84cb1e81`（验证预算夹取）→ `3663163f`（API v1 契约与 scan_result 契约同步），共 13 个本地 Conventional Commit；随 2026-12-30 收口文档提交推送 `origin/master`（基线 `b7b7e49c`；无 `!` / `BREAKING CHANGE` / `Breaking-Review`，无 `--no-verify` / force；未触发 Release / tag / `workflow_dispatch`）。
+- **独立 Review Gate（均 Pass，0 blocker）**：`artifacts/review-gate/2026-12-30-p1-timeout-clamp.md`、`artifacts/review-gate/2026-12-30-p1a-db-api.md`、`artifacts/review-gate/2026-12-30-p1b-ui-notifications.md`；文档收口与推送审计见 `artifacts/review-gate/2026-12-30-p1-closeout-push.md`。
+- **质量门**：`pnpm run lint:check`、`pnpm run lint:css:check`、`pnpm run lint:md:check`、`pnpm run typecheck`、`pnpm run build`（含 platform）、`pnpm test`（566 files / 7877 passed / 3 skipped）、`pnpm run gates:docs`（23 项）、Chromium e2e（3/3）、视觉回归（38/38）全部通过；详细回执见任务报告。
+- **规划同步**：本批为独立实现批次、无 M 阶段编号，不新增 `todo-archive` 分片 / 索引行；`todo.md` / `roadmap.md` / `backlog.md` / `archive-log.md` / 治理索引已同步。P2 与逐仓迁移继续保持未授权。

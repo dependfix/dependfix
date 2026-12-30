@@ -1,6 +1,6 @@
 # dependfix 告警豁免文件规范 v0.2（Code Scanning 扩展，2026-12-29）
 
-> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；2026-12-30 按用户裁定追加固定内置 **test-only observe（范围外观察）** 规则（非豁免、不写入豁免文件、critical 永不 observe）；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。**2026-12-30 P0 追加**：engine app `waiverMode=report` 已切换到共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe 计数与明细），平台可通过部署级 env 受控 opt-in（默认 off；见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。**2026-12-30 P1 追加**：`ScanResult` 豁免结构化列 + 多后端迁移、summary/reconcile、API/v1 additive 契约、alerts/run 详情 UI 与通知 report 现状已实现；配置仍 env-only，`enforce` / 中心策略 / 审计 / 逐仓迁移仍未授权（见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)）。
+> **状态**：v0.2 规范已**实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，已随 `b7b7e49c` 推送 `origin/master`；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；2026-12-30 按用户裁定追加固定内置 **test-only observe（范围外观察）** 规则（非豁免、不写入豁免文件、critical 永不 observe）；平台 P0/P1（持久化 / API / UI / 通知）已收口，`waiverMode=enforce`、中心策略 / 审计 / 配额与逐仓实际迁移未实现。**2026-12-30 P0 追加**：engine app `waiverMode=report` 已切换到共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe 计数与明细），平台可通过部署级 env 受控 opt-in（默认 off；见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。**2026-12-30 P1 追加**：`ScanResult` 豁免结构化列 + 多后端迁移、summary/reconcile、API/v1 additive 契约、alerts/run 详情 UI 与通知 report 现状已实现，随 2026-12-30 收口提交推送（见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)）；配置仍 env-only，`enforce` / 中心策略 / 审计 / 逐仓迁移仍未授权。
 >
 > **授权 / 依据**：用户 2026-12-29 裁定（Code Scanning 豁免走 v0.2；legacy-release 只读回放旧门禁台账含 Code Scanning 条目）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[S2 只读 gate 实现记录](./2026-12-29-s2-readonly-gate.md)；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)。
 >
@@ -108,7 +108,7 @@
 | **rss-impact-server**（人工 Markdown） | `docs/security-waivers.md`：2 条 High `domutils` 有条件豁免（`GHSA-42h4-gpjh-8xhf` / `GHSA-67qx-9g9r-35qr`，reviewBy 2027-03-31）；Markdown 非机器台账；另 Code Scanning dismissed critical #9（`js/request-forgery`）不在人工表内 | **不自动解析 / 不自动迁移**；High domutils 若迁 v0.2 需按 v0.1 Dependabot 字段补 `ecosystem` / `package` / `advisory` / `scope` / `owner` / `ticket` / 审批与 180 天日期（≤2027-03-31 需 approvedAt ≥ 2026-10-02 或重新审批）；Critical #9 **不可豁免**，必须修复 / 复扫或下线 | 旧 Markdown 仍为人工权威；`legacy-release` 无该人工格式（只支持固定白名单 `dependfix-release` / `momei-dual`），rss-impact-server 试点以 `none` 只读对照并记录 Critical 阻断；迁移需 owner 决策与逐条确认。 |
 
 **迁移步骤（后续阶段，不在 S2）**：
-1. v0.2 运行时读取 / 校验 / 匹配、gate 整合、等价双跑与迁移候选 dry-run 已于 2026-12-29 后续批次本地实现并有安全 Review Gate 证据；release 使用仍需逐仓另行授权（当前默认未切换）。
+1. v0.2 运行时读取 / 校验 / 匹配、gate 整合、等价双跑与迁移候选 dry-run 已于 2026-12-29 后续批次实现并推送（`b7b7e49c`），有安全 Review Gate 证据；release 使用仍需逐仓另行授权（当前默认未切换）。
 2. 逐仓 PR：owner 补全字段并按 180 天规则重新审批；新增 `schemaVersion: 2` 文件，旧台账保留；以只读双跑证明活跃 High / 阻断集合与旧门禁等价（差异逐条说明）。
 3. 旧台账至少保留一个发布周期或维护者明确确认；等价验证通过后移除旧条目 / 旧台账，并同步 `security.md §5.9` 与 review 检查点矩阵。
 4. 收敛 legacy 适配与旧脚本，记录移除证据；禁止批量自动迁移。

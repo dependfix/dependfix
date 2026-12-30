@@ -1,6 +1,6 @@
 # 平台 v0.2 告警豁免 P0 实现记录（2026-12-30）
 
-> **状态**：已完成 P0 本地实现（**仅本地提交，未 push / 未发布 / 未触发 release / 未打 tag**）。范围：engine `waivers` 共享核心、告警模型 / fetcher 字段与 open+dismissed 只读快照、app `waiverMode=report` 的 v0.2 报告口径、平台受控 opt-in 与 Action 透传。**默认行为不变**（`waiverMode=off`、Code Scanning 默认关闭）；P1 持久化 / API / UI / 通知与验证预算夹取见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)，P2 `enforce` / 中心策略 / 审计未实现。
+> **状态**：已完成 P0 实现并推送（提交 `fc6d38f4..b7b7e49c`，随 `b7b7e49c` 进入 `origin/master`；未发布 / 未触发 release / 未打 tag）。范围：engine `waivers` 共享核心、告警模型 / fetcher 字段与 open+dismissed 只读快照、app `waiverMode=report` 的 v0.2 报告口径、平台受控 opt-in 与 Action 透传。**默认行为不变**（`waiverMode=off`、Code Scanning 默认关闭）；P1 持久化 / API / UI / 通知与验证预算夹取见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)，P2 `enforce` / 中心策略 / 审计未实现。
 
 ## 1. P0 实现映射
 

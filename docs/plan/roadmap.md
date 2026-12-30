@@ -111,13 +111,13 @@
 
 ## 当前阶段
 
-**无进行中阶段**（M88 已归档；S1 已实现）。
+**无进行中阶段**（M88 已归档；独立批次已收口）。
 
 ---
 
 ## 详细任务
 
-- 当前无进行中阶段（M88 已归档）；归档 [todo-archive.md](todo-archive.md)；候选 [backlog.md](backlog.md)。
+- 无进行中阶段（M88 已归档；独立批次已收口）；[todo-archive.md](todo-archive.md)；[backlog.md](backlog.md)。
 
 ## 交付原则
 

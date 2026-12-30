@@ -1,6 +1,6 @@
 # Code Scanning v0.2 运行时、release repo-v1 受控路径与迁移准备（2026-12-29）
 
-> **状态**：已在本仓完成本地实现与只读对账（**仅本地提交，未 push / 未发布 / 未触发 release / 未打 tag / 未重启**）；**未切换任何生产发布门禁**，默认仍为 `none`（不自动回放 `legacy-release`）；**未修改 momei、rss-impact-server、caomei-auth 等目标仓库**；未实现 `waiverMode=enforce`、未执行实际台账迁移。**2026-12-30 追加**：按用户裁定实现固定内置 test-only observe（范围外观察，非豁免，critical 永不 observe；见 §6）。
+> **状态**：已在本仓完成实现与只读对账，并随 `b7b7e49c` 推送 `origin/master`（2026-12-30）；未发布 / 未触发 release / 未打 tag / 未重启；**未切换任何生产发布门禁**，默认仍为 `none`（不自动回放 `legacy-release`）；**未修改 momei、rss-impact-server、caomei-auth 等目标仓库**；未实现 `waiverMode=enforce`、未执行实际台账迁移。**2026-12-30 追加**：按用户裁定实现固定内置 test-only observe（范围外观察，非豁免，critical 永不 observe；见 §6）。
 >
 > **依据**：用户 2026-12-29 授权推进安全门禁规范迁移（v0.2 运行时 + release 受控 repo-v1 + 等价双跑 + 迁移候选 dry-run；不 push）；[v0.2 规范](./2026-12-29-dependfix-waivers-spec-v0.2.md)；[S2 实现记录](./2026-12-29-s2-readonly-gate.md)；[安全规范 §5.9](../../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)。
 
@@ -48,16 +48,16 @@
   - `artifacts/review-gate/2026-12-29-v02-batch3b-reconcile-cli.md`
   - `artifacts/review-gate/2026-12-29-v02-batch4a-migrate-engine.md`（warning 修复后复核 Pass）
   - `artifacts/review-gate/2026-12-29-v02-batch4b-migrate-cli.md`
-- 本地提交（未 push）：`c873d573`（v0.2 校验与匹配）、`a634ea90`（release 受控 repo-v1）、`f7d353bb`（双跑对账引擎）、`5751b7ae`（gate-reconcile CLI）、`c9e00204`（迁移候选引擎）、`3f62435a`（gate-migrate CLI）；文档提交随本批落档（回执记录 SHA）。
+- 代码提交（已随 `b7b7e49c` 推送 `origin/master`）：`c873d573`（v0.2 校验与匹配）、`a634ea90`（release 受控 repo-v1）、`f7d353bb`（双跑对账引擎）、`5751b7ae`（gate-reconcile CLI）、`c9e00204`（迁移候选引擎）、`3f62435a`（gate-migrate CLI）；文档提交随本批落档（回执记录 SHA）。
 
 ## 5. 残余与待授权项
 
 - **release 切换 repo-v1**：默认仍未切换；按仓切换需项目所有者另行授权 + 逐仓迁移 PR（owner 补全字段并复审）+ 迁移后等价双跑通过 + 审批 / 审计记录；本轮仅提供受控路径与只读验证工具。
 - **逐仓旧台账迁移**：momei / rss-impact-server / caomei-auth #20 / dependfix 本仓等均未迁移；需逐仓 owner 确认，禁止静默迁移；momei 测试路径 observe 已由固定内置 test-only observe 承接（2026-12-30 用户裁定；非豁免）。
-- **dependfix 本仓 open high #34**：`packages/engine/src/gate/fetch.ts` Code Scanning `js/polynomial-redos`；已于 2026-12-30 本地线性扫描修复（`stripTrailingSlashes`，保持原语义，补差分 fuzz / 100KB 耗时测试），待推送后由 Code Scanning 重新扫描复核关闭（本轮不 push、不 dismiss）。
+- **dependfix 本仓 open high #34**：`packages/engine/src/gate/fetch.ts` Code Scanning `js/polynomial-redos`；已于 2026-12-30 线性扫描修复（`stripTrailingSlashes`，保持原语义，补差分 fuzz / 100KB 耗时测试），并随 `5fc6d68b` / `b7b7e49c` 推送 `origin/master`；Code Scanning 复扫关闭待平台回执核验（不 dismiss）。
 - **rss-impact-server Critical #9**：`js/request-forgery` dismissed critical，永不豁免；须修复 / 复扫 / 下线，人工 Markdown 台账不覆盖。
 - **`waiverMode=enforce`**：未授权未实现；pipeline 默认仍 `off`。
-- **推送 / 发布 / 模板生效**：本轮提交仅本地；未 push / 发布 / release / tag / workflow_dispatch；`gate/templates/*` 仍钉定动作提交 SHA，推送或发布后如需改 tag 另行更新。
+- **推送 / 发布 / 模板生效**：提交已随 `b7b7e49c` 推送 `origin/master`（2026-12-30）；未发布 / release / tag / workflow_dispatch；`gate/templates/*` 钉定动作提交 SHA 已进入远端，如需改 tag 另行授权。
 - **真实 API 直连 / Action 实跑**：试点通过 `gh api` 只读快照注入引擎回放，未读取 `.env` / 未打印 token；未执行真实 Action 端到端。
 
 ## 6. 2026-12-30 追加：固定内置 test-only observe（范围外观察）

@@ -1,8 +1,8 @@
 # S1 告警豁免只读报告实现记录（2026-12-29）
 
-> **状态**：已实现（2026-12-29，S1 / 豁免规范 v0.1 阶段 0）；**仅本地提交**，未 push / 未发布 / 未触发 release / 未打 tag。仅实现 `waiverMode=off|report` 只读解析、匹配与报告口径；**不实施 `enforce`、S2、旧格式适配、平台持久化 / 通知 / UI 变更**；不改 `security.md §5.9` / 豁免 v0.1 政策边界，不调用 GitHub dismiss / PATCH，不修改目标仓库。
+> **状态**：已实现（2026-12-29，S1 / 豁免规范 v0.1 阶段 0）；已随 `b7b7e49c` 推送 `origin/master`（2026-12-30），未发布 / 未触发 release / 未打 tag。仅实现 `waiverMode=off|report` 只读解析、匹配与报告口径；**不实施 `enforce`、S2、旧格式适配、平台持久化 / 通知 / UI 变更**；不改 `security.md §5.9` / 豁免 v0.1 政策边界，不调用 GitHub dismiss / PATCH，不修改目标仓库。
 >
-> **2026-12-30 更新**：app / pipeline 已切换到 engine `waivers` 共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe），平台受控 opt-in 默认 `off`；仍无 P1 持久化 / UI / 通知与 P2 `enforce`（见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。
+> **2026-12-30 更新**：app / pipeline 已切换到 engine `waivers` 共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe），平台受控 opt-in 默认 `off`；P1 持久化 / API / UI / 通知已收口（见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)），P2 `enforce` 仍未实现（见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。
 >
 > **依据**：用户 2026-12-29 裁定「归档 M88 并推进 S1」；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[2026-12-26 规划评估 §2.2 S1 切片](./2026-12-26-next-stage-planning.md#_2-2-推荐候选切片与验收)。
 
@@ -25,7 +25,7 @@
 - 不实现 S2 只读 gate / Action / legacy-release；不改 `security.md §5.9`、豁免规范 v0.1 边界、AGENTS.md。
 - `dependencyPath` 保留字段 v0.1 恒不命中；`pnpm-audit`（无 scope）与静态分析源永不匹配；真实仓 `report` 模式对账与 `enforce` 均待后续授权 / 外部验证。
 - 多仓同一 workDir 无 remote 时无法归属文件，按跳过处理（不跨仓套用）。
-- 测试覆盖本地临时 fixture 与文件系统安全负例；未对真实 GitHub 告警 API 做在线验证（本轮仅本地，未读取真实 secret / .env）。
+- 测试覆盖本地临时 fixture 与文件系统安全负例；未对真实 GitHub 告警 API 做在线验证（未读取真实 secret / .env）。
 
 ## 3. 验证与审查
 
@@ -38,5 +38,5 @@
 ## 4. 后续阶段（未授权）
 
 - 阶段 1 `enforce`：修复 / 配额分流、`SKIP_REASONS.waived`、平台持久化 / 通知 / 周报口径与审计事件；需管理员授权。
-- S2 只读 gate 与 legacy-release：已于 2026-12-29 获用户授权并实现（仅本地提交；见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md)）；`enforce`、release `repo-v1` 切换与 v0.2 运行时仍待后续授权。
+- S2 只读 gate 与 legacy-release：已于 2026-12-29 获用户授权并实现（已随 `b7b7e49c` 推送；见 [S2 实现记录](./2026-12-29-s2-readonly-gate.md)）；`enforce`、release `repo-v1` 切换与 v0.2 运行时仍待后续授权。
 - 试点仓迁移须逐仓 PR 与 owner 确认；本轮不自动迁移。

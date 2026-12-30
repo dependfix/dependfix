@@ -18,9 +18,11 @@
 >
 > **2026-12-29 M88 归档 + S1 实现**：用户 2026-12-29 裁定归档 M88 并推进 S1；M88（F2 + F3，2/2）已归档，F1 已随 2026-12-26 push `4240955b` 进入 `origin/master`；S1 阶段 0（只读豁免报告）已实现并落档 [S1 实证](../design/governance/2026-12-29-s1-waiver-report.md)；候选池移除已完成 F1 / S1（6 → 4），S2 保留（未授权）。详见 [M88 归档分片](archive/todo-archive-phases-m88.md)。
 >
-> **2026-12-30 test-only observe 语义实现（仅本地提交）**：用户 2026-12-30 裁定 momei #39–#42 保持 observe 语义；dependfix v0.2 实现固定内置 test-only observe（Code Scanning 已知非 critical + 测试路径/文件名/分类 → 范围外 observe；非豁免、critical 永不 observe、unknown/无法判定 fail-closed、不可由仓库配置放宽；报告 `observedOutOfScope` + `alerts.observed` 独立披露；`gate-reconcile` `equivalent-observed`；`gate-migrate` 跳过测试路径条目）。momei 快照重跑 #39–#42 等价 observe、stricter 0（missing 3 仍待迁移）；未 push；详见 [实现记录 §6](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)。
-> **2026-12-29 v0.2 运行时 / release 受控 repo-v1 / 迁移准备（仅本地提交）**：用户 2026-12-29 授权推进安全门禁规范迁移；已本地实现 Code Scanning v0.2 豁免运行时（schemaVersion 2 / ruleId+location / fail-closed）、release 显式受控 repo-v1 路径（`--release-repo-v1` + 审批/审计元数据 fail-closed；默认仍未切换）、`gate-reconcile` 等价双跑对账与 `gate-migrate` 候选 dry-run；试点 momei / rss-impact-server / dependfix 仅只读快照对账并输出本地报告（未改目标仓库）。详见 [实现记录](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)；未 push / 未发布 / 未自动迁移 / 未实现 enforce；残余见「S2 残余」更新。
-> **2026-12-29 S2 只读 gate 实现（仅本地提交）**：用户 2026-12-29 授权启动 S2（只读 `dependfix gate` + legacy-release 固定白名单 + §5.9 / v0.1 边界修订 + Code Scanning v0.2 规范 + Secret 优先级 + 试点仓 momei / rss-impact-server 只读对账）；实现与对账见 [S2 记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；候选池移除 S2（4 → 3），残余（release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移 / 推送）登记于「S2 残余」；未 push / 未发布 / 未触发 release。
+> **2026-12-30 test-only observe 语义实现（已推送）**：用户 2026-12-30 裁定 momei #39–#42 保持 observe 语义；dependfix v0.2 实现固定内置 test-only observe（Code Scanning 已知非 critical + 测试路径/文件名/分类 → 范围外 observe；非豁免、critical 永不 observe、unknown/无法判定 fail-closed、不可由仓库配置放宽；报告 `observedOutOfScope` + `alerts.observed` 独立披露；`gate-reconcile` `equivalent-observed`；`gate-migrate` 跳过测试路径条目）。momei 快照重跑 #39–#42 等价 observe、stricter 0（missing 3 仍待迁移）；已随 `b7b7e49c` 推送 `origin/master`（2026-12-30）；详见 [实现记录 §6](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)。
+> **2026-12-29 v0.2 运行时 / release 受控 repo-v1 / 迁移准备（已推送）**：用户 2026-12-29 授权推进安全门禁规范迁移；已本地实现 Code Scanning v0.2 豁免运行时（schemaVersion 2 / ruleId+location / fail-closed）、release 显式受控 repo-v1 路径（`--release-repo-v1` + 审批/审计元数据 fail-closed；默认仍未切换）、`gate-reconcile` 等价双跑对账与 `gate-migrate` 候选 dry-run；试点 momei / rss-impact-server / dependfix 仅只读快照对账并输出本地报告（未改目标仓库）。详见 [实现记录](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)；已随 `b7b7e49c` 推送 `origin/master`（2026-12-30），未发布 / 未自动迁移 / 未实现 enforce；残余见「S2 残余」更新。
+> **2026-12-29 S2 只读 gate 实现（已推送）**：用户 2026-12-29 授权启动 S2（只读 `dependfix gate` + legacy-release 固定白名单 + §5.9 / v0.1 边界修订 + Code Scanning v0.2 规范 + Secret 优先级 + 试点仓 momei / rss-impact-server 只读对账）；实现与对账见 [S2 记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；候选池移除 S2（4 → 3），残余（release repo-v1 切换 / v0.2 运行时 / enforce / 旧台账迁移 / 推送）登记于「S2 残余」；已随 `b7b7e49c` 推送 `origin/master`（2026-12-30），未发布 / 未触发 release。
+>
+> **2026-12-30 平台告警豁免 P1 + 验证预算夹取收口**：用户选择方案 A；P1a（`ScanResult` additive 列 + 多后端幂等迁移 + reconcile/summary + API/v1 契约）+ P1b（alerts/run UI、zh/en i18n、通知 report 现状 / enforce 预留）+ 验证预算夹取已完成（`84cb1e81..3663163f` 共 13 个提交，随 2026-12-30 收口提交推送 `origin/master`；见 [P1 实现记录](../design/governance/2026-12-30-platform-waiver-v02-p1.md)）。原预算候选闭环移除；P2 与逐仓迁移未授权，平台配置保持 env-only。
 >
 > **2026-12-25 下一阶段规划评估**：见 [规划评估](../design/governance/2026-12-25-next-stage-planning.md)（未改阶段 / 候选；待裁定）。
 
@@ -285,7 +287,7 @@
 
 ### M88 归档残余（2026-12-29 登记）
 
-- **S2 只读 gate（2026-12-29 已实现，仅本地提交）**：原候选已移除；见 [S2 实现记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；legacy-release 只读回放旧台账（固定白名单 `dependfix-release` / `momei-dual`），旧门禁仍权威，release 默认不启用 repo-v1（仅显式 `--release-repo-v1` + 审批/审计元数据受控路径）/ 不切换台账；残余见下「S2 残余（2026-12-29 登记）」。
+- **S2 只读 gate（2026-12-29 已实现并推送）**：原候选已移除；见 [S2 实现记录](../design/governance/2026-12-29-s2-readonly-gate.md) 与 [v0.2 规范](../design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md)；legacy-release 只读回放旧台账（固定白名单 `dependfix-release` / `momei-dual`），旧门禁仍权威，release 默认不启用 repo-v1（仅显式 `--release-repo-v1` + 审批/审计元数据受控路径）/ 不切换台账；残余见下「S2 残余（2026-12-29 登记）」。
 - **F1 真实仓复验（可选外部条件）**：F1（`d4d55f7e`..`3dfd111f`）已随 2026-12-26 push `4240955b` 进入 `origin/master` 并通过 CI / Docker；真实 momei / rss-image-download 平台 run 未复验，未取得前不写通过。
 - **M87 残余延续**：M87.3 rootless / opt-in 沙箱取证 blocked；M87.1 平台 self-scan 外部复验 blocked（见上「M87 归档残余」）。
 - **M88.2 披露边界**：真实 rss-impact-server / self-scan 平台 run 未复验；历史 run 不回填；quick-verify / 安装复检命令级超时仅日志、不进入 summary records；logs-export 归因摘要暂不带超时明细。
@@ -294,12 +296,20 @@
 
 ### S2 残余（2026-12-29 登记，同日后续批次更新）
 
-- **v0.2 运行时与受控 release 路径**：已本地实现（schemaVersion 2 校验 / Code Scanning `ruleId`+`location` 精确匹配 / fail-closed；release 仅显式 `--release-repo-v1` + 审批/审计元数据 fail-closed 允许 repo-v1）；**release 默认仍不启用 repo-v1、不切换发布台账**，按仓切换需另行授权 + 迁移 PR + 迁移后等价双跑 + 审计记录。
+- **v0.2 运行时与受控 release 路径**：已实现并推送（schemaVersion 2 校验 / Code Scanning `ruleId`+`location` 精确匹配 / fail-closed；release 仅显式 `--release-repo-v1` + 审批/审计元数据 fail-closed 允许 repo-v1）；**release 默认仍不启用 repo-v1、不切换发布台账**，按仓切换需另行授权 + 迁移 PR + 迁移后等价双跑 + 审计记录。
 - **旧台账迁移**：`gate-migrate` 候选 dry-run 已实现并对 momei（9 候选）/ rss-impact-server（2 候选）/ dependfix（1 候选）生成报告；所有候选缺 owner / approvedBy / approvedAt 等 owner 确认项，未实际迁移；caomei-auth #20、momei #43 仍保留原仓旧台账；rss-impact-server 人工 Markdown 仍为人工权威（`legacy-release` 不解析，Critical #9 永不豁免须修复 / 复扫 / 下线）；禁止静默迁移。
-- **试点对账结论与残余**：momei 双跑 legacy `pass` vs repo-v1 缺失 `block`（2026-12-30 内置 test-only observe 后：#39–#42 observed 4 等价，stricter 0；漏豁免 3：domutils #319/#320 + #43 仍待 repo-v1 迁移）；rss-impact-server `none` 基线与未迁移 repo-v1 均 `block`（仅代表无豁免基线，不代表人工台账等价）；dependfix 本仓发现 Code Scanning open high #34（`js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`）未在旧台账；2026-12-30 已本地线性扫描修复（待 push 后 Code Scanning 复扫关闭，不 push/不 dismiss）。
+- **试点对账结论与残余**：momei 双跑 legacy `pass` vs repo-v1 缺失 `block`（2026-12-30 内置 test-only observe 后：#39–#42 observed 4 等价，stricter 0；漏豁免 3：domutils #319/#320 + #43 仍待 repo-v1 迁移）；rss-impact-server `none` 基线与未迁移 repo-v1 均 `block`（仅代表无豁免基线，不代表人工台账等价）；dependfix 本仓发现 Code Scanning open high #34（`js/polynomial-redos`，`packages/engine/src/gate/fetch.ts`）未在旧台账；2026-12-30 已本地线性扫描修复（`5fc6d68b`），并随 `b7b7e49c` 推送 `origin/master`；Code Scanning 复扫关闭待平台回执核验（不 dismiss）。
 - **`waiverMode=enforce`**：仅管理员授权，未实现；pipeline 默认仍 `off`（S1 report）。
-- **推送 / 发布 / 模板生效**：本轮及 S2 提交仅本地，未 push / 发布 / 触发 release / tag / workflow_dispatch / 重启；`gate/templates/*` 仍钉定动作提交 SHA，推送后生效（如需改为发布 tag 另行更新）。
+- **推送 / 发布 / 模板生效**：S1 / S2 / v0.2 / test-only observe / P0 已随 `b7b7e49c` 推送 `origin/master`，P1 随 2026-12-30 收口提交推送；未发布 / 未触发 release / tag / workflow_dispatch / 重启；`gate/templates/*` 钉定的动作提交已进入远端（如需改为发布 tag 另行授权）。
 - **试点与验证边界**：通过 `gh api` 只读快照注入引擎回放，未读取 `.env` / 未打印 token；未执行真实 Action 端到端 / 真实 token 直连 gate CLI。详见 [实现记录](../design/governance/2026-12-29-v02-runtime-release-repo-v1-migration.md)。
+
+### 平台告警豁免 P1 残余（2026-12-30 登记）
+
+- **P2 未授权**：`enforce` / 中心策略 / 审计 / 配额 / 逐仓迁移未实现；通知排除仅预留，当前不可达。
+- **跨库迁移实测**：`4000000000000-AddScanResultWaiverColumns` 仅 SQLite 集成测试；MySQL / PostgreSQL 真库冒烟未执行。
+- **UI 验证边界**：Chromium 覆盖 zh/en、light/dark、320/390/768/1024/1440 无横向溢出与视觉基线；未覆盖真机 / Firefox / Safari / 200% 缩放 / 全视口笛卡尔积。
+- **真实环境**：未读 `.env` / secret，未在线调用 GitHub API；平台配置保持 env-only。
+- **summary 体积观察**：`summaryJson.waiverReport` 随告警规模增长，极端仓库可评估摘要裁剪。
 
 ## 已知边界与 known-issue
 
@@ -460,11 +470,6 @@
 - **express-template 工具链与告警状态**：run `68a1d3a26d8013d3`（2026-12-18）`pnpm test` 报 `npm: not found`（当时脚本 `npm run test:e2e`）；仓库侧已改用 `pnpm run test:e2e`（`6843f16`），平台侧 12-18 基座回归已保留 `npm/npx`（[platform-image-variants.md §3.3](../design/governance/platform-image-variants.md#_3-3-基座回归与-npm-保留-2026-12-18)）。**2026-12-25 新 run `68aad6c2dac013c6`** 已推进到 `pnpm test`（不再出现 `npm: not found`，但仓库脚本已改用 pnpm，不能单独作为 npm 保留的实仓证明）；新失败为 `EADDRINUSE :::3000`，归平台共享容器端口冲突（见下「容器执行器共享端口命名空间」）；该 run `reposWithAlertsDisabled=0`，未再出现「Dependabot alerts disabled」日志，告警状态误报样本暂未复现；原候选口径校正已上收 M88.1（F2）。平台仍需明确标准 npm/pnpm/corepack 可用性或 pnpm-only 支持契约，环境缺失不得归因为目标仓库失败（详见 [平台侧反馈记录 §2.2](../design/governance/2026-12-22-platform-side-feedback.md)）。巡检「Dependabot alerts 未开启」已过时（项目确认已开启、open 0），校正已上收 M88.1（F2）。
 - **self-scan lint 差异（仓库侧根因已修复，平台复验未收敛）**：run `68a6d771fc001b38`（12-22）`pnpm lint` exit 1 vs 本地 `lint:check` exit 0，已复现为仓库侧 `dist` 构建前置缺口（非平台配置差异），已在 `1cb286ef` 修复；不并入平台侧改进项。**2026-12-23 平台复验**：run `68a7f12f190019e2`（buildCommit `a7195d65`，已含 `1cb286ef`）仍 `pnpm lint` exit 1、stderr 仅两条弃用规则提示，本地 `064f295d` `lint:check` exit 0 → 复验未收敛，维持观察待完整 stderr 或可复现容器。**2026-12-24 平台复验**：run `68a93ac61cc01e0a`（buildCommit `064f295d`，仓库 HEAD `21b1bdfa`）仍 `pnpm lint` exit 1、stderr 同形，本地 `21b1bdfa` `lint:check` exit 0 → 维持观察。**2026-12-25 平台复验**：run `68aad6c2d98019fe`（buildCommit `064f295d`，仓库 HEAD `00f890ee`）仍 `pnpm lint` exit 1、stderr 同形，本地无 lint 相关改动 → 维持观察。**2026-12-26 平台复验**：run `68abcdf3fdc01646`（buildCommit `064f295d`，仓库 HEAD `65849458`）`pnpm lint` 由 exit 1 变为 `timed out after 831091ms`，仍无 stderr 明细，本地无 lint 相关改动 → 维持观察。**2026-12-28 平台复验**：run `68ae6121f8001931` 回到 `pnpm lint` exit 1（`durationMs=199141`），stderr 同形；本地 `d56004a1` 根级 0 errors / 10 warnings、余量归零（12-26T22Z `68ad178b18801481` 同形）→ 维持观察。**2026-12-29 平台复验（execution_timeout 新形态）**：run `68afaab9100016eb`（12-28T22:35Z，buildCommit `6239fe65`，发现 1 条 node-forge 告警 → 采样基线）——基线 `pnpm lint:check` 超 600000ms（墙钟 1017s，本地 2m30s）、`pnpm test` 预存失败；`[multi-version] node-forge` 应用 versioned overrides；终验 `pnpm lint` 于 23:01:14 以 600000ms 启动（剩余约 238s），23:06:14 运行级 `execution_timeout` 中止 → `status=failed` / `summary` 缺失。归因：① 容器 lint >600s（平台资源差异）；② 终验 / quick-verify 未按剩余预算夹取（见下条）；③ `idp.example.com` network_violation 为自仓测试 fixture 已知形态（平台未设审计 no-proxy 豁免）。本地 `0c65b245` 已修并推送，待复验 → 维持 blocked。详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
 
-### 验证链终验 / quick-verify 未按剩余预算夹取命令超时（2026-12-29 登记，待评估）
-
-- **现象 / 证据**：run `68afaab9100016eb` 基线耗尽预算后，23:01:14 终验 `pnpm lint` 仍以 `timeout 600000ms` 启动（按 startedAt 计剩余约 238s）并被运行级 `execution_timeout` 打断 → summary 缺失；`verify-project.ts#verifyProject` 与 `helpers/index.ts#quickVerifyProject` 仅有起步门、直传 `ctx.verifyCommandTimeoutMs`，而基线采样 / 安装复检已有夹取。
-- **归因 / 建议**：既有设计边界内缺口（[process-isolation §8.6](../design/governance/executor-process-isolation.md#_8-6-残余与观察项)：预算粒度是步骤而非命令；容器 lint 慢为触发条件）；评估把夹取下沉到 `runVerification` 或 helper（多命令链逐命令重算），并明确 `verificationTimeouts` / `BUDGET_EXHAUSTED` 口径。
-- **触发 / 验收草案**：任一仓库在基线 / 终验接近 30 分钟预算；验收 = 生效上限取 min(仓库级 / 默认、剩余预算 − 60s)、预算见底仍产出 summary、单测覆盖夹取与无 deadline 分支、不改默认配置。
 
 ### 容器执行器共享端口命名空间（2026-12-25 登记，持续观察）
 
@@ -479,8 +484,8 @@
 
 | 内容类型 | 位置 |
 |:--|:--|
-| 当前阶段活跃任务 | 无进行中阶段（M88 已于 2026-12-29 归档；S1 / S2 与 v0.2 运行时 / 受控 repo-v1 / 迁移准备已本地实现但未 push；[todo.md](todo.md)） |
-| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 与 v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run 已实现（均未 push，默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权（momei observe 已内置实现；dependfix #34 已本地修复待推送复扫））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 当前阶段活跃任务 | 无进行中阶段（M88 已归档；S1 / S2 / v0.2 / test-only observe / P0 已推送；P1 随 2026-12-30 收口提交推送；P1 残余见「平台告警豁免 P1 残余」；[todo.md](todo.md)） |
+| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 / v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run、test-only observe、平台豁免 P0 已推送；P1 随 2026-12-30 收口提交推送（默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权 / P1 跨库迁移实测（dependfix #34 已随 `b7b7e49c` 推送待复扫核验））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M88 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M88 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

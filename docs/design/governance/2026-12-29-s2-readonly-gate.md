@@ -1,6 +1,6 @@
 # S2 通用只读安全门禁与 legacy-release 实现记录（2026-12-29）
 
-> **状态**：已在本仓完成 S2 阶段 0 实现与政策落档（**仅本地提交**）；未 push / 未发布 / 未触发 release / 未打 tag / 未重启服务 / 未修改 momei、rss-impact-server 等目标仓库。未实现 `waiverMode=enforce`、旧格式自动迁移、release 默认 `repo-v1` 切换、平台持久化 / 通知。**2026-12-29 后续批次**已本地实现 v0.2 运行时、release 受控 `repo-v1` 路径、等价双跑对账与迁移候选 dry-run（默认 release 仍未切换；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）。
+> **状态**：已在本仓完成 S2 阶段 0 实现与政策落档；已随 `b7b7e49c` 推送 `origin/master`（2026-12-30）；未发布 / 未触发 release / 未打 tag / 未重启服务 / 未修改 momei、rss-impact-server 等目标仓库。未实现 `waiverMode=enforce`、旧格式自动迁移、release 默认 `repo-v1` 切换；平台持久化 / API / UI / 通知已由 2026-12-30 P0/P1 收口（见 [P1 实现记录](./2026-12-30-platform-waiver-v02-p1.md)）。**2026-12-29 后续批次**已实现并推送 v0.2 运行时、release 受控 `repo-v1` 路径、等价双跑对账与迁移候选 dry-run（默认 release 仍未切换；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）。
 >
 > **依据**：用户 2026-12-29 裁定（启动 S2 只读 gate + legacy-release 报告路径并配套修订 §5.9 / v0.1 边界 / Code Scanning v0.2 规范 / Secret 优先级 / 试点仓）；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)（方案 D）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md) 与 [v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md)；[S1 实现记录](./2026-12-29-s1-waiver-report.md)。
 
@@ -57,7 +57,7 @@
 
 - **momei**：gate `release` 与 `daily` 均 `pass` / exit 0；`openAlertsRaw=6`、`dismissedAlertsRaw=5`、`inScopeAlerts=3`、`alertsWaived=3`（domutils #319/#320 命中 allowlist 三元组；Code Scanning #43 命中 false-positive exception）、`observedAlerts=4`（#39–#42 测试路径 dismissed observe，momei 旧门禁语义；2026-12-30 起 v0.2 内置 test-only observe 同样计入 `observedOutOfScope`）、`effectiveUnfixed=0`；severity `critical 0 / high 7 / medium 4 / low 0 / unknown 0`；warning `unused waiver entries: 5`（旧台账中当前无匹配项的 allowlist / 其他条目）；源状态均 `ok`（2 页/源）；digest `8430b2ea409155ead547004697be10eb93021e6cadcab3cb4077159ae8f7c009`。与 momei 旧门禁的 allowlist / exception / test-only observe 语义逐项一致；旧门禁与旧双台账保留，不切换。
 - **rss-impact-server**：旧人工 Markdown 无法被 `legacy-release` 机器回放 → gate 以 `none` 只读输出：`daily` → `report` / exit 0（`effectiveUnfixed=3`）；`release` → `block` / exit 1（`alertsBlocking=3`；high domutils #370/#371 open + Code Scanning #9 **critical dismissed**，Critical 永不豁免）。人工台账未登记 #9 critical，且 `domutils` 两条 High 仍 open（上游已有 patched 4.1.0，人工台账仍按 2027-03-31 复核）；本轮不代改目标仓，旧人工台账继续权威，迁移需 owner 决策（见 v0.2 规范 §5）。
-- **阻塞 / 未覆盖**：不过读取真实 secret，未通过 gate CLI 直接调用真实 GitHub API（以 `gh api` 只读快照注入 engine 回放）；Action 模板引用 gate action 提交 SHA（本地提交，需推送 / 发布后生效）；未迁移任何旧条目。
+- **阻塞 / 未覆盖**：不过读取真实 secret，未通过 gate CLI 直接调用真实 GitHub API（以 `gh api` 只读快照注入 engine 回放）；Action 模板引用 gate action 提交 SHA（已随 `b7b7e49c` 进入远端，改为发布 tag 待另行授权）；未迁移任何旧条目。
 
 ## 5. 验证与审查
 
@@ -73,14 +73,14 @@
   - `artifacts/review-gate/2026-12-29-s2-batch5-gate-cli.md`（CLI，R2 Pass）
   - `artifacts/review-gate/2026-12-29-s2-batch6a-gate-action.md`（Action，R2 Pass）
   - `artifacts/review-gate/2026-12-29-s2-batch6b-gate-templates.md`（模板与契约测试，Pass）
-- 代码提交（本地，未 push）：`c6829fca`（核心判定与 token）、`a55a474d`（Markdown + repo-v1）、`a5bd20fd`（legacy IO + dependfix-release）、`e859bab5`（momei-dual + 白名单）、`ad6a695e`（fetch）、`0370b001`（runGate + 防绕过）、`f4d286b7`（gate CLI）、`2a67ce5f`（gate Action）、`6375053d`（模板 + 契约测试）；文档提交随本批落档（回执记录 SHA）。
+- 代码提交（已随 `b7b7e49c` 推送 `origin/master`）：`c6829fca`（核心判定与 token）、`a55a474d`（Markdown + repo-v1）、`a5bd20fd`（legacy IO + dependfix-release）、`e859bab5`（momei-dual + 白名单）、`ad6a695e`（fetch）、`0370b001`（runGate + 防绕过）、`f4d286b7`（gate CLI）、`2a67ce5f`（gate Action）、`6375053d`（模板 + 契约测试）；文档提交随本批落档（回执记录 SHA）。
 
 ## 6. 残余与后续待授权项
 
 - **release `repo-v1` 切换**：默认仍未切换；受控路径（显式开关 + 审批 / 审计元数据 fail-closed）与双跑对账已实现，按仓切换仍需另行授权 + 迁移 PR + 等价双跑 + 审计记录（见后续实现记录）。
-- **v0.2 运行时实现**：已本地实现读取 / 校验 / 匹配 / gate 集成 / 双跑 / 候选 dry-run；平台持久化 / 通知仍未实现。
+- **v0.2 运行时实现**：已实现并推送读取 / 校验 / 匹配 / gate 集成 / 双跑 / 候选 dry-run；平台持久化 / 通知由 2026-12-30 P0/P1 收口实现（P2 enforce 与逐仓迁移仍未授权）。
 - **`waiverMode=enforce`**：未授权未实现；pipeline 默认仍 `off`（仅 S1 report）。
 - **旧台账迁移**：caomei-auth #20、momei #43、rss-impact-server 人工台账均未迁移；需逐仓 owner PR 与等价双跑。
-- **推送 / 发布 / 模板生效**：所有提交仅本地；gate action 模板钉定本地提交 SHA，需 push / 发布（另获授权）；未触发 release / tag / workflow_dispatch / 重启。
+- **推送 / 发布 / 模板生效**：所有提交已随 `b7b7e49c` 推送 `origin/master`（2026-12-30）；gate action 模板钉定动作提交已进入远端，改为发布 tag 仍待另授权；未触发 release / tag / workflow_dispatch / 重启。
 - **真实 GitHub API 直连**：gate CLI 真实 API 运行与 Action 实跑未在本地执行（无 token 环境 / 不读取 secret）；以只读快照 + mock 回放验证。
 - **已知非阻塞警告**：legacy 健康度计数为兼容旧门禁的近似口径；`baseline` 读取为操作者本地输入；Action 前置校验 exit 2 路径 outputs 不全；`repo-v1` 匹配与 S1 `evaluate.ts` 存在实现重复（后续可抽公共匹配层）；`rss-impact-server` 人工 Markdown 无机器适配器。

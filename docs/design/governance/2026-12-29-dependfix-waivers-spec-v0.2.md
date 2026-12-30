@@ -122,7 +122,7 @@
 
 ## 7. 未实现 / 待授权项
 
-- 平台持久化 / 通知口径（当前仅 CLI / Action 只读报告与本地 dry-run 候选）。
+- 平台 P2 `enforce` / 通知实际排除 / 审计 / 配额 / 中心策略（P1 已收口持久化 / API / UI / report 现状通知，P2 未授权）。
 - release **默认**切换 `repo-v1`（未授权未实现；默认仍 `none`（不自动回放 `legacy-release`）；仅提供显式受控路径，按仓切换需另行授权 + 迁移 PR + 等价双跑 + 审计记录）。
 - caomei-auth #20 / momei #43 / rss-impact-server 的实际迁移 PR 与 owner 审批。
 - `waiverMode=enforce`（仅管理员授权，本批不实现）。

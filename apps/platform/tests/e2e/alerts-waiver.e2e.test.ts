@@ -88,6 +88,17 @@ test.describe('alerts / run 详情豁免展示', () => {
         const observedRow = page.locator('.caomei-data-table__row').filter({ hasText: 'codeql-observed-' }).first()
         await expect(observedRow).toContainText('范围外观察')
 
+        // 多视口页面级无横向溢出（宽表由容器内部滚动；覆盖 320/390/768/1024/1440）
+        for (const width of [320, 390, 768, 1024, 1440]) {
+            await page.setViewportSize({ width, height: 900 })
+            await page.waitForTimeout(100)
+            const overflow = await page.evaluate(() => ({
+                scrollWidth: document.documentElement.scrollWidth,
+                clientWidth: document.documentElement.clientWidth,
+            }))
+            expect(overflow.scrollWidth, `viewport ${width}px`).toBeLessThanOrEqual(overflow.clientWidth)
+        }
+
         await row.locator('button[aria-label="详情"]').click()
         const drawer = page.locator('.caomei-drawer__content')
         await expect(drawer).toBeVisible({ timeout: 15000 })

@@ -12,6 +12,7 @@
 // - 命中只**跳过启动新工作**并写一条 `BUDGET_EXHAUSTED` 审计（跳过类白名单，不影响
 //   exit code）：已通过验证的单元仍允许提交，未开始的不再启动
 import type { FixError, Logger } from '@dependfix/core'
+import { resolveCommandTimeoutMs } from '../runners/verification-runner'
 
 /**
  * 启动新步骤所需的最小剩余预算。
@@ -20,6 +21,9 @@ import type { FixError, Logger } from '@dependfix/core'
  * 「执行中被杀」的失败噪声；停止启动新工作更符合「已完成的修复仍交付」的取舍。
  */
 export const MIN_STEP_BUDGET_MS = 60_000
+
+/** 单命令超时的硬下限（与 verification-runner 的预算夹取保持一致，避免 0/负值立即超时） */
+const MIN_BUDGETED_COMMAND_TIMEOUT_MS = 1_000
 
 /** 预算消费方的最小上下文（`RepoFixCtx` / `AppContext` 均满足）。 */
 export interface BudgetTarget {
@@ -36,6 +40,26 @@ export function remainingBudgetMs(deadlineAt?: number, now = Date.now()): number
         return undefined
     }
     return deadlineAt - now
+}
+
+/**
+ * 验证命令实际生效超时：取 min(仓库级验证超时 / 默认验证超时, 剩余预算 − 60s)。
+ *
+ * - 未提供 deadline：返回仓库级覆盖值（缺省 `undefined` 时由 runner 解析 env / 默认）；
+ * - 提供 deadline：即使未配置仓库级覆盖，也把默认（env / 10 分钟）一起纳入 min，避免默认 10 分钟
+ *   在剩余预算更少时仍启动；预算见底时至少保留 1s 让命令有机会正常落定并产出摘要。
+ */
+export function resolveBudgetedCommandTimeoutMs(params: {
+    deadlineAt?: number
+    verifyCommandTimeoutMs?: number
+}, now: number = Date.now()): number | undefined {
+    const remaining = remainingBudgetMs(params.deadlineAt, now)
+    if (remaining === undefined) {
+        return params.verifyCommandTimeoutMs
+    }
+    const configured = params.verifyCommandTimeoutMs ?? resolveCommandTimeoutMs()
+    const budgetBound = Math.max(MIN_BUDGETED_COMMAND_TIMEOUT_MS, remaining - MIN_STEP_BUDGET_MS)
+    return Math.min(configured, budgetBound)
 }
 
 /** 是否还有足够预算启动下一个步骤（未设置截止时间 → `true`）。 */

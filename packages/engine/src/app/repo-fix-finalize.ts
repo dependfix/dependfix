@@ -10,7 +10,7 @@ import { formatVerificationError, runVerification, type CommandResult } from '..
 import { recordSkippedAlerts } from './alert-outcomes'
 import { tryLockfileRepair } from './helpers'
 import type { RepoFixCtx, RepoFixProgress } from './repo-fix'
-import { budgetAllows, hasBudgetForNextStep, MIN_STEP_BUDGET_MS, remainingBudgetMs } from './budget'
+import { budgetAllows, hasBudgetForNextStep, resolveBudgetedCommandTimeoutMs } from './budget'
 import { findInstallBaselineFailure, sampleVerificationBaseline, verifyProject } from './verify-project'
 import { createVerificationCommandLog } from './verification-command-log'
 import { attemptSelectiveUnitRollback } from './verification-checkpoint'
@@ -160,12 +160,11 @@ export function installBaselineFinalizeOptions(
         installBaselineFailure: failure,
         retryUpgradeChain: retry,
         probeInstallOk: async () => {
-            // 与基线采样同一预算夹取：单命令超时取「剩余预算 − 交付保留」，复检不得吃穿运行预算
-            const remaining = remainingBudgetMs(ctx.deadlineAt)
-            const budgetBound = remaining === undefined ? undefined : Math.max(1_000, remaining - MIN_STEP_BUDGET_MS)
-            const candidates = [budgetBound, ctx.verifyCommandTimeoutMs]
-                .filter((value): value is number => typeof value === 'number' && value > 0)
-            const commandTimeoutMs = candidates.length > 0 ? Math.min(...candidates) : undefined
+            // 与基线采样同一预算夹取：单命令超时取 min(仓库级 / 默认验证超时, 剩余预算 − 60s)，复检不得吃穿运行预算
+            const commandTimeoutMs = resolveBudgetedCommandTimeoutMs({
+                deadlineAt: ctx.deadlineAt,
+                verifyCommandTimeoutMs: ctx.verifyCommandTimeoutMs,
+            })
             const result = await runVerification({
                 workDir: ctx.workDir,
                 commands: [failure.command],

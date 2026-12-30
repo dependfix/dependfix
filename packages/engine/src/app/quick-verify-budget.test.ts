@@ -8,7 +8,7 @@ import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { CommandResult } from '../runners/verification-runner'
+import { resolveCommandTimeoutMs, type CommandResult } from '../runners/verification-runner'
 
 const { mockRunVerification } = vi.hoisted(() => ({ mockRunVerification: vi.fn() }))
 
@@ -135,6 +135,39 @@ describe('quickVerifyProject 预算与基线跳过', () => {
 
         const params = mockRunVerification.mock.calls[0][0] as { commandTimeoutMs?: number }
         expect(params.commandTimeoutMs).toBe(120_000)
+    })
+
+    it('clamps quick-verify command timeout to remaining budget minus 60s', async () => {
+        mockRunVerification.mockResolvedValue({
+            success: true,
+            commandResults: [commandResult('pnpm lint', 0)],
+            failedCommand: undefined,
+        })
+        const deadlineAt = Date.now() + 5 * 60_000
+        await quickVerifyProject({
+            logger: makeLogger(),
+            workDir,
+            deadlineAt,
+            verifyCommandTimeoutMs: 600_000,
+        }, 'foo/bar')
+        const params = mockRunVerification.mock.calls[0][0] as { commandTimeoutMs?: number }
+        expect(params.commandTimeoutMs).toBeGreaterThan(200_000)
+        expect(params.commandTimeoutMs).toBeLessThanOrEqual(240_000)
+    })
+
+    it('uses default verification timeout when remaining budget is larger than default', async () => {
+        mockRunVerification.mockResolvedValue({
+            success: true,
+            commandResults: [commandResult('pnpm lint', 0)],
+            failedCommand: undefined,
+        })
+        await quickVerifyProject({
+            logger: makeLogger(),
+            workDir,
+            deadlineAt: Date.now() + 60 * 60_000,
+        }, 'foo/bar')
+        const params = mockRunVerification.mock.calls[0][0] as { commandTimeoutMs?: number }
+        expect(params.commandTimeoutMs).toBe(resolveCommandTimeoutMs())
     })
 
     it('ignores a baseline that belongs to another repository', async () => {

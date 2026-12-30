@@ -38,7 +38,7 @@ import {
 } from '../runners/verification-runner'
 import { expandLintCommandAliases, readPackageScripts, validateVerifyCommands } from '../verification/validate-commands'
 import { isInstallCommand } from './delivery'
-import { budgetAllows, MIN_STEP_BUDGET_MS, remainingBudgetMs } from './budget'
+import { budgetAllows, resolveBudgetedCommandTimeoutMs } from './budget'
 import type { AppContext } from './helpers'
 import { createVerificationCommandLog, type VerificationCommandLog } from './verification-command-log'
 
@@ -243,18 +243,12 @@ export async function sampleVerificationBaseline(
     try {
         // 完整链：非安装命令失败后继续采样后续命令（各命令独立读数）；安装命令失败即短路，
         // 其后命令不再 spawn（见下方 stopOnFailureWhen），其终验失败按保守口径归因本次。
-        // 预算夹取：单命令超时取「剩余预算 − 交付保留」，避免基线链在预算见底后仍按
-        // 默认 10 分钟逐条启动（最坏 5 条 = 50 分钟，远超单仓上限，必然 execution_timeout）。
-        const remaining = remainingBudgetMs(ctx.deadlineAt)
-        const budgetBoundTimeout = remaining === undefined
-            ? undefined
-            : Math.max(1_000, remaining - MIN_STEP_BUDGET_MS)
-        // 仓库级验证命令超时与预算夹取取更严者：任一更严格都以它为准
-        const commandTimeoutCandidates = [budgetBoundTimeout, ctx.verifyCommandTimeoutMs]
-            .filter((value): value is number => typeof value === 'number' && value > 0)
-        const commandTimeoutMs = commandTimeoutCandidates.length > 0
-            ? Math.min(...commandTimeoutCandidates)
-            : undefined
+        // 预算夹取：单命令超时取 min(仓库级 / 默认验证超时, 剩余预算 − 60s)，避免基线链在
+        // 预算见底后仍按默认 10 分钟逐条启动（最坏 5 条 = 50 分钟，远超单仓上限）。
+        const commandTimeoutMs = resolveBudgetedCommandTimeoutMs({
+            deadlineAt: ctx.deadlineAt,
+            verifyCommandTimeoutMs: ctx.verifyCommandTimeoutMs,
+        })
         const result = await runVerification({
             workDir,
             commands,
@@ -609,10 +603,14 @@ export async function verifyProject(
     )
 
     try {
+        const commandTimeoutMs = resolveBudgetedCommandTimeoutMs({
+            deadlineAt: ctx.deadlineAt,
+            verifyCommandTimeoutMs: ctx.verifyCommandTimeoutMs,
+        })
         const result: VerificationResult = await runVerification({
             workDir,
             commands: plan.commands,
-            ...(ctx.verifyCommandTimeoutMs !== undefined ? { commandTimeoutMs: ctx.verifyCommandTimeoutMs } : {}),
+            ...(commandTimeoutMs !== undefined ? { commandTimeoutMs } : {}),
             ...createVerificationCommandLog(logger, repo, 'verify'),
         })
 

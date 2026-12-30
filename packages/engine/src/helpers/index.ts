@@ -9,7 +9,7 @@ import type { FixError, NormalizedSecurityAlert } from '@dependfix/core'
 import { compareSemver, readLockfileVersions, isCrossMajorFixRequired } from '../fixers/dependency'
 import { formatVerificationError, runVerification, type CommandResult } from '../runners/verification-runner'
 import { validateVerifyCommands, expandLintCommandAliases } from '../verification/validate-commands'
-import { hasBudgetForNextStep, recordBudgetExhausted } from '../app/budget'
+import { hasBudgetForNextStep, recordBudgetExhausted, resolveBudgetedCommandTimeoutMs } from '../app/budget'
 import type { AppContext } from '../app/helpers'
 import { createVerificationCommandLog } from '../app/verification-command-log'
 
@@ -143,10 +143,14 @@ export async function quickVerifyProject(
         return true
     }
 
+    const commandTimeoutMs = resolveBudgetedCommandTimeoutMs({
+        deadlineAt: ctx.deadlineAt,
+        verifyCommandTimeoutMs: ctx.verifyCommandTimeoutMs,
+    })
     const result = await runVerification({
         workDir,
         commands: commandsToRun,
-        ...(ctx.verifyCommandTimeoutMs !== undefined ? { commandTimeoutMs: ctx.verifyCommandTimeoutMs } : {}),
+        ...(commandTimeoutMs !== undefined ? { commandTimeoutMs } : {}),
         ...createVerificationCommandLog(logger, repo, 'quick-verify'),
     })
     if (!result.success) {

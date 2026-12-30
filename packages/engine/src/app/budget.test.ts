@@ -1,12 +1,14 @@
 // budget.test.ts — 运行级剩余预算（deadline）与「预算不足 → 跳过启动新工作」契约。
 import { describe, expect, it, vi } from 'vitest'
 import { createEmptyRunSummary, type FixError } from '@dependfix/core'
+import { resolveCommandTimeoutMs } from '../runners/verification-runner'
 import {
     MIN_STEP_BUDGET_MS,
     budgetAllows,
     hasBudgetForNextStep,
     recordBudgetExhausted,
     remainingBudgetMs,
+    resolveBudgetedCommandTimeoutMs,
 } from './budget'
 import type { RepoFixCtx, RepoFixProgress } from './repo-fix'
 import { applyMemberUpgrades } from './repo-fix-member'
@@ -32,6 +34,27 @@ describe('remainingBudgetMs / hasBudgetForNextStep', () => {
         expect(hasBudgetForNextStep(now + MIN_STEP_BUDGET_MS, now)).toBe(true)
         expect(hasBudgetForNextStep(now + MIN_STEP_BUDGET_MS - 1, now)).toBe(false)
         expect(hasBudgetForNextStep(now - 5_000, now)).toBe(false)
+    })
+})
+
+describe('resolveBudgetedCommandTimeoutMs', () => {
+    it('无 deadline 时原样返回仓库级覆盖（缺省留给 runner 解析默认）', () => {
+        expect(resolveBudgetedCommandTimeoutMs({ verifyCommandTimeoutMs: 120_000 })).toBe(120_000)
+        expect(resolveBudgetedCommandTimeoutMs({})).toBeUndefined()
+    })
+
+    it('有 deadline 时取 min(仓库级 / 默认验证超时, 剩余预算 − 60s)', () => {
+        const now = 1_000_000
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now + 300_000, verifyCommandTimeoutMs: 600_000 }, now)).toBe(240_000)
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now + 120_000, verifyCommandTimeoutMs: 600_000 }, now)).toBe(60_000)
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now + 60 * 60_000, verifyCommandTimeoutMs: 300_000 }, now)).toBe(300_000)
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now + 60 * 60_000 }, now)).toBe(resolveCommandTimeoutMs())
+    })
+
+    it('预算见底仍保留 1s 下限（不产生 0/负超时）', () => {
+        const now = 1_000_000
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now + 10_000, verifyCommandTimeoutMs: 600_000 }, now)).toBe(1_000)
+        expect(resolveBudgetedCommandTimeoutMs({ deadlineAt: now - 1, verifyCommandTimeoutMs: 600_000 }, now)).toBe(1_000)
     })
 })
 

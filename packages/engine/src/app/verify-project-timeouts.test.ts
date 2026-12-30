@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { FixError } from '@dependfix/core'
+import { resolveCommandTimeoutMs } from '../runners/verification-runner'
 import { verifyProject } from './verify-project'
 
 const runVerificationMock = vi.hoisted(() => vi.fn())
@@ -115,6 +116,50 @@ describe('verifyProject 超时披露', () => {
         const messages = info.mock.calls.map((call) => String(call[0]))
         expect(messages).toContain('[verify] foo/bar: running "pnpm test" (timeout 600000ms, phase=verify)')
         expect(messages).toContain('[verify] foo/bar: finished "pnpm test" (exit 1, phase=verify)')
+    })
+
+    it('验证链命令超时按剩余预算 − 60s 夹取，并保留仓库级覆盖上限', async () => {
+        workDir = mkdtempSync(join(tmpdir(), 'dependfix-verify-timeout-clamp-'))
+        const { ctx } = makeCtx(workDir)
+        const withBudget = { ...ctx, deadlineAt: Date.now() + 5 * 60_000, verifyCommandTimeoutMs: 600_000 }
+        runVerificationMock.mockResolvedValueOnce({ success: true, commandResults: [] })
+        await verifyProject(withBudget as never, 'foo/bar')
+        const params = runVerificationMock.mock.calls.at(-1)?.[0] as { commandTimeoutMs?: number }
+        expect(params.commandTimeoutMs).toBeGreaterThan(200_000)
+        expect(params.commandTimeoutMs).toBeLessThanOrEqual(240_000)
+    })
+
+    it('剩余预算充足时命令超时不高于默认验证超时，无 deadline 时保持缺省', async () => {
+        workDir = mkdtempSync(join(tmpdir(), 'dependfix-verify-timeout-default-'))
+        const { ctx } = makeCtx(workDir)
+        runVerificationMock.mockResolvedValueOnce({ success: true, commandResults: [] })
+        await verifyProject({ ...ctx, deadlineAt: Date.now() + 60 * 60_000 } as never, 'foo/bar')
+        expect((runVerificationMock.mock.calls.at(-1)?.[0] as { commandTimeoutMs?: number }).commandTimeoutMs)
+            .toBe(resolveCommandTimeoutMs())
+
+        runVerificationMock.mockResolvedValueOnce({ success: true, commandResults: [] })
+        await verifyProject(ctx as never, 'foo/bar')
+        expect((runVerificationMock.mock.calls.at(-1)?.[0] as { commandTimeoutMs?: number }).commandTimeoutMs)
+            .toBeUndefined()
+    })
+
+    it('预算接近下限时仍执行并产出动作（timeout 夹取到剩余预算）', async () => {
+        workDir = mkdtempSync(join(tmpdir(), 'dependfix-verify-timeout-near-'))
+        const { ctx } = makeCtx(workDir)
+        const deadlineAt = Date.now() + 75_000
+        runVerificationMock.mockImplementationOnce(async (params: { commandTimeoutMs?: number }) => ({
+            success: false,
+            failedCommand: 'pnpm test',
+            commandResults: [{
+                command: 'pnpm test', exitCode: -1, durationMs: params.commandTimeoutMs ?? 1, timedOut: true,
+                timeoutMs: params.commandTimeoutMs, stdout: '', stderr: '',
+            }],
+        }))
+        const actions = await verifyProject({ ...ctx, deadlineAt, verifyCommandTimeoutMs: 600_000 } as never, 'foo/bar')
+        expect(actions).toHaveLength(1)
+        expect(actions[0]?.timedOut).toBe(true)
+        expect(actions[0]?.timeoutMs).toBeGreaterThan(0)
+        expect(actions[0]?.timeoutMs).toBeLessThanOrEqual(15_000)
     })
 
     it('普通失败不携带 timedOut / timeoutMs', async () => {

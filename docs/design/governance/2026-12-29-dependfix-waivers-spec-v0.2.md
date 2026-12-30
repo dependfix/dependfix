@@ -1,6 +1,6 @@
 # dependfix 告警豁免文件规范 v0.2（Code Scanning 扩展，2026-12-29）
 
-> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；2026-12-30 按用户裁定追加固定内置 **test-only observe（范围外观察）** 规则（非豁免、不写入豁免文件、critical 永不 observe）；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。
+> **状态**：v0.2 规范已**本地实现运行时读取 / 校验 / 匹配 / gate 集成 / 双跑对账与迁移候选 dry-run**（2026-12-29 后续批次，仅本地提交未 push；见 [实现记录](./2026-12-29-v02-runtime-release-repo-v1-migration.md)）；**发布门禁仍以旧台账 / 旧门禁为权威**，release 默认仍 `none`（不自动回放 `legacy-release`，旧门禁权威），受控 `repo-v1` 路径需显式授权元数据，不自动切换发布台账；**不静默迁移**；2026-12-30 按用户裁定追加固定内置 **test-only observe（范围外观察）** 规则（非豁免、不写入豁免文件、critical 永不 observe）；平台持久化 / 通知、`waiverMode=enforce` 与逐仓实际迁移未实现。**2026-12-30 P0 追加**：engine app `waiverMode=report` 已切换到共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe 计数与明细），平台可通过部署级 env 受控 opt-in（默认 off，无 DB / API / UI / 通知持久化；见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。
 >
 > **授权 / 依据**：用户 2026-12-29 裁定（Code Scanning 豁免走 v0.2；legacy-release 只读回放旧门禁台账含 Code Scanning 条目）；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[S2 只读 gate 实现记录](./2026-12-29-s2-readonly-gate.md)；[通用依赖风险检查脚本 / 包 / Action 可行性评估](./2026-12-25-generic-security-gate-feasibility.md)。
 >

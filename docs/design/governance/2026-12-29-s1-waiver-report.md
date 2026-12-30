@@ -2,6 +2,8 @@
 
 > **状态**：已实现（2026-12-29，S1 / 豁免规范 v0.1 阶段 0）；**仅本地提交**，未 push / 未发布 / 未触发 release / 未打 tag。仅实现 `waiverMode=off|report` 只读解析、匹配与报告口径；**不实施 `enforce`、S2、旧格式适配、平台持久化 / 通知 / UI 变更**；不改 `security.md §5.9` / 豁免 v0.1 政策边界，不调用 GitHub dismiss / PATCH，不修改目标仓库。
 >
+> **2026-12-30 更新**：app / pipeline 已切换到 engine `waivers` 共享 v0.2 核心（支持 Code Scanning / dismissed false-positive / test-only observe），平台受控 opt-in 默认 `off`；仍无 P1 持久化 / UI / 通知与 P2 `enforce`（见 [P0 实现记录](./2026-12-30-platform-waiver-v02-p0.md)）。
+>
 > **依据**：用户 2026-12-29 裁定「归档 M88 并推进 S1」；[告警豁免文件规范 v0.1](./2026-12-25-dependfix-waivers-spec-v0.1.md)；[2026-12-26 规划评估 §2.2 S1 切片](./2026-12-26-next-stage-planning.md#_2-2-推荐候选切片与验收)。
 
 ## 1. 范围与映射

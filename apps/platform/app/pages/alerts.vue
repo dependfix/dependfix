@@ -515,10 +515,10 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
                             <CaomeiTag :tone="waiverDispositionTone(row.disposition)">
                                 {{ waiverDispositionLabel(row.disposition, t) }}
                             </CaomeiTag>
-                            <small v-if="row.disposition === 'waived' && row.waiverId" class="text-muted alerts__disposition-id">
+                            <small v-if="row.disposition === 'waived' && row.waiverId" class="alerts__disposition-id text-muted">
                                 {{ row.waiverId }}
                             </small>
-                            <small v-else-if="row.disposition === 'observed'" class="text-muted alerts__disposition-id">
+                            <small v-else-if="row.disposition === 'observed'" class="alerts__disposition-id text-muted">
                                 {{ row.observedBasis?.length ? row.observedBasis.length : '—' }}
                             </small>
                         </div>

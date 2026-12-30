@@ -50,6 +50,11 @@ describe('GET /api/alerts', () => {
             fixStrategy: 'upgrade',
             recommendedVersion: '4.17.21',
             fixStatus: 'pending',
+            disposition: 'waived',
+            waiverId: 'waiver-lodash',
+            waiverCategory: 'mitigated',
+            waiverExpiresAt: '2027-05-01',
+            waiverReviewDue: true,
             firstSeenAt: new Date('2026-08-01T00:00:00Z'),
             lastSeenAt: new Date('2026-08-01T00:00:00Z'),
             occurrenceCount: 1,
@@ -71,6 +76,9 @@ describe('GET /api/alerts', () => {
             fixable: true,
             fixStrategy: 'template',
             fixStatus: 'success',
+            disposition: 'observed',
+            observedBasis: JSON.stringify(['tests-prefix', 'test-filename']),
+            observedReason: 'test-only observe（非豁免）',
             firstSeenAt: new Date('2026-08-01T00:00:00Z'),
             lastSeenAt: new Date('2026-08-01T00:00:00Z'),
             occurrenceCount: 1,
@@ -116,6 +124,33 @@ describe('GET /api/alerts', () => {
         expect(list).toHaveLength(2)
         const none = await call('/api/alerts?repositoryId=nonexistent') as Record<string, unknown>[]
         expect(none).toEqual([])
+    })
+
+    it('returns waiver disposition fields and filters by disposition', async () => {
+        const all = await call('/api/alerts') as Record<string, unknown>[]
+        const waived = all.find((row) => row.upstreamId === 'dependabot:1')
+        expect(waived).toMatchObject({
+            disposition: 'waived',
+            waiverId: 'waiver-lodash',
+            waiverCategory: 'mitigated',
+            waiverExpiresAt: '2027-05-01',
+            waiverReviewDue: true,
+            observedBasis: [],
+            observedReason: null,
+        })
+        const observed = all.find((row) => row.upstreamId === 'code-scanning:1')
+        expect(observed).toMatchObject({
+            disposition: 'observed',
+            waiverId: null,
+            observedBasis: ['tests-prefix', 'test-filename'],
+            observedReason: 'test-only observe（非豁免）',
+        })
+        const waivedOnly = await call('/api/alerts?disposition=waived') as Record<string, unknown>[]
+        expect(waivedOnly).toHaveLength(1)
+        expect(waivedOnly[0]).toMatchObject({ upstreamId: 'dependabot:1' })
+        const observedOnly = await call('/api/alerts?disposition=observed') as Record<string, unknown>[]
+        expect(observedOnly).toHaveLength(1)
+        expect(observedOnly[0]).toMatchObject({ upstreamId: 'code-scanning:1' })
     })
 
     it('treats "all" query values as no filter', async () => {

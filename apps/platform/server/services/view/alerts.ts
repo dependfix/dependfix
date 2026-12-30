@@ -11,6 +11,7 @@ export interface AlertFilters {
     repositoryId?: string
     severity?: string
     source?: string
+    disposition?: string
     includeSuperseded: boolean
 }
 
@@ -27,6 +28,9 @@ export const applyAlertFilters = <T extends SelectQueryBuilder<ScanResult>>(
     }
     if (filters.source && filters.source !== 'all') {
         qb.andWhere('result.source = :source', { source: filters.source })
+    }
+    if (filters.disposition && filters.disposition !== 'all') {
+        qb.andWhere('result.disposition = :disposition', { disposition: filters.disposition })
     }
     if (!filters.includeSuperseded) {
         qb.andWhere('result.supersededAt IS NULL')
@@ -59,6 +63,18 @@ export const toAlertV1View = (result: ScanResult) => {
     }
 }
 
+const parseObservedBasis = (raw: string | null | undefined): string[] => {
+    if (!raw) {
+        return []
+    }
+    try {
+        const parsed: unknown = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    } catch {
+        return []
+    }
+}
+
 export const toAlertView = (result: ScanResult) => ({
     id: result.id,
     runId: result.scanRunId,
@@ -77,6 +93,13 @@ export const toAlertView = (result: ScanResult) => ({
     htmlUrl: result.htmlUrl,
     fixStatus: result.fixStatus,
     errorMessage: result.errorMessage,
+    disposition: result.disposition ?? 'none',
+    waiverId: result.waiverId ?? null,
+    waiverCategory: result.waiverCategory ?? null,
+    waiverExpiresAt: result.waiverExpiresAt ?? null,
+    waiverReviewDue: result.waiverReviewDue,
+    observedBasis: parseObservedBasis(result.observedBasis),
+    observedReason: result.observedReason ?? null,
     upstreamId: result.upstreamId,
     occurrenceCount: result.occurrenceCount,
     firstSeenAt: result.firstSeenAt.toISOString(),

@@ -47,6 +47,7 @@ export default defineEventHandler(async (event) => {
     const repositoryId = query.repositoryId as string | undefined
     const severity = query.severity as string | undefined
     const source = query.source as string | undefined
+    const disposition = query.disposition as string | undefined
     const groupByParsed = groupBySchema.safeParse(query.groupBy)
     const groupBy = groupByParsed.success ? groupByParsed.data : undefined
     const includeSupersededParsed = includeSupersededSchema.safeParse(query.includeSuperseded)
@@ -63,7 +64,7 @@ export default defineEventHandler(async (event) => {
         .leftJoinAndSelect('result.scanRun', 'scanRun')
         .leftJoinAndSelect('scanRun.repository', 'repository')
         .take(500)
-    applyAlertFilters(qb, { repositoryId, severity, source, includeSuperseded })
+    applyAlertFilters(qb, { repositoryId, severity, source, disposition, includeSuperseded })
     applyAlertOrder(qb, groupBy)
 
     const results = await qb.getMany()

@@ -104,6 +104,13 @@ export interface ScanResultFixture {
     recommendedVersion?: string | null
     htmlUrl?: string | null
     fixStatus?: 'success' | 'failed' | 'skipped' | 'converged' | 'not-tried' | 'pending'
+    disposition?: 'none' | 'waived' | 'observed'
+    waiverId?: string | null
+    waiverCategory?: string | null
+    waiverExpiresAt?: string | null
+    waiverReviewDue?: boolean
+    observedBasis?: string[]
+    observedReason?: string | null
     errorMessage?: string | null
     /**
      * 上游已关闭时间戳（todo.md §M20.3 reconcile 字段，§M20.6 扩展到 fixtures 用例）。

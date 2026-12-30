@@ -14,6 +14,7 @@ const querySchema = z.object({
     repositoryId: z.string().min(1).max(64).optional(),
     severity: z.string().max(32).optional(),
     source: z.string().max(32).optional(),
+    disposition: z.string().max(16).optional(),
     groupBy: z.enum(['package', 'repository']).optional(),
     includeSuperseded: z.enum(['true', 'false']).optional(),
     ...apiV1PaginationShape,
@@ -29,7 +30,7 @@ export default defineEventHandler(async (event) => {
             data: { issues: parsed.error.issues },
         })
     }
-    const { repositoryId, severity, source, groupBy, includeSuperseded, page, pageSize } = parsed.data
+    const { repositoryId, severity, source, disposition, groupBy, includeSuperseded, page, pageSize } = parsed.data
 
     const ds = await ensureDatabaseInitialized()
     const qb = ds.getRepository(ScanResult).createQueryBuilder('result')
@@ -37,7 +38,7 @@ export default defineEventHandler(async (event) => {
         .leftJoinAndSelect('scanRun.repository', 'repository')
     // 组织隔离：通过 scanRun.repository 归属过滤
     qb.andWhere('repository.organizationId = :organizationId', { organizationId: auth.organizationId })
-    applyAlertFilters(qb, { repositoryId, severity, source, includeSuperseded: includeSuperseded === 'true' })
+    applyAlertFilters(qb, { repositoryId, severity, source, disposition, includeSuperseded: includeSuperseded === 'true' })
     applyAlertOrder(qb, groupBy)
 
     const [rows, total] = await qb

@@ -151,6 +151,11 @@ describe('/api/v1 只读契约（repos / runs）', () => {
             summary: 'prototype pollution at /root/private/repo',
             fixable: true,
             fixStatus: 'not-tried',
+            disposition: 'waived',
+            waiverId: 'waiver-lodash',
+            waiverCategory: 'mitigated',
+            waiverExpiresAt: '2027-05-01',
+            waiverReviewDue: true,
             errorMessage: 'see https://user:pass@example.com/advisory',
             firstSeenAt: new Date('2026-11-19T00:00:00Z'),
             lastSeenAt: new Date('2026-11-19T00:00:00Z'),
@@ -230,6 +235,15 @@ describe('/api/v1 只读契约（repos / runs）', () => {
         expect(body).not.toHaveProperty('logsDropped')
         expect(body.results).toHaveLength(1)
         expectWhitelist(body.results[0]!, API_V1_FIELDS.runResult)
+        expect(body.results[0]).toMatchObject({
+            disposition: 'waived',
+            waiverId: 'waiver-lodash',
+            waiverCategory: 'mitigated',
+            waiverExpiresAt: '2027-05-01',
+            waiverReviewDue: true,
+            observedBasis: [],
+            observedReason: null,
+        })
         expect(body.results[0]!.summary).toContain('<path>')
         expect(body.results[0]!.errorMessage).toContain('https://***@example.com')
     })
@@ -259,6 +273,15 @@ describe('/api/v1 只读契约（repos / runs）', () => {
         expect(alerts.pageSize).toBe(500)
         expect(alerts.items).toHaveLength(1)
         expectWhitelist(alerts.items[0]!, API_V1_FIELDS.alert)
+        expect(alerts.items[0]).toMatchObject({
+            disposition: 'waived',
+            waiverId: 'waiver-lodash',
+            waiverCategory: 'mitigated',
+            waiverExpiresAt: '2027-05-01',
+            waiverReviewDue: true,
+            observedBasis: [],
+            observedReason: null,
+        })
         expect(alerts.items[0]!.summary).toContain('<path>')
 
         const prChecks = await prChecksHandler(makeEvent('GET', '/api/v1/pr-checks?conclusion=failure')) as {

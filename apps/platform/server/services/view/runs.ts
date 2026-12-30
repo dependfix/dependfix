@@ -5,6 +5,18 @@ import type { LogEntry } from '#server/utils/memory-logger'
 import { parseRuntimeResolution } from '#server/utils/runtime-declaration'
 import { parseRunResource } from '#server/utils/run-resource'
 
+const parseObservedBasis = (raw: string | null | undefined): string[] => {
+    if (!raw) {
+        return []
+    }
+    try {
+        const parsed: unknown = JSON.parse(raw)
+        return Array.isArray(parsed) ? parsed.filter((item): item is string => typeof item === 'string') : []
+    } catch {
+        return []
+    }
+}
+
 /**
  * 运行（ScanRun）视图映射：内部端点与 `/api/v1` 共用的单一事实源。
  *
@@ -73,6 +85,13 @@ export const toRunDetailView = (input: {
             htmlUrl: result.htmlUrl,
             fixStatus: result.fixStatus,
             errorMessage: result.errorMessage,
+            disposition: result.disposition ?? 'none',
+            waiverId: result.waiverId ?? null,
+            waiverCategory: result.waiverCategory ?? null,
+            waiverExpiresAt: result.waiverExpiresAt ?? null,
+            waiverReviewDue: result.waiverReviewDue,
+            observedBasis: parseObservedBasis(result.observedBasis),
+            observedReason: result.observedReason ?? null,
         })),
         logs,
         logsText,
@@ -132,6 +151,13 @@ export const toRunResultV1View = (result: ScanResult) => ({
     htmlUrl: result.htmlUrl,
     fixStatus: result.fixStatus,
     errorMessage: result.errorMessage ? sanitizeV1Text(result.errorMessage) : null,
+    disposition: result.disposition ?? 'none',
+    waiverId: result.waiverId ?? null,
+    waiverCategory: result.waiverCategory ?? null,
+    waiverExpiresAt: result.waiverExpiresAt ?? null,
+    waiverReviewDue: result.waiverReviewDue,
+    observedBasis: parseObservedBasis(result.observedBasis),
+    observedReason: result.observedReason ? sanitizeV1Text(result.observedReason) : null,
 })
 
 /** v1 运行详情（**不含** logs / logsText；日志由后续 `/runs/{id}/logs` 契约提供） */

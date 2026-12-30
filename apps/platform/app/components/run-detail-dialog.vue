@@ -32,8 +32,9 @@ import { scanSeverityLabel } from '~/utils/scan-options'
 import { copyTextToClipboard } from '~/utils/clipboard'
 import { useRunOom } from '~/composables/use-run-oom'
 import { useRunLogDigest } from '~/composables/use-run-log-digest'
+import { waiverDetailsText, waiverDispositionLabel, waiverDispositionTone, type WaiverDispositionFields } from '~/utils/waiver-view'
 
-interface RunResultView {
+interface RunResultView extends WaiverDispositionFields {
     id: string
     packageName: string
     severity: string
@@ -149,6 +150,7 @@ const resultColumns = computed<DataTableColumn<RunResultView>[]>(() => [
     { key: 'packageName', header: t('runs.colPackage') },
     { key: 'severity', header: t('runs.colSeverity') },
     { key: 'source', header: t('runs.colSource') },
+    { key: 'disposition', header: t('runs.colDisposition') },
     { key: 'fixable', header: t('runs.colFixable') },
     { key: 'recommendedVersion', header: t('runs.colRecommended') },
     { key: 'link', header: t('runs.colLink') },
@@ -796,6 +798,20 @@ watch(() => props.runId, (runId) => {
                         {{ severityLabel(row.severity) }}
                     </CaomeiTag>
                 </template>
+                <template #cell-disposition="{row}">
+                    <div
+                        v-if="row.disposition && row.disposition !== 'none'"
+                        class="run-detail__disposition"
+                        :title="waiverDetailsText(row, t)"
+                    >
+                        <CaomeiTag :tone="waiverDispositionTone(row.disposition)">
+                            {{ waiverDispositionLabel(row.disposition, t) }}
+                        </CaomeiTag>
+                        <small v-if="row.disposition === 'waived' && row.waiverId" class="text-muted">{{ row.waiverId }}</small>
+                        <small v-else-if="row.disposition === 'observed' && row.observedReason" class="text-muted">{{ row.observedReason }}</small>
+                    </div>
+                    <span v-else class="text-muted">—</span>
+                </template>
                 <template #cell-fixable="{row}">
                     <CaomeiTag
                         :tone="row.fixable ? 'success' : 'neutral'"
@@ -821,6 +837,20 @@ watch(() => props.runId, (runId) => {
 
 <style lang="scss" scoped>
 .run-detail {
+    &__disposition {
+        display: flex;
+        flex-direction: column;
+        gap: $space-1;
+        min-width: 0;
+
+        small {
+            max-width: 180px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+    }
+
     &__meta {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));

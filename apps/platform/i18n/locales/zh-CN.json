@@ -108,6 +108,18 @@
             "github": "GitHub 仓库",
             "docs": "文档",
             "copyright": "© 2026 CaoMeiYouRen · MIT License"
+        },
+        "disposition": {
+            "none": "未标记",
+            "waived": "已豁免",
+            "observed": "范围外观察"
+        },
+        "observeBasis": {
+            "testsPrefix": "tests/ 前缀",
+            "testFilename": ".test. 文件名",
+            "specFilename": ".spec. 文件名",
+            "classificationTest": "测试分类",
+            "legacyObserve": "旧门禁 observe"
         }
     },
     "repos": {
@@ -708,7 +720,14 @@
         },
         "errors": {
             "loadFailed": "加载失败：{message}"
-        }
+        },
+        "colDisposition": "豁免 / 观察",
+        "waiverIdLabel": "豁免条目",
+        "waiverCategoryLabel": "类别",
+        "waiverExpiresAtLabel": "到期日",
+        "waiverReviewDue": "复审到期",
+        "observedBasisLabel": "观察依据",
+        "observedReasonLabel": "观察说明"
     },
     "prChecks": {
         "title": "PR Check 监测",
@@ -1281,7 +1300,8 @@
         "sandboxDegradedHint": "业务结果完整，但执行路径与配置不一致；请按下方说明启用或修复沙箱。",
         "sandboxDocsLink": "查看沙箱启用与排障说明",
         "deliveryLabel": "交付",
-        "deliveryBranch": "分支 {branch}"
+        "deliveryBranch": "分支 {branch}",
+        "colDisposition": "豁免 / 观察"
     },
     "scans": {
         "title": "扫描",

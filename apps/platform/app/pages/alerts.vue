@@ -16,6 +16,7 @@ import {
     type AlertsViewMode,
 } from '~/utils/alerts-view'
 import { useAlertGroups } from '~/composables/use-alert-groups'
+import { waiverDetailsText, waiverDispositionLabel, waiverDispositionTone } from '~/utils/waiver-view'
 import type { DataTableColumn } from 'caomei-ui'
 
 definePageMeta({
@@ -55,6 +56,13 @@ interface AlertView {
     // 前端 Identifiers 列渲染依赖此二字段。
     ghsaId?: string | null
     cveIds?: string[]
+    disposition?: string | null
+    waiverId?: string | null
+    waiverCategory?: string | null
+    waiverExpiresAt?: string | null
+    waiverReviewDue?: boolean
+    observedBasis?: string[]
+    observedReason?: string | null
 
     // AI 研判评估结果（platform-ai-integration.md §alerts 视图 AI 评估列）：
     // - aiEvaluated：true 表示本次扫描引擎触发 AI 研判；false 表示跳过（依赖未触发 / Organization 未配 Key 等）
@@ -315,6 +323,7 @@ const columns = computed<DataTableColumn<AlertView>[]>(() => {
         { key: 'fixable', header: t('alerts.colFixable') },
         { key: 'recommendedVersion', header: t('alerts.colRecommended'), sortable: true },
         { key: '_fixStatusRank', header: t('alerts.colStatus'), sortable: true },
+        { key: 'disposition', header: t('alerts.colDisposition') },
         { key: 'aiEvaluated', header: t('ai.alertsEvaluatedColumn') },
         { key: 'occurrenceCount', header: t('alerts.colOccurrenceCount'), sortable: true, align: 'right', headerClass: 'alerts__num', bodyClass: 'alerts__num' },
         { key: 'firstSeenAt', header: t('alerts.colFirstSeenAt'), sortable: true, align: 'right', headerClass: 'alerts__num', bodyClass: 'alerts__num' },
@@ -497,6 +506,24 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
                             {{ statusLabel(row) }}
                         </CaomeiTag>
                     </template>
+                    <template #cell-disposition="{row}">
+                        <div
+                            v-if="row.disposition && row.disposition !== 'none'"
+                            class="alerts__disposition"
+                            :title="waiverDetailsText(row, t)"
+                        >
+                            <CaomeiTag :tone="waiverDispositionTone(row.disposition)">
+                                {{ waiverDispositionLabel(row.disposition, t) }}
+                            </CaomeiTag>
+                            <small v-if="row.disposition === 'waived' && row.waiverId" class="text-muted alerts__disposition-id">
+                                {{ row.waiverId }}
+                            </small>
+                            <small v-else-if="row.disposition === 'observed'" class="text-muted alerts__disposition-id">
+                                {{ row.observedBasis?.length ? row.observedBasis.length : '—' }}
+                            </small>
+                        </div>
+                        <span v-else class="text-muted">—</span>
+                    </template>
                     <template #cell-aiEvaluated="{row}">
                         <CaomeiTag
                             v-if="row.aiEvaluated"
@@ -621,6 +648,20 @@ const alertCveUrl = (cveId: string): string => `https://nvd.nist.gov/vuln/detail
     &__group-count {
         font-size: $font-size-sm;
         font-weight: 400;
+    }
+
+    &__disposition {
+        display: flex;
+        flex-direction: column;
+        gap: $space-1;
+        min-width: 0;
+    }
+
+    &__disposition-id {
+        max-width: 180px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     // ruleId 列：长 GHSA/CVE/URL 不撑列宽（实测反馈）

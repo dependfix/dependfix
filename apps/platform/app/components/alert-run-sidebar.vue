@@ -14,6 +14,7 @@ import { alertsFound, formatRunDuration, runExecutorLabel, runModeLabel, shortRu
 import { scanSeverityLabel } from '~/utils/scan-options'
 import { useFixNow } from '~/composables/use-fix-now'
 import { alertsRunStatusTone } from '~/utils/alerts-view'
+import { waiverDetailsText, waiverDispositionLabel, waiverDispositionTone, waiverObservedBasisText, type WaiverDispositionFields } from '~/utils/waiver-view'
 
 export interface AlertSidebarRun {
     id: string
@@ -33,10 +34,10 @@ const { t, d } = useI18n()
 
 const props = defineProps<{
     visible: boolean
-    alert: {
+    alert: ({
         packageName: string
         ruleId?: string | null
-    } | null
+    } & WaiverDispositionFields) | null
     runs: AlertSidebarRun[]
     loading: boolean
 }>()
@@ -115,6 +116,23 @@ const columns = computed<DataTableColumn<AlertSidebarRun>[]>(() => [
             >
                 {{ fixSuccess }}
             </CaomeiMessage>
+            <div v-if="alert.disposition && alert.disposition !== 'none'" class="alerts-sidebar-waiver">
+                <CaomeiTag :tone="waiverDispositionTone(alert.disposition)">
+                    {{ waiverDispositionLabel(alert.disposition, t) }}
+                </CaomeiTag>
+                <p class="alerts-sidebar-waiver__details text-muted" :title="waiverDetailsText(alert, t)">
+                    <template v-if="alert.disposition === 'waived'">
+                        <span v-if="alert.waiverId">{{ t('alerts.waiverIdLabel') }}: <code>{{ alert.waiverId }}</code></span>
+                        <span v-if="alert.waiverCategory">{{ t('alerts.waiverCategoryLabel') }}: {{ alert.waiverCategory }}</span>
+                        <span v-if="alert.waiverExpiresAt">{{ t('alerts.waiverExpiresAtLabel') }}: {{ alert.waiverExpiresAt }}</span>
+                        <span v-if="alert.waiverReviewDue">{{ t('alerts.waiverReviewDue') }}</span>
+                    </template>
+                    <template v-else-if="alert.disposition === 'observed'">
+                        <span>{{ t('alerts.observedBasisLabel') }}: {{ waiverObservedBasisText(alert, t) || '—' }}</span>
+                        <span v-if="alert.observedReason">{{ t('alerts.observedReasonLabel') }}: {{ alert.observedReason }}</span>
+                    </template>
+                </p>
+            </div>
             <p class="alerts-sidebar-meta text-muted">
                 {{ t('alerts.detailRunsTitle', {
                     total: runs.length
@@ -203,6 +221,25 @@ const columns = computed<DataTableColumn<AlertSidebarRun>[]>(() => [
 
 <style lang="scss" scoped>
 .alerts-sidebar {
+    &-waiver {
+        display: flex;
+        flex-direction: column;
+        gap: $space-2;
+        margin-bottom: $space-3;
+        padding: $space-3;
+        border-radius: $radius-md;
+        background: rgba($color-primary, 0.06);
+
+        &__details {
+            display: flex;
+            flex-wrap: wrap;
+            gap: $space-1 $space-3;
+            margin: 0;
+            font-size: $font-size-sm;
+            overflow-wrap: anywhere;
+        }
+    }
+
     &-meta {
         margin-bottom: $space-3;
         font-size: $font-size-sm;

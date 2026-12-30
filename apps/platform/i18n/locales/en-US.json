@@ -108,6 +108,18 @@
             "github": "GitHub repository",
             "docs": "Documentation",
             "copyright": "© 2026 CaoMeiYouRen · MIT License"
+        },
+        "disposition": {
+            "none": "Not marked",
+            "waived": "Waived",
+            "observed": "Observed (out of scope)"
+        },
+        "observeBasis": {
+            "testsPrefix": "tests/ prefix",
+            "testFilename": ".test. filename",
+            "specFilename": ".spec. filename",
+            "classificationTest": "test classification",
+            "legacyObserve": "legacy observe"
         }
     },
     "repos": {
@@ -708,7 +720,14 @@
         },
         "errors": {
             "loadFailed": "Failed to load: {message}"
-        }
+        },
+        "colDisposition": "Waiver / Observe",
+        "waiverIdLabel": "Waiver ID",
+        "waiverCategoryLabel": "Category",
+        "waiverExpiresAtLabel": "Expires",
+        "waiverReviewDue": "Review due",
+        "observedBasisLabel": "Observe basis",
+        "observedReasonLabel": "Observe reason"
     },
     "prChecks": {
         "title": "PR Check Monitoring",
@@ -1281,7 +1300,8 @@
         "sandboxDegradedHint": "The business result is complete, but the execution path differs from configuration; see the guide to enable or fix the sandbox.",
         "sandboxDocsLink": "Sandbox setup and troubleshooting",
         "deliveryLabel": "Delivery",
-        "deliveryBranch": "Branch {branch}"
+        "deliveryBranch": "Branch {branch}",
+        "colDisposition": "Waiver / Observe"
     },
     "scans": {
         "title": "Scans",

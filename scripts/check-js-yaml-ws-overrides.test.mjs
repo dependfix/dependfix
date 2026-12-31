@@ -1,5 +1,5 @@
 /**
- * 防回归：P0 HIGH js-yaml / ws 安全补丁 override 与锁文件收敛（2026-12-31）。
+ * 防回归：js-yaml / ws HIGH 安全补丁 override 与锁文件收敛（2026-12-31）。
  *
  * 背景：
  * - js-yaml GHSA-2xrw-5p2q-h55j / CVE-2026-162278（high）：3.x <3.15.3、4.x <4.3.3；
@@ -55,7 +55,7 @@ function isPatchedWs(version) {
     return major > 8
 }
 
-describe('js-yaml / ws P0 安全补丁 override', () => {
+describe('js-yaml / ws 安全补丁 override', () => {
     it('pnpm-workspace overrides 钉住 js-yaml 4.x/3.x 与 ws 修复线且不改 5.x', () => {
         const jsYaml4 = workspace.overrides?.['js-yaml@4']
         const jsYaml3 = workspace.overrides?.['js-yaml@3']

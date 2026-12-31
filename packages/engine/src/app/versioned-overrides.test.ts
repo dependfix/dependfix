@@ -478,4 +478,56 @@ describe('buildVersionedOverrides', () => {
         expect(result['@actions/http-client>undici@6']).toBeUndefined()
         expect(result['@semantic-release/github>undici']).toBeUndefined()
     })
+
+    it('raises cross-major selector override whose replacement value is below target', () => {
+        // push-all-in-cloud 2026-12-30 实证：`minimatch@10: 11.0.15` 把请求 10 的依赖钉在
+        // 11.0.15，只新增 `minimatch@11: ^11.0.25` 覆盖不到这些实例 → 生效校验失败并整仓回滚。
+        writeFileSync(lockfilePath, [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  minimatch@11.0.15:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+            '  minimatch@3.1.5:',
+            '    resolution: {integrity: sha512-b}',
+            '',
+        ].join('\n'))
+        const result = buildVersionedOverrides(lockfilePath, [
+            alert('minimatch', '11.0.25'),
+        ], {
+            'minimatch@^3': '^3.1.5',
+            'minimatch@10': '11.0.15',
+        })
+        expect(result['minimatch@10']).toBe('^11.0.25')
+        expect(result['minimatch@11']).toBe('^11.0.25')
+        expect(result['minimatch@^3']).toBeUndefined()
+    })
+
+    it('raises every existing selector override that resolves to the vulnerable line', () => {
+        // rss-impact-server 2026-12-30 实证：@9/@10/@11 三条 selector 均指向 11.x，仅提 @11
+        // 会让请求 9 / 10 的实例留在 11.0.10 → 生效校验失败并整仓回滚。
+        writeFileSync(lockfilePath, [
+            'lockfileVersion: \'9.0\'',
+            '',
+            '  minimatch@11.0.10:',
+            '    resolution: {integrity: sha512-a}',
+            '',
+            '  minimatch@3.1.4:',
+            '    resolution: {integrity: sha512-b}',
+            '',
+        ].join('\n'))
+        const result = buildVersionedOverrides(lockfilePath, [
+            alert('minimatch', '11.0.25'),
+        ], {
+            'minimatch@3': '3.1.4',
+            'minimatch@9': '^11.0.10',
+            'minimatch@10': '^11.0.10',
+            'minimatch@11': '^11.0.10',
+        })
+        expect(result).toEqual({
+            'minimatch@9': '^11.0.25',
+            'minimatch@10': '^11.0.25',
+            'minimatch@11': '^11.0.25',
+        })
+    })
 })

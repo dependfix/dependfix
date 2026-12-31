@@ -329,6 +329,7 @@ export function buildVersionedOverrides(
     }
 
     const overrides: Record<string, string> = {}
+    let hasVulnerableInstance = false
     for (const version of versions) {
         const major = String(parseMajorVersion(version))
         const target = targetByMajor.get(major)
@@ -336,6 +337,7 @@ export function buildVersionedOverrides(
         // 混合实例：低于目标但**已不在任何 advisory 受影响区间**的实例不构成待修工作（不写覆盖）。
         const affected = alerts.some((alert) => isVersionAffected(version, alert.vulnerableRange))
         if (target && compareSemver(version, target) < 0 && affected) {
+            hasVulnerableInstance = true
             const canonicalKey = useVersionedKey ? `${packageName}@${major}` : packageName
             // 与已有条目协同：目标取 max，已有 >= 推荐则无需写入
             const existing = existingTarget(canonicalKey)
@@ -376,16 +378,16 @@ export function buildVersionedOverrides(
         }
     }
 
-    // 父级限定键遮蔽（2026-11-01 cmyr-skills-agents undici 实证）：已有的 `parent>pkg` 规则
-    // 优先于通用 / 版本化键，通用键升级后 pnpm 不重新解析 → 实例不变。这里把「同包且仍低于
-    // 本次目标」的父级键一并提升（保持原 key 写法，只改值），不新增条目、不删既有条目。
-    // 目标必须与键自身的版本线一致：有 selector 用 selector 的 major；无 selector 用当前值的
-    // major。对应线没有本次目标时跳过——不做未授权的跨 major 改写（由校验失败消息披露遮蔽键）。
-    if (Object.keys(overrides).length > 0) {
+    // 已有 override 遮蔽（2026-11-01 cmyr-skills-agents undici + 2026-12-31 minimatch 复盘）：
+    // 已有的 `parent>pkg`、`pkg@selector` 与无版本号条目若仍解析到低于本次目标的实例，
+    // pnpm 不会随新写入的 key 重新解析 → 实例不变。这里把「同包且仍低于本次目标」的既有
+    // 条目一并提升（保持原 key 写法，只改值），不新增条目、不删既有条目。
+    // 版本线以替换值自身的 major 为准：selector 的 major 是「被覆盖的请求范围」，不等于解析
+    // 后的版本线（如 `minimatch@10: 11.0.15` 把请求 10 的依赖钉在 11.x，仅提升 `minimatch@11`
+    // 覆盖不到）；替换值无 major（alias / workspace 等）时退回 selector。
+    // 对应线没有本次目标时跳过——不做未授权的跨 major 改写（由校验失败消息披露遮蔽键）。
+    if (hasVulnerableInstance) {
         for (const [key, value] of Object.entries(existingOverrides)) {
-            if (!key.includes('>')) {
-                continue
-            }
             const segments = key.trim().split('>')
             const lastSegment = segments[segments.length - 1].trim()
             const atIndex = lastSegment.startsWith('@') ? lastSegment.indexOf('@', 1) : lastSegment.indexOf('@')
@@ -397,7 +399,8 @@ export function buildVersionedOverrides(
                 ? /^[^\d]*(\d+)/.exec(lastSegment.slice(atIndex + 1))?.[1]
                 : undefined
             const current = value.replace(/^\s*[\^~>=<]*\s*/, '')
-            const lineMajor = selectorMajor ?? /^(\d+)/.exec(current)?.[1]
+            const valueMajor = /^(\d+)/.exec(current)?.[1]
+            const lineMajor = valueMajor ?? selectorMajor
             if (lineMajor === undefined) {
                 continue
             }

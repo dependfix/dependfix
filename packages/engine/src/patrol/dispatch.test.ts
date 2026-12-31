@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dispatchPatrolItems, resolveDispatchToken } from './dispatch'
+import { dispatchPatrolItems, resolveDispatchToken, stripTrailingSlashes } from './dispatch'
 import { PatrolStore } from './store'
 import type { PatrolRunReport, PatrolShadowItem } from './types'
 
@@ -260,6 +260,45 @@ describe('patrol dispatch wiring', () => {
             LOCAL_SUPER_AGENT_TOKEN: 'local',
             GATEWAY_SUPERVISOR_TOKEN: 'supervisor',
         })).toBe('local')
+    })
+
+    it('normalizes large trailing-slash gateway URLs without polynomial backtracking', async () => {
+        const store = new PatrolStore(':memory:')
+        const critical = item()
+        record(store, critical)
+        const calledUrls: string[] = []
+        const fetchImpl = (async (url: string | URL | Request) => {
+            calledUrls.push(String(url))
+            return new Response(JSON.stringify({
+                ok: true,
+                task_id: 'tsk_slash_1',
+                status: 'dispatched',
+                replayed: false,
+            }), { status: 200, headers: { 'content-type': 'application/json' } })
+        }) as typeof fetch
+        const trailingSlashes = '/'.repeat(100_000)
+        const started = performance.now()
+        const summary = await dispatchPatrolItems(report([critical]), store, {
+            gatewayUrl: `http://127.0.0.1:4318${trailingSlashes}`,
+            token: TOKEN,
+            fetchImpl,
+            now: () => new Date(NOW),
+        })
+        const elapsedMs = performance.now() - started
+
+        expect(summary.dispatched).toBe(1)
+        expect(calledUrls).toEqual(['http://127.0.0.1:4318/api/v1/dispatch'])
+        expect(elapsedMs).toBeLessThan(1000)
+        expect(stripTrailingSlashes('http://127.0.0.1:4318///')).toBe('http://127.0.0.1:4318')
+        expect(stripTrailingSlashes('///')).toBe('')
+        expect(stripTrailingSlashes('http://127.0.0.1:4318/path')).toBe('http://127.0.0.1:4318/path')
+
+        // 攻击性输入：长斜杠串后接非斜杠字符，旧正则会反复尝试匹配末尾。
+        const attack = `http://127.0.0.1:4318${'/'.repeat(100_000)}x`
+        const attackStarted = performance.now()
+        expect(stripTrailingSlashes(attack)).toBe(attack)
+        expect(performance.now() - attackStarted).toBeLessThan(1000)
+        store.close()
     })
 
     it('skips dispatch when the mapped project is not in the allowed project list', async () => {

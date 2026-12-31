@@ -41,6 +41,18 @@ export function resolveDispatchToken(env: NodeJS.ProcessEnv = process.env): stri
     return undefined
 }
 
+/**
+ * 移除 URL 末尾的全部 `/`，保持与 `replace(/\/+$/, '')` 相同的语义。
+ * 使用线性循环避免多项式回溯正则（Code Scanning js/polynomial-redos）。
+ */
+export function stripTrailingSlashes(value: string): string {
+    let end = value.length
+    while (end > 0 && value.charCodeAt(end - 1) === 47) {
+        end -= 1
+    }
+    return value.slice(0, end)
+}
+
 export async function dispatchPatrolItems(
     report: PatrolRunReport,
     store: PatrolStore,
@@ -57,7 +69,7 @@ export async function dispatchPatrolItems(
         failed: 0,
         dryRun: Boolean(options.dryRun),
     }
-    const baseUrl = options.gatewayUrl.replace(/\/+$/, '')
+    const baseUrl = stripTrailingSlashes(options.gatewayUrl)
     const fetchImpl = options.fetchImpl ?? fetch
     const now = options.now ?? (() => new Date())
     const timeoutMs = options.timeoutMs ?? 15_000

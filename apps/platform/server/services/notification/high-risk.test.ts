@@ -70,7 +70,7 @@ describe('queryUnfixedSecurityAlerts（按类别查询）', () => {
         expect(critical.fingerprint).not.toBe(high.fingerprint)
     })
 
-    it('report/off 默认保留 waived/observed 行；显式 excludeNonActionable 才排除（enforce 预留）', async () => {
+    it('默认保留 waived/observed 行；excludeWaived 仅抑制 waived 并保留 test-only observed', async () => {
         const ds = await ensureDatabaseInitialized()
         const now = new Date()
         const resultRepo = ds.getRepository(ScanResult)
@@ -80,9 +80,9 @@ describe('queryUnfixedSecurityAlerts（按类别查询）', () => {
         ])
         const reportDefault = await queryUnfixedSecurityAlerts([runId], 'security_high')
         expect(reportDefault.rows.map((row) => row.upstreamId)).toEqual(expect.arrayContaining(['dependabot:waived', 'code-scanning:observed']))
-        const enforceFiltered = await queryUnfixedSecurityAlerts([runId], 'security_high', { excludeNonActionable: true })
-        expect(enforceFiltered.rows.map((row) => row.upstreamId)).not.toContain('dependabot:waived')
-        expect(enforceFiltered.rows.map((row) => row.upstreamId)).not.toContain('code-scanning:observed')
+        const waivedFiltered = await queryUnfixedSecurityAlerts([runId], 'security_high', { excludeWaived: true })
+        expect(waivedFiltered.rows.map((row) => row.upstreamId)).not.toContain('dependabot:waived')
+        expect(waivedFiltered.rows.map((row) => row.upstreamId)).toContain('code-scanning:observed')
     })
 
     it('空 run id / 无匹配 → 空摘要', async () => {
@@ -158,7 +158,7 @@ describe('queryActiveUnfixedHighRisk（周报全局快照）', () => {
         expect(summary.truncated).toEqual({ critical: 1, high: 0, total: 1 })
     })
 
-    it('周报默认保留 waived 行；显式 excludeNonActionable 时排除', async () => {
+    it('周报默认保留 waived 行；excludeWaived 仅抑制 waived 并保留未豁免行', async () => {
         const a = await seedRepoWithRun(5, { waiverMode: 'report', alertsConverged: 0 })
         const resultRepo = a.ds.getRepository(ScanResult)
         const now = new Date()
@@ -168,8 +168,8 @@ describe('queryActiveUnfixedHighRisk（周报全局快照）', () => {
         ])
         const reportDefault = await queryActiveUnfixedHighRisk('high')
         expect(reportDefault.rows.map((row) => row.upstreamId)).toEqual(expect.arrayContaining(['dependabot:waived-weekly', 'dependabot:active-weekly']))
-        const enforceFiltered = await queryActiveUnfixedHighRisk('high', { excludeNonActionable: true })
-        expect(enforceFiltered.rows.map((row) => row.upstreamId)).toEqual(['dependabot:active-weekly'])
+        const waivedFiltered = await queryActiveUnfixedHighRisk('high', { excludeWaived: true })
+        expect(waivedFiltered.rows.map((row) => row.upstreamId)).toEqual(['dependabot:active-weekly'])
     })
 
     it('全局无活跃告警 → 空明细且不虚构截断 / 豁免', async () => {

@@ -18,13 +18,15 @@ export function parseRunWaiverMode(summaryJson?: string | null): WaiverMode | un
 }
 
 /**
- * 通知 / 周报是否排除 waived / observed 行。
+ * 通知 / 摘要 / 周报是否抑制已命中有效豁免的告警（`disposition=waived`）。
  *
- * 阶段 1 仅实现 `report` 模式（保持现状：不排除，通知计数与 alert 列表一致）；
- * `enforce` 为后续阶段预留：仅在管理员授权启用后返回 true（当前阶段未授权，不启用）。
+ * - `report`（平台当前允许的受控试点模式）与 `enforce`：抑制 waived 行；有效豁免需经引擎评估
+ *   并由平台 reconcile 写入 disposition=waived；
+ * - `off` / undefined / 未知值：不抑制（fail-closed：没有显式启用豁免评估时不隐藏告警）；
+ * - `observed`（固定内置 test-only observe，非豁免）不在此函数范围内，始终保留展示。
  */
 export function shouldExcludeWaivedFromNotifications(waiverMode: unknown): boolean {
-    return waiverMode === 'enforce'
+    return waiverMode === 'report' || waiverMode === 'enforce'
 }
 
 export function shouldExcludeWaivedForRunSummary(summaryJson?: string | null): boolean {

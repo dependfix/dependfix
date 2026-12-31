@@ -15,12 +15,15 @@ describe('notification waiver policy', () => {
         expect(parseRunWaiverMode(null)).toBeUndefined()
     })
 
-    it('keeps report/off notifications unchanged and reserves enforce exclusion', () => {
+    it('suppresses waived rows in explicit report/enforce modes and fail-closes off/unknown', () => {
         expect(shouldExcludeWaivedFromNotifications('off')).toBe(false)
-        expect(shouldExcludeWaivedFromNotifications('report')).toBe(false)
+        expect(shouldExcludeWaivedFromNotifications('report')).toBe(true)
         expect(shouldExcludeWaivedFromNotifications(undefined)).toBe(false)
+        expect(shouldExcludeWaivedFromNotifications('bogus')).toBe(false)
         expect(shouldExcludeWaivedFromNotifications('enforce')).toBe(true)
-        expect(shouldExcludeWaivedForRunSummary(JSON.stringify({ waiverMode: 'report' }))).toBe(false)
+        expect(shouldExcludeWaivedForRunSummary(JSON.stringify({ waiverMode: 'report' }))).toBe(true)
         expect(shouldExcludeWaivedForRunSummary(JSON.stringify({ waiverMode: 'enforce' }))).toBe(true)
+        expect(shouldExcludeWaivedForRunSummary(JSON.stringify({ waiverMode: 'off' }))).toBe(false)
+        expect(shouldExcludeWaivedForRunSummary(null)).toBe(false)
     })
 })

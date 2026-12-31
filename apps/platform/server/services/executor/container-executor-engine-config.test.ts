@@ -104,6 +104,8 @@ const engineConfig = () => (dependfixAppMock.mock.calls[0]![0] as {
         deliveryOwner?: string
         platformPrDelivery?: boolean
         retryFailed?: boolean
+        waiverMode?: string
+        githubToken?: string
         deadlineAt?: number
     }
 }).config
@@ -117,6 +119,19 @@ describe('ContainerExecutor 引擎 config 覆写口径', () => {
         expect(childProcessMock.execFile).not.toHaveBeenCalled()
         expect(engineConfig().mode).toBe('report-only')
         expect(engineConfig().commit).toBe(false)
+    })
+
+
+    it('report-only：保留 waiverMode=report 与 githubToken，供引擎经 Contents API 只读加载豁免文件', async () => {
+        const executor = new ContainerExecutor({ workRoot: tempRoot, timeoutMs: 10_000 })
+        const ctx = makeCtx('report-only')
+        ctx.config.waiverMode = 'report'
+
+        await executor.execute(ctx)
+
+        expect(engineConfig().mode).toBe('report-only')
+        expect(engineConfig().waiverMode).toBe('report')
+        expect(engineConfig().githubToken).toBe('ghp_test')
     })
 
     it('fix：clone 且引擎降级为 fix + commit:true（平台接管 push / PR）', async () => {

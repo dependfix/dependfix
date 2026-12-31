@@ -124,6 +124,8 @@ describe('sendWeeklyDigest', () => {
         delete process.env.DEPENDFIX_NOTIFICATION_ENABLED
         delete process.env.DEPENDFIX_LOCALE
         delete process.env.NUXT_PUBLIC_BETTER_AUTH_URL
+        delete process.env.DEPENDFIX_PLATFORM_WAIVER_MODE
+        delete process.env.DEPENDFIX_WAIVER_MODE
         sendMessage.mockClear()
         installSpyChannel()
     })
@@ -133,6 +135,8 @@ describe('sendWeeklyDigest', () => {
         restoreEmail()
         delete process.env.DEPENDFIX_NOTIFICATION_ENABLED
         delete process.env.DEPENDFIX_LOCALE
+        delete process.env.DEPENDFIX_PLATFORM_WAIVER_MODE
+        delete process.env.DEPENDFIX_WAIVER_MODE
     })
 
     it('组织未开启 → 不发送且不写投递记录（默认关闭是常态）', async () => {
@@ -190,6 +194,25 @@ describe('sendWeeklyDigest', () => {
         expect(log?.deliveryKey).toBe(buildDigestDeliveryKey(WEEK_KEY, admin.id, 'email'))
     })
 
+
+    it('platform waiverMode=report 时周报抑制 waived 的 high，保留未豁免 critical', async () => {
+        await makeAdmin()
+        await setOrganizationSettings()
+        await seedSnapshot()
+        const ds = await ensureDatabaseInitialized()
+        await ds.getRepository(ScanResult).update({ upstreamId: 'dependabot:2' }, {
+            disposition: 'waived',
+            waiverId: 'w-weekly',
+            waiverCategory: 'mitigated',
+        })
+        process.env.DEPENDFIX_PLATFORM_WAIVER_MODE = 'report'
+        const result = await sendWeeklyDigest(MONDAY)
+        expect(result).toMatchObject({ status: 'sent', sent: 1 })
+        const message = (sendMessage.mock.calls[0] as unknown as [{ text?: string }] | undefined)?.[0]
+        expect(message?.text).toContain('Critical: 1')
+        expect(message?.text).toContain('High: 0')
+        expect(message?.text).not.toContain('High: 1')
+    })
     it('同一 ISO 周重复调用 → 逐用户投递键去重（skipped_duplicate）', async () => {
         await makeAdmin()
         await setOrganizationSettings()

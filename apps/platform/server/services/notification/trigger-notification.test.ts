@@ -288,4 +288,105 @@ describe('run / batch terminal notification', () => {
         expect(sent).toHaveLength(1)
         expect(sendMessage).toHaveBeenCalledTimes(1)
     })
+
+    it('report 模式下已命中 waived 的 high 不再发送 security_high', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const { run } = await seedRepoRun('waived-report-app')
+        const summaryJson = JSON.stringify({ waiverMode: 'report', alertsFound: 1, alertsFixed: 0, alertsUnfixed: 1 })
+        run.summaryJson = summaryJson
+        await ds.getRepository(ScanRun).update(run.id, { summaryJson })
+        await ds.getRepository(ScanResult).update({ scanRunId: run.id }, {
+            disposition: 'waived',
+            waiverId: 'w-report',
+            waiverCategory: 'mitigated',
+        })
+        await notifyRunTerminal(run)
+        const logs = await ds.getRepository(NotificationLog).find({ where: { scopeId: run.id, category: 'security_high' } })
+        expect(logs).toEqual([])
+        expect(sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('report 模式保留 test-only observed 与未豁免 high，仍发送 security_high', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const { run } = await seedRepoRun('observed-report-app')
+        const summaryJson = JSON.stringify({ waiverMode: 'report', alertsFound: 1, alertsFixed: 0, alertsUnfixed: 1 })
+        run.summaryJson = summaryJson
+        await ds.getRepository(ScanRun).update(run.id, { summaryJson })
+        await ds.getRepository(ScanResult).update({ scanRunId: run.id }, {
+            disposition: 'observed',
+            observedBasis: '["tests-prefix"]',
+        })
+        await notifyRunTerminal(run)
+        const sent = await ds.getRepository(NotificationLog).find({ where: { scopeId: run.id, category: 'security_high', status: 'sent' } })
+        expect(sent).toHaveLength(1)
+    })
+
+    it('批次混合 report 子 run 时仍按 waived 过滤，全部 waived 则不发送 security_high', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const batch = await ds.getRepository(BatchRun).save(ds.getRepository(BatchRun).create({
+            source: 'manual',
+            mode: 'fix',
+            severityThreshold: 'high',
+            repositoryCount: 2,
+            status: 'completed',
+            summaryJson: JSON.stringify({ alertsTotal: 2, fixedCount: 0, severityCounts: {} }),
+        }))
+        const first = await seedRepoRun('waived-batch-app')
+        const second = await seedRepoRun('waived-batch-api')
+        for (const item of [first, second]) {
+            await ds.getRepository(ScanRun).update(item.run.id, {
+                batchRunId: batch.id,
+                summaryJson: JSON.stringify({ waiverMode: 'report', alertsFound: 1, alertsFixed: 0, alertsUnfixed: 1 }),
+            })
+            await ds.getRepository(ScanResult).update({ scanRunId: item.run.id }, {
+                disposition: 'waived',
+                waiverId: 'w-batch',
+                waiverCategory: 'mitigated',
+            })
+        }
+        await notifyBatchTerminal(batch)
+        const sent = await ds.getRepository(NotificationLog).find({ where: { category: 'security_high', scopeType: 'batch', scopeId: batch.id, status: 'sent' } })
+        expect(sent).toEqual([])
+        expect(sendMessage).not.toHaveBeenCalled()
+    })
+
+    it('report 模式仅抑制 waived，未豁免 critical/high 仍正常发送', async () => {
+        const ds = await ensureDatabaseInitialized()
+        const { run } = await seedRepoRun('mixed-report-app', 'critical')
+        const repo = await ds.getRepository(Repository).findOneByOrFail({ id: run.repositoryId })
+        const now = new Date()
+        await ds.getRepository(ScanResult).save([
+            ds.getRepository(ScanResult).create({
+                scanRunId: run.id,
+                repositoryId: repo.id,
+                upstreamId: `dependabot:active-high-${++seq}`,
+                source: 'dependabot',
+                severity: 'high',
+                packageName: 'active-pkg',
+                fixStatus: 'failed',
+                firstSeenAt: now,
+                lastSeenAt: now,
+            }),
+            ds.getRepository(ScanResult).create({
+                scanRunId: run.id,
+                repositoryId: repo.id,
+                upstreamId: `dependabot:waived-high-${++seq}`,
+                source: 'dependabot',
+                severity: 'high',
+                packageName: 'waived-pkg',
+                fixStatus: 'failed',
+                disposition: 'waived',
+                waiverId: 'w-mixed',
+                waiverCategory: 'mitigated',
+                firstSeenAt: now,
+                lastSeenAt: now,
+            }),
+        ])
+        const summaryJson = JSON.stringify({ waiverMode: 'report', alertsFound: 3, alertsFixed: 0, alertsUnfixed: 3 })
+        run.summaryJson = summaryJson
+        await ds.getRepository(ScanRun).update(run.id, { summaryJson })
+        await notifyRunTerminal(run)
+        const logs = await ds.getRepository(NotificationLog).find({ where: { scopeId: run.id, status: 'sent' } })
+        expect(logs.map((log) => log.category).sort()).toEqual(['security_critical', 'security_high'])
+    })
 })

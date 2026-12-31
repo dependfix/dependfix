@@ -90,7 +90,7 @@ const countSeverities = (rows: readonly { severity: string }[]): HighRiskCounts 
 const queryHighRiskSummary = async (
     severities: readonly ('critical' | 'high')[],
     scanRunIds: string[] | null,
-    options: { excludeNonActionable?: boolean } = {},
+    options: { excludeWaived?: boolean } = {},
 ): Promise<HighRiskSummary> => {
     if (scanRunIds?.length === 0 || severities.length === 0) {
         return emptySummary()
@@ -108,9 +108,9 @@ const queryHighRiskSummary = async (
             fixStatus: In([...UNFIXED_STATUSES]) as never,
         },
     })
-    // enforce 预留：仅显式开启时排除 waived/observed；report/off 保持现状（不排除）
-    const results = options.excludeNonActionable
-        ? rawResults.filter((row) => (row.disposition ?? 'none') === 'none')
+    // report/enforce 显式开启时仅抑制有效豁免（waived）；test-only observe 不是豁免，保留可见
+    const results = options.excludeWaived
+        ? rawResults.filter((row) => (row.disposition ?? 'none') !== 'waived')
         : rawResults
     if (results.length === 0) {
         return emptySummary()
@@ -198,7 +198,7 @@ const queryHighRiskSummary = async (
 export const queryUnfixedSecurityAlerts = (
     scanRunIds: string[],
     category: SecurityNotificationCategory,
-    options: { excludeNonActionable?: boolean } = {},
+    options: { excludeWaived?: boolean } = {},
 ): Promise<HighRiskSummary> => queryHighRiskSummary(SECURITY_CATEGORY_SEVERITIES[category], scanRunIds, options)
 
 /**
@@ -208,6 +208,6 @@ export const queryUnfixedSecurityAlerts = (
  */
 export const queryActiveUnfixedHighRisk = (
     severityThreshold: 'critical' | 'high',
-    options: { excludeNonActionable?: boolean } = {},
+    options: { excludeWaived?: boolean } = {},
 ): Promise<HighRiskSummary> =>
     queryHighRiskSummary(severityThreshold === 'critical' ? ['critical'] : ['critical', 'high'], null, options)

@@ -62,9 +62,9 @@ export const notifyBatchTerminal = async (batch: BatchRun): Promise<void> => {
     }
 
     const runIds = runs.map((run) => run.id)
-    // 混合批次只有在全部子 run 均为 enforce 时才排除（当前阶段未授权，report/off 恒不排除）
-    const excludeNonActionable = runs.length > 0 && runs.every((run) => shouldExcludeWaivedForRunSummary(run.summaryJson))
-    const criticalRisk = await queryUnfixedSecurityAlerts(runIds, 'security_critical', { excludeNonActionable })
+    // 混合批次保守处理：仅当所有子 run 都显式处于 report/enforce 才抑制 waived；off/缺失不抑制
+    const excludeWaived = runs.length > 0 && runs.every((run) => shouldExcludeWaivedForRunSummary(run.summaryJson))
+    const criticalRisk = await queryUnfixedSecurityAlerts(runIds, 'security_critical', { excludeWaived })
     if (criticalRisk.counts.total > 0) {
         await dispatchNotification({
             category: 'security_critical',
@@ -85,7 +85,7 @@ export const notifyBatchTerminal = async (batch: BatchRun): Promise<void> => {
     }
 
     if (settings.severityThreshold === 'high') {
-        const highRisk = await queryUnfixedSecurityAlerts(runIds, 'security_high', { excludeNonActionable })
+        const highRisk = await queryUnfixedSecurityAlerts(runIds, 'security_high', { excludeWaived })
         if (highRisk.counts.total > 0) {
             await dispatchNotification({
                 category: 'security_high',

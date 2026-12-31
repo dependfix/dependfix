@@ -62,8 +62,8 @@ export const notifyRunTerminal = async (run: ScanRun): Promise<void> => {
         return
     }
 
-    const excludeNonActionable = shouldExcludeWaivedForRunSummary(run.summaryJson)
-    const criticalRisk = await queryUnfixedSecurityAlerts([run.id], 'security_critical', { excludeNonActionable })
+    const excludeWaived = shouldExcludeWaivedForRunSummary(run.summaryJson)
+    const criticalRisk = await queryUnfixedSecurityAlerts([run.id], 'security_critical', { excludeWaived })
     if (criticalRisk.counts.total > 0) {
         await dispatchNotification({
             category: 'security_critical',
@@ -84,7 +84,7 @@ export const notifyRunTerminal = async (run: ScanRun): Promise<void> => {
     }
 
     if (settings.severityThreshold === 'high') {
-        const highRisk = await queryUnfixedSecurityAlerts([run.id], 'security_high', { excludeNonActionable })
+        const highRisk = await queryUnfixedSecurityAlerts([run.id], 'security_high', { excludeWaived })
         if (highRisk.counts.total > 0) {
             await dispatchNotification({
                 category: 'security_high',

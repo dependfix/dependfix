@@ -11,11 +11,13 @@
  */
 import { dispatchNotification, hasNotificationLog, loadOrganizationNotificationSettings, recordNotificationLog } from './delivery'
 import { queryActiveUnfixedHighRisk } from './high-risk'
+import { shouldExcludeWaivedFromNotifications } from './waiver-policy'
 import { renderWeeklyDigestNotification } from './business-templates'
 import { parseSupportedLocale } from './channel'
 import { isDeploymentNotificationEnabled } from './preferences'
 import { resolveNotificationRecipients } from './recipients'
 import { resolveWeeklyDigestHour, resolveWeeklyDigestSlot } from './weekly-digest-schedule'
+import { resolvePlatformWaiverConfig } from '#server/utils/platform-waiver-config'
 import { logger } from '#server/utils/logger'
 
 const resolveBaseUrl = (): string =>
@@ -98,8 +100,9 @@ export const sendWeeklyDigest = async (now: Date = new Date()): Promise<WeeklyDi
         return { ...base, status: 'skipped_no_recipient' }
     }
 
-    // report/off 保持现状（不排除 waived/observed）；enforce 排除逻辑由 high-risk 选项预留（当前阶段未授权）
-    const snapshot = await queryActiveUnfixedHighRisk(settings.severityThreshold, { excludeNonActionable: false })
+    // report/enforce 显式开启时抑制有效豁免（waived）；off/未知 fail-closed 不抑制；observed 保留
+    const excludeWaived = shouldExcludeWaivedFromNotifications(resolvePlatformWaiverConfig().waiverMode)
+    const snapshot = await queryActiveUnfixedHighRisk(settings.severityThreshold, { excludeWaived })
     const baseUrl = resolveBaseUrl()
     const locale = parseSupportedLocale(process.env.DEPENDFIX_LOCALE)
     const message = renderWeeklyDigestNotification({

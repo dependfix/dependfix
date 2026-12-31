@@ -8,7 +8,7 @@ import { readRepoV1File } from './repo-v1-file'
  * - schemaVersion 1：仅 Dependabot 条目（阶段 0 兼容）；
  * - schemaVersion 2：v0.2 混合条目；Code Scanning 按 ruleId + location 精确匹配（同 rule 不同文件独立登记）；
  * - 仅 high 可匹配，critical 永不匹配；open 只接受非 false-positive，dismissed 只接受 false-positive；
- * - release 受控模式额外收紧 open category 为 §5.9 子集（no-fix / hard-fix）；
+ * - release 受控模式 open category 白名单为 no-fix / hard-fix / mitigated / accepted-risk（false-positive 仅 dismissed）；
  * - 过期条目失效并统计 reExposed；reviewDue / unused / duplicate 与 v0.1 口径一致。
  */
 export function evaluateRepoV1Waivers(params: {
@@ -102,6 +102,7 @@ function toWaiverAlertView(alert: GateAlert): WaiverAlertView {
         installedVersion: alert.installedVersion,
         ghsaId: alert.advisoryId,
         cveIds: alert.cveIds,
+        patchedVersionAvailable: alert.patchedVersionAvailable,
         ruleId: alert.ruleId,
         locationPath: alert.locationPath,
         classifications: alert.classifications,

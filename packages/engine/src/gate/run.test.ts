@@ -274,13 +274,13 @@ describe('runGate', () => {
 
         waiverFile.waivers[0].category = 'mitigated'
         writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), JSON.stringify(waiverFile))
-        const stricter = await runGate(baseOptions(workDir, {
+        const mitigated = await runGate(baseOptions(workDir, {
             waiverSource: 'repo-v1',
             releaseRepoV1: { enabled: true, authorization },
         }))
-        expect(stricter.exitCode).toBe(1)
-        expect(stricter.report.decision).toBe('block')
-        expect(stricter.report.counts.alertsWaived).toBe(0)
+        expect(mitigated.exitCode).toBe(0)
+        expect(mitigated.report.decision).toBe('pass')
+        expect(mitigated.report.counts.alertsWaived).toBe(1)
     })
 
     it('applies fixed test-only observe in repo-v1 path while critical test-path alert still blocks', async () => {

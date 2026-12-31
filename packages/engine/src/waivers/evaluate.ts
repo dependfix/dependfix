@@ -186,6 +186,8 @@ function toWaiverAlertView(alert: NormalizedSecurityAlert): WaiverAlertView {
         installedVersion: alert.installedVersion,
         ghsaId: alert.ghsaId,
         cveIds: alert.cveIds,
+        fixable: alert.fixable,
+        recommendedVersion: alert.recommendedVersion,
         ruleId: alert.ruleId,
         locationPath: locationPath || undefined,
         classifications: alert.classifications,

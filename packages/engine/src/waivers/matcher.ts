@@ -19,6 +19,10 @@ export interface WaiverAlertView {
     ruleId?: string
     locationPath?: string
     classifications?: string[]
+    /** Dependabot 告警是否有可用修复版本（NormalizedSecurityAlert.fixable / GateAlert.patchedVersionAvailable） */
+    fixable?: boolean
+    patchedVersionAvailable?: boolean
+    recommendedVersion?: string
 }
 
 export interface WaiverEntryMatchInfo {
@@ -44,7 +48,8 @@ export interface RepoV1MatchEvaluation {
 /**
  * 共享 repo-v1 匹配核心（schemaVersion 1/2 统一语义）：
  * - 仅 high 可匹配，critical 永不匹配；
- * - open 仅接受非 false-positive（release 额外收紧为 no-fix / hard-fix）；dismissed 仅接受 false-positive；
+ * - open 仅接受非 false-positive；release 显式白名单 no-fix / hard-fix / mitigated / accepted-risk；
+ * - no-fix 仅在没有已发布修复版本时有效（出现补丁即不匹配并计入 reExposed）；dismissed 仅接受 false-positive；
  * - Code Scanning 按 ruleId + location 精确匹配；Dependabot 按 ecosystem/package/scope/advisory 精确匹配；
  * - 过期条目失效并统计 reExposed；reviewDue / unused / duplicate 与历史口径一致。
  */
@@ -100,7 +105,12 @@ export function evaluateRepoV1Entries(params: {
             }
             continue
         }
-        if (expiredEntries.some((entry) => stateCategoryMatches(alert.state, entry, mode, params.requireExplicitState) && entryMatchesAlert(alert, entry))) {
+        if (expiredEntries.some((entry) => stateCategoryMatches(alert.state, entry, mode, params.requireExplicitState) && entryMatchesAlert(alert, entry, { ignoreNoFixAvailability: true }))) {
+            reExposedAlerts += 1
+        } else if (activeEntries.some((entry) => entry.category === 'no-fix'
+            && stateCategoryMatches(alert.state, entry, mode, params.requireExplicitState)
+            && entryMatchesAlert(alert, entry, { ignoreNoFixAvailability: true }))) {
+            // no-fix 条目因出现可用补丁而失效：告警重新暴露，条目自然落 unused
             reExposedAlerts += 1
         }
     }
@@ -134,19 +144,45 @@ function stateCategoryMatches(
         return false
     }
     if (mode === 'release') {
-        return entry.category === 'no-fix' || entry.category === 'hard-fix'
+        return entry.category === 'no-fix'
+            || entry.category === 'hard-fix'
+            || entry.category === 'mitigated'
+            || entry.category === 'accepted-risk'
     }
     return entry.category !== 'false-positive'
 }
 
-function entryMatchesAlert(alert: WaiverAlertView, entry: RepoV1WaiverEntry): boolean {
+function entryMatchesAlert(
+    alert: WaiverAlertView,
+    entry: RepoV1WaiverEntry,
+    options: { ignoreNoFixAvailability?: boolean } = {},
+): boolean {
     if (alert.severity !== 'high' || alert.source !== entry.source) {
         return false
     }
     if (entry.source === 'code-scanning') {
         return codeScanningEntryMatches(alert, entry)
     }
+    if (entry.category === 'no-fix' && !options.ignoreNoFixAvailability) {
+        // no-fix 仅在下游确认无已发布修复版本时有效；未知或已有补丁一律 fail-closed 不匹配。
+        if (dependabotFixAvailable(alert) !== false) {
+            return false
+        }
+    }
     return dependabotEntryMatches(alert, entry)
+}
+
+function dependabotFixAvailable(alert: WaiverAlertView): boolean | undefined {
+    if (alert.fixable !== undefined) {
+        return alert.fixable
+    }
+    if (alert.patchedVersionAvailable !== undefined) {
+        return alert.patchedVersionAvailable
+    }
+    if (typeof alert.recommendedVersion === 'string' && alert.recommendedVersion.trim() !== '') {
+        return true
+    }
+    return undefined
 }
 
 function codeScanningEntryMatches(alert: WaiverAlertView, entry: Extract<RepoV1WaiverEntry, { source: 'code-scanning' }>): boolean {

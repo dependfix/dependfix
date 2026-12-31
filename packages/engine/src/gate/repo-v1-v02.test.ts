@@ -175,13 +175,13 @@ describe('repo-v1 v0.2 Code Scanning runtime', () => {
         expect(result.duplicateMatches).toBe(1)
     })
 
-    it('restricts release mode to §5.9 open categories while preview allows v0.2 categories', () => {
+    it('allows mitigated and accepted-risk open categories in release mode while rejecting false-positive', () => {
         writeFile(workDir, { schemaVersion: 2, waivers: [DEPENDABOT_ENTRY] })
         const target = alert()
         const preview = evaluateRepoV1Waivers({ workDir, repository: 'owner/repo', alerts: [target], today: new Date('2026-12-29T00:00:00.000Z') })
         const releaseMode = evaluateRepoV1Waivers({ workDir, repository: 'owner/repo', alerts: [target], today: new Date('2026-12-29T00:00:00.000Z'), mode: 'release' })
         expect(preview.matched.get(gateAlertKey(target))?.waiverId).toBe('domutils-mitigated-2026-12')
-        expect(releaseMode.matched.has(gateAlertKey(target))).toBe(false)
+        expect(releaseMode.matched.get(gateAlertKey(target))?.waiverId).toBe('domutils-mitigated-2026-12')
 
         writeFile(workDir, {
             schemaVersion: 2,
@@ -250,7 +250,7 @@ describe('repo-v1 v0.2 Code Scanning runtime', () => {
         expect(v1.matched.size).toBe(0)
     })
 
-    it('release mode blocks mitigated and accepted-risk open high waivers', () => {
+    it('release mode allows mitigated and accepted-risk open high waivers but rejects false-positive for open alerts', () => {
         for (const category of ['mitigated', 'accepted-risk'] as const) {
             writeFile(workDir, {
                 schemaVersion: 2,
@@ -268,9 +268,22 @@ describe('repo-v1 v0.2 Code Scanning runtime', () => {
                 today: new Date('2026-12-29T00:00:00.000Z'),
                 mode: 'release',
             })
-            expect(result.matched.size).toBe(0)
+            expect(result.matched.size).toBe(2)
             expect(result.waiver.validEntries).toBe(2)
         }
+        writeFile(workDir, {
+            schemaVersion: 2,
+            waivers: [{ ...CAOMEI_20, category: 'false-positive', alertNumber: 40 }],
+        })
+        const openFalsePositive = csAlert({ alertNumber: 40, state: 'open' })
+        const blocked = evaluateRepoV1Waivers({
+            workDir,
+            repository: 'owner/repo',
+            alerts: [openFalsePositive],
+            today: new Date('2026-12-29T00:00:00.000Z'),
+            mode: 'release',
+        })
+        expect(blocked.matched.size).toBe(0)
     })
 
     it('fails closed on file-level v2 errors (invalid JSON root / prototype key)', () => {

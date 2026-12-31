@@ -1,6 +1,6 @@
 # 平台 v0.2 告警豁免 P1 与验证预算夹取实现记录（2026-12-30）
 
-> **状态**：已完成 **P1a（DB/API）+ P1b（UI/i18n/通知）+ 验证预算夹取** 并收口（实现提交 `84cb1e81..3663163f` 共 13 个，随 2026-12-30 收口提交推送 `origin/master`；未发布 / 未触发 release / 未打 tag）。`report` / `off` 既有语义保持不变；**未实现** P2 `enforce` / 中心策略 / 审计 / 配额 / 逐仓迁移。平台 Code Scanning / `waiverMode` 仍为部署级 env-only（不新增管理面）。
+> **状态**：已完成 **P1a（DB/API）+ P1b（UI/i18n/通知）+ 验证预算夹取** 并收口（实现提交 `84cb1e81..3663163f` 共 13 个，随 2026-12-30 收口提交推送 `origin/master`；未发布 / 未触发 release / 未打 tag）。`report` / `off` 的引擎预览语义保持不变（2026-12-31 起 report 模式通知/周报抑制 `waived`，见 §6）；**未实现** P2 `enforce` / 中心策略 / 审计 / 配额 / 逐仓迁移。平台 Code Scanning / `waiverMode` 仍为部署级 env-only（不新增管理面）。
 
 ## 1. 实现映射
 
@@ -12,7 +12,7 @@
 | reconcile 写入 / 清除 | `services/scan-reconcile.ts`；`scan-orchestrator.service.ts` | 按 `result.waiverReport` 的首个 active match / observed 写入 waived / observed 与明细；当前 run 无对应报告时清空旧标注（不沿用旧豁免）；对字段长度 / 日期 / observe basis 做防御裁剪；`dryRun` / outcomes 口径不变 |
 | API 与契约 | `services/view/alerts.ts`、`view/runs.ts`、`api/alerts/index.get.ts`、`api/v1/alerts/index.get.ts`、`schemas/api-v1-fields.ts` | `/api/alerts`、`/api/v1/alerts`（含 `disposition` 过滤）与 run 详情 / 结果 additive 暴露 `disposition`、`waiverId`、`waiverCategory`、`waiverExpiresAt`、`waiverReviewDue`、`observedBasis[]`、`observedReason`；API v1 白名单与契约测试同步 |
 | UI / i18n | `app/pages/alerts.vue`、`components/alert-run-sidebar.vue`、`components/run-detail-dialog.vue`、`utils/waiver-view.ts`、`i18n/locales/{zh-CN,en-US}.json` | alerts 列表新增“豁免 / 观察”列（Tag + waiverId/观察依据数）；侧栏显示 waived 明细（id/category/expires/reviewDue）与 observed 依据/说明；运行详情结果表显示相同字段与摘要；zh/en 文案齐备；视觉基线更新 |
-| 通知 / 周报规则 | `notification/waiver-policy.ts`、`high-risk.ts`、`run-notification.service.ts`、`batch-notification.service.ts`、`weekly-digest.service.ts` | `report` / `off` 保持现状（不排除 waived/observed）；仅在 `summary.waiverMode === 'enforce'` 时预留排除逻辑（query `excludeNonActionable`），P2 未授权当前不可达；周报默认显式不排除 |
+| 通知 / 周报规则 | `notification/waiver-policy.ts`、`high-risk.ts`、`run-notification.service.ts`、`batch-notification.service.ts`、`weekly-digest.service.ts` | 2026-12-31 起：`report` 与 `enforce` 下按 `disposition=waived` 抑制 batch/run/weekly-digest 与高危摘要；`observed` 保留、`off`/未知 fail-closed 不抑制；周报按平台 `waiverMode` 判定；API/UI 仍显示 waived 状态与审计可见性 |
 | 配置面 | 沿用 P0 `platform-waiver-config.ts` | `DEPENDFIX_PLATFORM_WAIVER_MODE` / `DEPENDFIX_PLATFORM_CODE_SCANNING` 仍为 env-only；未新增管理 UI/API/DB 配置写入 |
 
 ## 2. 数据 / 接口契约（additive）
@@ -42,7 +42,7 @@
 
 ## 4. 残余 / 待授权
 
-- **P2（未授权未实现）**：`waiverMode=enforce`、管理员/组织授权、`AuditEvent`、配额、中心策略（只可收紧）、修复/PR/配额/通知实际排除、逐仓迁移与 legacy 退场；`excludeNonActionable` 仅预留，当前引擎同样拒绝 `enforce`，通知/周报不会触发排除。
+- **P2（未授权未实现）**：`waiverMode=enforce`、管理员/组织授权、`AuditEvent`、配额、中心策略（只可收紧）、修复/PR/配额排除、逐仓迁移与 legacy 退场；2026-12-31 已实现 report 模式的 `waived` 通知/周报抑制与 report-only 豁免文件只读加载（见 `docs/design/governance/2026-12-29-dependfix-waivers-spec-v0.2.md` §4）。
 - **平台配置面**：Code Scanning / `waiverMode` 仍 env-only；是否提供管理员配置/审计面待后续决策。
 - **数据库后端**：迁移 DDL 复用多后端 helper 并在 SQLite 实测 up/down/旧行；MySQL / PostgreSQL 真库未在本批运行，需在对应环境做迁移冒烟。
 - **真实 GitHub API**：未读取真实 `.env` / secret；未在线扫描；未修改目标仓库。
@@ -53,3 +53,11 @@
 - **独立 Review Gate（均 Pass，0 blocker）**：`artifacts/review-gate/2026-12-30-p1-timeout-clamp.md`、`artifacts/review-gate/2026-12-30-p1a-db-api.md`、`artifacts/review-gate/2026-12-30-p1b-ui-notifications.md`；文档收口与推送审计见 `artifacts/review-gate/2026-12-30-p1-closeout-push.md`。
 - **质量门**：`pnpm run lint:check`、`pnpm run lint:css:check`、`pnpm run lint:md:check`、`pnpm run typecheck`、`pnpm run build`（含 platform）、`pnpm test`（566 files / 7877 passed / 3 skipped）、`pnpm run gates:docs`（23 项）、Chromium e2e（3/3）、视觉回归（38/38）全部通过；详细回执见任务报告。
 - **规划同步**：本批为独立实现批次、无 M 阶段编号，不新增 `todo-archive` 分片 / 索引行；`todo.md` / `roadmap.md` / `backlog.md` / `archive-log.md` / 治理索引已同步。P2 与逐仓迁移继续保持未授权。
+
+
+## 6. 2026-12-31 增量：report 模式通知抑制、report-only 豁免加载与 no-fix 语义
+
+- **通知/摘要/周报**：`waiver-policy` 在 `report` / `enforce` 返回抑制；`high-risk` 只排除 `disposition=waived`，保留固定内置 `observed`（test-only observe，非豁免）；`batch-notification` 仅当全部子 run 显式为 report/enforce 时抑制（混合 off 保守不抑制），`run-notification` 与 `weekly-digest` 同步；`off` / 未知 fail-closed。API/UI 仍保留 waived 状态与审计可见性。
+- **report-only 加载**：`packages/engine/src/waivers/remote.ts` 在 workDir 无 `.github/dependfix-waivers.json` 时经 GitHub Contents API 只读加载（固定路径、普通文件、大小上限、base64 编码校验、缺失/非法 fail-closed），`collectRepoWaivers` workDir 优先；container/sandbox report-only 均经引擎客户端走该回退。
+- **类别与重新暴露**：`no-fix` 仅在 Dependabot `fixable=false` / `patchedVersionAvailable=false` 时匹配；出现补丁即不匹配并计入 `reExposedAlerts`；`mitigated` / `accepted-risk` 保留有效并仍受 `reviewBy` / `expiresAt` 控制；受控 release repo-v1 白名单扩展为 `no-fix` / `hard-fix` / `mitigated` / `accepted-risk`（`false-positive` 仅 dismissed）。
+- **测试**：补充 `waivers/matcher.test.ts`、`waivers/app.test.ts`（remote 加载/404/超限 fail-closed）、平台 `waiver-policy.test.ts` / `high-risk.test.ts` / `trigger-notification.test.ts` / `weekly-digest.service.test.ts` 与 gate release 白名单测试。

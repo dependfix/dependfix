@@ -1,24 +1,32 @@
+import type { Octokit } from '@octokit/rest'
 import type { NormalizedSecurityAlert, RunSummary } from '@dependfix/core'
 import type { AppContext } from '../app/helpers'
 import { inferRepoFromGitRemote } from '../config'
+import { fetchRemoteWaiverFile } from './remote'
 import { evaluateWaivers, readWaiverFile, type WaiverEvaluationCounts } from './index'
 
 /**
  * 单仓库豁免评估入口（waiverMode=report）。
  *
  * - `off`（默认）：完全不读文件、不写任何新字段（既有输出不变）。
- * - `report`：只读 `.github/dependfix-waivers.json`，统计 would-waive / 过期 / 无效 / 复审到期，
- *   不剔除告警、不改修复 / PR / 通知 / 平台持久化。
+ * - `report`：读取 `.github/dependfix-waivers.json`（workDir 优先；缺失且为 GitHub 源时
+ *   经 Contents API 只读回退），统计 would-waive / 过期 / 无效 / 复审到期；不剔除引擎告警列表，
+ *   平台通知/周报按 disposition=waived 抑制。
  * - 文件归属于 workDir 对应仓库；多仓且无法确认当前仓库时不做跨仓匹配。
  */
-export function collectRepoWaivers(
+export async function collectRepoWaivers(
     ctx: AppContext,
     repo: string,
     rawAlerts: readonly NormalizedSecurityAlert[],
     inScopeAlerts: readonly NormalizedSecurityAlert[],
-    /** waiver 评估专用 open+dismissed 只读快照；缺省回退 rawAlerts（兼容 v0.1 调用） */
-    waiverAlerts: readonly NormalizedSecurityAlert[] = rawAlerts,
-): void {
+    options: {
+        /** waiver 评估专用 open+dismissed 只读快照；缺省回退 rawAlerts（兼容 v0.1 调用） */
+        waiverAlerts?: readonly NormalizedSecurityAlert[]
+        client?: Octokit | null
+    } = {},
+): Promise<void> {
+    const waiverAlerts = options.waiverAlerts ?? rawAlerts
+    const client = options.client
     if (ctx.config.waiverMode !== 'report' || !ctx.waiverResults) {
         return
     }
@@ -48,7 +56,13 @@ export function collectRepoWaivers(
         ctx.summary.inScopeAlerts = (ctx.summary.inScopeAlerts ?? 0) + inScopeAlerts.length
         return
     }
-    const file = readWaiverFile(ctx.workDir, workDirRepo)
+    let file = readWaiverFile(ctx.workDir, workDirRepo)
+    if (file.record.status === 'missing' && client && ctx.config.alertSource === 'github-dependabot') {
+        const remote = await fetchRemoteWaiverFile(client, workDirRepo)
+        if (remote) {
+            file = remote
+        }
+    }
     const evaluation = evaluateWaivers({ file, rawAlerts, inScopeAlerts, waiverAlerts })
     ctx.waiverResults.push(evaluation)
     applyWaiverCounts(ctx.summary, evaluation.counts)

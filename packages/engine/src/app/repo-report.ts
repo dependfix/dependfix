@@ -23,7 +23,7 @@ export async function processRepoForReport(ctx: AppContext, client: Octokit | nu
         const alerts = await fetchRepoAlerts(ctx, repo)
         const waiverAlerts = await fetchWaiverAlertSnapshot(ctx, repo, alerts)
         const { filtered } = filterAlerts(alerts, { severityThreshold: ctx.config.severityThreshold })
-        collectRepoWaivers(ctx, repo, alerts, filtered, waiverAlerts)
+        await collectRepoWaivers(ctx, repo, alerts, filtered, { waiverAlerts, client })
         const prioritized = prioritizeAlerts(filtered)
         const { limited, truncated } = limitAlerts(prioritized, ctx.config.maxAlertsPerRepository)
         if (truncated.length > 0) {

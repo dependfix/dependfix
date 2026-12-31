@@ -280,7 +280,7 @@ async function fetchRepoFixInputs(
     const rawAlerts = await fetchRepoAlerts(ctx, repo)
     const waiverAlerts = await fetchWaiverAlertSnapshot(ctx, repo, rawAlerts)
     const { filtered } = filterAlerts(rawAlerts, { severityThreshold: ctx.config.severityThreshold })
-    collectRepoWaivers(ctx, repo, rawAlerts, filtered, waiverAlerts)
+    await collectRepoWaivers(ctx, repo, rawAlerts, filtered, { waiverAlerts, client })
     const prioritized = prioritizeAlerts(filtered)
     const { limited, truncated } = limitAlerts(prioritized, ctx.config.maxAlertsPerRepository)
     if (truncated.length > 0) {

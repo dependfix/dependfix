@@ -1,6 +1,7 @@
 export {
     readWaiverFile,
     readWaiverFileBytes,
+    parseWaiverFileBytes,
     WAIVER_FILE_RELATIVE_PATH,
     WAIVER_FILE_MAX_BYTES,
     WAIVER_MAX_ENTRIES,
@@ -28,3 +29,4 @@ export {
     type ObserveAlertView,
     type TestOnlyObserveMatch,
 } from './observe'
+export { fetchRemoteWaiverFile } from './remote'

@@ -29,8 +29,8 @@ export interface WaiverFileReadResult {
  * 目录 / 文件符号链接、非普通文件、超限、BOM、非法 UTF-8、重复 JSON 键、
  * 根结构非法均整文件失效；单条无效只废该条。不会抛出异常（降级为 warning）。
  */
-export function readWaiverFile(workDir: string, repository?: string): WaiverFileReadResult {
-    const record: WaiverFileRecord = {
+function createWaiverRecord(repository?: string): WaiverFileRecord {
+    return {
         ...(repository ? { repository } : {}),
         path: WAIVER_FILE_RELATIVE_PATH,
         status: 'missing',
@@ -39,25 +39,13 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
         expiredEntries: 0,
         reviewDueEntries: 0,
     }
+}
 
-    const raw = readWaiverFileBytes(workDir)
-    if (raw.status === 'missing') {
-        return { record, entries: [] }
-    }
-    if (raw.status === 'invalid') {
-        record.status = 'invalid'
-        const warnings = [raw.error ?? 'unknown read error']
-        // 可读普通文件即使内容无效也保留数据风险摘要；读取失败 / 非普通 / 超限时 digest 缺失
-        if (raw.digest) {
-            record.digest = raw.digest
-        }
-        record.warnings = warnings
-        return { record, entries: [] }
-    }
-    record.digest = raw.digest
-    record.path = WAIVER_FILE_RELATIVE_PATH
-
-    const parsed = parseJsonStrict(raw.bytes ?? Buffer.alloc(0))
+/** 解析已知字节内容的豁免文件（本地读文件与 GitHub Contents API 只读加载共用校验/解析口径）。 */
+export function parseWaiverFileBytes(bytes: Buffer, repository?: string): WaiverFileReadResult {
+    const record = createWaiverRecord(repository)
+    record.digest = createHash('sha256').update(bytes).digest('hex')
+    const parsed = parseJsonStrict(bytes)
     if (!parsed.ok) {
         record.status = 'invalid'
         record.warnings = [parsed.error]
@@ -89,6 +77,30 @@ export function readWaiverFile(workDir: string, repository?: string): WaiverFile
     }
     record.status = 'invalid'
     record.warnings = [...warnings, 'schemaVersion must be 1 or 2']
+    return { record, entries: [] }
+}
+
+export function readWaiverFile(workDir: string, repository?: string): WaiverFileReadResult {
+    const raw = readWaiverFileBytes(workDir)
+    if (raw.status === 'ok') {
+        const parsed = parseWaiverFileBytes(raw.bytes ?? Buffer.alloc(0), repository)
+        // 本地读取已确认 digest（大文件超限/非法读在 raw 分支处理，digest 与本地 raw 一致）
+        if (parsed.record.digest && raw.digest) {
+            parsed.record.digest = raw.digest
+        }
+        return parsed
+    }
+    const record = createWaiverRecord(repository)
+    if (raw.status === 'missing') {
+        return { record, entries: [] }
+    }
+    record.status = 'invalid'
+    const warnings = [raw.error ?? 'unknown read error']
+    // 可读普通文件即使内容无效也保留数据风险摘要；读取失败 / 非普通 / 超限时 digest 缺失
+    if (raw.digest) {
+        record.digest = raw.digest
+    }
+    record.warnings = warnings
     return { record, entries: [] }
 }
 

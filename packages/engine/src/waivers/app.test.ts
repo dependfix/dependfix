@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Octokit } from '@octokit/rest'
 import { createEmptyRunSummary, type Logger, type NormalizedSecurityAlert } from '@dependfix/core'
 import type { AppContext } from '../app/helpers'
 import { resolveRuntimeConfig } from '../config'
@@ -89,10 +90,10 @@ describe('collectRepoWaivers', () => {
         rmSync(workDir, { recursive: true, force: true })
     })
 
-    it('aggregates report-mode counts and records without removing alerts', () => {
+    it('aggregates report-mode counts and records without removing alerts', async () => {
         const ctx = makeCtx(workDir, 'report')
         const alert = makeAlert()
-        collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
         expect(ctx.summary.waiverMode).toBe('report')
         expect(ctx.summary.openAlertsRaw).toBe(1)
         expect(ctx.summary.inScopeAlerts).toBe(1)
@@ -105,10 +106,10 @@ describe('collectRepoWaivers', () => {
         expect(ctx.logger.warn).not.toHaveBeenCalled()
     })
 
-    it('does nothing in off mode (does not read file or touch summary)', () => {
+    it('does nothing in off mode (does not read file or touch summary)', async () => {
         const ctx = makeCtx(workDir, 'off')
         const alert = makeAlert()
-        collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
         expect(ctx.summary.waiverMode).toBeUndefined()
         expect(ctx.summary.openAlertsRaw).toBeUndefined()
         expect(ctx.summary.alertsWaived).toBeUndefined()
@@ -116,29 +117,29 @@ describe('collectRepoWaivers', () => {
         expect(ctx.waiverResults).toEqual([])
     })
 
-    it('skips evaluation when repository does not match workDir repo', () => {
+    it('skips evaluation when repository does not match workDir repo', async () => {
         const ctx = makeCtx(workDir, 'report')
         const alert = makeAlert({ repository: 'other/repo' })
-        collectRepoWaivers(ctx, 'other/repo', [alert], [alert])
+        await collectRepoWaivers(ctx, 'other/repo', [alert], [alert])
         expect(ctx.waiverResults).toEqual([])
         expect(ctx.summary.waiverMode).toBe('report')
         expect(ctx.summary.openAlertsRaw).toBe(1)
     })
 
-    it('logs warning on invalid file without throwing', () => {
+    it('logs warning on invalid file without throwing', async () => {
         writeFileSync(join(workDir, '.github', 'dependfix-waivers.json'), '{"schemaVersion":3,"waivers":[]}')
         const ctx = makeCtx(workDir, 'report')
         const alert = makeAlert()
-        collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert])
         expect(ctx.summary.invalidWaiverFiles).toBe(1)
         expect(ctx.summary.alertsWaived).toBe(0)
         expect(ctx.logger.warn).toHaveBeenCalled()
         expect(ctx.waiverResults?.[0]?.record.status).toBe('invalid')
     })
-    it('counts raw/in-scope alerts for other repositories without applying workDir waiver file', () => {
+    it('counts raw/in-scope alerts for other repositories without applying workDir waiver file', async () => {
         const ctx = makeCtx(workDir, 'report')
         const alert = makeAlert({ repository: 'other/repo' })
-        collectRepoWaivers(ctx, 'other/repo', [alert], [alert])
+        await collectRepoWaivers(ctx, 'other/repo', [alert], [alert])
         expect(ctx.summary.openAlertsRaw).toBe(1)
         expect(ctx.summary.inScopeAlerts).toBe(1)
         expect(ctx.summary.alertsWaived).toBe(0)
@@ -147,4 +148,93 @@ describe('collectRepoWaivers', () => {
         expect(ctx.logger.warn).not.toHaveBeenCalled()
     })
 
+
+    it('uses workDir waiver file first and does not call remote fallback', async () => {
+        const ctx = makeCtx(workDir, 'report')
+        const alert = makeAlert()
+        const getContent = vi.fn()
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert], { client })
+        expect(ctx.summary.alertsWaived).toBe(1)
+        expect(getContent).not.toHaveBeenCalled()
+    })
+
+    it('falls back to GitHub Contents API when workDir waiver file is missing', async () => {
+        rmSync(join(workDir, '.github'), { recursive: true, force: true })
+        const ctx = makeCtx(workDir, 'report')
+        const alert = makeAlert()
+        const content = Buffer.from(JSON.stringify({ schemaVersion: 1, waivers: [WAIVER] })).toString('base64')
+        const getContent = vi.fn(async () => ({
+            data: {
+                type: 'file',
+                path: '.github/dependfix-waivers.json',
+                size: Buffer.byteLength(content),
+                encoding: 'base64',
+                content,
+            },
+        }))
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert], { client })
+        expect(getContent).toHaveBeenCalledWith({
+            owner: 'owner',
+            repo: 'repo',
+            path: '.github/dependfix-waivers.json',
+        })
+        expect(ctx.summary.alertsWaived).toBe(1)
+        expect(ctx.waiverResults?.[0]?.record.status).toBe('valid')
+        expect(ctx.waiverResults?.[0]?.matches).toHaveLength(1)
+    })
+
+    it('fail-closes remote waiver read errors and oversized remote content without hiding alerts', async () => {
+        rmSync(join(workDir, '.github'), { recursive: true, force: true })
+        const ctx = makeCtx(workDir, 'report')
+        const alert = makeAlert()
+        const getContent = vi.fn(async () => ({
+            data: {
+                type: 'file',
+                path: '.github/dependfix-waivers.json',
+                size: 300_000,
+                encoding: 'base64',
+                content: 'e30=',
+            },
+        }))
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert], { client })
+        expect(ctx.summary.alertsWaived).toBe(0)
+        expect(ctx.summary.invalidWaiverFiles).toBe(1)
+        expect(ctx.logger.warn).toHaveBeenCalled()
+    })
+
+    it('treats remote 404 as missing waiver file and keeps alerts visible', async () => {
+        rmSync(join(workDir, '.github'), { recursive: true, force: true })
+        const ctx = makeCtx(workDir, 'report')
+        const alert = makeAlert()
+        const getContent = vi.fn(async () => {
+            throw Object.assign(new Error('Not Found'), { status: 404 })
+        })
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert], { client })
+        expect(ctx.summary.alertsWaived).toBe(0)
+        expect(ctx.waiverResults?.[0]?.record.status).toBe('missing')
+    })
+
+    it('fail-closes remote waiver file that is not a regular file at the expected path', async () => {
+        rmSync(join(workDir, '.github'), { recursive: true, force: true })
+        const ctx = makeCtx(workDir, 'report')
+        const alert = makeAlert()
+        const getContent = vi.fn(async () => ({
+            data: {
+                type: 'file',
+                path: '.github/other.json',
+                size: 2,
+                encoding: 'base64',
+                content: 'e30=',
+            },
+        }))
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'owner/repo', [alert], [alert], { client })
+        expect(ctx.summary.alertsWaived).toBe(0)
+        expect(ctx.summary.invalidWaiverFiles).toBe(1)
+        expect(ctx.logger.warn).toHaveBeenCalled()
+    })
 })

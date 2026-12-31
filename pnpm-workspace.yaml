@@ -27,11 +27,14 @@ overrides:
   fast-uri@3: ^3.1.9
   ip-address: ^10.7.4
   serialize-javascript: ^7.1.3
-  js-yaml@4: ^4.3.2
+  # 安全补丁（2026-12-31）：GHSA-2xrw-5p2q-h55j / CVE-2026-162278（high，Uncontrolled
+  # Resource Consumption）：js-yaml 3.x <3.15.3、4.x <4.3.3 受影响；分别钉 3.15.3 / 4.3.3，
+  # 保留 5.x（5.5/5.6 不受该公告影响，4→5 会破坏 CJS default 导入兼容性）。
+  js-yaml@4: ^4.3.3
   # 安全补丁：GHSA-p4f5-76q4-ffq7 / CVE-2026-140097（critical，vite 6.x 线 <6.4.6）
   vitepress>vite: ^6.4.6
   launch-editor: ^2.14.2
-  js-yaml@3: ^3.15.1
+  js-yaml@3: ^3.15.3
   # 功能性精确 pin：@octokit/auth-app 为 AuthProvider 核心依赖，锁定版本防升级回归；
   # 升级前重跑 auth 回归并评估 breaking change（本轮 8.3.0 → 8.3.1 已复验）。
   "@octokit/auth-app": 8.3.1
@@ -81,9 +84,12 @@ overrides:
   # GHSA-4fq2-59rh-c7cw medium <=8.1.8）：三条告警的补丁线落在 8.1.9，锁文件原钉 8.1.2 未刷新；
   # 抬到 ^8.1.9 强制重解析（Dependabot 更新作业连续报 security_update_not_possible）。
   tar: ^8.1.9
-  # 安全补丁（GHSA-37g9-w4hg-h9qr，high）：ws <8.23.0 自动 pong 无上限导致内存耗尽；
+  # 安全补丁（2026-12-31）：GHSA-37g9-w4hg-h9qr（high，<8.23.0 自动 pong 无上限）已含；
+  # 另 GHSA-rx28-c24h-x234 / CVE-2026-162253（retained backing buffers）与
+  # GHSA-w7p6-25gg-jppr / CVE-2026-162252（uncaught TypeError）8.x 首修 8.23.2；
+  # 同日新增 GHSA-25qv-j4h4-x525 / GHSA-8862-65x6-997w（high）需 8.23.4，统一抬至 8.23.4。
   # 消费者为 nuxt > @nuxt/devtools > @nuxt/devtools-onboard（同 major 补丁线）。
-  ws: ^8.23.1
+  ws: ^8.23.4
   # 安全补丁（minimatch 2026-11-30 / 2026-12-07 一批）：11.x 链统一到 >=11.0.10
   # （GHSA-3924 low 11.0.6-11.0.9 / GHSA-c859 <=11.0.7 / GHSA-g3hv <11.0.1）；
   # 只钉 11.x，v3 消费者（eslint 链 3.1.5）不在该 advisory 受影响范围内。

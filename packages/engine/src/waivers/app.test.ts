@@ -52,11 +52,11 @@ function makeAlert(overrides: Partial<NormalizedSecurityAlert> = {}): Normalized
     }
 }
 
-function makeCtx(workDir: string, waiverMode: 'off' | 'report') {
+function makeCtx(workDir: string, waiverMode: 'off' | 'report', repositories = 'owner/repo') {
     const config = resolveRuntimeConfig({
         env: {
             GITHUB_TOKEN: 'test-token',
-            DEPENDFIX_REPOSITORIES: 'owner/repo',
+            DEPENDFIX_REPOSITORIES: repositories,
             DEPENDFIX_WAIVER_MODE: waiverMode,
         },
     })
@@ -148,6 +148,72 @@ describe('collectRepoWaivers', () => {
         expect(ctx.logger.warn).not.toHaveBeenCalled()
     })
 
+
+    it('loads each target repository remote waiver file in multi-repo report mode without reusing workDir file', async () => {
+        const ctx = makeCtx(workDir, 'report', 'owner/repo,other/repo')
+        const alert = makeAlert({ repository: 'other/repo' })
+        const content = Buffer.from(JSON.stringify({ schemaVersion: 1, waivers: [WAIVER] })).toString('base64')
+        const getContent = vi.fn(async () => ({
+            data: {
+                type: 'file',
+                path: '.github/dependfix-waivers.json',
+                size: Buffer.byteLength(content),
+                encoding: 'base64',
+                content,
+            },
+        }))
+        const client = { rest: { repos: { getContent } } } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'other/repo', [alert], [alert], { client })
+        expect(getContent).toHaveBeenCalledWith({
+            owner: 'other',
+            repo: 'repo',
+            path: '.github/dependfix-waivers.json',
+        })
+        expect(ctx.summary.alertsWaived).toBe(1)
+        expect(ctx.waiverResults).toHaveLength(1)
+        expect(ctx.waiverResults?.[0]?.record.repository).toBe('other/repo')
+        expect(ctx.waiverResults?.[0]?.matches).toHaveLength(1)
+    })
+
+    it('fail-closes foreign-repo remote waiver read failures and 404 in multi-repo mode', async () => {
+        const ctx = makeCtx(workDir, 'report', 'owner/repo,other/repo')
+        const alert = makeAlert({ repository: 'other/repo' })
+        const badClient = {
+            rest: {
+                repos: {
+                    getContent: vi.fn(async () => ({
+                        data: {
+                            type: 'file',
+                            path: '.github/other.json',
+                            size: 2,
+                            encoding: 'base64',
+                            content: 'e30=',
+                        },
+                    })),
+                },
+            },
+        } as unknown as Octokit
+        await collectRepoWaivers(ctx, 'other/repo', [alert], [alert], { client: badClient })
+        expect(ctx.summary.alertsWaived).toBe(0)
+        expect(ctx.summary.invalidWaiverFiles).toBe(1)
+        expect(ctx.waiverResults?.[0]?.record.repository).toBe('other/repo')
+        expect(ctx.logger.warn).toHaveBeenCalled()
+
+        const missingCtx = makeCtx(workDir, 'report', 'owner/repo,other/repo')
+        const missingClient = {
+            rest: {
+                repos: {
+                    getContent: vi.fn(async () => {
+                        throw Object.assign(new Error('Not Found'), { status: 404 })
+                    }),
+                },
+            },
+        } as unknown as Octokit
+        await collectRepoWaivers(missingCtx, 'other/repo', [alert], [alert], { client: missingClient })
+        expect(missingCtx.summary.alertsWaived).toBe(0)
+        expect(missingCtx.summary.invalidWaiverFiles).toBe(0)
+        expect(missingCtx.waiverResults?.[0]?.record.status).toBe('missing')
+    })
 
     it('uses workDir waiver file first and does not call remote fallback', async () => {
         const ctx = makeCtx(workDir, 'report')

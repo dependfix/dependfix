@@ -58,6 +58,14 @@
 ## 6. 2026-12-31 增量：report 模式通知抑制、report-only 豁免加载与 no-fix 语义
 
 - **通知/摘要/周报**：`waiver-policy` 在 `report` / `enforce` 返回抑制；`high-risk` 只排除 `disposition=waived`，保留固定内置 `observed`（test-only observe，非豁免）；`batch-notification` 仅当全部子 run 显式为 report/enforce 时抑制（混合 off 保守不抑制），`run-notification` 与 `weekly-digest` 同步；`off` / 未知 fail-closed。API/UI 仍保留 waived 状态与审计可见性。
-- **report-only 加载**：`packages/engine/src/waivers/remote.ts` 在 workDir 无 `.github/dependfix-waivers.json` 时经 GitHub Contents API 只读加载（固定路径、普通文件、大小上限、base64 编码校验、缺失/非法 fail-closed），`collectRepoWaivers` workDir 优先；container/sandbox report-only 均经引擎客户端走该回退。
+- **report-only 加载**：`packages/engine/src/waivers/remote.ts` 在 workDir 无 `.github/dependfix-waivers.json` 时经 GitHub Contents API 只读加载（固定路径、普通文件、大小上限、base64 编码校验、缺失/非法 fail-closed），`collectRepoWaivers` workDir 优先；container/sandbox report-only 均经引擎客户端走该回退。多仓 report 模式下非 workDir 仓库始终按目标仓库远端读取（不跨仓套用 workDir 本地文件，见 §7）。
 - **类别与重新暴露**：`no-fix` 仅在 Dependabot `fixable=false` / `patchedVersionAvailable=false` 时匹配；出现补丁即不匹配并计入 `reExposedAlerts`；`mitigated` / `accepted-risk` 保留有效并仍受 `reviewBy` / `expiresAt` 控制；受控 release repo-v1 白名单扩展为 `no-fix` / `hard-fix` / `mitigated` / `accepted-risk`（`false-positive` 仅 dismissed）。
 - **测试**：补充 `waivers/matcher.test.ts`、`waivers/app.test.ts`（remote 加载/404/超限 fail-closed）、平台 `waiver-policy.test.ts` / `high-risk.test.ts` / `trigger-notification.test.ts` / `weekly-digest.service.test.ts` 与 gate release 白名单测试。
+
+## 7. 2026-12-31 长尾复核（report 模式与豁免抑制验证）
+
+- **平台运行态**：只读 `/api/health` 显示部署 commit `b42a601c`、启动 `2026-12-31T14:46:25Z`；用户已确认部署环境配置 `DEPENDFIX_PLATFORM_WAIVER_MODE=report`（部署 env 未由本任务修改，平台 API 不暴露 env 值）。
+- **平台数据现状**：最新平台 run 仍为 `2026-12-30T22:xxZ`（rss-impact-server `68b23de70a801108`、momei `68b23de7198016e2`，配置与豁免文件修正前），`/api/v1/alerts` 中 domutils High #370/#371、#319/#320 仍为 `disposition=none`；需新扫描写入 `disposition=waived` 后通知/高危摘要才会抑制（旧批次不追溯）。本机 CLI report-only 需显式 `--waiver-mode report` 且账号具备 Contents 读取权限。
+- **多仓 CLI 修复**：`packages/engine/src/waivers/app.ts` 在 report 模式多仓/无 workDir 归属时此前直接跳过 waiver 评估，导致 `report-only --repo repoA,repoB --waiver-mode report` 的批次报告 `waived=0` 且无 `waiverReport`；已改为对非 workDir 仓库按目标仓库经 GitHub Contents API 只读加载豁免文件（仍不跨仓套用 workDir 本地文件），并补充 `waivers/app.test.ts` 回归。
+- **本地 report 模式复扫证据**：`/tmp/opencode/waiver-batch-check2`（不修改目标仓库）`report-only --repo CaoMeiYouRen/rss-impact-server,CaoMeiYouRen/momei --waiver-mode report --severity-threshold all` exit 0：21 条告警、`alertsWaived=4`（全部 high：rss #370/#371、momei #319/#320，均 `category=mitigated`、`expiresAt=2027-03-31`）、`reExposedAlerts=0`、`invalidWaiverFiles=0`、`invalidWaiverEntries=0`、momei 另 1 条未命中豁免（#43 false-positive code-scanning 条目在 all 范围外/非本批 High）。平台通知/高危摘要/周报抑制与多仓/混合场景回归测试通过（`waiver-policy`/`high-risk`/`trigger-notification`/`weekly-digest`）。
+- **残余**：平台远程未触发手动扫描（平台触发接口需管理员会话，未擅自改部署/代登录；平台每日定时扫描将在 `22:00 UTC` 后写入 waived 行）；本地修复与文档改动仅本地提交，不 push/不发布。

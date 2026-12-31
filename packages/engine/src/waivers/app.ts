@@ -3,7 +3,13 @@ import type { NormalizedSecurityAlert, RunSummary } from '@dependfix/core'
 import type { AppContext } from '../app/helpers'
 import { inferRepoFromGitRemote } from '../config'
 import { fetchRemoteWaiverFile } from './remote'
-import { evaluateWaivers, readWaiverFile, type WaiverEvaluationCounts } from './index'
+import {
+    evaluateWaivers,
+    readWaiverFile,
+    WAIVER_FILE_RELATIVE_PATH,
+    type WaiverEvaluationCounts,
+    type WaiverFileReadResult,
+} from './index'
 
 /**
  * 单仓库豁免评估入口（waiverMode=report）。
@@ -47,8 +53,10 @@ export async function collectRepoWaivers(
     ctx.summary.reviewDueEntries ??= 0
     const workDirRepo = inferRepoFromGitRemote(ctx.workDir)
         ?? (ctx.config.repositories.length === 1 ? ctx.config.repositories[0] : undefined)
-    if (!workDirRepo || workDirRepo !== repo) {
-        // 多仓 / 无法归属：不把 workDir 豁免文件套用到其它仓库，但 raw / in-scope 仍计入 run 级汇总
+    const matchesWorkDirRepo = Boolean(workDirRepo && workDirRepo === repo)
+    const canReadRemote = Boolean(client && ctx.config.alertSource === 'github-dependabot')
+    if (!matchesWorkDirRepo && !canReadRemote) {
+        // 多仓 / 无法归属且无权读取远端：不把 workDir 豁免文件套用到其它仓库，但 raw / in-scope 仍计入 run 级汇总
         if (!workDirRepo) {
             ctx.logger.debug(`[waivers] cannot determine repository for ${ctx.workDir}; skipping waiver matching for ${repo}`)
         }
@@ -56,12 +64,19 @@ export async function collectRepoWaivers(
         ctx.summary.inScopeAlerts = (ctx.summary.inScopeAlerts ?? 0) + inScopeAlerts.length
         return
     }
-    let file = readWaiverFile(ctx.workDir, workDirRepo)
-    if (file.record.status === 'missing' && client && ctx.config.alertSource === 'github-dependabot') {
-        const remote = await fetchRemoteWaiverFile(client, workDirRepo)
-        if (remote) {
-            file = remote
+    let file: WaiverFileReadResult
+    if (matchesWorkDirRepo) {
+        file = readWaiverFile(ctx.workDir, repo)
+        if (file.record.status === 'missing' && canReadRemote) {
+            const remote = await fetchRemoteWaiverFile(client, repo)
+            if (remote) {
+                file = remote
+            }
         }
+    } else {
+        // 其它仓库仅按目标仓库经 GitHub Contents API 只读加载，避免把 workDir 所属仓库的本地文件跨仓套用
+        const remote = await fetchRemoteWaiverFile(client, repo)
+        file = remote ?? missingWaiverFile(repo)
     }
     const evaluation = evaluateWaivers({ file, rawAlerts, inScopeAlerts, waiverAlerts })
     ctx.waiverResults.push(evaluation)
@@ -83,6 +98,21 @@ export async function collectRepoWaivers(
         + `invalidEntries=${evaluation.counts.invalidWaiverEntries} unused=${evaluation.counts.unusedWaiverEntries} `
         + `reviewDue=${evaluation.counts.reviewDueEntries}`,
     )
+}
+
+function missingWaiverFile(repo: string): WaiverFileReadResult {
+    return {
+        record: {
+            repository: repo,
+            path: WAIVER_FILE_RELATIVE_PATH,
+            status: 'missing',
+            validEntries: 0,
+            invalidEntries: 0,
+            expiredEntries: 0,
+            reviewDueEntries: 0,
+        },
+        entries: [],
+    }
 }
 
 function applyWaiverCounts(summary: RunSummary, counts: WaiverEvaluationCounts): void {

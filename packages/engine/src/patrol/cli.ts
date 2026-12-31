@@ -4,18 +4,29 @@ import { fromPat } from '../auth'
 import { fetchGateAlerts } from '../gate/fetch'
 import { runPatrolShadow, type PatrolCollectorDeps } from './collector'
 import {
+    dispatchPatrolItems,
+    resolveDispatchToken,
+    type PatrolDispatchOptions,
+} from './dispatch'
+import {
     defaultPatrolConfigPath,
     defaultPatrolDbPath,
     defaultPatrolOutputDir,
+    isAllowedGatewayUrl,
     loadPatrolConfig,
     resolvePatrolToken,
     type PatrolTokenResolution,
 } from './config'
 import { listPatrolRepositories } from './repos'
 import { PatrolStore } from './store'
-import type { PatrolConfig, PatrolRepoDescriptor, PatrolRunReport } from './types'
+import type {
+    PatrolConfig,
+    PatrolDispatchSummary,
+    PatrolRepoDescriptor,
+    PatrolRunReport,
+} from './types'
 
-export const PATROL_USAGE = `统一安全巡查影子运行（只读）
+export const PATROL_USAGE = `统一安全巡查（默认只读影子；--dispatch 经 local-super-agent 派发）
 
 用法：
   node scripts/security-patrol/run.mjs [选项]
@@ -23,17 +34,22 @@ export const PATROL_USAGE = `统一安全巡查影子运行（只读）
 选项：
   --db <path>          本机 SQLite 状态路径（默认 ~/.local/share/dependfix/patrol.sqlite）
   --config <path>      本机配置 JSON（默认 ~/.config/dependfix/patrol.json；不存在则使用默认配置）
-  --output-dir <path>  影子报告输出目录（默认 ~/.local/share/dependfix/patrol/runs）
+  --output-dir <path>  巡查报告输出目录（默认 ~/.local/share/dependfix/patrol/runs）
+  --dispatch           将阻断级告警派发到 local-super-agent（需配置 projects 映射与网关凭据）
+  --dry-run            与 --dispatch 联用：只预演派发数量，不发送派发写请求（仍执行只读采集与本机状态记录）
   -h, --help           显示帮助
 
-只读：仅发送 GitHub GET 请求；不派发 local-super-agent 任务、不改任何定时任务或配置。
-退出码：0=ok，2=partial（存在源失败），1=failed/参数或配置错误。`
+只读约束：GitHub 侧仅发送 GET 请求；默认不派发任何任务。--dispatch 只向本机
+local-super-agent /api/v1/dispatch 写入受控任务，幂等键稳定且不代表 GitHub 写操作。
+退出码：0=ok，2=partial（存在源失败或派发失败），1=failed/参数或配置错误。`
 
 export interface PatrolCliArgs {
     help: boolean
     dbPath?: string
     configPath?: string
     outputDir?: string
+    dispatch?: boolean
+    dryRun?: boolean
 }
 
 export interface PatrolCliDeps {
@@ -45,6 +61,9 @@ export interface PatrolCliDeps {
     fetchAlerts?: PatrolCollectorDeps['fetchAlerts']
     resolveToken?: (env: NodeJS.ProcessEnv) => PatrolTokenResolution
     writeReport?: (report: PatrolRunReport, outputDir: string) => string
+    dispatchItems?: (report: PatrolRunReport, store: PatrolStore, options: PatrolDispatchOptions) => Promise<PatrolDispatchSummary>
+    dispatchToken?: string
+    fetchImpl?: typeof fetch
 }
 
 export function parsePatrolArgs(argv: string[]): PatrolCliArgs {
@@ -53,6 +72,14 @@ export function parsePatrolArgs(argv: string[]): PatrolCliArgs {
         const arg = argv[index]
         if (arg === '--help' || arg === '-h') {
             result.help = true
+            continue
+        }
+        if (arg === '--dispatch') {
+            result.dispatch = true
+            continue
+        }
+        if (arg === '--dry-run') {
+            result.dryRun = true
             continue
         }
         if (arg === '--db' || arg === '--config' || arg === '--output-dir') {
@@ -71,6 +98,9 @@ export function parsePatrolArgs(argv: string[]): PatrolCliArgs {
             continue
         }
         throw new Error(`unknown argument: ${arg}`)
+    }
+    if (result.dryRun && !result.dispatch) {
+        throw new Error('--dry-run requires --dispatch')
     }
     return result
 }
@@ -112,6 +142,21 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
         return 1
     }
 
+    const dispatchToken = deps.dispatchToken ?? resolveDispatchToken(env)
+    let dispatchGatewayUrl: string | undefined
+    if (args.dispatch) {
+        const envGatewayUrl = env.LOCAL_SUPER_AGENT_URL?.trim()
+        dispatchGatewayUrl = config.dispatch?.gatewayUrl ?? (envGatewayUrl || 'http://127.0.0.1:4318')
+        if (!isAllowedGatewayUrl(dispatchGatewayUrl)) {
+            stderr('local-super-agent 网关地址无效或不允许（仅允许本机 http://127.0.0.1 / localhost / [::1]）')
+            return 1
+        }
+        if (!args.dryRun && !dispatchToken) {
+            stderr('未找到 local-super-agent 派发凭据（LOCAL_SUPER_AGENT_TOKEN / GATEWAY_SUPERVISOR_TOKEN / GATEWAY_TOKEN）')
+            return 1
+        }
+    }
+
     const dbPath = args.dbPath ?? config.dbPath ?? defaultPatrolDbPath()
     const outputDir = args.outputDir ?? config.outputDir ?? defaultPatrolOutputDir()
 
@@ -124,7 +169,9 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     }
 
     let report: PatrolRunReport
+    let dispatchSummary: PatrolDispatchSummary | undefined
     const token = tokenResolution.token
+    const secrets = [token, dispatchToken].filter((value): value is string => Boolean(value))
     try {
         const listRepositories = deps.listRepositories
             ?? ((patrolConfig: PatrolConfig) => listPatrolRepositories(fromPat(token).getOctokit(), patrolConfig.owners))
@@ -140,8 +187,21 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
             fetchAlerts,
             now: deps.now,
         })
+        if (args.dispatch) {
+            const dispatchItems = deps.dispatchItems ?? dispatchPatrolItems
+            dispatchSummary = await dispatchItems(report, store, {
+                gatewayUrl: dispatchGatewayUrl ?? 'http://127.0.0.1:4318',
+                token: dispatchToken,
+                timeoutMs: config.dispatch?.timeoutMs,
+                includeNonBlocking: config.dispatch?.includeNonBlocking,
+                allowedProjects: config.knownProjects,
+                dryRun: args.dryRun,
+                now: deps.now,
+                fetchImpl: deps.fetchImpl,
+            })
+        }
     } catch (error) {
-        stderr(`巡查运行失败：${safeMessage(error).split(token).join('[redacted]')}`)
+        stderr(`巡查运行失败：${redactSecrets(safeMessage(error), secrets)}`)
         return 1
     } finally {
         store.close()
@@ -151,11 +211,15 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     try {
         reportPath = (deps.writeReport ?? writeReportFile)(report, outputDir)
     } catch (error) {
-        stderr(`无法写入影子报告：${safeMessage(error)}`)
+        stderr(`无法写入巡查报告：${redactSecrets(safeMessage(error), secrets)}`)
         return 1
     }
 
-    stdout(`patrol shadow run: ${report.runId}`)
+    let modeLabel = 'shadow'
+    if (dispatchSummary) {
+        modeLabel = dispatchSummary.dryRun ? 'dispatch dry-run' : 'dispatch'
+    }
+    stdout(`patrol run (${modeLabel}): ${report.runId}`)
     stdout(`status: ${report.status}`)
     stdout(`repos listed/selected/excluded: ${report.counts.reposListed}/${report.counts.reposSelected}/${report.counts.reposExcluded} (public ${report.counts.publicSelected}, private ${report.counts.privateSelected})`)
     stdout(`alerts open/dismissed: ${report.counts.alertsOpen}/${report.counts.alertsDismissed}`)
@@ -163,11 +227,21 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     stdout(`source failures: ${report.counts.sourceFailures}`)
     stdout(`shadow items: ${report.counts.shadowItems} (needs mapping ${report.counts.needsMapping})`)
     stdout(`report: ${reportPath}`)
-
-    if (report.status === 'ok') {
-        return 0
+    if (dispatchSummary) {
+        if (dispatchSummary.dryRun) {
+            stdout(`dispatch dry-run: would dispatch ${dispatchSummary.wouldDispatch} (considered ${dispatchSummary.considered}, already ${dispatchSummary.alreadyDispatched}, skipped unmapped ${dispatchSummary.skippedUnmapped}, non-blocking ${dispatchSummary.skippedNonBlocking})`)
+        } else {
+            stdout(`dispatch: sent ${dispatchSummary.dispatched}, replayed ${dispatchSummary.replayed}, already ${dispatchSummary.alreadyDispatched}, skipped unmapped ${dispatchSummary.skippedUnmapped}, non-blocking ${dispatchSummary.skippedNonBlocking}, failed ${dispatchSummary.failed}`)
+        }
     }
-    return report.status === 'partial' ? 2 : 1
+
+    if (report.status === 'failed') {
+        return 1
+    }
+    if (report.status === 'partial' || (dispatchSummary && dispatchSummary.failed > 0)) {
+        return 2
+    }
+    return 0
 }
 
 export function writeReportFile(report: PatrolRunReport, outputDir: string): string {
@@ -180,4 +254,12 @@ export function writeReportFile(report: PatrolRunReport, outputDir: string): str
 
 function safeMessage(error: unknown): string {
     return error instanceof Error ? error.message : String(error)
+}
+
+function redactSecrets(message: string, secrets: string[]): string {
+    let result = message
+    for (const secret of secrets) {
+        result = result.split(secret).join('[redacted]')
+    }
+    return result
 }

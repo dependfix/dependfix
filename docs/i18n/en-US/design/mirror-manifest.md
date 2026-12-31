@@ -192,6 +192,7 @@
 | `docs/design/governance/2026-12-30-platform-waiver-v02-p0.md` | 未重译（平台 v0.2 告警豁免 P0 实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-30-platform-waiver-v02-p1.md` | 未重译（平台 v0.2 告警豁免 P1 与验证预算夹取实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-31-unified-security-patrol-phase1.md` | 未重译（统一安全巡查第一阶段实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-31-unified-security-patrol-dispatch-takeover.md` | 未重译（统一安全巡查派发接线与 caomei-auth/momei 定时任务接管记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/platform-container-isolation.md` | 未重译（M85.6 平台容器执行器仓库级隔离设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/data-model.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/modules/dependabot-fetcher-runtime.md` | 未重译（结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

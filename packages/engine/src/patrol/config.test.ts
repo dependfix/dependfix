@@ -43,6 +43,12 @@ describe('patrol config', () => {
             includeForks: true,
             knownProjects: ['dependfix'],
             projects: { 'CaoMeiYouRen/demo-public': 'dependfix' },
+            repos: ['CaoMeiYouRen/demo-public', 'caomeiyouren/DEMO-public'],
+            dispatch: {
+                gatewayUrl: 'http://127.0.0.1:4318',
+                timeoutMs: 5000,
+                includeNonBlocking: false,
+            },
         }))
         expect(loadPatrolConfig(configPath)).toMatchObject({
             maxAgeDays: 180,
@@ -50,6 +56,12 @@ describe('patrol config', () => {
             includeDisabled: false,
             knownProjects: ['dependfix'],
             projects: { 'CaoMeiYouRen/demo-public': 'dependfix' },
+            repos: ['CaoMeiYouRen/demo-public'],
+            dispatch: {
+                gatewayUrl: 'http://127.0.0.1:4318',
+                timeoutMs: 5000,
+                includeNonBlocking: false,
+            },
         })
         expect(() => loadPatrolConfig(join(configPath, '..', 'missing.json'), { required: true }))
             .toThrow('patrol config file not found')
@@ -67,6 +79,21 @@ describe('patrol config', () => {
             expect(String(error)).not.toContain(secretName)
         }
         expect(() => loadPatrolConfig(tempConfig('{not-json'))).toThrow('invalid patrol config JSON')
+        expect(() => loadPatrolConfig(tempConfig(JSON.stringify({
+            repos: ['not-a-full-name'],
+        })))).toThrow('invalid patrol config schema')
+        expect(() => loadPatrolConfig(tempConfig(JSON.stringify({
+            repos: [],
+        })))).toThrow('invalid patrol config schema')
+        expect(() => loadPatrolConfig(tempConfig(JSON.stringify({
+            dispatch: { gatewayUrl: 'not-a-url' },
+        })))).toThrow('invalid patrol config schema')
+        expect(() => loadPatrolConfig(tempConfig(JSON.stringify({
+            dispatch: { gatewayUrl: 'https://example.com:4318' },
+        })))).toThrow('invalid patrol config schema')
+        expect(() => loadPatrolConfig(tempConfig(JSON.stringify({
+            dispatch: { gatewayUrl: 'http://user:pass@127.0.0.1:4318' },
+        })))).toThrow('invalid patrol config schema')
     })
 
     it('resolves one read-only token from existing env order then gh fallback', () => {

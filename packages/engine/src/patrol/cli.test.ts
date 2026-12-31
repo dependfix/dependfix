@@ -49,9 +49,11 @@ describe('patrol CLI', () => {
     it('parses options and rejects unknown arguments', () => {
         expect(parsePatrolArgs(['--db', '/tmp/a.sqlite', '--config', '/tmp/c.json', '--output-dir', '/tmp/out']))
             .toEqual({ help: false, dbPath: '/tmp/a.sqlite', configPath: '/tmp/c.json', outputDir: '/tmp/out' })
+        expect(parsePatrolArgs(['--dispatch', '--dry-run'])).toEqual({ help: false, dispatch: true, dryRun: true })
         expect(parsePatrolArgs(['-h'])).toEqual({ help: true })
         expect(() => parsePatrolArgs(['--unknown'])).toThrow('unknown argument')
         expect(() => parsePatrolArgs(['--db'])).toThrow('missing value')
+        expect(() => parsePatrolArgs(['--dry-run'])).toThrow('--dry-run requires --dispatch')
     })
 
     it('runs a local-only shadow collection and keeps private names and token out of stdout', async () => {
@@ -168,6 +170,110 @@ describe('patrol CLI', () => {
         expect(missing).toBe(1)
         expect(missingErr.join('\n')).toContain('未找到可用的只读 GitHub 凭据')
         expect(missingOut).toEqual([])
+    })
+
+    it('runs dispatch dry-run with scoped repos without sending writes', async () => {
+        const ws = workspace()
+        writeFileSync(ws.configPath, JSON.stringify({
+            knownProjects: ['caomei-auth'],
+            projects: { 'CaoMeiYouRen/demo-public': 'caomei-auth' },
+            repos: ['CaoMeiYouRen/demo-public'],
+            dispatch: { gatewayUrl: 'http://127.0.0.1:4318', includeNonBlocking: false },
+        }))
+        const out: string[] = []
+        const err: string[] = []
+        let seenOptions: {
+            gatewayUrl: string
+            token?: string
+            includeNonBlocking?: boolean
+            dryRun?: boolean
+        } | undefined
+        const code = await runPatrolCli([
+            '--config', ws.configPath,
+            '--db', ws.dbPath,
+            '--output-dir', ws.outputDir,
+            '--dispatch',
+            '--dry-run',
+        ], {
+            env: { GATEWAY_SUPERVISOR_TOKEN: 'dispatch-supervisor-token' },
+            stdout: (line) => out.push(line),
+            stderr: (line) => err.push(line),
+            now: () => new Date('2026-12-31T00:00:00.000Z'),
+            resolveToken: () => ({ token: TOKEN, source: 'fixture' }),
+            listRepositories: async () => [
+                repo('CaoMeiYouRen/demo-public'),
+                repo('CaoMeiYouRen/caomei-todo'),
+            ],
+            fetchAlerts: async () => ({
+                alerts: [{
+                    source: 'dependabot',
+                    alertNumber: 1,
+                    state: 'open',
+                    severity: 'critical',
+                    id: 'GHSA-1',
+                    packageName: 'pkg',
+                    patchedVersionAvailable: true,
+                }],
+                sources: okSources,
+            }),
+            dispatchItems: async (_report, _store, options) => {
+                seenOptions = options
+                return {
+                    considered: 1,
+                    dispatched: 0,
+                    replayed: 0,
+                    wouldDispatch: 1,
+                    alreadyDispatched: 0,
+                    skippedUnmapped: 0,
+                    skippedNonBlocking: 0,
+                    failed: 0,
+                    dryRun: true,
+                }
+            },
+        })
+
+        expect(code).toBe(0)
+        expect(err).toEqual([])
+        expect(seenOptions).toMatchObject({
+            gatewayUrl: 'http://127.0.0.1:4318',
+            token: 'dispatch-supervisor-token',
+            includeNonBlocking: false,
+            dryRun: true,
+        })
+        const output = out.join('\n')
+        expect(output).toContain('patrol run (dispatch dry-run)')
+        expect(output).toContain('dispatch dry-run: would dispatch 1')
+        expect(output).not.toContain('CaoMeiYouRen/demo-public')
+        expect(output).not.toContain('CaoMeiYouRen/caomei-todo')
+        expect(output).not.toContain(TOKEN)
+        const reportPath = out.find((line) => line.startsWith('report: '))?.slice('report: '.length)
+        const report = JSON.parse(readFileSync(reportPath!, 'utf8'))
+        expect(report.counts).toMatchObject({ reposListed: 2, reposSelected: 1, reposExcluded: 1 })
+        expect(report.excluded).toMatchObject({ notAllowed: 1 })
+    })
+
+    it('fails fast when dispatch mode has no local-super-agent token', async () => {
+        const ws = workspace()
+        writeFileSync(ws.configPath, JSON.stringify({
+            knownProjects: ['caomei-auth'],
+            projects: { 'CaoMeiYouRen/demo-public': 'caomei-auth' },
+            repos: ['CaoMeiYouRen/demo-public'],
+            dispatch: { gatewayUrl: 'http://127.0.0.1:4318' },
+        }))
+        const err: string[] = []
+        const code = await runPatrolCli([
+            '--config', ws.configPath,
+            '--db', ws.dbPath,
+            '--output-dir', ws.outputDir,
+            '--dispatch',
+        ], {
+            env: {},
+            stderr: (line) => err.push(line),
+            resolveToken: () => ({ token: TOKEN, source: 'fixture' }),
+        })
+        expect(code).toBe(1)
+        expect(err.join('\n')).toContain('未找到 local-super-agent 派发凭据')
+        expect(err.join('\n')).not.toContain(TOKEN)
     })
 
     it('prints help and rejects explicit missing config', async () => {

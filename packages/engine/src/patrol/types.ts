@@ -37,6 +37,12 @@ export interface PatrolOwnerConfig {
     type?: PatrolOwnerType
 }
 
+export interface PatrolDispatchConfig {
+    gatewayUrl?: string
+    timeoutMs?: number
+    includeNonBlocking?: boolean
+}
+
 export interface PatrolConfig {
     owners: PatrolOwnerConfig[]
     maxAgeDays: number
@@ -44,6 +50,8 @@ export interface PatrolConfig {
     includeDisabled: boolean
     knownProjects: string[]
     projects: Record<string, string>
+    repos?: string[]
+    dispatch?: PatrolDispatchConfig
     dbPath?: string
     outputDir?: string
 }
@@ -69,6 +77,19 @@ export interface PatrolExcludedCounts {
     old: number
     fork: number
     disabled: number
+    notAllowed: number
+}
+
+export interface PatrolDispatchSummary {
+    considered: number
+    dispatched: number
+    replayed: number
+    wouldDispatch: number
+    alreadyDispatched: number
+    skippedUnmapped: number
+    skippedNonBlocking: number
+    failed: number
+    dryRun: boolean
 }
 
 export interface PatrolPolicyDecision {
@@ -202,7 +223,7 @@ export interface PatrolStoredDispatch {
     maxAttempts: number
     priorityReason: string
     changeKind: string
-    status: 'shadow_suggested' | 'needs_mapping'
+    status: 'shadow_suggested' | 'needs_mapping' | 'dispatched' | 'dispatch_failed'
     payload: unknown
     createdAt: string
     updatedAt: string

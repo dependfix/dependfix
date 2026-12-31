@@ -66,7 +66,7 @@ export async function runPatrolShadow(
     store.recordRunStart(runId, startedAt, configDigest)
 
     const counts = emptyPatrolCounts()
-    let excluded: PatrolExcludedCounts = { archived: 0, old: 0, fork: 0, disabled: 0 }
+    let excluded: PatrolExcludedCounts = { archived: 0, old: 0, fork: 0, disabled: 0, notAllowed: 0 }
     const items: PatrolShadowItem[] = []
     const sourceFailures: PatrolSourceFailure[] = []
     const errors: string[] = []
@@ -101,10 +101,11 @@ export async function runPatrolShadow(
         maxAgeDays: config.maxAgeDays,
         includeForks: config.includeForks,
         includeDisabled: config.includeDisabled,
+        ...(config.repos ? { repos: config.repos } : {}),
     })
     excluded = selection.excluded
     counts.reposSelected = selection.selected.length
-    counts.reposExcluded = excluded.archived + excluded.old + excluded.fork + excluded.disabled
+    counts.reposExcluded = excluded.archived + excluded.old + excluded.fork + excluded.disabled + excluded.notAllowed
     counts.publicSelected = selection.selected.filter((repo) => repo.visibility === 'public').length
     counts.privateSelected = counts.reposSelected - counts.publicSelected
 
@@ -420,10 +421,14 @@ export function resolveProjectMapping(config: PatrolConfig, repoFullName: string
     const wantedFull = repoFullName.toLowerCase()
     const wantedName = repoName.toLowerCase()
     for (const [key, value] of Object.entries(config.projects)) {
-        const normalizedKey = key.toLowerCase()
-        if ((normalizedKey === wantedFull || normalizedKey === wantedName) && value.trim()) {
+        if (key.toLowerCase() === wantedFull && value.trim()) {
             return { project: value.trim(), needsMapping: false }
         }
+    }
+    const bareMatches = Object.entries(config.projects).filter(([key, value]) =>
+        !key.includes('/') && key.toLowerCase() === wantedName && Boolean(value.trim()))
+    if (bareMatches.length === 1) {
+        return { project: bareMatches[0][1].trim(), needsMapping: false }
     }
     const known = config.knownProjects.find((candidate) => candidate.toLowerCase() === wantedName)
     if (known) {

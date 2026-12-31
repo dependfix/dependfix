@@ -14,6 +14,7 @@ export interface SelectCandidateOptions {
     maxAgeDays: number
     includeForks: boolean
     includeDisabled: boolean
+    repos?: string[]
 }
 
 export interface SelectCandidateResult {
@@ -43,8 +44,11 @@ export function selectCandidateRepositories(
     options: SelectCandidateOptions,
 ): SelectCandidateResult {
     const cutoff = options.now.getTime() - options.maxAgeDays * DAY_MS
-    const excluded: PatrolExcludedCounts = { archived: 0, old: 0, fork: 0, disabled: 0 }
+    const excluded: PatrolExcludedCounts = { archived: 0, old: 0, fork: 0, disabled: 0, notAllowed: 0 }
     const selected: PatrolSelectedRepo[] = []
+    const allowed = options.repos !== undefined
+        ? new Set(options.repos.map((repo) => repo.toLowerCase()))
+        : null
 
     for (const repo of repos) {
         if (repo.archived) {
@@ -62,6 +66,10 @@ export function selectCandidateRepositories(
         }
         if (!options.includeDisabled && repo.disabled) {
             excluded.disabled += 1
+            continue
+        }
+        if (allowed && !allowed.has(repo.fullName.toLowerCase())) {
+            excluded.notAllowed += 1
             continue
         }
         selected.push({

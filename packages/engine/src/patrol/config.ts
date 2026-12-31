@@ -15,6 +15,30 @@ const OwnerSchema = z.object({
     type: z.enum(['user', 'org']).optional(),
 }).strict()
 
+const RepoNameSchema = z.string().regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)
+
+export function isAllowedGatewayUrl(value: string): boolean {
+    try {
+        const url = new URL(value)
+        if (url.username || url.password) {
+            return false
+        }
+        if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+            return false
+        }
+        const host = url.hostname.toLowerCase()
+        return host === '127.0.0.1' || host === 'localhost' || host === '::1' || host === '[::1]'
+    } catch {
+        return false
+    }
+}
+
+const DispatchConfigSchema = z.object({
+    gatewayUrl: z.string().url().refine(isAllowedGatewayUrl, 'gatewayUrl must be a loopback http(s) URL').optional(),
+    timeoutMs: z.number().int().positive().max(60_000).optional(),
+    includeNonBlocking: z.boolean().optional(),
+}).strict()
+
 const ConfigSchema = z.object({
     owners: z.array(OwnerSchema).min(1).optional(),
     maxAgeDays: z.number().int().positive().max(3650).optional(),
@@ -22,6 +46,8 @@ const ConfigSchema = z.object({
     includeDisabled: z.boolean().optional(),
     knownProjects: z.array(z.string().min(1)).optional(),
     projects: z.record(z.string(), z.string()).optional(),
+    repos: z.array(RepoNameSchema).min(1).max(200).optional(),
+    dispatch: DispatchConfigSchema.optional(),
     dbPath: z.string().min(1).optional(),
     outputDir: z.string().min(1).optional(),
 }).strict()
@@ -83,6 +109,8 @@ export function loadPatrolConfig(configPath: string, options: { required?: boole
         includeDisabled: parsed.data.includeDisabled ?? defaults.includeDisabled,
         knownProjects: parsed.data.knownProjects ?? defaults.knownProjects,
         projects: parsed.data.projects ?? defaults.projects,
+        ...(parsed.data.repos ? { repos: dedupeRepos(parsed.data.repos) } : {}),
+        ...(parsed.data.dispatch ? { dispatch: parsed.data.dispatch } : {}),
         ...(parsed.data.dbPath ? { dbPath: parsed.data.dbPath } : {}),
         ...(parsed.data.outputDir ? { outputDir: parsed.data.outputDir } : {}),
     }
@@ -109,6 +137,20 @@ export function resolvePatrolToken(
         return { token: ghToken.trim(), source: 'gh-auth-token' }
     }
     return { token: '', source: 'none' }
+}
+
+function dedupeRepos(repos: string[]): string[] {
+    const seen = new Set<string>()
+    const result: string[] = []
+    for (const repo of repos) {
+        const key = repo.toLowerCase()
+        if (seen.has(key)) {
+            continue
+        }
+        seen.add(key)
+        result.push(repo)
+    }
+    return result
 }
 
 function defaultGhToken(): string | null {

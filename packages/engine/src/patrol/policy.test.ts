@@ -131,5 +131,11 @@ describe('patrol policy', () => {
 
         expect(patrolConfigDigest(config)).toBe(patrolConfigDigest({ ...config, projects: {} }))
         expect(patrolConfigDigest(config)).not.toBe(patrolConfigDigest({ ...config, maxAgeDays: 30 }))
+        expect(patrolConfigDigest(config)).not.toBe(patrolConfigDigest({
+            ...config,
+            repos: ['CaoMeiYouRen/demo', 'CaoMeiYouRen/other'],
+        }))
+        expect(patrolConfigDigest({ ...config, repos: ['B/repo', 'A/repo'] }))
+            .toBe(patrolConfigDigest({ ...config, repos: ['a/repo', 'b/repo'] }))
     })
 })

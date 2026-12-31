@@ -1,8 +1,8 @@
 # 统一安全巡查第一阶段（影子采集与建议队列）实现记录（2026-12-31）
 
-> **状态**：第一阶段已按 2026-12-31 草案默认值本地实现并验证；**未调用 local-super-agent 派发、未创建任务、未修改任何 OpenChamber 定时任务 / 配置、未修改 local-super-agent 配置、未修改 `AGENTS.md`、未 push / 未发布**。本批范围是只读采集、本机状态与影子研判建议，不包含后续派发接线、issue/PR/私有漏洞扩展与既有 v0.2 waiver 规则改动。
+> **状态**：第一阶段已按 2026-12-31 草案默认值本地实现并验证；本记录原始范围为只读采集、本机状态与影子研判建议，不包含后续派发接线、issue/PR/私有漏洞扩展与既有 v0.2 waiver 规则改动。**2026-12-31 后续增量**（仓库白名单、`--dispatch` 派发接线与 caomei-auth/momei 定时任务接管）见 [派发接线与任务接管记录](./2026-12-31-unified-security-patrol-dispatch-takeover.md)；第一阶段原始实现未调用 local-super-agent 派发、未创建任务、未修改任何 OpenChamber 定时任务 / 配置、未修改 local-super-agent 配置、未修改 `AGENTS.md`、未 push / 未发布。
 >
-> **关联**：[规划草案](../../plan/drafts/2026-12-31-unified-security-patrol.md) · [告警豁免规范 v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md) · [既有只读 gate](../../../packages/engine/src/gate/fetch.ts) · 本机状态默认 `~/.local/share/dependfix/patrol.sqlite`（0600）。
+> **关联**：[规划草案](../../plan/drafts/2026-12-31-unified-security-patrol.md) · [派发接线与任务接管记录](./2026-12-31-unified-security-patrol-dispatch-takeover.md) · [告警豁免规范 v0.2](./2026-12-29-dependfix-waivers-spec-v0.2.md) · [既有只读 gate](../../../packages/engine/src/gate/fetch.ts) · 本机状态默认 `~/.local/share/dependfix/patrol.sqlite`（0600）。
 
 ## 1. 实现映射
 

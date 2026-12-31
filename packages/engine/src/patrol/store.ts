@@ -303,7 +303,11 @@ export class PatrolStore {
                 max_attempts = excluded.max_attempts,
                 priority_reason = excluded.priority_reason,
                 change_kind = excluded.change_kind,
-                status = excluded.status,
+                status = CASE
+                    WHEN dispatch_records.status = 'dispatched' AND dispatch_records.project = excluded.project
+                        THEN 'dispatched'
+                    ELSE excluded.status
+                END,
                 payload_json = excluded.payload_json,
                 updated_at = excluded.updated_at,
                 last_seen_run_id = excluded.last_seen_run_id`,
@@ -329,6 +333,22 @@ export class PatrolStore {
         )
     }
 
+    getDispatchRecord(idempotencyKey: string): PatrolStoredDispatch | undefined {
+        const row = this.db.prepare(
+            `SELECT idempotency_key, repo, source, alert_number, project, visibility, disposition, priority, urgent,
+                    importance, max_attempts, priority_reason, change_kind, status, payload_json, created_at,
+                    updated_at, last_seen_run_id
+             FROM dispatch_records WHERE idempotency_key = ?`,
+        ).get(idempotencyKey) as Record<string, unknown> | undefined
+        return row ? mapDispatchRow(row) : undefined
+    }
+
+    updateDispatchStatus(idempotencyKey: string, status: PatrolStoredDispatch['status'], updatedAt: string): void {
+        this.db.prepare(
+            'UPDATE dispatch_records SET status = ?, updated_at = ? WHERE idempotency_key = ?',
+        ).run(status, updatedAt, idempotencyKey)
+    }
+
     listDispatchRecords(): PatrolStoredDispatch[] {
         const rows = this.db.prepare(
             `SELECT idempotency_key, repo, source, alert_number, project, visibility, disposition, priority, urgent,
@@ -336,26 +356,7 @@ export class PatrolStore {
                     updated_at, last_seen_run_id
              FROM dispatch_records ORDER BY idempotency_key`,
         ).all() as Array<Record<string, unknown>>
-        return rows.map((row) => ({
-            idempotencyKey: String(row.idempotency_key),
-            repo: String(row.repo),
-            source: String(row.source) as PatrolSource,
-            alertNumber: row.alert_number === null ? null : Number(row.alert_number),
-            project: row.project === null ? null : String(row.project),
-            visibility: String(row.visibility) as PatrolVisibility,
-            disposition: String(row.disposition) as PatrolStoredDispatch['disposition'],
-            priority: Number(row.priority),
-            urgent: Number(row.urgent) === 1,
-            importance: Number(row.importance),
-            maxAttempts: Number(row.max_attempts),
-            priorityReason: String(row.priority_reason),
-            changeKind: String(row.change_kind),
-            status: String(row.status) as PatrolStoredDispatch['status'],
-            payload: JSON.parse(String(row.payload_json)) as unknown,
-            createdAt: String(row.created_at),
-            updatedAt: String(row.updated_at),
-            lastSeenRunId: String(row.last_seen_run_id),
-        }))
+        return rows.map((row) => mapDispatchRow(row))
     }
 
     addAuditEvent(runId: string, eventType: string, detail: unknown, createdAt: string): void {
@@ -396,6 +397,29 @@ function toObservation(row: Record<string, unknown>): PatrolStoredObservation {
         firstSeenAt: String(row.first_seen_at),
         lastSeenAt: String(row.last_seen_at),
         firstSeenRunId: String(row.first_seen_run_id),
+        lastSeenRunId: String(row.last_seen_run_id),
+    }
+}
+
+function mapDispatchRow(row: Record<string, unknown>): PatrolStoredDispatch {
+    return {
+        idempotencyKey: String(row.idempotency_key),
+        repo: String(row.repo),
+        source: String(row.source) as PatrolSource,
+        alertNumber: row.alert_number === null ? null : Number(row.alert_number),
+        project: row.project === null ? null : String(row.project),
+        visibility: String(row.visibility) as PatrolVisibility,
+        disposition: String(row.disposition) as PatrolStoredDispatch['disposition'],
+        priority: Number(row.priority),
+        urgent: Number(row.urgent) === 1,
+        importance: Number(row.importance),
+        maxAttempts: Number(row.max_attempts),
+        priorityReason: String(row.priority_reason),
+        changeKind: String(row.change_kind),
+        status: String(row.status) as PatrolStoredDispatch['status'],
+        payload: JSON.parse(String(row.payload_json)) as unknown,
+        createdAt: String(row.created_at),
+        updatedAt: String(row.updated_at),
         lastSeenRunId: String(row.last_seen_run_id),
     }
 }

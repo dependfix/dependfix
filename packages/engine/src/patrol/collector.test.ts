@@ -128,7 +128,7 @@ describe('runPatrolShadow', () => {
             shadowItems: 5,
             needsMapping: 1,
         })
-        expect(report.excluded).toEqual({ archived: 1, old: 1, fork: 1, disabled: 1 })
+        expect(report.excluded).toEqual({ archived: 1, old: 1, fork: 1, disabled: 1, notAllowed: 0 })
         expect(calls).toEqual([
             { repo: 'CaoMeiYouRen/demo-public', codeScanningEnabled: true },
             { repo: 'CaoMeiYouRen/private-fixture', codeScanningEnabled: false },

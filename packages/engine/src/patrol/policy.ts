@@ -226,6 +226,14 @@ export function patrolConfigDigest(config: PatrolConfig): string {
         includeDisabled: config.includeDisabled,
         knownProjects: [...config.knownProjects].sort(),
         projects: sortedProjects,
+        repos: config.repos ? [...config.repos].map((repo) => repo.toLowerCase()).sort() : null,
+        dispatch: config.dispatch
+            ? {
+                gatewayUrl: config.dispatch.gatewayUrl ?? null,
+                timeoutMs: config.dispatch.timeoutMs ?? null,
+                includeNonBlocking: config.dispatch.includeNonBlocking ?? false,
+            }
+            : null,
     }
     return sha256(JSON.stringify(canonical))
 }

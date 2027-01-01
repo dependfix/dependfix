@@ -44,6 +44,7 @@
 - **报告输出**：Markdown + JSON 双格式报告，可归档、可追溯
 - **PR 创建**：`fix-and-pr` 模式自动创建修复分支并提交 Pull Request，重复运行按修复内容去重
 - **多仓库支持**：按 owner / org 自动发现仓库（topic / glob 过滤），支持批量修复
+- **统一安全巡查派发**：本机 `patrol:dispatch` 按项目/仓库聚合阻塞级告警，一次派发一个任务处理多条告警，并按告警集合指纹幂等去重（详见[统一安全巡查派发记录](docs/design/governance/2026-12-31-unified-security-patrol-dispatch-takeover.md)）
 - **多入口**：CLI、GitHub Action、MCP Server、Agent Skill、管理平台（中英双语）
 
 ## 快速开始

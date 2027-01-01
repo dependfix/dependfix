@@ -35,7 +35,7 @@ export const PATROL_USAGE = `统一安全巡查（默认只读影子；--dispatc
   --db <path>          本机 SQLite 状态路径（默认 ~/.local/share/dependfix/patrol.sqlite）
   --config <path>      本机配置 JSON（默认 ~/.config/dependfix/patrol.json；不存在则使用默认配置）
   --output-dir <path>  巡查报告输出目录（默认 ~/.local/share/dependfix/patrol/runs）
-  --dispatch           将阻断级告警派发到 local-super-agent（需配置 projects 映射与网关凭据）
+  --dispatch           将阻断级告警按项目/仓库聚合为一个任务派发到 local-super-agent（需配置 projects 映射与网关凭据）
   --dry-run            与 --dispatch 联用：只预演派发数量，不发送派发写请求（仍执行只读采集与本机状态记录）
   -h, --help           显示帮助
 
@@ -229,9 +229,9 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     stdout(`report: ${reportPath}`)
     if (dispatchSummary) {
         if (dispatchSummary.dryRun) {
-            stdout(`dispatch dry-run: would dispatch ${dispatchSummary.wouldDispatch} (considered ${dispatchSummary.considered}, already ${dispatchSummary.alreadyDispatched}, skipped unmapped ${dispatchSummary.skippedUnmapped}, non-blocking ${dispatchSummary.skippedNonBlocking})`)
+            stdout(`dispatch dry-run: would dispatch ${dispatchSummary.wouldDispatch} task(s) (considered ${dispatchSummary.considered} alert(s), already-dispatched ${dispatchSummary.alreadyDispatched} task(s), skipped unmapped ${dispatchSummary.skippedUnmapped} alert(s), skipped non-blocking ${dispatchSummary.skippedNonBlocking} alert(s))`)
         } else {
-            stdout(`dispatch: sent ${dispatchSummary.dispatched}, replayed ${dispatchSummary.replayed}, already ${dispatchSummary.alreadyDispatched}, skipped unmapped ${dispatchSummary.skippedUnmapped}, non-blocking ${dispatchSummary.skippedNonBlocking}, failed ${dispatchSummary.failed}`)
+            stdout(`dispatch: sent ${dispatchSummary.dispatched} task(s), replayed ${dispatchSummary.replayed} task(s), already-dispatched ${dispatchSummary.alreadyDispatched} task(s), skipped unmapped ${dispatchSummary.skippedUnmapped} alert(s), skipped non-blocking ${dispatchSummary.skippedNonBlocking} alert(s), failed ${dispatchSummary.failed} task(s)`)
         }
     }
 

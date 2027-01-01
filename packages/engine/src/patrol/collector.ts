@@ -296,7 +296,15 @@ function processAlerts(ctx: CollectContext, input: {
             source,
             alertNumber: alert.alertNumber,
             alertId: alert.id,
+            ...(alert.advisoryId ? { advisoryId: alert.advisoryId } : {}),
+            ...(alert.packageName ? { packageName: alert.packageName } : {}),
             ...(ruleOrPackage(alert) ? { ruleOrPackage: ruleOrPackage(alert) } : {}),
+            ...(alert.installedVersion ? { installedVersion: alert.installedVersion } : {}),
+            ...(alert.patchedVersionAvailable !== undefined
+                ? { patchedVersionAvailable: alert.patchedVersionAvailable }
+                : {}),
+            ...(alert.manifestPath ? { manifestPath: alert.manifestPath } : {}),
+            ...(alert.locationPath ? { locationPath: alert.locationPath } : {}),
             fingerprint,
             severity: alert.severity,
             state: alert.state,

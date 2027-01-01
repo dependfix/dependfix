@@ -134,7 +134,13 @@ export interface PatrolShadowItem {
     source: PatrolSource
     alertNumber?: number
     alertId?: string
+    advisoryId?: string
+    packageName?: string
     ruleOrPackage?: string
+    installedVersion?: string
+    patchedVersionAvailable?: boolean
+    manifestPath?: string
+    locationPath?: string
     fingerprint: string
     severity: PatrolSeverity
     state?: GateAlertState

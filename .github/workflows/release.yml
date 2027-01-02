@@ -1,20 +1,21 @@
 name: Release
 on:
-  # 手动发布入口（首次发布 / 补发 / 回滚后重发）
+  # 手动发布入口（首次发布 / 补发 / 回滚后重发）：不经过 Environment 审批
   workflow_dispatch:
-  # 定时自动发布：**【2027-01-02 起临时停用】**
-  # 2027-01-02 用户决定：本次不发布（正式发布需用户另行授权），临时停用周六 20:00 定时发布，
-  # 避免未经授权自动发布 v2.2.0。手动入口 workflow_dispatch 保留；正式发布仍须用户授权。
-  # 恢复方式：取消下方三行注释并推送 master（无需改其它文件）；原配置为每周六 20:00
-  # （Asia/Shanghai 显式时区；IANA timezone 由 GitHub Actions 原生支持）。
+  # 定时自动发布：每周六 20:00（Asia/Shanghai 显式时区；IANA timezone 由 GitHub Actions 原生支持）
+  # 2027-01-02 方案 C：恢复 schedule，且 schedule 触发并存在可发布变更时，必须经 GitHub Environment
+  # `release-approval` 的 required reviewers（CaoMeiYouRen）人工审批后，release job 才会启动；
+  # `workflow_dispatch` 手动发布不经过审批。未批准不会自动发布 v2.2.0。
   # 历史：2026-12-01 按用户 2026-11-15 决策启用（「1.1.0 后观察 2 周」，观察窗 2026-11-29 到期）；
+  # 2027-01-02 早些时候曾临时注释停用，同日用户选择方案 C 后恢复并加装 Environment 审批门。
   # 启用前已逐项核对发布指南「自动发布启用清单」8 项现状；真实环境矩阵门槛仍 pending、
   # CI 稳定性按已披露豁免延续（见 docs/design/governance/release-1.0-readiness.md 与
   # docs/guide/release.md、docs/guide/release-records.md 的启用记录）。
-  # 原回滚开关：注释掉本段 schedule 即恢复手动发布；GitHub schedule 为 best-effort 可能延迟数小时。
-  # schedule:
-  #   - cron: "0 20 * * 6"
-  #     timezone: "Asia/Shanghai"
+  # 临时停用/回滚：注释掉本段三行 schedule 并推送 master 即恢复手动发布（手动入口保留）。
+  # GitHub schedule 为 best-effort，可能延迟数小时；需要精确时刻时用外部定时器调用 workflow_dispatch。
+  schedule:
+    - cron: "0 20 * * 6"
+      timezone: "Asia/Shanghai"
   # 「提交即发布」仍未启用：建议 schedule 稳定运行 2 周后再评估（需用户另行授权）。
   # push:
   #   branches:
@@ -66,10 +67,28 @@ jobs:
         run: |
           echo "::error::Scheduled release blocked: manual confirmation required (${MAJOR_PACKAGES:-unknown}). Review the Breaking-Review record, breaking impact and version/migration/release notes, then trigger workflow_dispatch manually after confirmation."
           exit 1
+  # 定时发布人工审批门（2027-01-02 方案 C）：
+  # - 仅 schedule 且 probe 判定有可发布变更（且非 major / 探测异常）时运行；
+  # - 进入 GitHub Environment `release-approval`，required reviewers = CaoMeiYouRen；
+  # - release job 以 needs: [probe, approval] 等待审批通过（approval.result == 'success'）；
+  # - workflow_dispatch 不经过本 job（审批被跳过）；无变更 / major 时本 job 不运行。
+  # 未批准不会运行 release；被拒绝则 run 失败；30 天未批准由 GitHub 自动失败（见发布指南）。
+  approval:
+    name: Release approval
+    needs: probe
+    if: ${{ github.event_name == 'schedule' && needs.probe.result == 'success' && needs.probe.outputs.has_changes != 'false' && needs.probe.outputs.requires_manual_confirmation != 'true' }}
+    runs-on: ubuntu-latest
+    environment: release-approval
+    permissions: {}
+    steps:
+      - name: Scheduled release approved
+        run: |
+          echo "Scheduled release approved: ${GITHUB_REPOSITORY}@${GITHUB_SHA}"
+          echo "Environment release-approval approved by a required reviewer; release job may start."
   release:
     name: Release
-    needs: probe
-    if: ${{ !cancelled() && (github.event_name != 'schedule' || (needs.probe.result == 'success' && needs.probe.outputs.has_changes != 'false' && needs.probe.outputs.requires_manual_confirmation != 'true')) }}
+    needs: [probe, approval]
+    if: ${{ !cancelled() && (github.event_name != 'schedule' || (needs.probe.result == 'success' && needs.probe.outputs.has_changes != 'false' && needs.probe.outputs.requires_manual_confirmation != 'true' && needs.approval.result == 'success')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -133,7 +152,8 @@ jobs:
       # - 无待发布变更时脚本内部安全 no-op（notice 退出，job 不红）；
       # - 提交推送使用显式 token URL（不依赖 insteadOf，见经验归档 §二十六）；
       #   详细行为见 scripts/auto-version.mjs。
-      # 2026-12-01 曾启用 schedule（见文件头 on.schedule）；2027-01-02 起临时停用；push 触发保持注释。
+      # 2026-12-01 曾启用 schedule（见文件头 on.schedule）；2027-01-02 方案 C 恢复 schedule 并加装
+      # Environment release-approval 人工审批；push 触发保持注释。
       - name: Auto version & changelog (schedule only)
         if: github.event_name == 'schedule'
         env:

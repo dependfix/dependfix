@@ -56,11 +56,11 @@
 |------|----------|----------|----------|
 | 首次发布 `0.1.0` | 手动（一次性） | npm 账号登录（`npm login`） | `pnpm publish`（本地） |
 | 后续版本 `0.1.1+`（0.x 阶段） | **`workflow_dispatch` 手动触发** | **OIDC Trusted Publishing**（无 `NPM_TOKEN`） | `pnpm release:publish`（CI） |
-| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用；2027-01-02 起临时停用，待用户授权发布时恢复）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
+| `1.0.0+`（正式版） | **手动 `workflow_dispatch`**（不经过审批）+ **定时 `schedule`（2026-12-01 启用；2027-01-02 方案 C：恢复 schedule 并加装 GitHub Environment `release-approval` 人工审批，仅 schedule 且有可发布变更时等待 CaoMeiYouRen 批准）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
 
-> **2027-01-02 临时停用**：用户决定本次不发布（正式发布需另行授权），已在本地注释 `release.yml` 的 `on.schedule`（推送 master 后生效）；恢复方式 = 取消注释并推送 master（手动入口 `workflow_dispatch` 保留，正式发布仍需授权）。以下为 2026-12-01 启用记录（历史口径）。
+> **2027-01-02 方案 C（定时发布人工审批门）**：用户选择方案 C —— 保留每周六 20:00 `schedule`，但 `schedule` 触发且 `probe` 判定存在可发布变更（非 major、非探测异常）时，`approval` job 进入 GitHub Environment `release-approval` 等待 required reviewers（`CaoMeiYouRen`）批准，`release` job 仅在 `needs.approval.result == 'success'` 后运行；未批准不会发布（被拒绝则 run 失败；30 天未批准由 GitHub 自动失败）。`workflow_dispatch` 手动发布不经过审批。环境 branch policy 仅 `master`，不配置环境 secrets；管理员可按 GitHub 平台规则绕过环境保护（已知边界）。详见 [发布指南 §定时发布 Environment 人工审批](#定时发布-environment-人工审批-2027-01-02-方案-c) 与 [发布记录](release-records.md#定时发布人工审批门配置记录-2027-01-02-方案-c)。本批实施不执行正式发布，workflow 改动推送 master 后生效。
 >
-> **定时发布启用记录（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 20:00（Asia/Shanghai）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
+> **定时发布启用记录（2026-12-01，历史口径）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 20:00（Asia/Shanghai）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
 >
 > 发布底层始终是 **`pnpm publish`**（`release:publish` 内部调用它），它会自动把 `workspace:*` 依赖替换为实际版本号，保证发布产物可被消费者正常安装。**不要改用裸 `npm publish`**：npm 不会替换 `workspace:*`，会把字面量发布到 registry。
 
@@ -299,11 +299,24 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
-> **2027-01-02 临时停用**：用户决定本次不发布（正式发布需另行授权），已在本地注释 `release.yml` 的 `on.schedule`（推送 master 后生效；恢复方式 = 取消注释并推送 master；手动入口 `workflow_dispatch` 保留；正式发布仍需用户授权），避免未经授权自动发布 v2.2.0。标题沿用历史表述以保持既有锚点。
+> **2027-01-02 方案 C**：`release.yml` 的 `on.schedule` 已恢复（每周六 20:00 Asia/Shanghai），并加装 GitHub Environment `release-approval` 人工审批门（required reviewers `CaoMeiYouRen`；deployment branches 仅 `master`；无环境 secrets）。`schedule` 且存在可发布变更时 `approval` job 等待人工批准，批准前 `release` job 不会运行；`workflow_dispatch` 手动发布不经过审批。workflow 改动推送 master 后生效；标题沿用历史表述以保持既有锚点。详见下节。
 >
 > 以下为历史启用口径：`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。
 
 > **major 人工确认门禁（2026-12-20 加装）**：`schedule` 的只读 `probe` 判定发布计划含 `major`（破坏性 `!` / `BREAKING CHANGE:` 且不属 `engines-only → minor` 例外）或探测异常时，输出 `requires_manual_confirmation=true` 与 `major_packages`；`probe` job 自身失败（checkout / setup 等）同样因 `needs.probe.result == 'success'` 跳过自动发布。`release` job 不再继续，`Release major confirmation required` job 失败并给出人工确认提示；人工复核 `Breaking-Review:` 记录、破坏性影响与版本/迁移/发布说明后，使用 `workflow_dispatch` 手动发布。`workflow_dispatch` 不经过该探测（人工触发即人工确认）；常规 minor / patch 的 `schedule` 发布保持自动。
+
+### 定时发布 Environment 人工审批（2027-01-02 方案 C）
+
+- **Environment**：`release-approval`（仓库 Settings → Environments）。配置：required reviewers = `CaoMeiYouRen`；deployment branches = selected branches，仅 `master`；wait timer 0；`prevent_self_review=false`；无 environment secrets。
+- **流程**：`schedule` → `probe`（只读，判定 `has_changes` / `requires_manual_confirmation`）→
+  - 无变更（`has_changes=false`）：跳过 `approval` 与 `release`，run 绿；
+  - major / 探测异常（`requires_manual_confirmation=true`）：`major-guard` 失败拦截，跳过 `approval` 与 `release`；
+  - 有变更且非 major：`approval` job（`environment: release-approval`）进入 **Waiting** → `CaoMeiYouRen` 在 Actions run 的 **Review deployments** 批准 → `release` job 才启动（`needs: [probe, approval]` 且 `needs.approval.result == 'success'`），随后执行 auto-version → 质量 / 文档 / 安全门禁 → publish / tag / GitHub Release / Docker 派发。
+- **未批准 / 拒绝 / 超时**：未批准时 `release` 永不启动（不会 auto-version、不会打 tag、不会 publish 或创建 GitHub Release）；批准人选择 **Reject** 则 `approval` 失败、run 失败；**30 天未批准** GitHub 自动判定失败；`approval` 的 `permissions: {}`（不请求 GitHub token）、无环境 secrets，写权限仍只在审批后的 `release` job。
+- **手动发布**：`workflow_dispatch` 不运行 `probe` / `approval`（`release.if` 以 `!cancelled()` 覆盖 depends-on-skipped 的默认 success 状态检查），保持原手动发布通道。
+- **审批操作**：Actions run → **Review deployments** → 选 `release-approval` → **Approve and deploy** / **Reject**。
+- **并发与等待**：审批 job 处于 Waiting 时会占用 workflow 级 `concurrency` 组（<span v-pre>`Release-${{ github.ref }}`</span>，`cancel-in-progress: false`）；等待期间新的 `schedule` / `workflow_dispatch` 发布 run 会在同一并发组排队，需先在 Actions 对遗留 Waiting run 执行 Reject / Cancel。
+- **临时停用 / 恢复**：临时停用 = 注释 `.github/workflows/release.yml` 的 `schedule` 三行并推送 master（仅保留手动发布）；恢复 = 取消注释并推送 master（审批门继续生效）。环境配置可用 `gh api` 查询 / 更新；管理员可按 GitHub 平台规则绕过环境保护（`can_admins_bypass=true`；本仓单所有者，已知边界；详见 [发布记录](release-records.md#定时发布人工审批门配置记录-2027-01-02-方案-c)）。
 
 定时触发时 CI 自动完成：
 
@@ -314,7 +327,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（2027-01-02 更新）**：`release.yml` 的 `on:` = `workflow_dispatch` + 注释的 `schedule`（**本地已注释，推送 master 后生效；2027-01-02 起临时停用**，待用户授权发布时恢复；恢复 = 取消注释并推送 master）+ 注释的 `push`。历史复核（2026-12-12）：`on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用；启用时 `cron: "0 12 * * 6"`（UTC），2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
+> **现状（2027-01-02 方案 C 更新）**：`release.yml` 的 `on:` = `workflow_dispatch`（不经过审批）+ `schedule`（**2027-01-02 方案 C 恢复：每周六 20:00 Asia/Shanghai；schedule 且存在可发布变更时需 `release-approval` 环境 required reviewers `CaoMeiYouRen` 人工批准**）+ 注释的 `push`。环境 `release-approval`：deployment branches 仅 `master`，无 environment secrets；workflow 改动推送 master 后生效。历史复核（2026-12-12）：`on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用；启用时 `cron: "0 12 * * 6"`（UTC），2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|
@@ -334,8 +347,9 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 1. ✅ **配置已解注释并推送 master（2026-12-01 起生效）**：取消 `on.schedule` 注释（`workflow_dispatch` 保留为手动入口）。`schedule` 只在默认分支的 workflow 文件上注册。
 2. ❌ **首窗口已运行并失败（2026-12-05，run `47560880522`）**：probe 判定有变更，但 `Pre-check release security alerts` 因新披露 high `GHSA-9qc3-h48f-7h96` 失败（已由 `bcffd768` 修复），未产出发布提交 / tag。下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）由 [backlog 延期项](../plan/backlog.md#延期-暂缓项) 继续取证；1.3.1 已消费全部待发布变更，该窗口预计走无变更短路，有变更轮改由下一有变更窗口回填。
 3. ⏳ **无变更短路仍待后续窗口**：确认「无待发布变更」轮次由 probe 在 install 前短路——probe 日志含 `::notice::No version changes since …`，step output 为 `has_changes=false`，release job 整体 skipped、run 为绿；不要按 `Auto version` 的旧 no-op 文案核对。
-4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。
+4. 需要「提交即发布」时再取消 `on.push` 注释；建议 `schedule` 稳定运行 2 周后再开 `push`（`push` 会让每个 master 提交都尝试发布，无变更时 no-op 但占用 CI 时间）。**注意（2027-01-02 方案 C）**：`probe` / `approval` 条件仅覆盖 `schedule`；未来启用 `on.push` 前必须同步扩展审批门与 probe / major 拦截覆盖，不能直接取消注释，否则 push 发布将跳过人工审批。
 5. 回滚开关：先注释掉 `push`，再注释 `schedule`，推送后即恢复手动发布；已发布的版本按「已知限制与排查」回滚（镜像 tag 回退 / `npm deprecate`）。逐条命令与 2026-12-01 复核结果见[发布记录 · 定时发布启用记录](release-records.md#定时发布启用记录-2026-12-01-已启用)。
+6. **2027-01-02 方案 C**：恢复 `schedule` 并加装 GitHub Environment `release-approval` 人工审批（required reviewers `CaoMeiYouRen`；branch policy 仅 `master`；无环境 secrets）；`workflow_dispatch` 不经过审批。临时停用仍为注释 `schedule` 三行并推送；详见上节。
 
 本地 dry-run 预演（2026-10-31，HEAD `05719601`，未推送）：
 
@@ -351,24 +365,25 @@ git status --porcelain           # 空（无版本 / 日志副作用）
 
 ### CI 发布行为
 
-`release.yml`（`workflow_dispatch` 手动触发 + 2026-12-01 起 `schedule` 定时触发）依次执行：
+`release.yml`（`workflow_dispatch` 手动触发 + `schedule` 定时触发；2027-01-02 方案 C 起 schedule 有变更时需 Environment 人工审批）依次执行：
 
-1. （仅 `schedule` 触发）`Release probe` 只读探测：无变更短路；命中 `major` 输出 `requires_manual_confirmation=true`，`release` job 跳过并由 `Release major confirmation required` job 失败提示人工确认（`workflow_dispatch` 不经过 probe）；
-2. `pnpm audit` 两步（全量信号 `|| true` 不阻断 + prod 阻断 `--ignore-registry-errors` + 显式公共 registry，命令同 `test.yml`）与 `Pre-check release security alerts` 只读预检：都在自动版本提升之前——审计红 / 告警红不得先提升版本并推送 master；
-3. （仅 `schedule` 触发）`Auto version & changelog`：自动版本提升 + CHANGELOG 生成 + 提交推送（`pnpm release:auto-version` 脚本化执行）；
-4. lint → **文档与治理门禁**（`pnpm run gates:docs`，与 `test.yml` 同集合，单点声明见 `scripts/run-doc-gates.mjs`）→ typecheck → test → build（质量门，任一失败即中止）→ `Build platform`（`pnpm --filter @dependfix/platform build`；根 build 只含 `./packages/*`，平台构建必须单独前置）；
-5. `Verify changelog is up to date`：校验七份 CHANGELOG（根级 + `packages/cli` / `packages/core` / `packages/engine` / `packages/skills` / `packages/mcp` / `apps/platform`）已包含当前版本段，并用 `--fresh` 按当前 git 历史重算该段条目、拦截「生成后又有新 commit」的陈旧日志；已打 tag 的段允许人工编辑不参与比对，浅克隆 / 无 tag 时 warning 放行（不当通过证据）；该步骤依赖完整历史（`checkout` 为 `fetch-depth: 0`，改浅会使 `--fresh` 降级为 warning 放行）；
-6. `Check release security alerts`：发布前安全告警门禁（`pnpm run check:release-security`）——critical 一律阻断（含 dismissed）、high 需台账豁免、API / token 异常 fail-closed（口径见 [安全规范 §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)）；
-7. `Release preflight`：`pnpm release:preflight` 用真实 tarball 安装并断言 `dependfix --version` 等于包版本（放在便宜门禁之后：被拦下的轮次不必付安装成本；见「发布链预演与安装实测」）；
-8. `pnpm release:publish`：
+1. （仅 `schedule` 触发）`Release probe` 只读探测：无变更短路（`approval` / `release` 跳过）；命中 `major` 或探测异常输出 `requires_manual_confirmation=true`，`approval` / `release` 跳过并由 `Release major confirmation required` job 失败提示人工确认；
+2. （仅 `schedule` 且有可发布变更且非 major）`Release approval`：进入 GitHub Environment `release-approval` 等待 required reviewer `CaoMeiYouRen` 批准；未批准 / 拒绝 / 30 天超时不会运行 `release`；批准后进入下一步（`workflow_dispatch` 不经过本 job）；
+3. `pnpm audit` 两步（全量信号 `|| true` 不阻断 + prod 阻断 `--ignore-registry-errors` + 显式公共 registry，命令同 `test.yml`）与 `Pre-check release security alerts` 只读预检：都在自动版本提升之前——审计红 / 告警红不得先提升版本并推送 master；
+4. （仅 `schedule` 触发）`Auto version & changelog`：自动版本提升 + CHANGELOG 生成 + 提交推送（`pnpm release:auto-version` 脚本化执行）；
+5. lint → **文档与治理门禁**（`pnpm run gates:docs`，与 `test.yml` 同集合，单点声明见 `scripts/run-doc-gates.mjs`）→ typecheck → test → build（质量门，任一失败即中止）→ `Build platform`（`pnpm --filter @dependfix/platform build`；根 build 只含 `./packages/*`，平台构建必须单独前置）；
+6. `Verify changelog is up to date`：校验七份 CHANGELOG（根级 + `packages/cli` / `packages/core` / `packages/engine` / `packages/skills` / `packages/mcp` / `apps/platform`）已包含当前版本段，并用 `--fresh` 按当前 git 历史重算该段条目、拦截「生成后又有新 commit」的陈旧日志；已打 tag 的段允许人工编辑不参与比对，浅克隆 / 无 tag 时 warning 放行（不当通过证据）；该步骤依赖完整历史（`checkout` 为 `fetch-depth: 0`，改浅会使 `--fresh` 降级为 warning 放行）；
+7. `Check release security alerts`：发布前安全告警门禁（`pnpm run check:release-security`）——critical 一律阻断（含 dismissed）、high 需台账豁免、API / token 异常 fail-closed（口径见 [安全规范 §5.9](../standards/security.md#_5-9-发布前安全告警门禁-dependabot-alerts-code-scanning-2026-10-29-用户决策)）；
+8. `Release preflight`：`pnpm release:preflight` 用真实 tarball 安装并断言 `dependfix --version` 等于包版本（放在便宜门禁之后：被拦下的轮次不必付安装成本；见「发布链预演与安装实测」）；
+9. `pnpm release:publish`：
    - **只发布"本地版本未出现在 npm registry"的包**（fetch 直连 registry 对比，见 [经验归档 §三十二](../design/governance/experience-archive.md)），无待发布版本时安全退出（天然处理包版本不同步）；
    - 在 pnpm 项目内部调用 `pnpm publish`：自动替换 `workspace:*` 为实际版本，发布顺序按 `publishOrder`（`@dependfix/core` / `@dependfix/engine` / `@dependfix/skills` 先于 `dependfix` / `@dependfix/mcp`）；
    - 通过 **OIDC trusted publishing** 认证（`id-token: write` + npmjs.com 的 Trusted Publisher 配置），无需 `NPM_TOKEN`；
    - 发布前校验 **HEAD 锚点**（HEAD 必须 touch 待发布包路径，防误在非发布提交执行）；
    - 发布成功后本地创建 `<pkg>@<version>` 格式的 annotated git tag（如 `dependfix@0.1.1`）+ `v<锚版本>` 聚合 tag（锚 = 主交付物优先，见"GitHub Release 自动化"）；
    - **幂等自愈**：npm 已发布但本地无 tag（上次发布中途失败等中间态）时自动补 annotated tag（HEAD 锚点校验通过才打，否则安全跳过），并计入 v tag 锚点解析——重跑 CI 即可全链路恢复，无需手动补打（见"tag 策略与包版本不同步"）；
-9. `Push release tags`：将 `release:publish` 创建的本地 tag 推送到 GitHub（`git push <url> --tags`，显式 token URL + 推送后核验，通过 `GITHUB_TOKEN` 认证）；
-10. `Create GitHub Release`（`pnpm release:github`）：读 `release-publish-result.json` 为本轮发布创建聚合 GitHub Release——tag 为 `v<锚版本>`，notes 为版本矩阵 + 根 CHANGELOG 最新段（core-only 轮次取锚包包级段）；**alpha / beta / rc 标 pre-release，0.x 正式版不标**（与 npm `latest` 一致）；**追加**：`Trigger Docker build with platform-x.y.z tag` 以 `--ref v<锚版本>` 派发 docker workflow（镜像内容钉在发布提交上，见「Docker 镜像复核」）；Release 已存在则跳过，创建失败仅警告不阻断（npm 已发布完成，可后补 `gh release create`）。docker 工作流在 merge 后自动跑双架构原生冒烟与历史 tag 巡检（失败仅告警，见[发布管线设计 §4.6](../design/governance/release-pipeline.md#_4-6-发布后镜像冒烟与历史-tag-巡检-2026-11-12-m58-4)）。
+10. `Push release tags`：将 `release:publish` 创建的本地 tag 推送到 GitHub（`git push <url> --tags`，显式 token URL + 推送后核验，通过 `GITHUB_TOKEN` 认证）；
+11. `Create GitHub Release`（`pnpm release:github`）：读 `release-publish-result.json` 为本轮发布创建聚合 GitHub Release——tag 为 `v<锚版本>`，notes 为版本矩阵 + 根 CHANGELOG 最新段（core-only 轮次取锚包包级段）；**alpha / beta / rc 标 pre-release，0.x 正式版不标**（与 npm `latest` 一致）；**追加**：`Trigger Docker build with platform-x.y.z tag` 以 `--ref v<锚版本>` 派发 docker workflow（镜像内容钉在发布提交上，见「Docker 镜像复核」）；Release 已存在则跳过，创建失败仅警告不阻断（npm 已发布完成，可后补 `gh release create`）。docker 工作流在 merge 后自动跑双架构原生冒烟与历史 tag 巡检（失败仅告警，见[发布管线设计 §4.6](../design/governance/release-pipeline.md#_4-6-发布后镜像冒烟与历史-tag-巡检-2026-11-12-m58-4)）。
 
 ### GitHub Release 自动化
 

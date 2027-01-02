@@ -260,3 +260,42 @@ dependfix@1.2.0          sha512-muhLd7UDgSIEdgcN9aROu/UfRmfxw7IyhfIy/SD0FUkp35WJ
 - **待回填**：无变更短路轮与有变更轮全链读数分开取证——1.3.1 已消费全部待发布变更；下一实际触发的 schedule 窗口（12-12 延迟运行则计入，否则顺延 12-19）预计走无变更短路；有变更轮改由下一有变更窗口回填。[backlog 延期项](../plan/backlog.md#延期-暂缓项)「定时发布首窗口取证」承接，回填点 [发布管线设计 §4.8](../design/governance/release-pipeline.md#_4-8-无变更周空跑短路-2026-11-25-d3-决策)。
 - **残余边界**：`getUntaggedReleaseVersion` 仅检查 core 版本；若某轮仅 mcp / platform 变更且发布中断，更晚发布的 mcp / platform 未打 tag 不会被 probe 发现（根包按 publishOrder 先发布并打 tag，不受影响）——既有问题，后续评估扩展检查范围。
 - 构建复用取证（发布提交 skip 条件 + cold / warm 读数 + 4 tag × 3 registry 回读矩阵）依赖窗口，读数在该项内回填。
+
+### 定时发布人工审批门配置记录（2027-01-02，方案 C）
+
+> 目的：保留每周六 20:00 定时发布，同时用 GitHub Environment 人工审批把定时触发与真正发布隔开，避免未授权自动发布；仅适用于 dependfix（不推广其它仓）。workflow 改动推送 master 后生效；本批不执行正式发布动作。
+
+**环境配置（2027-01-02 API 实配）**
+
+| 项 | 值 |
+|:--|:--|
+| Environment | `release-approval`（id `32961983698`；仓库 PUBLIC） |
+| Required reviewers | `CaoMeiYouRen`（User id `40430746`）；`prevent_self_review=false` |
+| Deployment branches | selected branches，仅 `master`（policy id `73743086`；`protected_branches=false`、`custom_branch_policies=true`） |
+| Wait timer / secrets | wait_timer=0；environment secrets `total_count=0`（不配置环境 secrets） |
+| 配置方式 | `gh api -X PUT .../environments/release-approval` + `POST .../deployment-branch-policies`；复验 `GET` 返回 reviewers / branch policy 一致 |
+
+**Workflow 变更（`.github/workflows/release.yml`）**
+
+- 恢复 `on.schedule`（`cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`）；`on.push` 仍注释。
+- 新增 `approval` job（`needs: probe`、`environment: release-approval`、`permissions: {}`（不请求 GitHub token）、无 `timeout-minutes` 覆盖），条件 = `schedule` && `probe` 成功 && `has_changes != 'false'` && `requires_manual_confirmation != 'true'`；仅在存在可发布变更且非 major / 探测异常时进入审批。
+- `release` job：`needs: [probe, approval]`；条件为 `!cancelled() && (github.event_name != 'schedule' || (probe 成功 && has_changes != 'false' && requires_manual_confirmation != 'true' && approval.result == 'success'))`；`!cancelled()` 使 `workflow_dispatch` 在 `approval` 跳过时仍直接运行。
+- 流程：`schedule → probe →（无变更：跳过 approval/release；major/异常：major-guard 失败并跳过；有变更且非 major：approval[release-approval 等待批准]）→ release（auto-version → 质量/文档/安全门禁 → publish/tag/Release/Docker）`。`workflow_dispatch` 跳过 probe/approval。
+
+**行为与边界**
+
+- 未批准：`approval` 处于 `Waiting`，`release` 不启动，因此不会 auto-version、不会打 tag、不会发布 npm / Docker / GitHub Release；
+- 拒绝：`approval` 失败、run 失败，`release` 不运行；
+- 超时：按 GitHub 文档，等待审批的 job 若 30 天未批准会自动失败，`release` 不运行；
+- 审批人：`CaoMeiYouRen`（required reviewer）；审批入口：Actions run → **Review deployments** → `release-approval` → **Approve and deploy** / **Reject**；
+- 临时停用：注释 `release.yml` 的 `schedule` 三行并推送 master（仅保留手动发布）；恢复：取消注释并推送 master；审批环境保留；
+- 并发与等待：审批 job 处于 Waiting 时占用 workflow 级 `concurrency` 组（<span v-pre>`Release-${{ github.ref }}`</span>，`cancel-in-progress: false`），等待期间新的发布 run 会在同组排队，需先对遗留 Waiting run 执行 Reject / Cancel；
+- 已知边界：GitHub 管理员默认可绕过环境保护（`can_admins_bypass=true`；REST API 未提供关闭字段；本仓为单所有者仓，审批人=管理员）；单审批人可用性；未来启用 `on.push` 前必须同步扩展 approval / probe 覆盖，否则 push 发布将跳过审批（当前 `on.push` 仍注释）。
+
+**验证与 Review**
+
+- 环境 API 复验：required_reviewers 含 `CaoMeiYouRen`；branch policy 仅 `master`；secrets 0。
+- 单测：`pnpm exec vitest run scripts/release-major-gate.test.mjs` → 5 passed（schedule 恢复、approval 条件、release needs/if、major guard、workflow_dispatch 旁路）。
+- 文档门禁：`pnpm run gates:docs` 23 项通过；`git diff --check` 通过。
+- 独立 code-reviewer Review Gate Pass（安全角度：审批 gate 未被旁路、schedule/dispatch 条件、权限最小化）；工件 `artifacts/review-gate/2027-01-02-release-approval.md`。
+- 首次真实审批将在下周六 20:00 Asia/Shanghai schedule 窗口（GitHub schedule 可能延迟）体现；本次不手动触发 schedule / workflow_dispatch。

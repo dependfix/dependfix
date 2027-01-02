@@ -50,11 +50,14 @@ CI（workflow_dispatch）：质量门（lint/typecheck/test/build）
 ### 2.2 B 模式（2026-12-01 已启用 `schedule`；`push` 仍未启用）
 
 > **启用记录（2026-12-01）**：按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」，`on.schedule` 已解注释（首个窗口 2026-12-05），启用清单 8 项现状见 [release.md](../../guide/release.md)「自动发布启用清单」。`on.push`（提交即发布）仍未启用；回滚开关 = 注释 `schedule` 段并推送。
+>
+> **2027-01-02 方案 C 追加**：`schedule` 已恢复并加装 GitHub Environment `release-approval` 人工审批（仅 schedule 且存在可发布变更时；`workflow_dispatch` 不经过审批）；详见 [定时发布 Environment 人工审批门（方案 C）](./2027-01-02-release-approval-environment.md) 与 [§4.10](#_4-10-定时发布-environment-人工审批门-2027-01-02-方案-c)。
 
 版本提升在 **CI 内**自动完成（semantic-release 式全自动），**唯一写回动作**为 release commit + tags：
 
 ```
 CI（schedule）：probe（只读；无变更 → install 前短路整个 release job）
+     → approval（仅 schedule + probe 成功 + has_changes != false + requires_manual_confirmation != true：进入 Environment release-approval 等待 required reviewer CaoMeiYouRen 批准；未批准 / 拒绝 / 30 天超时 → release 不运行）
      → release:plan → release:version → pnpm changelog
      → git commit（chore(release): x.y.z [skip ci] + release notes body）→ push master
      → 质量门 → changelog 校验 → release:publish → push tags
@@ -279,6 +282,12 @@ tag，失败前已推送的 digest 对已发布产物无实际收益——故「
 - **阻断**：`release` job 条件增加 `needs.probe.result == 'success'` 与 `needs.probe.outputs.requires_manual_confirmation != 'true'`，命中的 `schedule` 轮跳过发布；独立 job `Release major confirmation required`（`major-guard`，仅 `schedule` 且确认标记为 true）失败并在日志输出 `::error::` 提示，要求人工复核 `Breaking-Review:` 记录、破坏性影响与版本/迁移/发布说明后改用 `workflow_dispatch` 手动发布。`workflow_dispatch` 不运行 `probe`，保留人工放行通道；常规 minor / patch 的 `schedule` 发布仍自动继续。
 - **测试**：`scripts/create-release-plan.test.mjs` 覆盖 `!` / footer `BREAKING CHANGE:` 判 major 输出确认标记、engines-only 例外不触发；`scripts/release-major-gate.test.mjs` 校验 workflow 的 probe 输出、release 跳过条件、guard 失败与 `workflow_dispatch` 通道。
 - **边界**：探测异常转人工确认（`requires_manual_confirmation=true`）而非自动发布；未标注 breaking 的破坏性变更仍需人工在 review 时修正（与 §3.1 / §4.3 人工兜底一致）。
+
+### 4.10 定时发布 Environment 人工审批门（2027-01-02 方案 C）
+
+- **记录**：见 [定时发布 Environment 人工审批门（方案 C）](./2027-01-02-release-approval-environment.md)；环境 `release-approval`（required reviewers `CaoMeiYouRen`、deployment branches 仅 `master`、无环境 secrets）。
+- **Workflow**：`release.yml` 恢复 `schedule`；新增 `approval` job（`needs: probe`、`environment: release-approval`、`permissions: {}`（不请求 GitHub token）、条件 = `schedule` + probe 成功 + `has_changes != 'false'` + `requires_manual_confirmation != 'true'`）；`release` job `needs: [probe, approval]`，schedule 分支要求 `needs.approval.result == 'success'`；`workflow_dispatch` 以 `!cancelled()` 覆盖默认 success 检查，跳过 probe/approval 直接发布。
+- **边界**：未批准不启动 release（不会 auto-version / publish / tag / GitHub Release / Docker 派发）；拒绝则 run 失败；30 天未批准 GitHub 自动判定失败；管理员绕过环境保护为 GitHub 平台边界（单所有者仓已披露）。
 
 ## 5. 文件映射
 

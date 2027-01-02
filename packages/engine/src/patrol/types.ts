@@ -27,6 +27,8 @@ export type PatrolDisposition =
     | 'fix-optional'
     | 'waiver-candidate'
     | 'needs-review'
+    | 'waived'
+    | 'observed'
     | 'record-only'
     | 'source-failure'
 export type PatrolChangeKind = 'new' | 'changed' | 'unchanged' | 'closed' | 'source-failure'
@@ -154,6 +156,11 @@ export interface PatrolShadowItem {
     maxAttempts: number
     waiverAllowed: boolean
     waiverReviewDays: number | null
+    waiverId?: string
+    waiverCategory?: string
+    waiverExpiresAt?: string
+    waiverFile?: string
+    observedBasis?: string[]
     reason: string
     mapping: PatrolMapping
     dispatch: PatrolDispatchSuggestion | null
@@ -182,6 +189,9 @@ export interface PatrolRunCounts {
     sourceFailures: number
     shadowItems: number
     needsMapping: number
+    blockingAlerts: number
+    waivedAlerts: number
+    observedAlerts: number
 }
 
 export interface PatrolRunReport {
@@ -269,5 +279,8 @@ export function emptyPatrolCounts(): PatrolRunCounts {
         sourceFailures: 0,
         shadowItems: 0,
         needsMapping: 0,
+        blockingAlerts: 0,
+        waivedAlerts: 0,
+        observedAlerts: 0,
     }
 }

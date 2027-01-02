@@ -19,6 +19,7 @@ import {
 } from './config'
 import { listPatrolRepositories } from './repos'
 import { PatrolStore } from './store'
+import { createOctokitPatrolWaiverReader, evaluatePatrolRepoWaivers } from './waivers'
 import type {
     PatrolConfig,
     PatrolDispatchSummary,
@@ -64,6 +65,7 @@ export interface PatrolCliDeps {
     dispatchItems?: (report: PatrolRunReport, store: PatrolStore, options: PatrolDispatchOptions) => Promise<PatrolDispatchSummary>
     dispatchToken?: string
     fetchImpl?: typeof fetch
+    loadWaivers?: PatrolCollectorDeps['loadWaivers']
 }
 
 export function parsePatrolArgs(argv: string[]): PatrolCliArgs {
@@ -173,18 +175,32 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     const token = tokenResolution.token
     const secrets = [token, dispatchToken].filter((value): value is string => Boolean(value))
     try {
+        let octokit: ReturnType<ReturnType<typeof fromPat>['getOctokit']> | null = null
+        const getOctokit = () => {
+            octokit ??= fromPat(token).getOctokit()
+            return octokit
+        }
         const listRepositories = deps.listRepositories
-            ?? ((patrolConfig: PatrolConfig) => listPatrolRepositories(fromPat(token).getOctokit(), patrolConfig.owners))
+            ?? ((patrolConfig: PatrolConfig) => listPatrolRepositories(getOctokit(), patrolConfig.owners))
         const fetchAlerts = deps.fetchAlerts
             ?? ((repo: string, options: { codeScanningEnabled: boolean }) => fetchGateAlerts({
                 repo,
                 tokens: { dependabot: token, codeScanning: token },
                 codeScanningEnabled: options.codeScanningEnabled,
             }))
+        const loadWaivers = deps.loadWaivers
+            ?? ((repo: string, alerts: Parameters<NonNullable<PatrolCollectorDeps['loadWaivers']>>[1]) =>
+                evaluatePatrolRepoWaivers({
+                    repo,
+                    alerts,
+                    reader: createOctokitPatrolWaiverReader(getOctokit(), repo),
+                    now: (deps.now ?? (() => new Date()))(),
+                }))
         report = await runPatrolShadow(config, store, {
             token,
             listRepositories,
             fetchAlerts,
+            loadWaivers,
             now: deps.now,
         })
         if (args.dispatch) {
@@ -225,6 +241,7 @@ export async function runPatrolCli(argv: string[], deps: PatrolCliDeps = {}): Pr
     stdout(`alerts open/dismissed: ${report.counts.alertsOpen}/${report.counts.alertsDismissed}`)
     stdout(`diff new/changed/unchanged/closed: ${report.counts.newAlerts}/${report.counts.changedAlerts}/${report.counts.unchangedAlerts}/${report.counts.closedAlerts}`)
     stdout(`source failures: ${report.counts.sourceFailures}`)
+    stdout(`alerts blocking/waived/observed: ${report.counts.blockingAlerts}/${report.counts.waivedAlerts}/${report.counts.observedAlerts}`)
     stdout(`shadow items: ${report.counts.shadowItems} (needs mapping ${report.counts.needsMapping})`)
     stdout(`report: ${reportPath}`)
     if (dispatchSummary) {

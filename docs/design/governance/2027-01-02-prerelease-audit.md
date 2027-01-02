@@ -67,10 +67,10 @@
   - `@dependfix/skills` 2.0.0 不变（不发布）
 - **发布前置门禁现状**：周回归 Pass（§1）；安全告警门禁 PASS（§2）；`check:release-audit` OK（§2）；`check:audit-cadence` OK；`lint/lint:css/typecheck/test/build/gates:docs` Pass；平台构建通过；`release:preflight` PASS；`verify:changelog` / `--fresh` PASS（当前版本段）。
 - **发布所需后续（待用户授权后）**：`release:plan` 人工复核 → `release:version` → `pnpm changelog` 生成新版本段并更新各 CHANGELOG → `verify:changelog --fresh` → 提交 → `release.yml`（`workflow_dispatch` 或周六 schedule）执行安全 / UI 门禁与 `release:publish`；release notes 以根 `CHANGELOG.md` 新版本段为正文，需包含本次核心变更（安全巡查与派发、豁免 v0.2 平台 P1 / report 模式、依赖安全补丁、caomei-ui 1.9.2 等）与发布包矩阵。
-- **风险提示**：`release.yml` 的周六 20:00 Asia/Shanghai 定时发布仍启用（`on.push` 注释）；当前已过 20:00 窗口但 GitHub schedule 可能延迟触发；若本次不允许自动发布，需用户决定是否临时停用 schedule。本次未触发 release / tag / `workflow_dispatch`，也未修改版本或 CHANGELOG。
+- **风险提示 / 处置（2027-01-02 更新）**：检查时 `release.yml` 的周六 20:00 Asia/Shanghai 定时发布原仍启用（`on.push` 注释）；用户 2027-01-02 决定**本次不发布并临时停用**该 schedule（已在 `release.yml` 注释 `on.schedule`（推送 master 后生效），恢复方式见该文件注释与 [发布指南](../../guide/release.md)；`workflow_dispatch` 手动入口保留，正式发布仍需用户授权），避免未经授权自动发布 v2.2.0。本次未触发 release / tag / `workflow_dispatch`，也未修改版本或 CHANGELOG。
 
 ## 5. 落档与残余
 
 - 本记录作为 `audit-ledger.md` 2027-01-02 `security` 与 `ui` 两条 standard pass 的精简摘要证据；原始日志 / 截图 / 结果在 gitignored `artifacts/audits/2027-01-02/`（含 `regression-weekly.log`、`release-security.log`、`audit-prod.log`、`audit-full.log`、`visual.log`、`e2e.log`、`ui-audit-test.log`、`ui-audit-results.jsonl`、10 张截图、`platform-build.log`）。
-- **未覆盖 / 残余**：真机移动端与非 Chromium 内核未验证；`axe-core` 未安装；运行面周检本机 `UNKNOWN`（镜像源 403）；全量 E2E / 视觉为本地 Chromium；未执行真实发布 / 镜像构建 / npm 发布；定时发布 schedule 风险见 §4。
+- **未覆盖 / 残余**：真机移动端与非 Chromium 内核未验证；`axe-core` 未安装；运行面周检本机 `UNKNOWN`（镜像源 403）；全量 E2E / 视觉为本地 Chromium；未执行真实发布 / 镜像构建 / npm 发布；定时发布 schedule 已按用户决定临时停用（见 §4）。
 - **发布状态**：**尚未发布**；未打 tag、未触发 release / npm / Docker 发布类 `workflow_dispatch`；等待用户再次授权。

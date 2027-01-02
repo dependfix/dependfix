@@ -2,17 +2,19 @@ name: Release
 on:
   # 手动发布入口（首次发布 / 补发 / 回滚后重发）
   workflow_dispatch:
-  # 定时自动发布：每周六 20:00（Asia/Shanghai 显式时区；IANA timezone 由 GitHub Actions 原生支持）
-  # 2026-12-01 按用户 2026-11-15 决策启用（「1.1.0 后观察 2 周」，观察窗 2026-11-29 到期）：
+  # 定时自动发布：**【2027-01-02 起临时停用】**
+  # 2027-01-02 用户决定：本次不发布（正式发布需用户另行授权），临时停用周六 20:00 定时发布，
+  # 避免未经授权自动发布 v2.2.0。手动入口 workflow_dispatch 保留；正式发布仍须用户授权。
+  # 恢复方式：取消下方三行注释并推送 master（无需改其它文件）；原配置为每周六 20:00
+  # （Asia/Shanghai 显式时区；IANA timezone 由 GitHub Actions 原生支持）。
+  # 历史：2026-12-01 按用户 2026-11-15 决策启用（「1.1.0 后观察 2 周」，观察窗 2026-11-29 到期）；
   # 启用前已逐项核对发布指南「自动发布启用清单」8 项现状；真实环境矩阵门槛仍 pending、
   # CI 稳定性按已披露豁免延续（见 docs/design/governance/release-1.0-readiness.md 与
   # docs/guide/release.md、docs/guide/release-records.md 的启用记录）。
-  # 回滚开关：注释掉本段 schedule 即恢复手动发布，无需改其它文件。
-  # 首个窗口 2026-12-05；观察 2 个窗口，异常立即注释恢复手动。
-  # 注意：GitHub schedule 为 best-effort，可能延迟数小时；需要精确时刻时用外部定时器调用 workflow_dispatch。
-  schedule:
-    - cron: "0 20 * * 6"
-      timezone: "Asia/Shanghai"
+  # 原回滚开关：注释掉本段 schedule 即恢复手动发布；GitHub schedule 为 best-effort 可能延迟数小时。
+  # schedule:
+  #   - cron: "0 20 * * 6"
+  #     timezone: "Asia/Shanghai"
   # 「提交即发布」仍未启用：建议 schedule 稳定运行 2 周后再评估（需用户另行授权）。
   # push:
   #   branches:
@@ -131,7 +133,7 @@ jobs:
       # - 无待发布变更时脚本内部安全 no-op（notice 退出，job 不红）；
       # - 提交推送使用显式 token URL（不依赖 insteadOf，见经验归档 §二十六）；
       #   详细行为见 scripts/auto-version.mjs。
-      # 2026-12-01 已启用 schedule（见文件头 on.schedule）；push 触发仍保持注释。
+      # 2026-12-01 曾启用 schedule（见文件头 on.schedule）；2027-01-02 起临时停用；push 触发保持注释。
       - name: Auto version & changelog (schedule only)
         if: github.event_name == 'schedule'
         env:

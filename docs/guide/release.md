@@ -56,9 +56,11 @@
 |------|----------|----------|----------|
 | 首次发布 `0.1.0` | 手动（一次性） | npm 账号登录（`npm login`） | `pnpm publish`（本地） |
 | 后续版本 `0.1.1+`（0.x 阶段） | **`workflow_dispatch` 手动触发** | **OIDC Trusted Publishing**（无 `NPM_TOKEN`） | `pnpm release:publish`（CI） |
-| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用，每周六 20:00 Asia/Shanghai 显式时区）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
+| `1.0.0+`（正式版） | **手动 `workflow_dispatch`** + **定时 `schedule`（2026-12-01 启用；2027-01-02 起临时停用，待用户授权发布时恢复）** | OIDC Trusted Publishing | `pnpm release:publish`（CI） |
 
-> **定时发布已启用（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 20:00（Asia/Shanghai）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
+> **2027-01-02 临时停用**：用户决定本次不发布（正式发布需另行授权），已在本地注释 `release.yml` 的 `on.schedule`（推送 master 后生效）；恢复方式 = 取消注释并推送 master（手动入口 `workflow_dispatch` 保留，正式发布仍需授权）。以下为 2026-12-01 启用记录（历史口径）。
+>
+> **定时发布启用记录（2026-12-01）**：`release.yml` 的 `on.schedule` 已按用户 2026-11-15 决策「1.1.0 后观察 2 周启用」解注释（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布），首个窗口 = **2026-12-05 20:00（Asia/Shanghai）**。`on.push`（提交即发布）**仍未启用**，建议 `schedule` 稳定运行 2 周后再评估。启用前已逐项核对「自动发布启用清单」8 项现状，G3 `pending` / G4 豁免按披露口径显式记录（见下方清单与[发布记录](release-records.md#定时发布启用记录-2026-12-01-已启用)）。发布前安全告警门禁已在 `release.yml` 内强制执行（见「发布前安全检查」），定时发布同样受约束。自动发布逻辑（版本提升 + 日志生成 + 提交推送）无需额外配置。
 >
 > 发布底层始终是 **`pnpm publish`**（`release:publish` 内部调用它），它会自动把 `workspace:*` 依赖替换为实际版本号，保证发布产物可被消费者正常安装。**不要改用裸 `npm publish`**：npm 不会替换 `workspace:*`，会把字面量发布到 registry。
 
@@ -297,7 +299,9 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ## 定时自动发布（2026-12-01 已启用，`push` 仍未启用）
 
-`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。
+> **2027-01-02 临时停用**：用户决定本次不发布（正式发布需另行授权），已在本地注释 `release.yml` 的 `on.schedule`（推送 master 后生效；恢复方式 = 取消注释并推送 master；手动入口 `workflow_dispatch` 保留；正式发布仍需用户授权），避免未经授权自动发布 v2.2.0。标题沿用历史表述以保持既有锚点。
+>
+> 以下为历史启用口径：`release.yml` 的 `on.schedule` 已于 2026-12-01 解注释启用（每周六 20:00 Asia/Shanghai 显式时区，参照 momei），首个窗口 2026-12-05；`on.push`（提交即发布）仍未启用。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」；回滚开关 = 注释 `on.schedule` 段并推送，即恢复手动发布（安全告警门禁已内置于 `release.yml`，见「发布前安全检查」）。
 
 > **major 人工确认门禁（2026-12-20 加装）**：`schedule` 的只读 `probe` 判定发布计划含 `major`（破坏性 `!` / `BREAKING CHANGE:` 且不属 `engines-only → minor` 例外）或探测异常时，输出 `requires_manual_confirmation=true` 与 `major_packages`；`probe` job 自身失败（checkout / setup 等）同样因 `needs.probe.result == 'success'` 跳过自动发布。`release` job 不再继续，`Release major confirmation required` job 失败并给出人工确认提示；人工复核 `Breaking-Review:` 记录、破坏性影响与版本/迁移/发布说明后，使用 `workflow_dispatch` 手动发布。`workflow_dispatch` 不经过该探测（人工触发即人工确认）；常规 minor / patch 的 `schedule` 发布保持自动。
 
@@ -310,7 +314,7 @@ pnpm release:preflight --out-dir=artifacts/release-preflight   # 额外写 prefl
 
 ### 自动发布启用清单（1.0.0 后）
 
-> **现状（末次复核 2026-12-12）**：`release.yml` 的 `on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用；启用时 `cron: "0 12 * * 6"`（UTC），2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
+> **现状（2027-01-02 更新）**：`release.yml` 的 `on:` = `workflow_dispatch` + 注释的 `schedule`（**本地已注释，推送 master 后生效；2027-01-02 起临时停用**，待用户授权发布时恢复；恢复 = 取消注释并推送 master）+ 注释的 `push`。历史复核（2026-12-12）：`on:` = `workflow_dispatch` + **`schedule`（2026-12-01 启用；启用时 `cron: "0 12 * * 6"`（UTC），2026-12-12 改为 `cron: "0 20 * * 6"` + `timezone: "Asia/Shanghai"`，等价时刻）**；`push`（master）**仍保留为注释**。启用依据为用户 2026-11-15 决策「1.1.0 后观察 2 周启用」（观察窗 2026-11-29 到期，1.2.0 已于 2026-11-21 发布）——**该决策覆盖「G1-G8 全绿」前置**，G3 `pending` 与 G4 豁免按披露口径记录、不写成全绿；启用后观察 2 个窗口，异常立即注释 `schedule` 恢复手动。**GitHub schedule 为 best-effort，实际触发可能延迟数小时（2026-12-05 首窗口延迟约 7h39m）；需要精确时刻时用外部定时器调用 `workflow_dispatch`。**
 
 | # | 前置项 | 要求 | 现状（以各行标注日期为准） |
 |:--|:--|:--|:--|

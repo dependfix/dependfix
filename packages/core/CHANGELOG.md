@@ -1,5 +1,15 @@
 # @dependfix/core
 
+# [1.6.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.5.0...@dependfix/core@1.6.0) (2027-01-02)
+
+
+### ✨ 新功能
+
+* **core:** 新增告警豁免报告契约与汇总字段 ([4ed6b80](https://github.com/dependfix/dependfix/commit/4ed6b80))
+* **core:** 补充豁免匹配的复审到期标记 ([648381e](https://github.com/dependfix/dependfix/commit/648381e))
+* **engine:** 抽取 v0.2 告警豁免共享核心 ([fc6d38f](https://github.com/dependfix/dependfix/commit/fc6d38f))
+* **engine:** 接入 v0.2 豁免报告与 dismissed 快照 ([6eccdd3](https://github.com/dependfix/dependfix/commit/6eccdd3))
+
 # [1.5.0](https://github.com/dependfix/dependfix/compare/@dependfix/core@1.4.0...@dependfix/core@1.5.0) (2026-12-26)
 
 

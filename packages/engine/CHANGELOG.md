@@ -1,5 +1,48 @@
 # @dependfix/engine
 
+# [2.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@2.1.0...@dependfix/engine@2.2.0) (2027-01-02)
+
+
+### ✨ 新功能
+
+* **cli:** 为 release profile 增加受控 repo-v1 启用路径 ([a634ea9](https://github.com/dependfix/dependfix/commit/a634ea9))
+* **core:** 补充豁免匹配的复审到期标记 ([648381e](https://github.com/dependfix/dependfix/commit/648381e))
+* **engine:** 实现 Code Scanning v0.2 豁免读取匹配与校验 ([c873d57](https://github.com/dependfix/dependfix/commit/c873d57)), closes [#20](https://github.com/dependfix/dependfix/issues/20) [#43](https://github.com/dependfix/dependfix/issues/43)
+* **engine:** 实现 gate 只读告警采集与 fail-closed 边界 ([ad6a695](https://github.com/dependfix/dependfix/commit/ad6a695))
+* **engine:** 实现 v0.2 固定内置 test-only observe ([1f05364](https://github.com/dependfix/dependfix/commit/1f05364))
+* **engine:** 实现豁免匹配、过期复审统计与读取校验测试 ([b8e8581](https://github.com/dependfix/dependfix/commit/b8e8581))
+* **engine:** 实现豁免文件 v0.1 安全读取与校验 ([e051ff7](https://github.com/dependfix/dependfix/commit/e051ff7))
+* **engine:** 抽取 v0.2 告警豁免共享核心 ([fc6d38f](https://github.com/dependfix/dependfix/commit/fc6d38f))
+* **engine:** 按项目与仓库聚合巡查派发任务 ([504b0c0](https://github.com/dependfix/dependfix/commit/504b0c0))
+* **engine:** 接入 v0.2 豁免报告与 dismissed 快照 ([6eccdd3](https://github.com/dependfix/dependfix/commit/6eccdd3))
+* **engine:** 接入豁免 report 模式摘要与报告输出 ([1e71d35](https://github.com/dependfix/dependfix/commit/1e71d35))
+* **engine:** 新增 gate Markdown 报告与 repo-v1 只读预览 ([a55a474](https://github.com/dependfix/dependfix/commit/a55a474))
+* **engine:** 新增 gate 只读判定核心与 token 解析 ([c6829fc](https://github.com/dependfix/dependfix/commit/c6829fc))
+* **engine:** 新增 legacy 与 repo-v1 只读等价双跑对账 ([f7d353b](https://github.com/dependfix/dependfix/commit/f7d353b))
+* **engine:** 新增 legacy-release 安全读取与 dependfix 台账回放 ([a5bd20f](https://github.com/dependfix/dependfix/commit/a5bd20f))
+* **engine:** 新增 momei-dual legacy-release 只读回放与固定白名单 ([e859bab](https://github.com/dependfix/dependfix/commit/e859bab))
+* **engine:** 新增 waiverMode=report 配置开关与禁用键防护 ([6fbd813](https://github.com/dependfix/dependfix/commit/6fbd813))
+* **engine:** 新增只读告警采集与差异影子队列 ([10aaf37](https://github.com/dependfix/dependfix/commit/10aaf37))
+* **engine:** 新增安全巡查影子运行 CLI 入口 ([7575090](https://github.com/dependfix/dependfix/commit/7575090))
+* **engine:** 新增旧台账到 repo-v1 候选 dry-run 生成 ([c9e0020](https://github.com/dependfix/dependfix/commit/c9e0020))
+* **engine:** 新增统一安全巡查策略与仓库枚举 ([a07ef88](https://github.com/dependfix/dependfix/commit/a07ef88))
+* **engine:** 新增巡查本机状态库与只读凭据解析 ([90e4889](https://github.com/dependfix/dependfix/commit/90e4889))
+* **engine:** 组装 gate 运行入口并补 release/repo-v1 防护 ([0370b00](https://github.com/dependfix/dependfix/commit/0370b00))
+* **engine:** 统一巡查支持仓库白名单与派发接线 ([b42a601](https://github.com/dependfix/dependfix/commit/b42a601))
+* **engine:** 补齐 Dependabot 告警 scope 与精确版本映射 ([f10b4b6](https://github.com/dependfix/dependfix/commit/f10b4b6))
+* **engine:** 巡查派发前读取并应用仓库告警豁免 ([6408d2a](https://github.com/dependfix/dependfix/commit/6408d2a))
+
+
+### 🐛 Bug 修复
+
+* **engine:** report-only 路径只读回退加载豁免文件 ([d6a6505](https://github.com/dependfix/dependfix/commit/d6a6505))
+* **engine:** 多仓 report 模式按目标仓库加载豁免文件 ([0dd33be](https://github.com/dependfix/dependfix/commit/0dd33be))
+* **engine:** 提升跨 major selector override 既有条目修复多版本升级回滚 ([2ab0db6](https://github.com/dependfix/dependfix/commit/2ab0db6))
+* **engine:** 收紧 no-fix 豁免匹配并扩展 release 类别白名单 ([3666b9d](https://github.com/dependfix/dependfix/commit/3666b9d))
+* **engine:** 消除巡逻派发地址尾部斜杠正则回溯风险 ([791fc00](https://github.com/dependfix/dependfix/commit/791fc00))
+* **engine:** 线性扫描去除 apiBase 尾斜杠修复 Code Scanning [#34](https://github.com/dependfix/dependfix/issues/34) ([5fc6d68](https://github.com/dependfix/dependfix/commit/5fc6d68))
+* **engine:** 验证命令超时按剩余预算夹取 ([84cb1e8](https://github.com/dependfix/dependfix/commit/84cb1e8))
+
 # [2.1.0](https://github.com/dependfix/dependfix/compare/@dependfix/engine@2.0.0...@dependfix/engine@2.1.0) (2026-12-26)
 
 

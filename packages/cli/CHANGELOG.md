@@ -1,5 +1,18 @@
 # dependfix
 
+# [2.2.0](https://github.com/dependfix/dependfix/compare/dependfix@2.1.0...dependfix@2.2.0) (2027-01-02)
+
+
+### ✨ 新功能
+
+* **cli:** 为 release profile 增加受控 repo-v1 启用路径 ([a634ea9](https://github.com/dependfix/dependfix/commit/a634ea9))
+* **cli:** 新增 dependfix gate 只读子命令 ([f4d286b](https://github.com/dependfix/dependfix/commit/f4d286b))
+* **cli:** 新增 gate-migrate 旧台账候选 dry-run 命令 ([3f62435](https://github.com/dependfix/dependfix/commit/3f62435))
+* **cli:** 新增 gate-reconcile 只读双跑对账命令 ([5751b7a](https://github.com/dependfix/dependfix/commit/5751b7a))
+* **engine:** 实现 v0.2 固定内置 test-only observe ([1f05364](https://github.com/dependfix/dependfix/commit/1f05364))
+* **engine:** 新增 waiverMode=report 配置开关与禁用键防护 ([6fbd813](https://github.com/dependfix/dependfix/commit/6fbd813))
+* **gate:** 新增 daily/weekly/release 只读门禁模板与契约测试 ([6375053](https://github.com/dependfix/dependfix/commit/6375053))
+
 ## [2.1.0](https://github.com/dependfix/dependfix/compare/dependfix@2.0.0...dependfix@2.1.0) (2026-12-26)
 
 ### ⚙️ 依赖更新

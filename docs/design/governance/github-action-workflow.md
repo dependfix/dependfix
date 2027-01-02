@@ -4,7 +4,7 @@
 >
 > **输入清单为 T201 设计时点快照**：当前 Action 输入以 [action.yml](../../../action.yml) 为准；AI 入参详见 [github-action.md §Action 输入参数](../../guide/github-action.md#action-输入参数)。
 >
-> **选型结论**: 使用 GitHub Composite Action（`action.yml`），通过 `uses: dependfix/dependfix@v2.0.0` 被其他仓库引用。Composite Action 可组合多个 workflow steps 为单一可复用单元，无需 Docker 或 JavaScript 封装。
+> **选型结论**: 使用 GitHub Composite Action（`action.yml`），通过 `uses: dependfix/dependfix@v2.2.0` 被其他仓库引用。Composite Action 可组合多个 workflow steps 为单一可复用单元，无需 Docker 或 JavaScript 封装。
 
 ---
 
@@ -91,7 +91,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: dependfix/dependfix@v2.0.0
+      - uses: dependfix/dependfix@v2.2.0
         with:
           github-token: ${{ secrets.GITHUB_TOKEN }}
 ```

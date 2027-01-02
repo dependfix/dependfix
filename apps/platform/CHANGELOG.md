@@ -1,5 +1,23 @@
 # @dependfix/platform
 
+# [2.2.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@2.1.0...@dependfix/platform@2.2.0) (2027-01-02)
+
+
+### ✨ 新功能
+
+* **platform:** reconcile 写入与清除告警豁免归类 ([6497367](https://github.com/dependfix/dependfix/commit/6497367))
+* **platform:** 受控接通 waiver report 与 Code Scanning opt-in ([72dc20d](https://github.com/dependfix/dependfix/commit/72dc20d))
+* **platform:** 告警与运行视图暴露豁免归类字段 ([fa5bffa](https://github.com/dependfix/dependfix/commit/fa5bffa))
+* **platform:** 告警与运行详情展示豁免归类 ([5a2bd1f](https://github.com/dependfix/dependfix/commit/5a2bd1f))
+* **platform:** 新增 ScanResult 豁免结构化列与迁移 ([cb2836e](https://github.com/dependfix/dependfix/commit/cb2836e))
+* **platform:** 预留 enforce 通知排除并保持 report 现状 ([5405d7c](https://github.com/dependfix/dependfix/commit/5405d7c))
+
+
+### 🐛 Bug 修复
+
+* **engine:** 多仓 report 模式按目标仓库加载豁免文件 ([0dd33be](https://github.com/dependfix/dependfix/commit/0dd33be))
+* **platform:** report 模式通知与周报抑制已豁免告警 ([71eb543](https://github.com/dependfix/dependfix/commit/71eb543))
+
 # [2.1.0](https://github.com/dependfix/dependfix/compare/@dependfix/platform@2.0.0...@dependfix/platform@2.1.0) (2026-12-26)
 
 

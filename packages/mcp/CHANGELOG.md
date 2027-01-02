@@ -1,5 +1,12 @@
 # @dependfix/mcp
 
+## [2.0.2](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@2.0.1...@dependfix/mcp@2.0.2) (2027-01-02)
+
+### ⚙️ 依赖更新
+
+* bump `@dependfix/core` to 1.6.0 (was 1.5.0)
+* bump `@dependfix/engine` to 2.2.0 (was 2.1.0)
+
 ## [2.0.1](https://github.com/dependfix/dependfix/compare/@dependfix/mcp@2.0.0...@dependfix/mcp@2.0.1) (2026-12-26)
 
 ### ⚙️ 依赖更新

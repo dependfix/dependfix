@@ -30,7 +30,7 @@ jobs:
   scan:
     runs-on: ubuntu-latest
     steps:
-      - uses: dependfix/dependfix@v2.0.0
+      - uses: dependfix/dependfix@v2.2.0
         with:
           mode: fix-and-pr
           severity-threshold: high

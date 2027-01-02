@@ -1,4 +1,4 @@
-# caomei-ui 迁移：版本升级实证（§15.14-§15.22）+ 上游问题归因（§17）
+# caomei-ui 迁移：版本升级实证（§15.14-§15.23）+ 上游问题归因（§17）
 
 ## 15.14 caomei-ui 0.5.0 升级实证（M34.2，2026-10-01）
 
@@ -601,6 +601,49 @@
 - `minimumReleaseAge: 60` 导致发布后约 1 小时才能安装；本地以精确版本临时放行完成验证，成熟后已移除并复验 frozen-lockfile；属于仓库既有供应链策略。
 - 本批仅本地提交，不 push / 不发布 / 不触发 release / `workflow_dispatch` / 打 tag；push 与发布待用户另行确认。
 - 未覆盖：真机移动端、`prefers-reduced-motion` 下真实移动触摸反馈、非 Chromium 内核未验证（与 1.9.1 上游已知限制一致）。
+
+## 15.23 caomei-ui 1.9.2 升级实证（2027-01-02）
+
+> **背景**：用户 2027-01-02 指示 caomei-ui 1.9.2 发布成功后派发下游升级。1.9.2 已确认发布（tag `v1.9.2` → `454a0980`、GitHub Release 非 draft/非 prerelease、npm `latest=1.9.2`；`downstream-compat` 6/6 success）。本批从 `1.9.1` 直接升级至 `1.9.2`（精确锁定，最小改动），并按用户既定授权在 git log 审计后普通 push + 监控 CI。
+
+**1）版本与差异口径**
+
+- `apps/platform/package.json`：`caomei-ui` `1.9.1` → `1.9.2`（精确锁定，沿用仓库策略）。
+- `pnpm-lock.yaml`：35 insertions / 32 deletions（67 行）= caomei-ui 1.9.2 解析切换 + `reka-ui` 2.12.0→2.13.1（新增 optional `@nuxt/kit` / `@nuxt/schema` peer 与 `@nuxt/schema` transitive peer）、`@tanstack/vue-table` 9.3.4→9.3.8（连带 `@tanstack/table-core` 9.3.4→9.3.8）、清除 `tinyexec@1.5.1`、pnpm 刷新副作用（vitest snapshot 的 `magic-string` 1.5.1→1.5.3、`tinyexec`→1.6.0、peer `sass` 1.109.0→2.1.0 与 `optional` 标记清理）；无新增包名，`@lucide/vue` 已为 1.96.0 不变；`pnpm why caomei-ui -r` 单版本 1.9.2。
+- `minimumReleaseAge: 60`：1.9.2 于 `2027-01-02T10:25:07Z` 发布，首次直接安装低于 60 分钟窗口；按 1.9.1 先例临时使用 `minimumReleaseAgeExclude` 精确放行 `caomei-ui@1.9.2`（仅本地、不进入提交），满 60 分钟（`11:25:07Z`）后移除并复验 `pnpm install --frozen-lockfile`，不保留任何策略例外。
+- Node engines：caomei-ui 1.9.2 为 `^22.13.0 || >=24`；平台 `^22.24.0 || ^24.24.0 || ^26.15.0` 更严格且满足，无需调整。
+
+**2）1.9.2 消费方命中与处置**
+
+| 上游变更 | 平台命中点 | 处置 |
+| :--- | :--- | :--- |
+| 1.9.2 FormItem 标签点击跳过 `aria-hidden` / `hidden` / `inert` 隐藏控件，聚焦可见控件 | 平台无 `CaomeiFormItem` 用法（grep 0 命中） | 未命中，无需改动 |
+| 1.9.2 SelectButton ≤768 超长选项标签段内折行，不再撑宽根盒子 / 导致横向溢出 | `apps/platform/app/components/import-repos-dialog.vue` 3 处 `CaomeiSelectButton`（fork / visibility / archived 过滤） | 无需改动：平台无宽度 / nowrap 覆盖；由既有 390 浮层不越界与 320/390/768 无横向滚动 e2e 间接覆盖 |
+| 1.9.2 Slider 极窄容器轨道最小宽收敛 `min(120px, 100%)` | 平台未使用 Slider（grep 0 命中） | 未命中，无需改动 |
+| 1.9.2 依赖与供应链：`reka-ui` 2.13.1、`@tanstack/vue-table` 9.3.8、`@lucide/vue` 1.96.0 | 平台自用 `@lucide/vue` 1.96.0 不变；`reka-ui` / `vue-table` 经 caomei-ui 传递解析 | lockfile 已随升级更新；typecheck / build / 单测 / 视觉 / e2e 全通过 |
+| 1.9.2 文档与治理：无公共 props / events / slots / CSS 变量 / 类名变更，无 BREAKING；桌面视觉基线未重采 | 平台样式覆盖（`_caomei-tokens.scss`）无关联变更 | 无需改动；视觉基线无变化 |
+
+**3）验证矩阵与视觉**
+
+| 检查 | 命令 | 结果 |
+| :--- | :--- | :--- |
+| 依赖解析 | `pnpm --filter @dependfix/platform add caomei-ui@1.9.2 --save-exact` / `pnpm install --frozen-lockfile` | add 通过（lockfile 35 增 / 32 删）；frozen-lockfile 通过（成熟后移除临时放行复验 exit 0） |
+| 构建 | `pnpm build` + `pnpm --filter @dependfix/platform build` | 通过（root packages 构建完成；platform 2m 27s，Nitro 41.77 MB） |
+| 视觉 | `test:visual`（无 update 连跑两遍） | 38 passed ×2（1.9m / 1.6m）；无基线改动 |
+| E2E 全量 | `pnpm --filter @dependfix/platform test:e2e` | 306 passed / 2 skipped（5.5m；首轮被任务中断 SIGTERM 后完整复跑） |
+| 单元 / 集成 | `pnpm --filter @dependfix/platform test` | 276 passed files / 3 skipped；3362 passed / 10 skipped |
+| Typecheck | `pnpm typecheck` | 7 个项目 Done，exit 0 |
+| Lint / CSS Lint | `pnpm run lint:check` / `pnpm run lint:css:check` | root 0 error（10 warnings）；platform 0 error（8 warnings）；stylelint exit 0 |
+| 文档门禁 | `pnpm run lint:md:check` / `pnpm run gates:docs` | lint-md 通过；gates:docs 23 项通过（最终复跑） |
+
+- 视觉基线：1.9.2 无默认态可见变更；38 passed ×2 且无基线文件改动。
+- 移动端：既有 `dialog-responsive`（390 视口浮层不越界）、`mobile-nav`（320 / 390 / 768 页面无横向滚动）与 `viewport-units`（320 / 390 视口）均通过，为 1.9.2 SelectButton 窄屏修复提供间接覆盖（未对打开导入弹窗时 SelectButton 折行做直接断言）。
+
+**4）观察与遗留**
+
+- `minimumReleaseAge: 60` 导致发布后约 1 小时才能解析；本地以精确版本临时放行完成验证，成熟后移除并复验 frozen-lockfile；属于仓库既有供应链策略。
+- 本批按用户既定授权普通 push 并监控 CI；未手动触发 release / tag / `workflow_dispatch`。
+- 未覆盖：真机移动端、非 Chromium 内核未验证（与上游 1.9.2 已知限制一致）；既有视觉 / e2e 基线仅覆盖代表性页面与既有断言，未为 FormItem / Slider 增加新用例（平台未使用）。
 
 ## 17. 上游组件问题归因与 issue 上报流程
 

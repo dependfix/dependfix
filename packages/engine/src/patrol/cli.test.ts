@@ -10,6 +10,13 @@ import type { PatrolRepoDescriptor } from './types'
 const TOKEN = 'cli-secret-token'
 const tempDirs: string[] = []
 
+const emptyLoadWaivers: NonNullable<Parameters<typeof runPatrolCli>[1]>['loadWaivers'] = async () => ({
+    waived: new Map(),
+    observed: new Map(),
+    file: { kind: 'none', path: null, status: 'missing', validEntries: 0, invalidEntries: 0 },
+    warnings: [],
+})
+
 function workspace(): { dir: string, configPath: string, dbPath: string, outputDir: string } {
     const dir = mkdtempSync(join(tmpdir(), 'patrol-cli-'))
     tempDirs.push(dir)
@@ -104,6 +111,7 @@ describe('patrol CLI', () => {
                 repo('CaoMeiYouRen/private-fixture', 'private'),
             ],
             fetchAlerts,
+            loadWaivers: emptyLoadWaivers,
         })
 
         expect(code).toBe(0)
@@ -143,6 +151,7 @@ describe('patrol CLI', () => {
             now: () => new Date('2026-12-31T00:00:00.000Z'),
             resolveToken: () => ({ token: TOKEN, source: 'fixture' }),
             listRepositories: async () => [repo('CaoMeiYouRen/private-fixture', 'private')],
+            loadWaivers: emptyLoadWaivers,
             fetchAlerts: async () => ({
                 alerts: [],
                 sources: [{
@@ -204,6 +213,7 @@ describe('patrol CLI', () => {
                 repo('CaoMeiYouRen/demo-public'),
                 repo('CaoMeiYouRen/caomei-todo'),
             ],
+            loadWaivers: emptyLoadWaivers,
             fetchAlerts: async () => ({
                 alerts: [{
                     source: 'dependabot',
@@ -274,6 +284,109 @@ describe('patrol CLI', () => {
         expect(code).toBe(1)
         expect(err.join('\n')).toContain('未找到 local-super-agent 派发凭据')
         expect(err.join('\n')).not.toContain(TOKEN)
+    })
+
+    it('applies injected waiver loader and reports blocking/waived/observed counts', async () => {
+        const ws = workspace()
+        const out: string[] = []
+        const err: string[] = []
+        const code = await runPatrolCli([
+            '--config', ws.configPath,
+            '--db', ws.dbPath,
+            '--output-dir', ws.outputDir,
+            '--dispatch',
+            '--dry-run',
+        ], {
+            env: {},
+            stdout: (line) => out.push(line),
+            stderr: (line) => err.push(line),
+            now: () => new Date('2027-01-02T04:00:00.000Z'),
+            resolveToken: () => ({ token: TOKEN, source: 'fixture' }),
+            dispatchToken: 'dispatch-token',
+            listRepositories: async () => [repo('CaoMeiYouRen/demo-public')],
+            fetchAlerts: async () => ({
+                alerts: [
+                    {
+                        source: 'dependabot',
+                        alertNumber: 1,
+                        state: 'open',
+                        severity: 'high',
+                        id: 'GHSA-1',
+                        packageName: 'pkg',
+                        patchedVersionAvailable: true,
+                    },
+                    {
+                        source: 'dependabot',
+                        alertNumber: 2,
+                        state: 'open',
+                        severity: 'high',
+                        id: 'GHSA-2',
+                        packageName: 'pkg',
+                        patchedVersionAvailable: true,
+                    },
+                    {
+                        source: 'code-scanning',
+                        alertNumber: 3,
+                        state: 'dismissed',
+                        severity: 'high',
+                        id: 'js/rule',
+                        ruleId: 'js/rule',
+                        locationPath: 'tests/a.test.ts',
+                        classifications: ['test'],
+                    },
+                ],
+                sources: [
+                    { name: 'dependabot', kind: 'ok', state: 'ok', detail: 'ok' },
+                    { name: 'code-scanning', kind: 'ok', state: 'ok', detail: 'ok' },
+                ],
+            }),
+            loadWaivers: async (_repo, alerts) => {
+                const waived = new Map()
+                const observed = new Map()
+                for (const alert of alerts) {
+                    const key = `${alert.source}:${alert.alertNumber}`
+                    if (alert.alertNumber === 1) {
+                        waived.set(key, {
+                            waiverId: 'legacy:dependabot:#1',
+                            category: 'no-fix',
+                            expiresAt: '2027-03-31',
+                            file: '.github/security-alert-exemptions.json',
+                        })
+                    }
+                    if (alert.alertNumber === 3) {
+                        observed.set(key, { basis: ['test-filename'], reason: 'test-only observe' })
+                    }
+                }
+                return {
+                    waived,
+                    observed,
+                    file: {
+                        kind: 'security-alert-exemptions',
+                        path: '.github/security-alert-exemptions.json',
+                        status: 'valid',
+                        validEntries: 1,
+                        invalidEntries: 0,
+                    },
+                    warnings: [],
+                }
+            },
+        })
+        expect(code).toBe(0)
+        expect(err).toEqual([])
+        expect(out.join('\n')).toContain('alerts blocking/waived/observed: 1/1/1')
+        const reportPath = out.find((line) => line.startsWith('report: '))?.slice('report: '.length)
+        const report = JSON.parse(readFileSync(reportPath!, 'utf8'))
+        expect(report.counts).toMatchObject({ blockingAlerts: 1, waivedAlerts: 1, observedAlerts: 1 })
+        expect(report.items.find((item: { alertNumber: number }) => item.alertNumber === 1)).toMatchObject({
+            disposition: 'waived',
+            blocking: false,
+            dispatch: null,
+        })
+        expect(report.items.find((item: { alertNumber: number }) => item.alertNumber === 3)).toMatchObject({
+            disposition: 'observed',
+            blocking: false,
+            dispatch: null,
+        })
     })
 
     it('prints help and rejects explicit missing config', async () => {

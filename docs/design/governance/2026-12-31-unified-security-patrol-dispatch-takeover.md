@@ -84,3 +84,26 @@
 
 - 单测覆盖：同仓 3 条告警合并 1 任务且 objective 含全部告警/版本/补丁/要求、unmapped/非阻塞不合并、单告警仍 1 任务、乱序同集合幂等稳定、模拟 collector 逐告警 upsert 不覆盖聚合 dispatched、集合增删生成新键、网关 replayed 映射、失败重试、跨项目不合并、无 eligible 告警不派发、dry-run 不发送 HTTP/不写聚合 dispatch_records（collector 仍写 observations/shadow/audit）、失败脱敏与 token 不泄漏、长斜杠 URL 线性处理、恶意换行/超长元数据清洗与注入防护、超过 25 条分片且 objective 长度受控、includeNonBlocking 文案如实标注阻塞/非阻塞。
 - 历史兼容：旧版逐告警 `patrol:<repo>:...` dispatched 记录不会被 `patrol:batch:` 键复用，升级后首次运行会按新粒度为当前集合创建聚合任务（旧记录保留供审计），这是预期的粒度迁移，不是重复派发缺陷。
+
+## 8. 2027-01-02 增量：派发前读取并应用仓库豁免
+
+### 8.1 读取链路与格式兼容
+
+- **读取时机**：`patrol` collector 在 `evaluateAlertPolicy` 之前按仓库只读评估豁免（`packages/engine/src/patrol/waivers.ts`）；结果只影响 `disposition` / `blocking` / `dispatch`，不剔除告警记录（观察、差异、报告仍保留）。
+- **v0.2 优先**：经 GitHub Contents API 只读加载 `.github/dependfix-waivers.json`（固定路径，普通文件 / 路径一致 / ≤256KiB / base64 校验，404 按缺失；复用 `parseWaiverFileBytes` + `evaluateRepoV1Entries` 匹配核心）。文件存在但非法或读取失败 → fail-closed 视为无豁免（记录 warning 审计），**不回退旧格式**。
+- **旧格式兼容**：仅当 v0.2 文件缺失（404）时加载 `.github/security-alert-exemptions.json`（version 1：`exemptions[]`）。匹配规则：`source` 必须一致；`alertNumber` 优先精确匹配，否则 Dependabot 用 `ghsaId`（可带 `package`）、Code Scanning 用 `ruleId`（可带 `path`）匹配；open 告警仅接受 `no-fix` / `hard-fix`，dismissed 告警仅接受 `false-positive`；仅 high 可命中，critical 永不豁免；`expiresAt < 今日(UTC)` 失效。单条非法条目忽略并 warning，文件级解析失败 / 读取失败 fail-closed 无豁免。
+- **test-only observe**：固定内置 `evaluateTestOnlyObserve` 始终生效（code-scanning 非 critical 且位于 tests/ / `.test.` / `.spec.` 或 classifications 含 test），非豁免；已命中豁免的告警以豁免优先。
+- **与平台 waiver 的关系**：patrol 直接读 GitHub 告警与仓库豁免文件，不依赖平台 `ScanResult.disposition` 或 `DEPENDFIX_PLATFORM_WAIVER_MODE`；`DEPENDFIX_PLATFORM_WAIVER_MODE=report` 只影响平台自身扫描/通知。CLI 默认用同一 GitHub 凭据构造只读 reader；支持注入 `loadWaivers` 供测试。
+
+### 8.2 派发行为与审计
+
+- 命中豁免：`disposition=waived`、`blocking=false`、`dispatch=null`，并记录 `waiverId` / `waiverCategory` / `waiverExpiresAt` / `waiverFile`；命中 test-only observe：`disposition=observed`、`blocking=false`、`dispatch=null`，记录 `observedBasis`。二者均不进入聚合派发集合，也不写入 `dispatch_records`。
+- 未命中或豁免过期：保持原 `evaluateAlertPolicy` 结论与既有聚合/分片/幂等逻辑（过期后恢复 blocking 派发）；读取失败 / 文件缺失按 fail-closed 视为无豁免仍派发并在审计记录 warning。
+- 报告计数：`PatrolRunCounts` 增加 `blockingAlerts` / `waivedAlerts` / `observedAlerts`；CLI 输出 `alerts blocking/waived/observed`。
+- 审计：每仓评估结果写入 `waiver_evaluated` 审计事件（含文件状态、命中/观察数、warning）；运行结束时对历史 `dispatched` 记录（batch 的 `payload.aggregate.alertKeys` 或逐告警记录 key）若告警集合已全部处于 waived/observed，写入 `dispatch_superseded_by_waiver` 审计事件，**不修改既有 `dispatch_records` 行**。
+- 已知迁移：caomei-auth 仍使用旧格式（可直接读取）；后续可另行迁移到 v0.2 `.github/dependfix-waivers.json`。
+
+### 8.3 验证
+
+- `packages/engine/src/patrol/waivers.test.ts`：caomei-auth 25 条旧格式豁免全命中不派发；旧格式 ghsaId/ruleId 匹配与 open/dismissed category 绑定；单条非法条目忽略 warning；文件级非法/读取失败 fail-closed；`expiresAt` 过期恢复 blocking 派发；v0.2 mitigated/false-positive/test-only observe；v0.2 与 legacy 共存优先级（v0.2 优先且非法不回退）；Contents API reader 校验（404/超限/路径不符/非法路径）；collector 集成计数与 `dispatch_superseded_by_waiver` 审计且不改历史记录；未豁免告警仍聚合派发。
+- `cli.test.ts` 覆盖注入 `loadWaivers` 后 `blocking/waived/observed` 计数输出与报告字段。

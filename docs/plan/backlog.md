@@ -253,14 +253,15 @@
 - `release:auto-version` 完整流程待 schedule 首个成功窗口裁决（首窗口已在安全门禁失败，由 backlog 延期项「定时发布首窗口取证」继续承接）
 - main 副作用路径测试观察项
 
-### M82 P1 人工可用性测试与 docs:dev 搜索冒烟（2026-12-16 M82 规划登记）
+### M82 P1 人工可用性测试与 docs:dev 搜索冒烟（2026-12-16 M82 规划登记；2027-01-02 豁免关闭）
 
 - **n=1 可用性测试**：按 issue #331 P1 验收，需 1 名未使用过 dependfix 的受试者在干净环境（Node 版本按 README、公开测试仓库 fixture URL 执行前补齐、只读 token）从文档首页按 quick start 完成 `report-only`；≤5 分钟通过，6-10 分钟或 2 次求助记 warning，>10 分钟或 >2 次求助失败。需人工受试，自动化门禁不替代。
 - **docs:dev 搜索冒烟**：本地 `pnpm docs:dev` 搜索 `403`、`OOM`、`lockfile`、`token`，每个查询前 3 条结果包含对应页面；需人工浏览器验证。
 - **前置 / 回填**：M82.2 / M82.3 / M82.4 页面与搜索索引落地后执行；未执行前不声称闭环，完成后回填 [M82 归档分片](archive/todo-archive-phases-m82.md) 或后续验证记录。
-- **M85.5 状态（2026-12-20，deferred）**：仍缺 n=1 人工受试者与人工浏览器（`docs:dev` 搜索冒烟），未执行、不写通过、不关闭 issue #331；责任人为项目所有者 / 用户协调，触发条件为受试者与浏览器环境可用，或用户明确安排验收。证据记录见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。
-- **M86.1 进展（2026-12-20）**：`docs:dev` 搜索冒烟已完成自动化取证——修复 VitePress 顶层 `themeConfig.search` 配置（`5c49c5bf`）并收敛本地搜索索引为用户文档范围，Playwright 实测 `403` / `OOM` / `lockfile` / `token` 四组查询前 3 条均命中对应页面、控制台 0 error；n=1 人工受试者仍缺位（需受试者、公开 fixture 仓库 URL 与只读 token），issue #331 保持 open。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。
-- **2026-12-22 裁定与准备（用户裁定按 n=1 验收）**：用户裁定 issue #331 按 n=1 验收（不豁免）。已补齐公开 fixture `CaoMeiYouRen/caomei-auth`（22 open Dependabot alerts：21 high / 1 medium）、只读 fine-grained token 权限边界与受试者步骤；在 Node v26.15.0 + `npx dependfix@2.0.0` 下完成自动化预检（默认命令 exit 0 / 5,498 ms / 20 high 截断 1；`--max-alerts-per-repository 50` exit 0 / 6,328 ms / 21 high），证据 `artifacts/n1-acceptance/2026-12-22/`（无 token）。真实人工受试者仍待安排，不伪造通过；issue #331 保持 open。详见 [n=1 验收准备记录](../design/governance/2026-12-22-issue-331-n1-acceptance.md)。
+- **M85.5 状态（2026-12-20，deferred）**：仍缺 n=1 人工受试者与人工浏览器（`docs:dev` 搜索冒烟），未执行、不写通过、不关闭 issue #331；责任人为项目所有者 / 用户协调，触发条件为受试者与浏览器环境可用，或用户明确安排验收。证据记录见 [M85 并行验证与安全评估记录](../design/governance/2026-12-20-m85-parallel-verification.md)。**2027-01-02 更新**：所有者已豁免 n=1 并关闭 issue #331，见下。
+- **M86.1 进展（2026-12-20）**：`docs:dev` 搜索冒烟已完成自动化取证——修复 VitePress 顶层 `themeConfig.search` 配置（`5c49c5bf`）并收敛本地搜索索引为用户文档范围，Playwright 实测 `403` / `OOM` / `lockfile` / `token` 四组查询前 3 条均命中对应页面、控制台 0 error；n=1 人工受试者仍缺位（需受试者、公开 fixture 仓库 URL 与只读 token），issue #331 保持 open。详见 [M86 收尾验证记录](../design/governance/2026-12-20-m86-closing-verification.md)。**2027-01-02 更新**：所有者已豁免 n=1 并关闭 issue #331，见下。
+- **2026-12-22 裁定与准备（用户裁定按 n=1 验收）**：用户裁定 issue #331 按 n=1 验收（不豁免）。已补齐公开 fixture `CaoMeiYouRen/caomei-auth`（22 open Dependabot alerts：21 high / 1 medium）、只读 fine-grained token 权限边界与受试者步骤；在 Node v26.15.0 + `npx dependfix@2.0.0` 下完成自动化预检（默认命令 exit 0 / 5,498 ms / 20 high 截断 1；`--max-alerts-per-repository 50` exit 0 / 6,328 ms / 21 high），证据 `artifacts/n1-acceptance/2026-12-22/`（无 token）。（2026-12-22 时点）真实人工受试者仍待安排，不伪造通过；issue #331 保持 open。详见 [n=1 验收准备记录](../design/governance/2026-12-22-issue-331-n1-acceptance.md)。
+- **2027-01-02 豁免关闭**：项目所有者 CaoMeiYouRen 决定豁免 n=1 人工可用性测试，接受现有 P0 / P1 / P2 交付与自动化验证证据，并接受残余风险（无真实受试者人工可用性结论）；issue #331 已关闭（completed），后续不再要求 n=1。详见 [n=1 验收准备记录 §6](../design/governance/2026-12-22-issue-331-n1-acceptance.md#_6-所有者豁免与关闭-2027-01-02)。
 
 ### M83 平台权限与交付链路可信收口残余（2026-12-18 归档登记）
 
@@ -284,7 +285,7 @@
 
 - **M87.3 真实 rootless / opt-in 沙箱取证（blocked）**：未执行；需非 root rootless daemon + `SANDBOX_E2E_TOKEN` + `WITH_DOCKER_CLI=true` 镜像 / profile；M86.3 探测 blocked 结论仍适用（root/rootful/无 token/CLI false）。解除条件见 [M86 收尾验证记录 §3](../design/governance/2026-12-20-m86-closing-verification.md)；不写通过、不用宿主 rootful socket。
 - **M87.1 平台 self-scan 外部复验（blocked）**：本地 warning 10→8（`ea546c16`）；`4a37b383` 干净检出复现缺 workspace `dist` 根因，`1cb286ef` 加 `prelint` / `prelint:check` 前置 `pnpm build`；平台 12-23/24/25/26 复验仍 `pnpm lint` 失败（12-25 run `68aad6c2d98019fe` exit code 1、12-26 run `68abcdf3fdc01646` 超时 `831091ms`、12-28 复验 run `68ae6121f8001931` exit code 1，本地根级余量归零 0/10 warnings），缺完整 stderr / 容器，维持 blocked，不降低 `max-warnings`（12-28T22Z 复验 `68afaab9100016eb` 新增 `execution_timeout` + summary 缺失，见平台侧反馈 12-29 回执；12-30 / 12-31 复验 `68b0f45033c017a4` / `68b23de71c4010a1` 同为平台环境超时 / exit 1，见 M83 残余 2026-12-30 / 2026-12-31 巡检回执）；详见 [根因记录](../design/governance/2026-12-22-self-scan-lint-root-cause.md)。
-- 归档见 [M87 分片](archive/todo-archive-phases-m87.md)；B 待确认、D 未授权；#331 跟踪不变。
+- 归档见 [M87 分片](archive/todo-archive-phases-m87.md)；B 待确认、D 未授权；#331 已关闭（2027-01-02 豁免 n=1）。
 
 ### M88 归档残余（2026-12-29 登记）
 
@@ -292,7 +293,7 @@
 - **F1 真实仓复验（可选外部条件）**：F1（`d4d55f7e`..`3dfd111f`）已随 2026-12-26 push `4240955b` 进入 `origin/master` 并通过 CI / Docker；真实 momei / rss-image-download 平台 run 未复验，未取得前不写通过。
 - **M87 残余延续**：M87.3 rootless / opt-in 沙箱取证 blocked；M87.1 平台 self-scan 外部复验 blocked（见上「M87 归档残余」）。
 - **M88.2 披露边界**：真实 rss-impact-server / self-scan 平台 run 未复验；历史 run 不回填；quick-verify / 安装复检命令级超时仅日志、不进入 summary records；logs-export 归因摘要暂不带超时明细。
-- **其他**：issue #331 n=1 人工受试者待安排；`security.md §5.9` / 豁免规范 v0.1 边界与旧格式发布路径待用户裁定；M88 归档不改变上述边界。
+- **其他**：issue #331 已关闭（2027-01-02 所有者豁免 n=1，接受残余风险与现有证据）；`security.md §5.9` / 豁免规范 v0.1 边界与旧格式发布路径待用户裁定；M88 归档不改变上述边界。
 
 
 ### S2 残余（2026-12-29 登记，同日后续批次更新）
@@ -482,7 +483,7 @@
 | 内容类型 | 位置 |
 |:--|:--|
 | 当前阶段活跃任务 | 无进行中阶段（M88 已归档；S1 / S2 / v0.2 / test-only observe / P0 已推送；P1 随 2026-12-30 收口提交推送；P1 残余见「平台告警豁免 P1 残余」；[todo.md](todo.md)） |
-| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 / v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run、test-only observe、平台豁免 P0 已推送；P1 随 2026-12-30 收口提交推送（默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权 / P1 跨库迁移实测（dependfix #34 已随 `b7b7e49c` 推送待复扫核验））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 保持 open；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
+| 阶段状态 | 无进行中阶段（M88 已归档；F1 + F2 + F3 已推送并 CI/Docker 全绿；S1 / S2 / v0.2 运行时、受控 repo-v1、双跑、迁移候选 dry-run、test-only observe、平台豁免 P0 已推送；P1 随 2026-12-30 收口提交推送（默认 release 未切换）；残余：逐仓迁移 / enforce / 默认 release 切换授权 / P1 跨库迁移实测（dependfix #34 已随 `b7b7e49c` 推送待复扫核验））；候选池 3 + 待上收 0；M87.3 rootless blocked / M87.1 self-scan 复验 blocked 与多项历史残余留在本文件；E1/E2、rootless / `WITH_DOCKER_CLI` 未证实保留；M84 semver 已闭环；issue #331 已关闭（2027-01-02 豁免 n=1）；v2.0.0 已发布；A+C 已归档，B 待确认、D 未授权） |
 | 已完成阶段归档 | [todo-archive.md](todo-archive.md)（阶段索引 + [archive/](archive/) 分片；M0-M88 已归档） |
 | 里程碑与阶段交付 | [roadmap.md](roadmap.md)（无进行中阶段；M0-M88 已归档） |
 | 长期主线 / 候选 / 待人工验收 / 已知边界 | 本文档（按四象限结构） |

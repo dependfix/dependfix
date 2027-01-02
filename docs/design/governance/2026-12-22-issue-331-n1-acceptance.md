@@ -1,6 +1,8 @@
 # issue #331 n=1 人工可用性验收准备记录（2026-12-22）
 
-> **状态**：用户 2026-12-22 裁定 issue [#331](https://github.com/dependfix/dependfix/issues/331) **按 n=1 验收**（不放宽为豁免路径）。本轮已完成可复现夹具、步骤与可自动化预检；**真实受试者步骤尚未执行**（当前环境没有未使用过 dependfix 的人工受试者），不伪造通过，issue #331 保持 **open**，等待所有者安排受试者并回填结果。
+> **状态（2027-01-02 更新）**：项目所有者 CaoMeiYouRen 2027-01-02 决定 **豁免 n=1 人工可用性测试**，接受现有 P0 / P1 / P2 交付与自动化验证证据，并接受残余风险（无真实受试者人工可用性结论）；issue [#331](https://github.com/dependfix/dependfix/issues/331) 已关闭（completed），后续不再要求 n=1 人工测试。原 2026-12-22 裁定「按 n=1 验收（不豁免）」及准备过程作为历史记录保留，见 §6。
+>
+> **2026-12-22 原状态（历史）**：用户 2026-12-22 裁定 issue [#331](https://github.com/dependfix/dependfix/issues/331) **按 n=1 验收**（不放宽为豁免路径）。本轮已完成可复现夹具、步骤与可自动化预检；**真实受试者步骤尚未执行**（当前环境没有未使用过 dependfix 的人工受试者），不伪造通过，issue #331 保持 **open**，等待所有者安排受试者并回填结果。
 >
 > **范围**：仅记录验收准备、夹具与自动化证据；不改运行时代码、不修改第三方仓库、不将 token / 密钥落盘入库。
 
@@ -23,6 +25,8 @@
 - 复现时通过本地环境变量 `$GITHUB_TOKEN` 传入，不写入脚本、文档、issue 或报告。
 
 ## 3. 人工受试者执行步骤（待在干净环境完成）
+
+> **2027-01-02 更新**：以下为 2026-12-22 历史执行步骤；所有者已豁免 n=1，不再要求执行，见 §6。
 
 1. 准备干净临时目录（不含既有 `dependfix` / `dependfix-reports` 产物），确认 `node -v` 为受支持版本（建议 `v26.15.0`）并具备 pnpm。
 2. 受试者仅获得文档站首页 URL（或本地 `pnpm docs:dev` 地址）、fixture 仓库 URL 与只读 token；不预先演示命令。
@@ -47,6 +51,19 @@
 
 ## 5. 剩余阻塞与下一步
 
+> **2027-01-02 更新**：本节为 2026-12-22 时点状态；所有者已豁免 n=1 并关闭 issue #331，见 §6。
+
 - **未完成**：真实 n=1 人工受试者缺失；当前自动化环境不能替代人工可用性结论。issue #331 **保持 open**。
 - **下一步（所有者 / 外部）**：安排 1 名未使用过 dependfix 的受试者 + 提供只读 token；按 §3 执行并回填耗时 / 求助次数 / 结果；如结果为通过，所有者确认后关闭 issue #331；如 warning 是否接受由所有者裁定。
 - **风险**：fixture 仓库告警随时间变化（当前快照 22 open）；测试前若告警被关闭或修复，可改用 `--max-alerts-per-repository` 并记录快照，或由所有者指定同一公开仓库的其他快照；`caomei-auth` 为公开仓库，token 仅具只读权限且验收后撤销。
+
+## 6. 所有者豁免与关闭（2027-01-02）
+
+- **决定**：项目所有者 CaoMeiYouRen 2027-01-02 决定豁免 n=1 人工可用性测试，接受既有 P0 / P1 / P2 交付与自动化验证证据，并接受残余风险——**没有真实受试者的人工可用性结论**；后续不再要求 n=1 人工测试。
+- **issue 处置**：已在 [issue #331](https://github.com/dependfix/dependfix/issues/331) 发布关闭说明评论并关闭为 completed（2027-01-02T14:25:40Z）；不删除原评论、不伪造人工通过。
+- **关闭依据**：
+  - M80 / M82 / M85 / M86 等 P0 / P1 / P2 交付已归档；
+  - `docs/guide/quick-start.md` 56 行（预算 ≤100，首个可执行命令第 15 行）；`pnpm run check:human-docs` 扫描 27 页通过；`gates:docs` 23 项通过（含 `check:human-docs`）；
+  - `docs:dev` 本地搜索自动化冒烟通过（`403` / `OOM` / `lockfile` / `token` 前 3 条命中对应页面，控制台 0 error）；
+  - 本记录 §4 的 n=1 自动化预检：fixture `CaoMeiYouRen/caomei-auth`，Node v26.15.0 + `npx dependfix@2.0.0`，默认命令 exit 0（5,498 ms，20 high，截断 1），`--max-alerts-per-repository 50` exit 0（6,328 ms，21 high，无截断），均为 `report-only`、目标仓库零改动。
+- **证据位置**：[M86 收尾验证记录](./2026-12-20-m86-closing-verification.md)、`artifacts/n1-acceptance/2026-12-22/`（gitignored，无 token）及 issue #331 评论；如需统计性可用性结论或重新验收，可另开 issue 跟踪。

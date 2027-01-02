@@ -72,7 +72,7 @@
 | [人类文档 P2 评估（2026-12-19）](./2026-12-19-docs-p2-evaluation.md) | 规划评估（M85.3：llms.txt / 全量 frontmatter / 中文分词搜索逐项结论与重开条件） | ✅ 已完成（2026-12-19，M85.3） |
 | [M85 并行验证与安全评估记录（2026-12-20）](./2026-12-20-m85-parallel-verification.md) | 验证记录（M85.5：E1/E2 deferred 原因与触发条件；E3 semver moderate 影响面评估与 overrides 闭环） | ✅ 已记录（2026-12-20，E1/E2 deferred、E3 已闭环） |
 | [M86 收尾验证记录（2026-12-20）](./2026-12-20-m86-closing-verification.md) | 验证记录（M86：E1 搜索冒烟自动化与 n=1 blocked；E2 本地对照与平台 deferred；rootless 探测 blocked；Node engines 边界与 CI 声明核验） | ✅ 已归档（2026-12-21；外部阻塞项保留 blocked / deferred） |
-| [issue #331 n=1 人工可用性验收准备（2026-12-22）](./2026-12-22-issue-331-n1-acceptance.md) | 验证准备（用户裁定按 n=1 验收；fixture `CaoMeiYouRen/caomei-auth`、token 边界、受试者步骤、Node 26.15.0 自动化预检与剩余人工步骤） | 🟡 准备完成（2026-12-22；待人工受试者，issue #331 保持 open） |
+| [issue #331 n=1 人工可用性验收准备（2026-12-22）](./2026-12-22-issue-331-n1-acceptance.md) | 验收准备与豁免关闭记录（2026-12-22 按 n=1 验收准备；fixture `CaoMeiYouRen/caomei-auth`、token 边界、受试者步骤、Node 26.15.0 自动化预检；2027-01-02 所有者豁免 n=1） | ✅ 已关闭（2027-01-02 所有者豁免 n=1 人工测试，接受现有证据关闭 issue #331） |
 | [parse5 high 安全告警修复（2026-12-22）](./2026-12-22-parse5-security-override.md) | 安全修复记录（`GHSA-wp8c-jm64-5g84` / CVE-2026-133245：dev 链 parse5 7.1.2 → override 8.1.1、兼容性与畸形输入回归） | ✅ 已修复（2026-12-22；待推送后 Dependabot 重扫） |
 | [平台 self-scan `pnpm lint` 预存失败根因复现与修复（2026-12-22）](./2026-12-22-self-scan-lint-root-cause.md) | 根因复现与修复记录（干净检出缺 workspace `dist` 致 lint 22 warnings exit 1；`prelint` / `prelint:check` 前置 `pnpm build`；backlog 候选事实核实） | 🟡 已本地修复（2026-12-22；待下一轮平台 self-scan 复验） |
 | [2026-12-22 巡检平台侧问题反馈接收与登记](./2026-12-22-platform-side-feedback.md) | 平台侧反馈登记（momei Node 运行时解析偏差、express-template npm/告警状态口径、rss-impact-server 超时预算联动、self-scan 归属澄清） | 🟡 已登记（2026-12-22；候选评估中，不进入实现阶段） |

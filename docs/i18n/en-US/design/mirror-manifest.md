@@ -171,7 +171,7 @@
 | `docs/design/governance/2026-12-20-m86-closing-verification.md` | 未重译（M86 收尾验证记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/delete-confirmation.md` | 未重译（删除类操作统一二次确认交互设计；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-21-planning-inventory.md` | 未重译（规划盘点与下一阶段候选建议；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
-| `docs/design/governance/2026-12-22-issue-331-n1-acceptance.md` | 未重译（issue #331 n=1 人工可用性验收准备记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2026-12-22-issue-331-n1-acceptance.md` | 未重译（issue #331 n=1 人工可用性验收准备与 2027-01-02 所有者豁免关闭记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-parse5-security-override.md` | 未重译（parse5 high 安全告警修复记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-self-scan-lint-root-cause.md` | 未重译（平台 self-scan lint 预存失败根因复现与修复记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-22-platform-side-feedback.md` | 未重译（2026-12-22 巡检平台侧问题反馈接收与登记；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |

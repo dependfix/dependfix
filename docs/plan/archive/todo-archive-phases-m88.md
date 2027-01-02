@@ -8,7 +8,7 @@
 >
 > **审计与验证**：F2 code-reviewer + security-guardian R1→R2 Pass（0 blocker）；F3 core+engine / platform / docs 三路并发 R1→R2 Pass（0 blocker）；全量 vitest 7567 / 7595 passed、coverage 89.98%/84%/90.67%/90.13%（排除本机 Node engines 环境用例）、定向测试、Chromium e2e、视觉回归 38×2、typecheck、root/platform lint、build、gates:docs 23 项；F1 Review Gate code-reviewer/security Pass。详见 `artifacts/review-gate/` 与 §M88.1/§M88.2 执行记录。
 >
-> **残余**：S1 已由用户 2026-12-29 裁定推进并在独立批次实现（见 [S1 实证](../../design/governance/2026-12-29-s1-waiver-report.md)）；S2 未授权未实施；M87.3 rootless / M87.1 self-scan 外部复验维持 blocked；issue #331 n=1 待人工受试者；`§5.9` / 豁免 v0.1 边界与旧格式发布路径待用户裁定；M88.2 真实 rss-impact-server / self-scan 平台 run 未复验、历史 run 不回填、quick-verify / 安装复检命令级超时仅日志、logs-export 归因摘要无超时明细；F1 候选已推送但真实仓复验为可选外部条件。详见 backlog「M88 归档残余（2026-12-29 登记）」。
+> **残余**：S1 已由用户 2026-12-29 裁定推进并在独立批次实现（见 [S1 实证](../../design/governance/2026-12-29-s1-waiver-report.md)）；S2 未授权未实施；M87.3 rootless / M87.1 self-scan 外部复验维持 blocked；issue #331 已于 2027-01-02 由所有者豁免 n=1 后关闭（completed）；`§5.9` / 豁免 v0.1 边界与旧格式发布路径待用户裁定；M88.2 真实 rss-impact-server / self-scan 平台 run 未复验、历史 run 不回填、quick-verify / 安装复检命令级超时仅日志、logs-export 归因摘要无超时明细；F1 候选已推送但真实仓复验为可选外部条件。详见 backlog「M88 归档残余（2026-12-29 登记）」。
 
 ## 阶段内容（迁出原文）
 

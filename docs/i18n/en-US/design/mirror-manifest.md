@@ -183,6 +183,7 @@
 | `docs/design/governance/2026-12-25-platform-runtime-declaration-f1.md` | 未重译（F1 平台运行时声明解析与失败归因；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-next-stage-planning.md` | 未重译（2026-12-26 F1 本地交付后下一阶段规划评估；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-weekly-audit.md` | 未重译（2026-12-26 周期审计记录：周回归 / 安全 / UI；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
+| `docs/design/governance/2027-01-02-prerelease-audit.md` | 未重译（2027-01-02 发布前检查记录：周回归 / 安全 / UI / 发布预备；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-f2-alert-status.md` | 未重译（F2 告警状态探测与报告口径校正；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-26-f3-long-running.md` | 未重译（F3 长耗时验证预算与超时披露；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
 | `docs/design/governance/2026-12-29-s1-waiver-report.md` | 未重译（S1 告警豁免只读报告实现记录；结构映射口径见文档规范 §6；全量镜像属 1.0 后评估项） |
